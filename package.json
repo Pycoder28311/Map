@@ -1,0 +1,21 @@
+{
+  "name": "backendformat",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "dev:api": "npm run dev -w apps/api",
+    "build": "npm run build -w apps/web",
+    "deploy": "npm run build && npm run deploy -w apps/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:generate": "npm run db:generate -w apps/api",
+    "db:migrate:local": "npm run db:migrate:local -w apps/api",
+    "db:migrate:remote": "npm run db:migrate:remote -w apps/api",
+    "auth:generate": "npm run auth:generate -w apps/api"
+  }
+}
