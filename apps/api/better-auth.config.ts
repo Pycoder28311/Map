@@ -1,10 +1,23 @@
 // Used ONLY by the Better Auth CLI to generate src/db/auth-schema.ts (never at runtime).
-// Keep `emailAndPassword` and `plugins` in sync with src/auth.ts: they decide the auth tables.
-// Regenerate: npm run auth:generate   then: npm run db:generate
+// It reads the same options as the Worker (src/auth/options.ts), with every feature switched on,
+// so the generated tables always match. Regenerate: npm run auth:generate, then npm run db:generate
 import { betterAuth } from 'better-auth'
-import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { authOptions } from './src/auth/options'
 
-export const auth = betterAuth({
-  database: drizzleAdapter({} as never, { provider: 'sqlite' }),
-  emailAndPassword: { enabled: true },
-})
+export const auth = betterAuth(
+  authOptions({
+    config: {
+      appName: 'schema',
+      baseURL: 'http://localhost:8787',
+      origin: 'http://localhost:8787',
+      isDev: true,
+      email: { from: 'schema@example.com', apiKey: 'schema' },
+      google: { clientId: 'schema', clientSecret: 'schema' },
+      turnstile: { siteKey: 'schema', secretKey: 'schema' },
+      adminEmails: [],
+      breachCheck: false,
+    },
+    db: {} as never,
+    background: () => {},
+  }),
+)

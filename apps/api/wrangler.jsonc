@@ -14,7 +14,6 @@
     "run_worker_first": ["/api/*"]
   },
 
-  // Create it with: npx wrangler d1 create backendformat-db  → paste the database_id here
   "d1_databases": [
     {
       "binding": "DB",
@@ -24,7 +23,7 @@
     }
   ],
 
-  // Create it with: npx wrangler r2 bucket create backendformat-files
+  // Not used by auth; kept for the file features that come later
   "r2_buckets": [
     {
       "binding": "BUCKET",
@@ -32,10 +31,23 @@
     }
   ],
 
-  // Not secret. Secrets (BETTER_AUTH_SECRET) go in .dev.vars locally and `wrangler secret put` in production
+  // Cloudflare's rate limiter (shared by all Worker instances). namespace_id must be unique in the
+  // Cloudflare account: 2001–2003 so they never share counters with another project's limits
+  "ratelimits": [
+    { "name": "AUTH_STRICT", "namespace_id": "2001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "AUTH_EMAIL", "namespace_id": "2002", "simple": { "limit": 5, "period": 60 } },
+    { "name": "API_GENERAL", "namespace_id": "2003", "simple": { "limit": 120, "period": 60 } }
+  ],
+
+  // Daily at 03:17 UTC: deletes security-log rows older than 90 days (src/index.ts → scheduled)
+  "triggers": { "crons": ["17 3 * * *"] },
+
+  // Variables set in the dashboard (BETTER_AUTH_URL, EMAIL_FROM, ADMIN_EMAILS, TURNSTILE_SITE_KEY)
+  // survive deploys. Secrets always survive. See apps/api/README.md for the full list
+  "keep_vars": true,
+
   "vars": {
-    // The site's public address in production (e.g. https://example.com). Locally .dev.vars overrides it
-    "BETTER_AUTH_URL": "https://backendformat.example.workers.dev"
+    "APP_NAME": "BackendFormat"
   },
 
   "observability": {

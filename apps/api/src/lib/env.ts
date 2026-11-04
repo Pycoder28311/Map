@@ -1,0 +1,63 @@
+import { z } from 'zod'
+import type { Bindings } from '../bindings'
+
+/** Empty strings (e.g. a variable saved blank in the dashboard) count as "not set" */
+const emptyAsUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v)
+const optionalText = z.preprocess(emptyAsUndefined, z.string().trim().min(1).optional())
+const binding = z.custom<object>((v) => typeof v === 'object' && v !== null, { message: 'Binding is missing' })
+
+/** Optional features need ALL of their values; half-configured is an error, not "off" */
+const pairs: [string, string][] = [
+  ['RESEND_API_KEY', 'EMAIL_FROM'],
+  ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
+  ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'],
+]
+
+const envSchema = z
+  .object({
+    APP_NAME: z.string().trim().min(1),
+    BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, '')),
+    BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    EMAIL_FROM: optionalText,
+    RESEND_API_KEY: optionalText,
+    GOOGLE_CLIENT_ID: optionalText,
+    GOOGLE_CLIENT_SECRET: optionalText,
+    TURNSTILE_SITE_KEY: optionalText,
+    TURNSTILE_SECRET_KEY: optionalText,
+    ADMIN_EMAILS: z.string().default(''),
+    PASSWORD_BREACH_CHECK: z.preprocess(emptyAsUndefined, z.enum(['on', 'off']).default('on')),
+    DB: binding,
+    AUTH_STRICT: binding,
+    AUTH_EMAIL: binding,
+    API_GENERAL: binding,
+  })
+  .superRefine((env, ctx) => {
+    for (const [a, b] of pairs) {
+      const hasA = env[a as keyof typeof env] !== undefined
+      const hasB = env[b as keyof typeof env] !== undefined
+      if (hasA !== hasB) ctx.addIssue({ code: 'custom', path: [hasA ? b : a], message: `${a} and ${b} must be set together` })
+    }
+  })
+
+export type ValidEnv = z.infer<typeof envSchema>
+
+/** Thrown when variables are missing or invalid. Lists names only, never values. */
+export class EnvError extends Error {
+  constructor(public names: string[]) {
+    super(`Missing or invalid environment variables: ${names.join(', ')}`)
+  }
+}
+
+const cache = new WeakMap<object, ValidEnv>()
+
+/** Validates the environment once per Worker instance and returns the parsed values */
+export function getEnv(env: Bindings): ValidEnv {
+  const cached = cache.get(env)
+  if (cached) return cached
+  const result = envSchema.safeParse(env)
+  if (!result.success) {
+    throw new EnvError([...new Set(result.error.issues.map((issue) => String(issue.path[0])))])
+  }
+  cache.set(env, result.data)
+  return result.data
+}

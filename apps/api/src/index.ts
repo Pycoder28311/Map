@@ -1,40 +1,54 @@
+import { lt } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
-import { logger } from 'hono/logger'
 import { secureHeaders } from 'hono/secure-headers'
-import { createAuth } from './auth'
-import { loadSession } from './middleware/session'
-import { files } from './routes/files'
-import { notes } from './routes/notes'
-import type { AppEnv } from './types'
+import { getAuth } from './auth'
+import type { Bindings } from './bindings'
+import { getDb } from './db'
+import { authEvent } from './db/schema'
+import { errorBody } from './lib/errors'
+import type { AppEnv } from './middleware/auth'
+import { csrfProtection } from './middleware/csrf'
+import { checkEnv } from './middleware/env'
+import { rateLimit } from './middleware/rate-limit'
+import { me } from './routes/me'
+import { publicConfig } from './routes/public-config'
 
 // Every API route lives under /api. Other paths never reach this code:
 // wrangler.jsonc serves them from the React build (apps/web/dist)
 const app = new Hono<AppEnv>().basePath('/api')
 
-app.use(logger())
+// Order matters: config check → headers → CSRF → rate limits → routes
+app.use(checkEnv)
 app.use(secureHeaders())
+app.use(csrfProtection)
+app.use(rateLimit)
 
-// Better Auth: sign-up, sign-in, sign-out, session… (POST/GET /api/auth/*)
-app.on(['GET', 'POST'], '/auth/*', (c) => createAuth(c.env).handler(c.req.raw))
-
-app.use(loadSession)
+// Better Auth: sign-up, sign-in, sessions, passwords, Google, email codes, admin (GET/POST /api/auth/*)
+app.on(['GET', 'POST'], '/auth/*', (c) => getAuth(c.env).handler(c.req.raw))
 
 app.onError((err, c) => {
   if (err instanceof HTTPException) return err.getResponse()
   console.error(err)
-  return c.json({ error: 'Internal server error' }, 500)
+  return c.json(errorBody('INTERNAL_ERROR', 'Something went wrong. Please try again.'), 500)
 })
+app.notFound((c) => c.json(errorBody('NOT_FOUND', 'Not found.'), 404))
 
 // Chained so the route types are kept in AppType for the typed client in apps/web
 const routes = app
   .get('/health', (c) => c.json({ ok: true }))
-  .get('/me', (c) => c.json({ user: c.get('user') }))
-  .route('/notes', notes)
-  .route('/files', files)
-
-app.notFound((c) => c.json({ error: 'Not found' }, 404))
+  .route('/public-config', publicConfig)
+  .route('/me', me)
 
 export type AppType = typeof routes
 
-export default app
+const SECURITY_LOG_DAYS = 90
+
+export default {
+  fetch: app.fetch,
+  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than 90 days (indexed delete)
+  async scheduled(_controller: ScheduledController, env: Bindings) {
+    const cutoff = new Date(Date.now() - SECURITY_LOG_DAYS * 24 * 60 * 60 * 1000)
+    await getDb(env).delete(authEvent).where(lt(authEvent.createdAt, cutoff))
+  },
+} satisfies ExportedHandler<Bindings>

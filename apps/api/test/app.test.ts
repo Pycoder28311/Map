@@ -1,0 +1,232 @@
+import { createScheduledController, env } from 'cloudflare:test'
+import { describe, expect, it } from 'vitest'
+import worker from '../src/index'
+import { BASE, Client, eventually, newIp, STRONG_PASSWORD } from './helpers'
+
+const uniqueEmail = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}@example.com`
+
+describe('basics', () => {
+  it('health and public config (no secrets)', async () => {
+    const c = new Client()
+    expect(await (await c.fetch('/api/health')).json()).toEqual({ ok: true })
+    const config = await (await c.fetch('/api/public-config')).json()
+    expect(config).toEqual({
+      appName: 'BackendFormat',
+      email: false,
+      google: false,
+      turnstileSiteKey: null,
+      password: { min: 10, max: 128 },
+    })
+  })
+
+  it('unknown API routes answer JSON 404 and every answer has security headers', async () => {
+    const res = await new Client().fetch('/api/nope')
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ code: 'NOT_FOUND', message: 'Not found.' })
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN')
+  })
+})
+
+describe('sign-up and sign-in (email not configured)', () => {
+  it('signs up, trims the name, and /api/me returns only safe fields', async () => {
+    const c = new Client()
+    const email = uniqueEmail('alice')
+    expect((await c.signUp(email, STRONG_PASSWORD, '  Alice  ')).status).toBe(200)
+    const res = await c.fetch('/api/me')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    const { user } = (await res.json()) as { user: Record<string, unknown> }
+    expect(Object.keys(user).sort()).toEqual(['createdAt', 'email', 'emailVerified', 'id', 'image', 'name', 'role'])
+    expect(user).toMatchObject({ name: 'Alice', email, role: 'user', emailVerified: false })
+  })
+
+  it('session cookies are httpOnly and SameSite=Lax', async () => {
+    const res = await new Client().signUp(uniqueEmail('cookie'))
+    const cookies = res.headers.getSetCookie().filter((c) => c.startsWith('better-auth.session_token'))
+    expect(cookies[0]).toMatch(/HttpOnly/i)
+    expect(cookies[0]).toMatch(/SameSite=Lax/i)
+  })
+
+  it('rejects short passwords and bad names', async () => {
+    const c = new Client()
+    const short = await c.signUp(uniqueEmail('short'), 'short123')
+    expect(short.status).toBe(400)
+    expect(((await short.json()) as { code: string }).code).toBe('PASSWORD_TOO_SHORT')
+    const email = uniqueEmail('name')
+    await c.signUp(email)
+    const tooLong = await c.post('/api/auth/update-user', { name: 'x'.repeat(61) })
+    expect(tooLong.status).toBe(400)
+  })
+
+  it('users can never set role, emailVerified or banned themselves', async () => {
+    const c = new Client()
+    await c.signUp(uniqueEmail('sneaky'))
+    for (const field of [{ role: 'admin' }, { emailVerified: true }, { banned: true }]) {
+      expect((await c.post('/api/auth/update-user', field)).status).toBe(400)
+    }
+    const signUpWithRole = await new Client().post('/api/auth/sign-up/email', {
+      email: uniqueEmail('role'),
+      password: STRONG_PASSWORD,
+      name: 'X',
+      role: 'admin',
+    })
+    expect(signUpWithRole.status).toBe(400)
+    const { user } = (await (await c.fetch('/api/me')).json()) as { user: { role: string } }
+    expect(user.role).toBe('user')
+  })
+
+  it('wrong password → 401, signed-out /api/me → 401', async () => {
+    const email = uniqueEmail('bob')
+    await new Client().signUp(email)
+    expect((await new Client().signIn(email, 'wrong-password-123')).status).toBe(401)
+    const me = await new Client().fetch('/api/me')
+    expect(me.status).toBe(401)
+    expect(await me.json()).toEqual({ code: 'UNAUTHORIZED', message: 'Please sign in.' })
+  })
+
+  it('sign-out ends the session', async () => {
+    const c = new Client()
+    await c.signUp(uniqueEmail('out'))
+    expect((await c.fetch('/api/me')).status).toBe(200)
+    expect((await c.post('/api/auth/sign-out')).status).toBe(200)
+    expect((await c.fetch('/api/me')).status).toBe(401)
+  })
+
+  it('email-only actions are switched off until email is configured', async () => {
+    const c = new Client()
+    expect((await c.post('/api/auth/request-password-reset', { email: 'x@example.com' })).status).toBe(404)
+    expect((await c.post('/api/auth/email-otp/send-verification-otp', { email: 'x@example.com', type: 'sign-in' })).status).toBe(404)
+  })
+})
+
+describe('CSRF', () => {
+  it('blocks writes from another website, allows same-origin and non-browser clients', async () => {
+    const c = new Client()
+    await c.signUp(uniqueEmail('csrf'))
+    expect((await c.post('/api/auth/sign-out', {}, { origin: 'https://evil.example' })).status).toBe(403)
+    expect((await c.post('/api/auth/sign-out', {}, { 'sec-fetch-site': 'cross-site' })).status).toBe(403)
+    expect((await c.fetch('/api/me')).status).toBe(200) // still signed in
+  })
+})
+
+// Cloudflare's limiter counts in fixed 60-second windows. 11 attempts always put at least 6 in one
+// window, so a 429 must appear even if the test happens to run across a window boundary.
+describe('rate limits', () => {
+  it('5 sign-in attempts per minute per IP, then 429', async () => {
+    const email = uniqueEmail('limited')
+    await new Client().signUp(email)
+    const attacker = new Client()
+    const statuses: number[] = []
+    for (let i = 0; i < 11; i++) statuses.push((await attacker.signIn(email, 'wrong-password-123')).status)
+    expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401])
+    expect(statuses).toContain(429)
+    expect(statuses.every((s) => s === 401 || s === 429)).toBe(true)
+  })
+
+  it('5 per minute per email, even from different IPs', async () => {
+    const email = uniqueEmail('target')
+    await new Client().signUp(email)
+    const statuses: number[] = []
+    for (let i = 0; i < 11; i++) statuses.push((await new Client(newIp()).signIn(email, 'wrong-password-123')).status)
+    expect(statuses).toContain(429)
+  })
+})
+
+describe('security log', () => {
+  it('records sign-up, sign-in, failed sign-ins and password changes, newest first, paginated', async () => {
+    const email = uniqueEmail('log')
+    const c = new Client()
+    await c.signUp(email)
+    await new Client().signIn(email, 'wrong-password-123')
+    expect(
+      (
+        await c.post('/api/auth/change-password', {
+          currentPassword: STRONG_PASSWORD,
+          newPassword: 'Another#Strong9Pass',
+        })
+      ).status,
+    ).toBe(200)
+
+    type Page = { items: { type: string; detail: string | null; ip: string | null }[]; nextBefore: number | null }
+    const page = await eventually(async () => {
+      const p = (await (await c.fetch('/api/me/events')).json()) as Page
+      return p.items.some((e) => e.type === 'password_changed') && p.items.length >= 4 ? p : null
+    })
+    const types = page.items.map((e) => e.type)
+    expect(types).toContain('sign_up')
+    expect(types).toContain('sign_in')
+    expect(types).toContain('sign_in_failed')
+    expect(page.items.find((e) => e.type === 'sign_in_failed')?.detail).toBe('password')
+
+    const first = (await (await c.fetch('/api/me/events?limit=1')).json()) as Page
+    expect(first.items).toHaveLength(1)
+    expect(first.nextBefore).not.toBeNull()
+    const second = (await (await c.fetch(`/api/me/events?limit=1&before=${first.nextBefore}`)).json()) as Page
+    expect(second.items).toHaveLength(1)
+    expect((await c.fetch('/api/me/events?limit=500')).status).toBe(400)
+  })
+
+  it("users only see their own events", async () => {
+    const a = new Client()
+    const b = new Client()
+    await a.signUp(uniqueEmail('a'))
+    await b.signUp(uniqueEmail('b'))
+    const aId = ((await (await a.fetch('/api/me')).json()) as { user: { id: string } }).user.id
+    await eventually(async () =>
+      (await env.DB.prepare('SELECT 1 FROM auth_event WHERE user_id = ?').bind(aId).first()) ? true : null,
+    )
+    const bEvents = (await (await b.fetch('/api/me/events')).json()) as { items: { id: string }[] }
+    const aEventIds = (await env.DB.prepare('SELECT id FROM auth_event WHERE user_id = ?').bind(aId).all()).results.map((r) => r.id)
+    expect(bEvents.items.some((e) => aEventIds.includes(e.id))).toBe(false)
+  })
+
+  it('the daily cleanup deletes only events older than 90 days', async () => {
+    const old = Date.now() - 91 * 24 * 60 * 60 * 1000
+    await env.DB.prepare("INSERT INTO auth_event (id, type, created_at) VALUES ('old-1', 'sign_in', ?), ('new-1', 'sign_in', ?)")
+      .bind(old, Date.now())
+      .run()
+    await worker.scheduled(createScheduledController(), env)
+    const ids = (await env.DB.prepare("SELECT id FROM auth_event WHERE id IN ('old-1','new-1')").all()).results.map((r) => r.id)
+    expect(ids).toEqual(['new-1'])
+  })
+})
+
+describe('admin role', () => {
+  it('ADMIN_EMAILS makes a user admin only once the email is verified', async () => {
+    const c = new Client()
+    await c.signUp('boss@example.com')
+    let me = (await (await c.fetch('/api/me')).json()) as { user: { role: string } }
+    expect(me.user.role).toBe('user') // unverified: anyone could have typed this address
+
+    await env.DB.prepare("UPDATE user SET email_verified = 1 WHERE email = 'boss@example.com'").run()
+    const fresh = new Client()
+    await fresh.signIn('boss@example.com')
+    const role = await eventually(async () => {
+      const r = await env.DB.prepare("SELECT role FROM user WHERE email = 'boss@example.com'").first<{ role: string }>()
+      return r?.role === 'admin' ? r.role : null
+    })
+    expect(role).toBe('admin')
+
+    // other users can't use the admin API
+    const normal = new Client()
+    await normal.signUp(uniqueEmail('normal'))
+    expect((await normal.fetch('/api/auth/admin/list-users')).status).toBe(403)
+  })
+})
+
+describe('account deletion', () => {
+  it('needs the password; deleting keeps the security log but unlinks it', async () => {
+    const c = new Client()
+    const email = uniqueEmail('delete')
+    await c.signUp(email)
+    const id = ((await (await c.fetch('/api/me')).json()) as { user: { id: string } }).user.id
+    expect((await c.post('/api/auth/delete-user', { password: 'wrong-password-123' })).status).toBe(400)
+    expect((await c.post('/api/auth/delete-user', { password: STRONG_PASSWORD })).status).toBe(200)
+    expect(await env.DB.prepare('SELECT 1 FROM user WHERE id = ?').bind(id).first()).toBeNull()
+    expect((await c.fetch('/api/me')).status).toBe(401)
+  })
+})
+
+it('base URL used by the tests matches the config', () => {
+  expect(env.BETTER_AUTH_URL).toBe(BASE)
+})

@@ -1,3 +1,4 @@
+import { adminClient, emailOTPClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
 
 // Talks to /api/auth/* on the same origin (Vite proxies it in dev, the Worker serves it in production).
@@ -5,6 +6,18 @@ import { createAuthClient } from 'better-auth/react'
 export const authClient = createAuthClient({
   baseURL: window.location.origin,
   basePath: '/api/auth',
+  plugins: [emailOTPClient(), adminClient()],
 })
 
 export const { useSession, signIn, signUp, signOut } = authClient
+
+/** Header Better Auth's captcha plugin reads (only sent when Turnstile is on) */
+export const captchaHeaders = (token: string | null) =>
+  token ? { headers: { 'x-captcha-response': token } } : undefined
+
+/** A readable message for an error from Better Auth or the API ({ code, message }) */
+export function errorMessage(error: { code?: string; message?: string; status?: number } | null | undefined) {
+  if (!error) return null
+  if (error.status === 429 || error.code === 'TOO_MANY_REQUESTS') return 'Too many attempts. Please wait a minute and try again.'
+  return error.message || 'Something went wrong. Please try again.'
+}

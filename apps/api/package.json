@@ -12,11 +12,12 @@
     "predev": "node -e \"require('fs').mkdirSync('../web/dist',{recursive:true})\"",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --minify",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p test",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "auth:generate": "auth generate --config better-auth.config.ts --output src/db/auth-schema.ts --yes"
+    "auth:generate": "auth generate --config better-auth.config.ts --output src/db/auth-schema.ts --yes",
+    "test": "vitest run"
   },
   "dependencies": {
     "@backendformat/shared": "^0.0.0",
@@ -27,10 +28,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.5.1",
     "@cloudflare/workers-types": "^5.20261104.1",
     "auth": "^1.7.16",
     "drizzle-kit": "^0.31.11",
     "typescript": "~5.9",
+    "vitest": "^4.1.0",
     "wrangler": "^4.157.0"
   }
 }

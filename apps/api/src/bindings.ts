@@ -1,0 +1,26 @@
+// Everything the Worker receives: bindings from wrangler.jsonc, plain variables and secrets.
+// Values are validated once by lib/env.ts — read them through getEnv()/getConfig(), not directly.
+export type Bindings = {
+  // bindings (wrangler.jsonc)
+  DB: D1Database
+  BUCKET: R2Bucket // not used by auth; kept for the file features that come later
+  ASSETS: Fetcher
+  AUTH_STRICT: RateLimit // 5/min per IP + action: sign-in, sign-up, password and email actions
+  AUTH_EMAIL: RateLimit // 5/min per email + action: the same actions, against attacks from many IPs
+  API_GENERAL: RateLimit // 120/min per IP: everything else under /api
+
+  // variables (wrangler.jsonc "vars", or the dashboard's Variables)
+  APP_NAME: string
+  BETTER_AUTH_URL: string // dashboard only (kept by `wrangler deploy --keep-vars`)
+  EMAIL_FROM?: string
+  ADMIN_EMAILS?: string
+  TURNSTILE_SITE_KEY?: string
+  PASSWORD_BREACH_CHECK?: string // "off" disables the Have I Been Pwned check (local tests only)
+
+  // secrets (dashboard → Variables and Secrets → type Secret; .dev.vars locally)
+  BETTER_AUTH_SECRET: string
+  RESEND_API_KEY?: string
+  GOOGLE_CLIENT_ID?: string
+  GOOGLE_CLIENT_SECRET?: string
+  TURNSTILE_SECRET_KEY?: string
+}

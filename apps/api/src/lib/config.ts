@@ -1,0 +1,50 @@
+import type { Bindings } from '../bindings'
+import { getEnv } from './env'
+
+/** Project settings derived from the validated environment. Each optional feature is null when off */
+export type AppConfig = {
+  appName: string
+  /** The site's address, e.g. https://backendformat.example.workers.dev (no trailing slash) */
+  baseURL: string
+  /** Its origin: the only website allowed to send requests that change data */
+  origin: string
+  /** True when running on localhost (http cookies allowed) */
+  isDev: boolean
+  /** Emails (verification, password reset, sign-in codes). Off until RESEND_API_KEY + EMAIL_FROM are set */
+  email: { from: string; apiKey: string } | null
+  google: { clientId: string; clientSecret: string } | null
+  turnstile: { siteKey: string; secretKey: string } | null
+  /** Verified users with these emails become admins when they sign in */
+  adminEmails: string[]
+  breachCheck: boolean
+}
+
+const cache = new WeakMap<object, AppConfig>()
+
+export function getConfig(env: Bindings): AppConfig {
+  const cached = cache.get(env)
+  if (cached) return cached
+  const e = getEnv(env)
+  const url = new URL(e.BETTER_AUTH_URL)
+  const config: AppConfig = {
+    appName: e.APP_NAME,
+    baseURL: e.BETTER_AUTH_URL,
+    origin: url.origin,
+    isDev: url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname),
+    email: e.RESEND_API_KEY && e.EMAIL_FROM ? { from: e.EMAIL_FROM, apiKey: e.RESEND_API_KEY } : null,
+    google:
+      e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET
+        ? { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET }
+        : null,
+    turnstile:
+      e.TURNSTILE_SITE_KEY && e.TURNSTILE_SECRET_KEY
+        ? { siteKey: e.TURNSTILE_SITE_KEY, secretKey: e.TURNSTILE_SECRET_KEY }
+        : null,
+    adminEmails: e.ADMIN_EMAILS.split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean),
+    breachCheck: e.PASSWORD_BREACH_CHECK === 'on',
+  }
+  cache.set(env, config)
+  return config
+}

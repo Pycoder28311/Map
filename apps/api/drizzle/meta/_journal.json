@@ -8,6 +8,20 @@
       "when": 1793796720392,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1793818277362,
+      "tag": "0001_drop_examples",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793818460380,
+      "tag": "0002_auth_admin_and_security_log",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,7 @@
     "db:generate": "npm run db:generate -w apps/api",
     "db:migrate:local": "npm run db:migrate:local -w apps/api",
     "db:migrate:remote": "npm run db:migrate:remote -w apps/api",
-    "auth:generate": "npm run auth:generate -w apps/api"
+    "auth:generate": "npm run auth:generate -w apps/api",
+    "test": "npm run test -w apps/api"
   }
 }

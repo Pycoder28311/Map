@@ -5,8 +5,8 @@ React website + Cloudflare Worker API in one npm workspace.
 | Folder | What | Main libraries |
 |---|---|---|
 | `apps/web` | React site (Vite) | React, React Router, TanStack Query, Tailwind, Better Auth client, Hono typed client |
-| `apps/api` | Cloudflare Worker | Hono, Drizzle ORM (D1), Better Auth, Zod, R2 |
-| `packages/shared` | Code used by both | Zod schemas, shared types and constants |
+| `apps/api` | Cloudflare Worker | Hono, Drizzle ORM (D1), Better Auth, Zod — see [apps/api/README.md](apps/api/README.md) |
+| `packages/shared` | Code used by both | Account rules (password, email, name) |
 
 In production **one Worker** serves everything: `/api/*` runs Hono, every other path is the React build.
 The site and the API share one origin, so Better Auth cookies need no CORS setup.
@@ -15,7 +15,7 @@ The site and the API share one origin, so Better Auth cookies need no CORS setup
 
 ```bash
 npm install                                   # once, at the root (one node_modules, one lockfile)
-cp apps/api/.dev.vars.example apps/api/.dev.vars   # then put a random BETTER_AUTH_SECRET in it
+cp apps/api/.dev.vars.example apps/api/.dev.vars   # then put a random BETTER_AUTH_SECRET (32+ chars) in it
 npm run db:migrate:local                      # create the tables in the local D1
 ```
 
@@ -40,22 +40,16 @@ after changing auth options/plugins (in both `src/auth.ts` and `better-auth.conf
 
 ## Deploying to Cloudflare
 
-Once:
+Every push to `main` deploys through Workers Builds:
 
-```bash
-cd apps/api
-npx wrangler login
-npx wrangler d1 create backendformat-db        # paste the database_id into wrangler.jsonc
-npx wrangler r2 bucket create backendformat-files
-npx wrangler secret put BETTER_AUTH_SECRET     # a long random string
-```
+| Setting | Value |
+|---|---|
+| Root directory | `/` |
+| Build command | `npm run build` |
+| Deploy command | `npm run db:migrate:remote && npx wrangler deploy --config apps/api/wrangler.jsonc` |
 
-Set `BETTER_AUTH_URL` in `apps/api/wrangler.jsonc` to the site's real address. Then, from the root:
-
-```bash
-npm run db:migrate:remote
-npm run deploy        # builds apps/web and deploys the Worker with it
-```
+The deploy applies new migrations to D1 first. Variables and secrets are listed in
+[apps/api/README.md](apps/api/README.md#variables-and-secrets-cloudflare--worker--settings--variables-and-secrets).
 
 ## Checks
 
@@ -63,4 +57,5 @@ npm run deploy        # builds apps/web and deploys the Worker with it
 npm run typecheck   # all workspaces (also writes apps/api/dist-types for the typed client)
 npm run lint
 npm run build
+npm test -w apps/api   # 26 auth tests in a local Workers runtime (no internet, no remote database)
 ```

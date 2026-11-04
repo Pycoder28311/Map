@@ -1,54 +1,33 @@
-import { relations, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { user } from './auth-schema'
 
 // Better Auth's tables (user, session, account, verification) — generated, don't edit by hand
 export * from './auth-schema'
 
-// ── Your tables ─────────────────────────────────────────────────────────────
-// After changing anything here: npm run db:generate  →  npm run db:migrate:local
-
-const createdAt = () =>
-  integer('created_at', { mode: 'timestamp_ms' })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull()
-
-/** Example table: notes that belong to a user */
-export const note = sqliteTable(
-  'note',
+/**
+ * Security log: sign-ins, failed sign-ins, password changes… Shown to the user on their account
+ * page and kept 90 days (the daily cleanup in index.ts). Never stores passwords, tokens or codes.
+ */
+export const authEvent = sqliteTable(
+  'auth_event',
   {
-    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-    title: text('title').notNull(),
-    body: text('body').notNull().default(''),
-    createdAt: createdAt(),
+    id: text('id').primaryKey(),
+    // null when it isn't tied to an account; kept (set null) if the account is deleted
+    userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+    type: text('type', {
+      enum: ['sign_up', 'sign_in', 'sign_in_failed', 'password_changed', 'password_reset', 'email_verified'],
+    }).notNull(),
+    /** e.g. the sign-in method: email, email-code, google */
+    detail: text('detail'),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
   },
-  (t) => [index('note_user_id_idx').on(t.userId)],
+  (t) => [
+    index('auth_event_user_id_created_at_idx').on(t.userId, t.createdAt, t.id), // the account page's list
+    index('auth_event_created_at_idx').on(t.createdAt), // the daily cleanup
+  ],
 )
-
-/** Files stored in R2: the bytes live in the bucket under `key`, this row is the metadata */
-export const file = sqliteTable(
-  'file',
-  {
-    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-    key: text('key').notNull().unique(),
-    name: text('name').notNull(),
-    contentType: text('content_type').notNull(),
-    size: integer('size').notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [index('file_user_id_idx').on(t.userId)],
-)
-
-export const noteRelations = relations(note, ({ one }) => ({
-  user: one(user, { fields: [note.userId], references: [user.id] }),
-}))
-
-export const fileRelations = relations(file, ({ one }) => ({
-  user: one(user, { fields: [file.userId], references: [user.id] }),
-}))
