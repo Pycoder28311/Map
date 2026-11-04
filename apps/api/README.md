@@ -58,7 +58,7 @@ src/
 │   ├── me.ts              GET /api/me · GET /api/me/events
 │   └── public-config.ts   GET /api/public-config (which sign-in options are on)
 └── db/                    Drizzle: auth tables (generated) + auth_event
-test/                      26 tests in a local Workers runtime (npm test)
+test/                      31 tests in a local Workers runtime (npm test)
 ```
 
 ## Requests
@@ -75,6 +75,8 @@ test/                      26 tests in a local Workers runtime (npm test)
 - Cookies `httpOnly`, `secure`, `SameSite=Lax`; trusted origin = `BETTER_AUTH_URL` only (`auth/options.ts`)
 - CSRF: Origin / Sec-Fetch-Site check on every write (`middleware/csrf.ts`)
 - Rate limits: 5/min per IP and 5/min per email on password, email and credential actions; 120/min per IP otherwise (`middleware/rate-limit.ts`)
+- Those sensitive actions accept only JSON bodies up to 10 KB (415 / 413 otherwise), so the per-email limit can always read the email
+- Email codes are for signing in only: the plugin's reset-password / verify-email-by-code endpoints are switched off, and only `type: "sign-in"` codes can be requested
 - Emails sent in the background: same response time whether an account exists or not
 - Password reset: 1 hour, single use, signs out every device; same answer for unknown emails
 - Sensitive actions need a sign-in from the last 10 minutes; changing the email needs the current address's approval

@@ -181,6 +181,37 @@ describe('sign-in with an email code', () => {
   })
 })
 
+describe('unused email-code features are switched off (found by attacking the API)', () => {
+  it('reset-password and verify-email by code do not exist', async () => {
+    const c = client()
+    const email = uniqueEmail('nocode')
+    for (const path of [
+      '/api/auth/email-otp/request-password-reset',
+      '/api/auth/forget-password/email-otp',
+      '/api/auth/email-otp/reset-password',
+      '/api/auth/email-otp/verify-email',
+      '/api/auth/email-otp/check-verification-otp',
+    ]) {
+      expect((await c.post(path, { email, otp: '123456', password: 'Hacked#Pass1234', type: 'forget-password' })).status, path).toBe(404)
+    }
+  })
+
+  it('only sign-in codes can be requested, and no other code is ever stored', async () => {
+    const email = uniqueEmail('types')
+    await signUpVerified(client(), email)
+    for (const type of ['forget-password', 'email-verification', 'change-email']) {
+      const res = await client().post('/api/auth/email-otp/send-verification-otp', { email, type }, captcha)
+      expect(res.status, type).toBe(400)
+    }
+    const rows = (
+      await env.DB.prepare("SELECT identifier FROM verification WHERE identifier LIKE '%' || ? AND identifier NOT LIKE 'sign-in-otp-%'")
+        .bind(email)
+        .all<{ identifier: string }>()
+    ).results
+    expect(rows).toEqual([])
+  })
+})
+
 describe('changing the email', () => {
   it('the CURRENT address must approve it', async () => {
     const email = uniqueEmail('old')

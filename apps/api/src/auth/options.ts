@@ -20,6 +20,19 @@ import { logAuthEvent, signInMethod } from './events'
  */
 const SESSION_COOKIE_CACHE_SECONDS = 5 * 60
 
+/**
+ * The email-code plugin is used ONLY for "email me a sign-in code". Its other features (reset the
+ * password or confirm the email with a code) are never offered: their codes would be created but
+ * never sent, leaving 6-digit codes an attacker could guess. They are always switched off.
+ */
+const UNUSED_EMAIL_CODE_PATHS = [
+  '/email-otp/request-password-reset',
+  '/forget-password/email-otp',
+  '/email-otp/reset-password',
+  '/email-otp/verify-email',
+  '/email-otp/check-verification-otp',
+]
+
 /** Better Auth routes that only make sense when emails can be sent */
 const EMAIL_PATHS = [
   '/send-verification-email',
@@ -27,11 +40,6 @@ const EMAIL_PATHS = [
   '/change-email',
   '/email-otp/send-verification-otp',
   '/sign-in/email-otp',
-  '/email-otp/check-verification-otp',
-  '/email-otp/verify-email',
-  '/email-otp/request-password-reset',
-  '/email-otp/reset-password',
-  '/forget-password/email-otp',
 ]
 
 export type AuthDeps = {
@@ -76,7 +84,7 @@ export function authOptions({ config, db, background }: AuthDeps) {
     // Better Auth's own limiter keeps counts in memory, which isn't shared between Worker instances.
     // middleware/rate-limit.ts uses Cloudflare's rate-limit bindings instead.
     rateLimit: { enabled: false },
-    disabledPaths: emailOn ? [] : EMAIL_PATHS,
+    disabledPaths: [...UNUSED_EMAIL_CODE_PATHS, ...(emailOn ? [] : EMAIL_PATHS)],
 
     emailAndPassword: {
       enabled: true,
@@ -204,6 +212,13 @@ export function authOptions({ config, db, background }: AuthDeps) {
     },
 
     hooks: {
+      // Codes can only be requested for signing in. Without this, "email-verification" or
+      // "forget-password" codes could be created (and never sent) for anyone's email
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === '/email-otp/send-verification-otp' && ctx.body?.type !== 'sign-in') {
+          throw new APIError('BAD_REQUEST', { message: 'Only sign-in codes can be requested', code: 'INVALID_OTP_TYPE' })
+        }
+      }),
       after: createAuthMiddleware(async (ctx) => {
         const failed = isAPIError(ctx.context.returned)
         // Failed sign-ins go to the account's log (1 read to find it), so users see attacks on them

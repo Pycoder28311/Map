@@ -8,13 +8,18 @@ const STRICT_PATHS = new Set([
   '/api/auth/sign-up/email',
   '/api/auth/sign-in/email-otp',
   '/api/auth/email-otp/send-verification-otp',
-  '/api/auth/email-otp/check-verification-otp',
   '/api/auth/request-password-reset',
   '/api/auth/reset-password',
   '/api/auth/send-verification-email',
   '/api/auth/change-password',
   '/api/auth/change-email',
   '/api/auth/delete-user',
+  // switched off in auth/options.ts; listed so they stay protected if ever switched back on
+  '/api/auth/email-otp/request-password-reset',
+  '/api/auth/forget-password/email-otp',
+  '/api/auth/email-otp/reset-password',
+  '/api/auth/email-otp/verify-email',
+  '/api/auth/email-otp/check-verification-otp',
 ])
 
 /** Of those, the ones that name an account by email: also AUTH_EMAIL (5/min per email), against many-IP attacks */
@@ -25,7 +30,15 @@ const EMAIL_PATHS = new Set([
   '/api/auth/email-otp/send-verification-otp',
   '/api/auth/request-password-reset',
   '/api/auth/send-verification-email',
+  '/api/auth/email-otp/request-password-reset',
+  '/api/auth/forget-password/email-otp',
+  '/api/auth/email-otp/reset-password',
+  '/api/auth/email-otp/verify-email',
+  '/api/auth/email-otp/check-verification-otp',
 ])
+
+/** Bodies of the strict actions are tiny; anything bigger is refused, never skipped */
+const MAX_BODY_BYTES = 10_000
 
 const tooMany = () =>
   Response.json(errorBody('TOO_MANY_REQUESTS', 'Too many attempts. Please wait a minute and try again.'), {
@@ -33,15 +46,25 @@ const tooMany = () =>
     headers: { 'Retry-After': '60' },
   })
 
-/** The `email` field of a small JSON body, normalized; null when there is none */
-async function emailOf(req: Request): Promise<string | null> {
-  const length = Number(req.headers.get('content-length') ?? '0')
-  if (!req.headers.get('content-type')?.includes('application/json') || length > 10_000) return null
+/**
+ * The body of a strict action, read as JSON. The site always sends JSON, so any other format
+ * (forms, multipart) or an oversized body is refused: otherwise the email couldn't be read and the
+ * per-email limit would be skipped. Returns a Response to send back, or the parsed body.
+ */
+async function readStrictBody(req: Request): Promise<Response | Record<string, unknown>> {
+  const type = req.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
+  if (type !== 'application/json') {
+    return Response.json(errorBody('UNSUPPORTED_MEDIA_TYPE', 'Send the request as JSON.'), { status: 415 })
+  }
+  const tooLarge = () => Response.json(errorBody('PAYLOAD_TOO_LARGE', 'The request is too large.'), { status: 413 })
+  if (Number(req.headers.get('content-length') ?? '0') > MAX_BODY_BYTES) return tooLarge()
+  const text = await req.clone().text() // also covers bodies sent without a Content-Length
+  if (text.length > MAX_BODY_BYTES) return tooLarge()
   try {
-    const body = (await req.clone().json()) as { email?: unknown }
-    return typeof body.email === 'string' ? body.email.trim().toLowerCase() : null
+    const body: unknown = text ? JSON.parse(text) : {}
+    return body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {}
   } catch {
-    return null
+    return Response.json(errorBody('BAD_REQUEST', 'Invalid JSON.'), { status: 400 })
   }
 }
 
@@ -58,9 +81,13 @@ export const rateLimit = createMiddleware<AppEnv>(async (c, next) => {
     return next()
   }
   if (!(await c.env.AUTH_STRICT.limit({ key: `${ip}:${path}` })).success) return tooMany()
-  if (EMAIL_PATHS.has(path)) {
-    const email = await emailOf(c.req.raw)
-    if (email && !(await c.env.AUTH_EMAIL.limit({ key: `${email}:${path}` })).success) return tooMany()
+
+  const body = await readStrictBody(c.req.raw)
+  if (body instanceof Response) return body
+  if (EMAIL_PATHS.has(path) && typeof body.email === 'string') {
+    // the same normalization Better Auth uses, so " Victim@X.com " and "victim@x.com" share one counter
+    const email = body.email.trim().toLowerCase()
+    if (!(await c.env.AUTH_EMAIL.limit({ key: `${email}:${path}` })).success) return tooMany()
   }
   await next()
 })

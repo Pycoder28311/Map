@@ -132,6 +132,42 @@ describe('rate limits', () => {
   })
 })
 
+describe('rate-limit bypasses (found by attacking the API)', () => {
+  it('sensitive actions refuse non-JSON bodies, so the per-email limit can always read the email', async () => {
+    const c = new Client()
+    const form = await c.fetch('/api/auth/sign-in/email', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'email=victim%40example.com&password=wrong-password-123',
+    })
+    expect(form.status).toBe(415)
+    const multipart = new FormData()
+    multipart.set('email', 'victim@example.com')
+    multipart.set('password', 'wrong-password-123')
+    expect((await c.fetch('/api/auth/sign-in/email', { method: 'POST', body: multipart })).status).toBe(415)
+  })
+
+  it('oversized bodies are refused instead of skipping the per-email limit', async () => {
+    const res = await new Client().post('/api/auth/sign-in/email', {
+      email: 'victim@example.com',
+      password: 'wrong-password-123',
+      padding: 'A'.repeat(11_000),
+    })
+    expect(res.status).toBe(413)
+  })
+
+  it('the per-email limit still counts emails written with different case and spaces', async () => {
+    const email = uniqueEmail('casing')
+    await new Client().signUp(email)
+    const variants = [email, email.toUpperCase(), ` ${email} `]
+    const statuses: number[] = []
+    for (let i = 0; i < 11; i++) {
+      statuses.push((await new Client(newIp()).signIn(variants[i % 3]!, 'wrong-password-123')).status)
+    }
+    expect(statuses).toContain(429)
+  })
+})
+
 describe('security log', () => {
   it('records sign-up, sign-in, failed sign-ins and password changes, newest first, paginated', async () => {
     const email = uniqueEmail('log')
