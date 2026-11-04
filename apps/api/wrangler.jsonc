@@ -1,0 +1,44 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "backendformat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // One Worker serves the whole site: /api/* runs the Hono app (src/index.ts),
+  // every other path is the React build from apps/web (run `npm run build` at the root first)
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Create it with: npx wrangler d1 create backendformat-db  → paste the database_id here
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "backendformat-db",
+      "database_id": "e39edac1-c732-4dbf-811a-5a76afc1d848",
+      "migrations_dir": "drizzle"
+    }
+  ],
+
+  // Create it with: npx wrangler r2 bucket create backendformat-files
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "backendformat-files"
+    }
+  ],
+
+  // Not secret. Secrets (BETTER_AUTH_SECRET) go in .dev.vars locally and `wrangler secret put` in production
+  "vars": {
+    // The site's public address in production (e.g. https://example.com). Locally .dev.vars overrides it
+    "BETTER_AUTH_URL": "https://backendformat.example.workers.dev"
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}

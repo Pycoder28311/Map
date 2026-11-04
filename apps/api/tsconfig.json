@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    // Worker runtime globals (Request, Response, D1Database, R2Bucket, …)
+    "types": ["@cloudflare/workers-types"],
+    // `npm run typecheck` also writes .d.ts files to dist-types/: apps/web imports
+    // the API's route types (AppType) from there for the typed Hono client
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist-types",
+    "rootDir": "src"
+  },
+  "include": ["src"]
+}
