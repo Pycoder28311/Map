@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "backendformat-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "e39edac1-c732-4dbf-811a-5a76afc1d848",
       "migrations_dir": "drizzle"
     }
   ],
