@@ -3,7 +3,7 @@
  * to another website. Refuses "//x", "/\x" (browsers read a backslash as a slash), "javascript:",
  * control characters, and anything that resolves to another origin.
  */
-export function safeNext(next: string | null, fallback = '/account') {
+export function safeNext(next: string | null, fallback = '/auth/account') {
   if (!next || !next.startsWith('/') || next.startsWith('//')) return fallback
   // a backslash (browsers read it as "/") or any control character (newlines, tabs…)
   if ([...next].some((ch) => ch === '\\' || ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f)) return fallback

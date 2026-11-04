@@ -18,6 +18,14 @@ export default defineConfig(async () => {
             BETTER_AUTH_URL: 'http://localhost:8787',
             ADMIN_EMAILS: 'boss@example.com',
             PASSWORD_BREACH_CHECK: 'off', // the leaked-password service needs internet
+            // Optional features OFF, whatever a local .dev.vars says (empty = not set).
+            // test/email.test.ts switches email + Turnstile on for its own auth instance
+            RESEND_API_KEY: '',
+            EMAIL_FROM: '',
+            GOOGLE_CLIENT_ID: '',
+            GOOGLE_CLIENT_SECRET: '',
+            TURNSTILE_SITE_KEY: '',
+            TURNSTILE_SECRET_KEY: '',
             TEST_MIGRATIONS: migrations,
           },
         },

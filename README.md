@@ -11,6 +11,20 @@ React website + Cloudflare Worker API in one npm workspace.
 In production **one Worker** serves everything: `/api/*` runs Hono, every other path is the React build.
 The site and the API share one origin, so Better Auth cookies need no CORS setup.
 
+## Website pages
+
+| Page | What it does |
+|---|---|
+| `/` | "You are logged in as …" with your email, or a Sign in button |
+| `/auth/sign-in` | Password, "Email me a code" (email on), Continue with Google (Google on) |
+| `/auth/sign-up` | Create an account; with email on, confirm it from the inbox first |
+| `/auth/forgot-password` | Emails a reset link (email on) |
+| `/auth/reset-password` | Opened from the reset email |
+| `/auth/account` | Name, email, password, signed-in devices, security activity, sign out, delete |
+
+Pages are plain HTML with no styling, and only show the options that are switched on
+(`GET /api/public-config`). Every rule is enforced by the API, not by the pages.
+
 ## First-time setup
 
 ```bash
