@@ -1,0 +1,114 @@
+// TEST-ONLY resources over the example tables (see schema.ts)
+import { z } from 'zod'
+import { belongsTo, defineResource, hasMany, hasOne, manyToMany, type AnyResource } from '../../src/lib/crud'
+import { auditEntry, category, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
+
+const shortId = z.string().min(1).max(64)
+
+const projectCreate = z.object({ name: z.string().trim().min(1).max(80) }).strict()
+export const projects = defineResource({
+  name: 'projects',
+  table: project,
+  access: 'owner',
+  create: projectCreate,
+  update: projectCreate.partial(),
+  columns: { id: project.id, name: project.name, createdAt: project.createdAt },
+  relations: { notes: hasMany((): AnyResource => notes, { column: note.projectId, limit: 3 }) },
+  includable: ['notes'],
+})
+
+const noteCreate = z
+  .object({
+    title: z.string().trim().min(1).max(120),
+    body: z.string().max(5000).optional(),
+    pinned: z.boolean().optional(),
+    projectId: shortId.nullable().optional(),
+    tagIds: z.array(shortId).max(50).optional(),
+  })
+  .strict()
+export const notes = defineResource({
+  name: 'notes',
+  table: note,
+  access: 'owner',
+  create: noteCreate,
+  update: noteCreate.partial(),
+  columns: {
+    id: note.id,
+    title: note.title,
+    body: note.body,
+    pinned: note.pinned,
+    projectId: note.projectId,
+    createdAt: note.createdAt,
+    updatedAt: note.updatedAt,
+  },
+  relations: {
+    project: belongsTo((): AnyResource => projects, { column: note.projectId, linkable: 'owner' }),
+    settings: hasOne((): AnyResource => settings, { column: noteSettings.noteId }),
+    tags: manyToMany((): AnyResource => tags, { through: noteTag, from: noteTag.noteId, to: noteTag.tagId, input: 'tagIds', max: 5, linkable: 'owner' }),
+  },
+  includable: ['project', 'settings', 'tags'],
+})
+
+const tagCreate = z.object({ name: z.string().trim().min(1).max(40) }).strict()
+export const tags = defineResource({
+  name: 'tags',
+  table: tag,
+  access: 'owner',
+  create: tagCreate,
+  update: tagCreate.partial(),
+  columns: { id: tag.id, name: tag.name },
+})
+
+const settingsCreate = z.object({ noteId: shortId, color: z.enum(['none', 'red', 'blue']).optional() }).strict()
+export const settings = defineResource({
+  name: 'settings',
+  table: noteSettings,
+  access: 'owner',
+  create: settingsCreate,
+  update: z.object({ color: z.enum(['none', 'red', 'blue']) }).partial().strict(),
+  columns: { id: noteSettings.id, noteId: noteSettings.noteId, color: noteSettings.color },
+  relations: { note: belongsTo((): AnyResource => notes, { column: noteSettings.noteId, linkable: 'owner' }) },
+})
+
+const invoiceCreate = z.object({ projectId: shortId, amount: z.number().int().min(0).max(1_000_000) }).strict()
+export const invoices = defineResource({
+  name: 'invoices',
+  table: invoice,
+  access: 'owner',
+  create: invoiceCreate,
+  update: invoiceCreate.pick({ amount: true }).partial().strict(),
+  columns: { id: invoice.id, projectId: invoice.projectId, amount: invoice.amount },
+  relations: { project: belongsTo((): AnyResource => projects, { column: invoice.projectId, linkable: 'owner' }) },
+})
+
+const postCreate = z.object({ title: z.string().trim().min(1).max(120) }).strict()
+export const posts = defineResource({
+  name: 'posts',
+  table: post,
+  access: 'public-owner',
+  create: postCreate,
+  update: postCreate.partial(),
+  columns: { id: post.id, title: post.title, createdAt: post.createdAt },
+})
+
+const categoryCreate = z.object({ name: z.string().trim().min(1).max(40) }).strict()
+export const categories = defineResource({
+  name: 'categories',
+  table: category,
+  access: 'public-read',
+  create: categoryCreate,
+  update: categoryCreate.partial(),
+  columns: { id: category.id, name: category.name },
+})
+
+const auditCreate = z.object({ message: z.string().min(1).max(200) }).strict()
+export const audit = defineResource({
+  name: 'audit',
+  table: auditEntry,
+  access: 'admin',
+  create: auditCreate,
+  update: auditCreate.partial(),
+  columns: { id: auditEntry.id, message: auditEntry.message },
+})
+
+export const allResources = [projects, notes, tags, settings, invoices, posts, categories, audit]

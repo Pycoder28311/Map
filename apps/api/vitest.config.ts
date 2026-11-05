@@ -7,6 +7,8 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig(async () => {
   mkdirSync('../web/dist', { recursive: true }) // wrangler.jsonc's assets folder must exist
   const migrations = await readD1Migrations('./drizzle')
+  // TEST-ONLY example tables for the CRUD system (never applied by a deploy)
+  const fixtureMigrations = await readD1Migrations('./test/fixtures/drizzle')
   return {
     plugins: [
       cloudflareTest({
@@ -27,6 +29,7 @@ export default defineConfig(async () => {
             TURNSTILE_SITE_KEY: '',
             TURNSTILE_SECRET_KEY: '',
             TEST_MIGRATIONS: migrations,
+            TEST_FIXTURE_MIGRATIONS: fixtureMigrations,
           },
         },
       }),

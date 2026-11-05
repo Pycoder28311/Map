@@ -16,6 +16,7 @@ export type Bindings = {
   ADMIN_EMAILS?: string
   TURNSTILE_SITE_KEY?: string
   PASSWORD_BREACH_CHECK?: string // "off" disables the Have I Been Pwned check (local tests only)
+  CRUD_STATS?: string // "on" logs rows read/written per CRUD request (local development only)
 
   // secrets (dashboard → Variables and Secrets → type Secret; .dev.vars locally)
   BETTER_AUTH_SECRET: string

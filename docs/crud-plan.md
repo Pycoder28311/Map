@@ -1,7 +1,8 @@
 # Plan: reusable CRUD system
 
-Status: **plan only — nothing built yet.**
-Branch: `ccr-0b271ca2-hots6s`, started from `main` (it already has the complete auth part).
+Status: **built** on `main` (phases 1–7). How to use it: [docs/crud.md](crud.md).
+Decisions taken: example tables are **test-only** (`apps/api/test/fixtures`); the security log on
+account deletion stays as it is (auth unchanged); pages default 20, max 100.
 Goal: one shared, secure way to add tables and their API with the least code, and the fewest
 D1 reads and writes per request.
 
@@ -64,7 +65,7 @@ apps/api/src/
 └── index.ts               one .route('/x', crudRoutes(x)) line per table
 
 packages/shared/src/<table>.ts    zod create/update schemas (.strict()), also used by React
-apps/api/scripts/check-indexes.ts npm run check:indexes — EXPLAIN QUERY PLAN for every declared list
+apps/api/test/crud/indexes.test.ts npm run check:indexes — EXPLAIN QUERY PLAN for every declared list
 apps/api/test/crud/*.test.ts      security + correctness tests (local Workers runtime)
 docs/crud.md                      the how-to guide (written in phase 7)
 ```

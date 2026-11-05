@@ -6,7 +6,7 @@ import { getAuth } from './auth'
 import type { Bindings } from './bindings'
 import { getDb } from './db'
 import { authEvent } from './db/schema'
-import { errorBody } from './lib/errors'
+import { errorBody, HttpError } from './lib/errors'
 import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
 import { checkEnv } from './middleware/env'
@@ -28,7 +28,13 @@ app.use(rateLimit)
 app.on(['GET', 'POST'], '/auth/*', (c) => getAuth(c.env).handler(c.req.raw))
 
 app.onError((err, c) => {
-  if (err instanceof HTTPException) return err.getResponse()
+  if (err instanceof HttpError) return err.getResponse()
+  // Hono's own errors (e.g. malformed JSON): same { code, message } shape as every other error
+  if (err instanceof HTTPException) {
+    if (err.res) return err.getResponse() // a ready-made response attached to the error: keep it
+    const status = err.status
+    return c.json(errorBody(status === 400 ? 'BAD_REQUEST' : 'REQUEST_FAILED', err.message || 'Invalid request'), status)
+  }
   console.error(err)
   return c.json(errorBody('INTERNAL_ERROR', 'Something went wrong. Please try again.'), 500)
 })

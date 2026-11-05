@@ -60,8 +60,10 @@ src/
 ├── routes/
 │   ├── me.ts              GET /api/me · GET /api/me/events
 │   └── public-config.ts   GET /api/public-config (which sign-in options are on)
+├── lib/crud/              the reusable CRUD system (docs/crud.md)
+├── resources/             one defineResource() per real table (none yet)
 └── db/                    Drizzle: auth tables (generated) + auth_event
-test/                      29 tests in a local Workers runtime (npm test)
+test/                      90 tests (auth + CRUD) in a local Workers runtime (npm test)
 ```
 
 ## Requests

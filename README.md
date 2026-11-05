@@ -8,6 +8,10 @@ React website + Cloudflare Worker API in one npm workspace.
 | `apps/api` | Cloudflare Worker | Hono, Drizzle ORM (D1), Better Auth, Zod — see [apps/api/README.md](apps/api/README.md) |
 | `packages/shared` | Code used by both | Account rules (password, email, name) |
 
+**Adding tables:** the reusable CRUD system (`apps/api/src/lib/crud`) gives a table list / get /
+create / update / remove with security, pagination, relations and generated indexes —
+see [docs/crud.md](docs/crud.md).
+
 In production **one Worker** serves everything: `/api/*` runs Hono, every other path is the React build.
 The site and the API share one origin, so Better Auth cookies need no CORS setup.
 
@@ -71,5 +75,5 @@ The deploy applies new migrations to D1 first. Variables and secrets are listed 
 npm run typecheck   # all workspaces (also writes apps/api/dist-types for the typed client)
 npm run lint
 npm run build
-npm test -w apps/api   # 29 auth tests in a local Workers runtime (no internet, no remote database)
+npm test -w apps/api   # 90 auth + CRUD tests in a local Workers runtime (no internet, no remote database)
 ```

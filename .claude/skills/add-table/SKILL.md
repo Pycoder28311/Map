@@ -1,0 +1,32 @@
+---
+name: add-table
+description: Add, change or remove a database table and its API in BackendFormat using the reusable CRUD system (apps/api/src/lib/crud). Use when the user asks for a new table, model, resource or endpoint for data, or to add/remove/rename a field or a relation (one-to-many, one-to-one, many-to-many).
+---
+
+# Add or change a table (BackendFormat CRUD system)
+
+Read `docs/crud.md` first; it is the source of truth. Follow it exactly.
+
+## Rules
+- Never run anything with `--remote`, and never `db:migrate:remote`. Only local commands. The real
+  database changes only when the user's push to `main` deploys.
+- Don't change the auth part (`src/auth/*`, Better Auth tables) unless the user asks for it.
+- Schema files import helpers from `../lib/crud/table` (not the `lib/crud` barrel: drizzle-kit runs in Node).
+- Every create/update schema is a zod `.strict()` object; never include `id` or the owner column.
+- Lists: 2–4 per table, only what the frontend uses. Each list is an index (a write per insert).
+- Public tables (`public-read`, `public-owner`) need `listScope: 'all'` on the table.
+- Relation targets are written `(): AnyResource => other`.
+
+## Adding a table
+1. Table with `table()` + `lists` in `apps/api/src/db/schema.ts`.
+2. zod schemas in `packages/shared/src/<name>.ts` (export from `packages/shared/src/index.ts`).
+3. `defineResource({...})` in `apps/api/src/resources/<name>.ts`; add it to `src/resources/index.ts`.
+4. `.route('/<name>', crudRoutes(<resource>))` in the `routes` chain of `apps/api/src/index.ts`.
+5. `npm run db:generate -w apps/api` — review the SQL (no table rebuilds of referenced tables without telling the user).
+6. `npm run typecheck`, `npm run check:indexes -w apps/api`, `npm test`, `npm run build`.
+7. Tell the user what the migration does before they push it to `main`.
+
+## Removing a field / table or renaming in the database
+Two commits: first stop using it everywhere (zod, `columns`, `lists`, hooks, React, relations),
+then remove it from the schema and generate the migration. Warn the user that data is deleted
+and suggest D1 Time Travel / an export first.

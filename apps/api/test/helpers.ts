@@ -12,7 +12,7 @@ export class Client {
   cookies = new Map<string, string>()
   constructor(
     public ip = newIp(),
-    private handler: (req: Request) => Promise<Response> = (req) => exports.default.fetch(req),
+    private handler: (req: Request) => Response | Promise<Response> = (req) => exports.default.fetch(req),
   ) {}
 
   async fetch(path: string, init: RequestInit & { json?: unknown } = {}) {

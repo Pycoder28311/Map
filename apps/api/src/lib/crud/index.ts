@@ -1,0 +1,6 @@
+// The reusable CRUD system. See docs/crud.md for how to add a table.
+export { belongsTo, defineResource, hasMany, hasOne, manyToMany } from './define'
+export type { Access, AnyResource, CrudCtx, Linkable, Resource, RowOf } from './define'
+export { crudRoutes } from './routes'
+export { createdAt, id, junction, ownerId, ref, table, updatedAt } from './table'
+export type { Page } from './pagination'

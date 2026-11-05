@@ -18,3 +18,5 @@ TURNSTILE_SECRET_KEY=
 ADMIN_EMAILS=
 # "off" skips the leaked-password check (it needs internet). Keep it on in production
 PASSWORD_BREACH_CHECK=on
+# "on" logs rows read / written for every CRUD request (local development only, never in production)
+CRUD_STATS=off
