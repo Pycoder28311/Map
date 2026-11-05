@@ -186,6 +186,61 @@ Throw `forbidden()` / `badRequest()` from `src/lib/errors`.
 
 ---
 
+## Caching
+
+Three kinds, each for one kind of data:
+
+| Data | Cache | Where |
+|---|---|---|
+| Site files (JS, CSS, images) | browser, 1 year (`/assets/*`, names change every build) | `apps/web/public/_headers` |
+| Public tables read a lot, changed rarely | **Cloudflare edge (Cache API)** — opt-in per table | `cache: { maxAge }` |
+| Private data (`owner`, `admin`) | **React only** (TanStack Query, this tab's memory) | `apps/web/src/lib/crud-client.ts` |
+
+Every other CRUD answer is sent with `Cache-Control: no-store`: browsers never keep database data.
+
+### Edge cache for a public table — one line
+
+```ts
+export const articles = defineResource({
+  name: 'articles',
+  access: 'public-read',            // only public-read / public-owner may cache (else startup error)
+  // …
+  cache: { maxAge: 300 },           // ← ON: Cloudflare keeps copies 5 min. Delete the line: OFF
+  // cache: { maxAge: 300, browserMaxAge: 30 }  // + 30 s in the visitor's browser
+})
+```
+
+- **Cached addresses** (stable, so a change knows exactly what to purge): `GET /api/articles/:id`
+  with no parameters, and the **first page** of each list without filters (`/api/articles`,
+  `?sort=title`, `?sort=-title`). Filters, next pages, `?limit=`, `?include=` always read D1.
+- **One copy for every visitor**, computed as an anonymous visitor (the session isn't even read),
+  so nothing user-specific can leak and a HIT costs **0 D1 reads**. Headers: `X-Cache: HIT|MISS`.
+- **After create / update / remove**: only that row's address + the first list pages are deleted —
+  here at once, and in every data center through the Purge API when `CF_ZONE_ID` +
+  `CF_PURGE_TOKEN` are set (`maxAge` is the safety net if a purge fails). The author sees the change
+  at once (their React cache gets the saved row).
+- **Not for** data that changes all the time (comments, chat): just read D1 (indexed) and, if
+  needed, refresh in React every 10–30 s (`refetchInterval`).
+- Works only on a **custom domain**: on `*.workers.dev` every request is a MISS (reads D1).
+
+Purge settings (Worker → Settings → Variables and Secrets, both or neither):
+`CF_ZONE_ID` (Text: the domain → Overview → Zone ID) and `CF_PURGE_TOKEN` (Secret: My Profile →
+API Tokens → custom token with only *Zone → Cache Purge → Purge* for that domain).
+
+### React cache for private data
+
+```ts
+const notes = useCrudList<Note>('notes', { sort: '-createdAt' })   // pages: notes.fetchNextPage()
+const note = useCrudItem<Note>('notes', id, { include: 'tags' })
+const update = useCrudUpdate<Note>('notes')                         // update.mutate({ id, data })
+```
+
+- Your own changes show **immediately** (the saved row goes into the cache, lists refresh),
+  whatever `staleTime` is. `staleTime` (default 30 s, per hook) only limits how long changes by
+  **others** take to appear: use `{ staleTime: 0 }` for data that must always be current.
+- When the signed-in user changes (sign-out, deletion, another account) the cache is emptied
+  (`components/ClearCacheOnUserChange.tsx`), so nobody sees the previous user's data.
+
 ## Cost (measured with D1's counters, `test/crud/cost.test.ts`)
 
 Note table with 5 secondary indexes:
@@ -199,6 +254,7 @@ Note table with 5 secondary indexes:
 | update, nothing changed | 1 | **0** |
 | update of an unindexed field | 3 | 1 |
 | remove | 2 | 1 (+ cascaded children) |
+| get / first page of a cached table, HIT | **0** | 0 |
 
 See it while developing: `CRUD_STATS=on` in `apps/api/.dev.vars` logs
 `[crud] GET /api/notes → 1 queries, rows read 21, rows written 0` for every request.

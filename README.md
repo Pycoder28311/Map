@@ -75,5 +75,5 @@ The deploy applies new migrations to D1 first. Variables and secrets are listed 
 npm run typecheck   # all workspaces (also writes apps/api/dist-types for the typed client)
 npm run lint
 npm run build
-npm test -w apps/api   # 90 auth + CRUD tests in a local Workers runtime (no internet, no remote database)
+npm test -w apps/api   # 103 auth + CRUD tests in a local Workers runtime (no internet, no remote database)
 ```

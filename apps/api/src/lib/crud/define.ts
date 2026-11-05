@@ -131,6 +131,19 @@ export type ResourceConfig<
   /** The ONE function shaping every output: list, get, create, update and as an included relation */
   serialize?: (row: RowOf<Cols> & Record<string, unknown>, ctx: CrudCtx) => Out
   pageSize?: { default?: number; max?: number }
+  /**
+   * Cloudflare edge cache (Cache API) for this table — ONLY for public tables that are read a lot and
+   * change rarely. One copy serves every visitor; changes purge it (see lib/crud/cache.ts).
+   * Leave it out (the default) and nothing is cached.
+   */
+  cache?: CacheOptions
+}
+
+export type CacheOptions = {
+  /** Seconds a copy lives at Cloudflare (1–86400). Also the longest a missed purge can show old data */
+  maxAge: number
+  /** Seconds a copy may live in the visitor's browser (default 0: always asks Cloudflare) */
+  browserMaxAge?: number
 }
 
 export type Resource<
@@ -222,6 +235,16 @@ export function defineResource<
     }
   }
   for (const name of config.includable ?? []) if (!relations[name]) fail(`includable "${name}" is not a relation`)
+
+  if (config.cache) {
+    // one cached copy is shown to EVERY visitor: only data everyone may see the same way
+    if (config.access !== 'public-read' && config.access !== 'public-owner')
+      fail(`cache is only for public tables (public-read / public-owner), not "${config.access}"`)
+    const { maxAge, browserMaxAge = 0 } = config.cache
+    if (!Number.isInteger(maxAge) || maxAge < 1 || maxAge > 86400) fail('cache.maxAge must be 1–86400 seconds')
+    if (!Number.isInteger(browserMaxAge) || browserMaxAge < 0 || browserMaxAge > maxAge)
+      fail('cache.browserMaxAge must be 0–maxAge seconds')
+  }
   if (info.options.lists.length === 0) fail('the table declares no lists')
 
   const max = Math.min(config.pageSize?.max ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE)

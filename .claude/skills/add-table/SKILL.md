@@ -16,6 +16,8 @@ Read `docs/crud.md` first; it is the source of truth. Follow it exactly.
 - Lists: 2–4 per table, only what the frontend uses. Each list is an index (a write per insert).
 - Public tables (`public-read`, `public-owner`) need `listScope: 'all'` on the table.
 - Relation targets are written `(): AnyResource => other`.
+- Edge cache (`cache: { maxAge }`) only for public tables read a lot and changed rarely — never for
+  private data or for things that change all the time (comments, chat). See "Caching" in docs/crud.md.
 
 ## Adding a table
 1. Table with `table()` + `lists` in `apps/api/src/db/schema.ts`.

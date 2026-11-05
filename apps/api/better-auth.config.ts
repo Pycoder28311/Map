@@ -16,6 +16,7 @@ export const auth = betterAuth(
       turnstile: { siteKey: 'schema', secretKey: 'schema' },
       adminEmails: [],
       breachCheck: false,
+      purge: null,
     },
     db: {} as never,
     background: () => {},

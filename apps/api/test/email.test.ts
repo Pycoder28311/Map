@@ -26,6 +26,7 @@ const config: AppConfig = {
   turnstile: { siteKey: 'site', secretKey: 'secret' },
   adminEmails: ['chief@example.com'],
   breachCheck: false,
+  purge: null,
 }
 
 const auth = betterAuth({

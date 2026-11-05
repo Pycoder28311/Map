@@ -17,6 +17,8 @@ export type AppConfig = {
   /** Verified users with these emails become admins when they sign in */
   adminEmails: string[]
   breachCheck: boolean
+  /** Purging cached CRUD data in every data center. Off until CF_ZONE_ID + CF_PURGE_TOKEN are set */
+  purge: { zoneId: string; token: string } | null
 }
 
 const cache = new WeakMap<object, AppConfig>()
@@ -44,6 +46,7 @@ export function getConfig(env: Bindings): AppConfig {
       .map((email) => email.trim().toLowerCase())
       .filter(Boolean),
     breachCheck: e.PASSWORD_BREACH_CHECK === 'on',
+    purge: e.CF_ZONE_ID && e.CF_PURGE_TOKEN ? { zoneId: e.CF_ZONE_ID, token: e.CF_PURGE_TOKEN } : null,
   }
   cache.set(env, config)
   return config

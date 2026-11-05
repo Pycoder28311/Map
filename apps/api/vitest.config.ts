@@ -28,6 +28,8 @@ export default defineConfig(async () => {
             GOOGLE_CLIENT_SECRET: '',
             TURNSTILE_SITE_KEY: '',
             TURNSTILE_SECRET_KEY: '',
+            CF_ZONE_ID: '',
+            CF_PURGE_TOKEN: '',
             TEST_MIGRATIONS: migrations,
             TEST_FIXTURE_MIGRATIONS: fixtureMigrations,
           },

@@ -1,18 +1,18 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import App from './App'
+import { ClearCacheOnUserChange } from './components/ClearCacheOnUserChange'
 import { RequireAuth } from './components/RequireAuth'
 import { MovedTo, NotFound } from './components/Routing'
+import { queryClient } from './lib/query'
 import Account from './routes/auth/account'
 import ForgotPassword from './routes/auth/forgot-password'
 import ResetPassword from './routes/auth/reset-password'
 import SignIn from './routes/auth/sign-in'
 import SignUp from './routes/auth/sign-up'
-
-const queryClient = new QueryClient()
 
 const router = createBrowserRouter([
   { path: '/', element: <App /> },
@@ -44,6 +44,7 @@ const router = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
+      <ClearCacheOnUserChange />
       <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,

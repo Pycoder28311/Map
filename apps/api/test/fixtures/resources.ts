@@ -111,4 +111,16 @@ export const audit = defineResource({
   columns: { id: auditEntry.id, message: auditEntry.message },
 })
 
-export const allResources = [projects, notes, tags, settings, invoices, posts, categories, audit]
+/** Same posts, cached at Cloudflare for 60 s. `viewer` proves cached copies are built as anonymous */
+export const cachedPosts = defineResource({
+  name: 'cached-posts',
+  table: post,
+  access: 'public-owner',
+  create: postCreate,
+  update: postCreate.partial(),
+  columns: { id: post.id, title: post.title, createdAt: post.createdAt },
+  cache: { maxAge: 60, browserMaxAge: 10 },
+  serialize: (row, ctx) => ({ ...row, viewer: ctx.user ? 'signed-in' : 'anonymous' }),
+})
+
+export const allResources = [projects, notes, tags, settings, invoices, posts, categories, audit, cachedPosts]

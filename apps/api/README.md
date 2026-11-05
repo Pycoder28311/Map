@@ -31,6 +31,8 @@ Optional features switch on by setting their values — no code change. Half of 
 | `TURNSTILE_SITE_KEY` | Text | for Turnstile | Cloudflare → Turnstile → add widget (domain = your site) |
 | `TURNSTILE_SECRET_KEY` | Secret | for Turnstile | same widget |
 | `ADMIN_EMAILS` | Text | no | Comma-separated emails that become admin once proven (Google, or a reset link) |
+| `CF_ZONE_ID` | Text | for CRUD cache purge | your domain → Overview → Zone ID (only with a custom domain) |
+| `CF_PURGE_TOKEN` | Secret | for CRUD cache purge | My Profile → API Tokens → custom token: *Zone → Cache Purge → Purge* |
 
 `APP_NAME` (shown in emails) lives in `wrangler.jsonc`. `"keep_vars": true` there keeps the
 dashboard values on every deploy; secrets are always kept. Use the **runtime** Variables and Secrets,
@@ -63,7 +65,7 @@ src/
 ├── lib/crud/              the reusable CRUD system (docs/crud.md)
 ├── resources/             one defineResource() per real table (none yet)
 └── db/                    Drizzle: auth tables (generated) + auth_event
-test/                      90 tests (auth + CRUD) in a local Workers runtime (npm test)
+test/                      103 tests (auth + CRUD) in a local Workers runtime (npm test)
 ```
 
 ## Requests

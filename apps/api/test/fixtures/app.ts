@@ -11,7 +11,7 @@ import type { AppEnv } from '../../src/middleware/auth'
 import { csrfProtection } from '../../src/middleware/csrf'
 import { checkEnv } from '../../src/middleware/env'
 import { rateLimit } from '../../src/middleware/rate-limit'
-import { audit, categories, invoices, notes, posts, projects, settings, tags } from './resources'
+import { audit, cachedPosts, categories, invoices, notes, posts, projects, settings, tags } from './resources'
 
 const app = new Hono<AppEnv>().basePath('/api')
 app.use(checkEnv)
@@ -41,6 +41,7 @@ export const routes = app
   .route('/posts', crudRoutes(posts))
   .route('/categories', crudRoutes(categories))
   .route('/audit', crudRoutes(audit))
+  .route('/cached-posts', crudRoutes(cachedPosts))
 
 export type TestAppType = typeof routes
 

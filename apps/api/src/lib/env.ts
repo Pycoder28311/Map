@@ -11,6 +11,7 @@ const pairs: [string, string][] = [
   ['RESEND_API_KEY', 'EMAIL_FROM'],
   ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
   ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'],
+  ['CF_ZONE_ID', 'CF_PURGE_TOKEN'],
 ]
 
 const envSchema = z
@@ -24,6 +25,8 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: optionalText,
     TURNSTILE_SITE_KEY: optionalText,
     TURNSTILE_SECRET_KEY: optionalText,
+    CF_ZONE_ID: optionalText,
+    CF_PURGE_TOKEN: optionalText,
     ADMIN_EMAILS: z.string().default(''),
     PASSWORD_BREACH_CHECK: z.preprocess(emptyAsUndefined, z.enum(['on', 'off']).default('on')),
     DB: binding,
