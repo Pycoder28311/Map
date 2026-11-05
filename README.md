@@ -16,11 +16,11 @@ The site and the API share one origin, so Better Auth cookies need no CORS setup
 | Page | What it does |
 |---|---|
 | `/` | "You are logged in as …" with your email, or a Sign in button |
-| `/auth/sign-in` | Password, "Email me a code" (email on), Continue with Google (Google on) |
-| `/auth/sign-up` | Create an account; with email on, confirm it from the inbox first |
-| `/auth/forgot-password` | Emails a reset link (email on) |
+| `/auth/sign-in` | Password, and Continue with Google (Google on) |
+| `/auth/sign-up` | Create an account; you're signed in right away |
+| `/auth/forgot-password` | Emails a reset link (email on) — the only email the site sends |
 | `/auth/reset-password` | Opened from the reset email |
-| `/auth/account` | Name, email, password, signed-in devices, security activity, sign out, delete |
+| `/auth/account` | Name, password, signed-in devices, security activity, sign out, delete |
 
 Pages are plain HTML with no styling, and only show the options that are switched on
 (`GET /api/public-config`). Every rule is enforced by the API, not by the pages.
@@ -71,5 +71,5 @@ The deploy applies new migrations to D1 first. Variables and secrets are listed 
 npm run typecheck   # all workspaces (also writes apps/api/dist-types for the typed client)
 npm run lint
 npm run build
-npm test -w apps/api   # 31 auth tests in a local Workers runtime (no internet, no remote database)
+npm test -w apps/api   # 29 auth tests in a local Workers runtime (no internet, no remote database)
 ```

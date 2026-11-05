@@ -25,32 +25,8 @@ function layout(appName: string, lines: string[], action?: { label: string; url:
   </div></body></html>`
 }
 
-export const verifyEmail = ({ appName }: AppConfig, url: string): Content => ({
-  subject: `Confirm your ${appName} email`,
-  text: `Welcome to ${appName}! Open this link to confirm your email:\n\n${url}\n\nIf you didn't create an account, you can ignore this email.`,
-  html: layout(appName, ['Welcome! Confirm your email to finish creating your account.'], { label: 'Confirm email', url }, "If you didn't create an account, you can ignore this email."),
-})
-
 export const resetPasswordEmail = ({ appName }: AppConfig, url: string): Content => ({
   subject: `Reset your ${appName} password`,
   text: `Open this link to choose a new password (valid for 1 hour):\n\n${url}\n\nIf you didn't ask for this, you can ignore this email. Your password stays the same.`,
   html: layout(appName, ['Someone asked to reset your password. The link is valid for 1 hour.'], { label: 'Choose a new password', url }, "If you didn't ask for this, you can ignore this email. Your password stays the same."),
-})
-
-export const changeEmailConfirmation = ({ appName }: AppConfig, newEmail: string, url: string): Content => ({
-  subject: `Confirm changing your ${appName} email`,
-  text: `Someone asked to change your ${appName} email to ${newEmail}. Open this link to approve it:\n\n${url}\n\nIf this wasn't you, ignore this email and change your password.`,
-  html: layout(appName, [`Someone asked to change your email to <b>${escape(newEmail)}</b>.`], { label: 'Approve the change', url }, "If this wasn't you, ignore this email and change your password."),
-})
-
-export const deleteAccountEmail = ({ appName }: AppConfig, url: string): Content => ({
-  subject: `Confirm deleting your ${appName} account`,
-  text: `Open this link to permanently delete your ${appName} account and its data:\n\n${url}\n\nIf you didn't ask for this, ignore this email and change your password.`,
-  html: layout(appName, ['Open the link to <b>permanently delete</b> your account and its data. This cannot be undone.'], { label: 'Delete my account', url }, "If you didn't ask for this, ignore this email and change your password."),
-})
-
-export const signInCodeEmail = ({ appName }: AppConfig, code: string): Content => ({
-  subject: `Your ${appName} sign-in code: ${code}`,
-  text: `Your sign-in code is ${code}. It expires in 10 minutes.\n\nIf you didn't try to sign in, you can ignore this email.`,
-  html: layout(appName, ['Your sign-in code is:', `<span style="font-size:28px;letter-spacing:6px;font-weight:700">${escape(code)}</span>`, 'It expires in 10 minutes.'], undefined, "If you didn't try to sign in, you can ignore this email."),
 })

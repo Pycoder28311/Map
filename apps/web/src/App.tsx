@@ -8,7 +8,7 @@ export default function App() {
   const { data: session, isPending } = useSession()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  // email links (confirm email, delete account) come back here, with ?error=… when they failed
+  // a failed link (e.g. an expired one) comes back here with ?error=…
   const urlError = urlErrorMessage(params.get('error'))
 
   if (isPending) return <p>Loading…</p>

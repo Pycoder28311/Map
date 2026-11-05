@@ -4,11 +4,11 @@ import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@backendformat/shared'
 import type { BetterAuthOptions } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
-import { admin, captcha, emailOTP, haveIBeenPwned } from 'better-auth/plugins'
+import { admin, captcha, haveIBeenPwned } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
 import type { Db } from '../db'
 import * as schema from '../db/schema'
-import { changeEmailConfirmation, deleteAccountEmail, resetPasswordEmail, signInCodeEmail, verifyEmail } from '../emails'
+import { resetPasswordEmail } from '../emails'
 import type { AppConfig } from '../lib/config'
 import { sendEmail, type Email } from '../lib/email'
 import { logAuthEvent, signInMethod } from './events'
@@ -21,26 +21,18 @@ import { logAuthEvent, signInMethod } from './events'
 const SESSION_COOKIE_CACHE_SECONDS = 5 * 60
 
 /**
- * The email-code plugin is used ONLY for "email me a sign-in code". Its other features (reset the
- * password or confirm the email with a code) are never offered: their codes would be created but
- * never sent, leaving 6-digit codes an attacker could guess. They are always switched off.
+ * The ONLY email this site sends is the password-reset link. Sign-up and sign-in never send email
+ * (no confirmation link, no sign-in code), so these Better Auth routes are always switched off.
  */
-const UNUSED_EMAIL_CODE_PATHS = [
-  '/email-otp/request-password-reset',
-  '/forget-password/email-otp',
-  '/email-otp/reset-password',
-  '/email-otp/verify-email',
-  '/email-otp/check-verification-otp',
+const NEVER_USED_PATHS = [
+  '/send-verification-email', // confirmation links
+  '/verify-email',
+  '/change-email', // needs a confirmation email
+  '/delete-user/callback', // deleting is confirmed with the password instead of an email
 ]
 
-/** Better Auth routes that only make sense when emails can be sent */
-const EMAIL_PATHS = [
-  '/send-verification-email',
-  '/request-password-reset',
-  '/change-email',
-  '/email-otp/send-verification-otp',
-  '/sign-in/email-otp',
-]
+/** Routes that need email to be configured (RESEND_API_KEY + EMAIL_FROM) */
+const EMAIL_PATHS = ['/request-password-reset', '/reset-password']
 
 export type AuthDeps = {
   config: AppConfig
@@ -84,12 +76,12 @@ export function authOptions({ config, db, background }: AuthDeps) {
     // Better Auth's own limiter keeps counts in memory, which isn't shared between Worker instances.
     // middleware/rate-limit.ts uses Cloudflare's rate-limit bindings instead.
     rateLimit: { enabled: false },
-    disabledPaths: [...UNUSED_EMAIL_CODE_PATHS, ...(emailOn ? [] : EMAIL_PATHS)],
+    disabledPaths: [...NEVER_USED_PATHS, ...(emailOn ? [] : EMAIL_PATHS)],
 
     emailAndPassword: {
       enabled: true,
-      // Until email is configured, nobody could ever confirm their address, so it can't be required yet
-      requireEmailVerification: emailOn,
+      // Sign-up signs in right away: no confirmation email (see NEVER_USED_PATHS)
+      requireEmailVerification: false,
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,
       resetPasswordTokenExpiresIn: 60 * 60,
@@ -97,19 +89,16 @@ export function authOptions({ config, db, background }: AuthDeps) {
       ...(emailOn && {
         sendResetPassword: async ({ user, url }) => send({ to: user.email, ...resetPasswordEmail(config, url) }),
       }),
-      onPasswordReset: async ({ user }, request) =>
-        log({ userId: user.id, type: 'password_reset', ...requestInfo(request) }),
-    },
-
-    ...(emailOn && {
-      emailVerification: {
-        sendOnSignUp: true,
-        sendOnSignIn: true, // an unverified sign-in attempt sends a fresh link
-        autoSignInAfterVerification: true,
-        expiresIn: 24 * 60 * 60,
-        sendVerificationEmail: async ({ user, url }) => send({ to: user.email, ...verifyEmail(config, url) }),
+      onPasswordReset: async ({ user }, request) => {
+        log({ userId: user.id, type: 'password_reset', ...requestInfo(request) })
+        // The reset link was opened from this inbox, which proves the email belongs to the user — the
+        // same proof a confirmation link gives. It lets ADMIN_EMAILS and Google linking work.
+        if (!user.emailVerified) {
+          await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id))
+          log({ userId: user.id, type: 'email_verified', detail: 'reset-link', ...requestInfo(request) })
+        }
       },
-    }),
+    },
 
     ...(config.google && {
       socialProviders: {
@@ -131,20 +120,10 @@ export function authOptions({ config, db, background }: AuthDeps) {
     },
 
     user: {
-      changeEmail: {
-        enabled: emailOn,
-        // The CURRENT address must approve the change, so a stolen session can't take the account
-        sendChangeEmailConfirmation: async ({ user, newEmail, url }) =>
-          send({ to: user.email, ...changeEmailConfirmation(config, newEmail, url) }),
-      },
-      deleteUser: {
-        enabled: true,
-        // With email: a confirmation link. Without: Better Auth requires the password or a fresh session
-        ...(emailOn && {
-          sendDeleteAccountVerification: async ({ user, url }) =>
-            send({ to: user.email, ...deleteAccountEmail(config, url) }),
-        }),
-      },
+      // Changing the email needs a confirmation email, which this site doesn't send
+      changeEmail: { enabled: false },
+      // Deleting needs the password (or, for Google-only accounts, a sign-in from the last 10 minutes)
+      deleteUser: { enabled: true },
     },
 
     session: {
@@ -179,11 +158,6 @@ export function authOptions({ config, db, background }: AuthDeps) {
         update: {
           before: async (data) =>
             typeof data.name === 'string' ? { data: { ...data, name: checkedName(data.name) } } : { data },
-          after: async (user, ctx) => {
-            if (ctx?.path === '/verify-email' && user.emailVerified) {
-              log({ userId: user.id, type: 'email_verified', ...requestInfo(ctx.request) })
-            }
-          },
         },
       },
       session: {
@@ -212,17 +186,10 @@ export function authOptions({ config, db, background }: AuthDeps) {
     },
 
     hooks: {
-      // Codes can only be requested for signing in. Without this, "email-verification" or
-      // "forget-password" codes could be created (and never sent) for anyone's email
-      before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path === '/email-otp/send-verification-otp' && ctx.body?.type !== 'sign-in') {
-          throw new APIError('BAD_REQUEST', { message: 'Only sign-in codes can be requested', code: 'INVALID_OTP_TYPE' })
-        }
-      }),
       after: createAuthMiddleware(async (ctx) => {
         const failed = isAPIError(ctx.context.returned)
         // Failed sign-ins go to the account's log (1 read to find it), so users see attacks on them
-        if (failed && (ctx.path === '/sign-in/email' || ctx.path === '/sign-in/email-otp')) {
+        if (failed && ctx.path === '/sign-in/email') {
           const email = typeof ctx.body?.email === 'string' ? ctx.body.email.trim().toLowerCase() : null
           if (!email) return
           const u = await db.query.user.findFirst({ where: eq(schema.user.email, email), columns: { id: true } })
@@ -246,25 +213,13 @@ export function authOptions({ config, db, background }: AuthDeps) {
       admin({ defaultRole: 'user', adminRoles: ['admin'] }),
       // rejects passwords found in known data leaks (only 5 characters of the SHA-1 hash leave the Worker)
       haveIBeenPwned({ enabled: config.breachCheck }),
-      // "email me a sign-in code": existing accounts only (sign-up stays with password or Google)
-      emailOTP({
-        otpLength: 6,
-        expiresIn: 10 * 60,
-        allowedAttempts: 3,
-        disableSignUp: true,
-        storeOTP: 'hashed',
-        sendVerificationOTP: async ({ email, otp, type }) => {
-          if (type !== 'sign-in') return
-          send({ to: email, ...signInCodeEmail(config, otp) })
-        },
-      }),
       // Cloudflare Turnstile on the actions bots abuse (only when its keys are set)
       ...(config.turnstile
         ? [
             captcha({
               provider: 'cloudflare-turnstile',
               secretKey: config.turnstile.secretKey,
-              endpoints: ['/sign-up/email', '/sign-in/email', '/request-password-reset', '/email-otp/send-verification-otp'],
+              endpoints: ['/sign-up/email', '/sign-in/email', '/request-password-reset'],
             }),
           ]
         : []),

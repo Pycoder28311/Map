@@ -31,8 +31,6 @@ export async function logAuthEvent(db: Db, event: AuthEventInput) {
 export function signInMethod(path: string | undefined): string {
   if (!path) return 'unknown'
   if (path.startsWith('/callback/')) return path.slice('/callback/'.length) // e.g. google
-  if (path === '/sign-in/email-otp') return 'email-code'
-  if (path === '/verify-email') return 'email-link'
   if (path === '/sign-in/email' || path === '/sign-up/email') return 'password'
   return path.replace(/^\//, '')
 }

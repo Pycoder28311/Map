@@ -1,4 +1,4 @@
-import { adminClient, emailOTPClient } from 'better-auth/client/plugins'
+import { adminClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
 
 // Talks to /api/auth/* on the same origin (Vite proxies it in dev, the Worker serves it in production).
@@ -6,7 +6,7 @@ import { createAuthClient } from 'better-auth/react'
 export const authClient = createAuthClient({
   baseURL: window.location.origin,
   basePath: '/api/auth',
-  plugins: [emailOTPClient(), adminClient()],
+  plugins: [adminClient()],
 })
 
 export const { useSession, signIn, signUp, signOut } = authClient

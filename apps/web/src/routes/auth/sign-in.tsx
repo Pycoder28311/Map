@@ -1,14 +1,14 @@
-import { emailSchema, signInSchema } from '@backendformat/shared'
+import { signInSchema } from '@backendformat/shared'
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Messages } from '../../components/Messages'
 import { Turnstile } from '../../components/Turnstile'
 import { usePublicConfig } from '../../lib/api'
-import { authClient, captchaHeaders, signIn, useSession } from '../../lib/auth-client'
+import { captchaHeaders, signIn, useSession } from '../../lib/auth-client'
 import { safeNext } from '../../lib/next'
 import { urlErrorMessage, useAction } from '../../lib/use-action'
 
-/** /auth/sign-in — password, "email me a code" (when email is on) and Google (when configured) */
+/** /auth/sign-in — password, and Google when configured. Signing in never sends an email */
 export default function SignIn() {
   const { data: config } = usePublicConfig()
   const { refetch } = useSession()
@@ -16,8 +16,6 @@ export default function SignIn() {
   const navigate = useNavigate()
   const next = safeNext(params.get('next'), '/')
   const a = useAction()
-  const [mode, setMode] = useState<'password' | 'code'>('password')
-  const [codeEmail, setCodeEmail] = useState<string | null>(null)
   const [token, setToken] = useState<string | null>(null)
   const [resetKey, setResetKey] = useState(0)
   const onToken = useCallback((t: string | null) => setToken(t), [])
@@ -37,36 +35,8 @@ export default function SignIn() {
     const form = new FormData(e.currentTarget)
     const parsed = signInSchema.safeParse({ email: form.get('email'), password: form.get('password') })
     if (!parsed.success) return a.setError(parsed.error.issues[0]!.message)
-    const err = await a.run(() =>
-      // callbackURL: where the confirmation link (re-sent to unverified accounts) leads
-      signIn.email({ ...parsed.data, callbackURL: '/', fetchOptions: captchaHeaders(token) }),
-    )
+    const err = await a.run(() => signIn.email({ ...parsed.data, fetchOptions: captchaHeaders(token) }))
     setResetKey((k) => k + 1) // a Turnstile token works once
-    if (!err) return done()
-    if (err.code === 'EMAIL_NOT_VERIFIED') {
-      a.setError(null)
-      a.setInfo('Please confirm your email first. We just sent you a new confirmation link.')
-    }
-  }
-
-  async function onSendCode(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const parsed = emailSchema.safeParse(new FormData(e.currentTarget).get('email'))
-    if (!parsed.success) return a.setError(parsed.error.issues[0]!.message)
-    const err = await a.run(() =>
-      authClient.emailOtp.sendVerificationOtp({ email: parsed.data, type: 'sign-in', fetchOptions: captchaHeaders(token) }),
-    )
-    setResetKey((k) => k + 1)
-    if (err) return
-    setCodeEmail(parsed.data)
-    // Same answer whether or not the account exists
-    a.setInfo('If an account exists for this email, we sent it a 6-digit code. It expires in 10 minutes.')
-  }
-
-  async function onCode(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const otp = String(new FormData(e.currentTarget).get('otp')).trim()
-    const err = await a.run(() => signIn.emailOtp({ email: codeEmail!, otp }))
     if (!err) return done()
   }
 
@@ -96,73 +66,24 @@ export default function SignIn() {
         </p>
       )}
 
-      {config.email && (
+      <form onSubmit={onPassword}>
         <p>
-          <button type="button" onClick={() => setMode('password')} disabled={mode === 'password'}>
-            Use password
-          </button>{' '}
-          <button type="button" onClick={() => setMode('code')} disabled={mode === 'code'}>
-            Email me a code
+          <label>
+            Email <input name="email" type="email" autoComplete="email" required />
+          </label>
+        </p>
+        <p>
+          <label>
+            Password <input name="password" type="password" autoComplete="current-password" required />
+          </label>
+        </p>
+        <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
+        <p>
+          <button type="submit" disabled={a.busy || waitingForCaptcha}>
+            Sign in
           </button>
         </p>
-      )}
-
-      {mode === 'password' && (
-        <form onSubmit={onPassword}>
-          <p>
-            <label>
-              Email <input name="email" type="email" autoComplete="email" required />
-            </label>
-          </p>
-          <p>
-            <label>
-              Password <input name="password" type="password" autoComplete="current-password" required />
-            </label>
-          </p>
-          <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
-          <p>
-            <button type="submit" disabled={a.busy || waitingForCaptcha}>
-              Sign in
-            </button>
-          </p>
-        </form>
-      )}
-
-      {mode === 'code' && !codeEmail && (
-        <form onSubmit={onSendCode}>
-          <p>
-            <label>
-              Email <input name="email" type="email" autoComplete="email" required />
-            </label>
-          </p>
-          <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
-          <p>
-            <button type="submit" disabled={a.busy || waitingForCaptcha}>
-              Send code
-            </button>
-          </p>
-        </form>
-      )}
-
-      {mode === 'code' && codeEmail && (
-        <form onSubmit={onCode}>
-          <p>Code sent to {codeEmail}</p>
-          <p>
-            <label>
-              6-digit code{' '}
-              <input name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required />
-            </label>
-          </p>
-          <p>
-            <button type="submit" disabled={a.busy}>
-              Sign in
-            </button>{' '}
-            <button type="button" onClick={() => setCodeEmail(null)}>
-              Send a new code
-            </button>
-          </p>
-        </form>
-      )}
+      </form>
 
       <Messages error={a.error} info={a.info} />
 

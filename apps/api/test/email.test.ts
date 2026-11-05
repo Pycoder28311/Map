@@ -8,6 +8,7 @@ import { BASE, Client, STRONG_PASSWORD } from './helpers'
 
 // Better Auth built from the SAME options as production, with email + Turnstile switched on.
 // Resend and Turnstile are replaced by fakes: nothing leaves this machine.
+// Rule under test: the password-reset link is the ONLY email the site ever sends.
 
 type SentEmail = { from: string; to: string; subject: string; text: string; html: string }
 let sent: SentEmail[] = []
@@ -23,7 +24,7 @@ const config: AppConfig = {
   email: { from: 'TestApp <no-reply@example.com>', apiKey: 're_test' },
   google: null,
   turnstile: { siteKey: 'site', secretKey: 'secret' },
-  adminEmails: [],
+  adminEmails: ['chief@example.com'],
   breachCheck: false,
 }
 
@@ -62,12 +63,15 @@ const client = () => new Client(undefined, (req) => auth.handler(req))
 const captcha = { 'x-captcha-response': 'token' }
 const uniqueEmail = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}@example.com`
 const linkIn = (email: SentEmail) => email.text.match(/https?:\/\/\S+/)![0]
+const signUp = (c: Client, email: string, password = STRONG_PASSWORD) =>
+  c.post('/api/auth/sign-up/email', { email, password, name: 'Eve' }, captcha)
+const session = async (c: Client) => (await c.fetch('/api/auth/get-session')).json() as Promise<{ user: { emailVerified: boolean; role: string } } | null>
 
-async function signUpVerified(c: Client, email: string) {
-  await c.post('/api/auth/sign-up/email', { email, password: STRONG_PASSWORD, name: 'Eve' }, captcha)
+/** Requests a reset link for `email` and returns the token from the emailed link */
+async function resetToken(email: string) {
+  await client().post('/api/auth/request-password-reset', { email, redirectTo: '/auth/reset-password' }, captcha)
   await flush()
-  const link = new URL(linkIn(sent.pop()!))
-  await c.fetch(link.pathname + link.search)
+  return new URL(linkIn(sent.at(-1)!)).pathname.split('/').at(-1)!
 }
 
 describe('Turnstile', () => {
@@ -82,159 +86,110 @@ describe('Turnstile', () => {
   })
 })
 
-describe('email verification', () => {
-  it('sign-in is refused until the email is confirmed; the link confirms and signs in', async () => {
+describe('sign-up and sign-in send no email', () => {
+  it('sign-up signs in right away, with no confirmation email', async () => {
     const c = client()
-    const email = uniqueEmail('verify')
-    let release!: () => void
-    resendGate = new Promise((r) => (release = r)) // the email provider "hangs"
-    // the answer doesn't wait for the email (no slow sign-up, no timing hint that an account exists)
-    expect((await c.post('/api/auth/sign-up/email', { email, password: STRONG_PASSWORD, name: 'V' }, captcha)).status).toBe(200)
-    expect((await c.fetch('/api/auth/get-session').then((r) => r.json()))).toBeNull() // no session yet
-    release()
+    expect((await signUp(c, uniqueEmail('now'))).status).toBe(200)
     await flush()
-    expect(sent).toHaveLength(1)
-    expect(sent[0]!.to).toBe(email)
-    expect(sent[0]!.subject).toBe('Confirm your TestApp email')
-    expect(sent[0]!.html).toContain('Confirm email')
+    expect(sent).toEqual([])
+    expect(await session(c)).not.toBeNull()
+  })
 
-    const early = await c.post('/api/auth/sign-in/email', { email, password: STRONG_PASSWORD }, captcha)
-    expect(early.status).toBe(403)
-    expect(((await early.json()) as { code: string }).code).toBe('EMAIL_NOT_VERIFIED')
+  it('sign-in (right or wrong password) sends no email', async () => {
+    const email = uniqueEmail('quiet')
+    await signUp(client(), email)
+    expect((await client().post('/api/auth/sign-in/email', { email, password: 'wrong-password-123' }, captcha)).status).toBe(401)
+    expect((await client().post('/api/auth/sign-in/email', { email, password: STRONG_PASSWORD }, captcha)).status).toBe(200)
+    await flush()
+    expect(sent).toEqual([])
+  })
 
-    const link = new URL(linkIn(sent.at(-1)!))
-    const res = await c.fetch(link.pathname + link.search)
-    expect(res.status).toBe(302)
-    const session = (await (await c.fetch('/api/auth/get-session')).json()) as { user: { emailVerified: boolean } }
-    expect(session.user.emailVerified).toBe(true)
+  it('confirmation links, email codes, change-email and delete-by-email do not exist', async () => {
+    const c = client()
+    await signUp(c, uniqueEmail('gone'))
+    for (const path of [
+      '/api/auth/send-verification-email',
+      '/api/auth/change-email',
+      '/api/auth/email-otp/send-verification-otp',
+      '/api/auth/sign-in/email-otp',
+      '/api/auth/email-otp/request-password-reset',
+      '/api/auth/email-otp/reset-password',
+      '/api/auth/forget-password/email-otp',
+    ]) {
+      expect((await c.post(path, { email: 'x@example.com', newEmail: 'y@example.com', type: 'sign-in', otp: '123456' })).status, path).toBe(404)
+    }
+    expect((await c.fetch('/api/auth/verify-email?token=x')).status).toBe(404)
+    expect((await c.fetch('/api/auth/delete-user/callback?token=x')).status).toBe(404)
+    await flush()
+    expect(sent).toEqual([])
   })
 })
 
-describe('password reset', () => {
-  it('answers the same for unknown emails and only emails real accounts', async () => {
+describe('password reset: the only email', () => {
+  it("answers the same for unknown emails, only emails real accounts, and doesn't wait for the provider", async () => {
     const email = uniqueEmail('reset')
-    await signUpVerified(client(), email)
-    sent = []
-    const known = await client().post('/api/auth/request-password-reset', { email, redirectTo: '/reset-password' }, captcha)
-    const unknown = await client().post('/api/auth/request-password-reset', { email: uniqueEmail('nobody'), redirectTo: '/reset-password' }, captcha)
+    await signUp(client(), email)
+    let release!: () => void
+    resendGate = new Promise((r) => (release = r)) // the email provider "hangs"
+    const known = await client().post('/api/auth/request-password-reset', { email, redirectTo: '/auth/reset-password' }, captcha)
+    const unknown = await client().post('/api/auth/request-password-reset', { email: uniqueEmail('nobody'), redirectTo: '/auth/reset-password' }, captcha)
+    expect(known.status).toBe(200)
     expect(known.status).toBe(unknown.status)
     expect(await known.json()).toEqual(await unknown.json())
+    release()
     await flush()
     expect(sent.map((e) => e.to)).toEqual([email])
+    expect(sent[0]!.subject).toBe('Reset your TestApp password')
+    expect(sent[0]!.html).toContain('Choose a new password')
   })
 
-  it('the link works once and signs out every device', async () => {
+  it('the link works once, signs out every device, and confirms the email', async () => {
     const email = uniqueEmail('reset2')
     const device = client()
-    await signUpVerified(device, email)
-    expect((await device.fetch('/api/auth/get-session').then((r) => r.json()))).not.toBeNull()
+    await signUp(device, email)
+    expect((await session(device))!.user.emailVerified).toBe(false)
 
-    await client().post('/api/auth/request-password-reset', { email, redirectTo: '/reset-password' }, captcha)
-    await flush()
-    const token = new URL(linkIn(sent.at(-1)!)).pathname.split('/').at(-1)!
-
+    const token = await resetToken(email)
     const newPassword = 'Brand#New7Password'
     expect((await client().post('/api/auth/reset-password', { token, newPassword })).status).toBe(200)
     expect((await client().post('/api/auth/reset-password', { token, newPassword: 'Other#New7Password' })).status).toBe(400)
+    await flush()
 
-    // the old device's session is gone (bypass the 5-minute cookie cache by asking the database)
+    // every device signed out (asked from the database, past the 5-minute cookie cache)
     const sessions = await env.DB.prepare('SELECT COUNT(*) AS n FROM session s JOIN user u ON u.id = s.user_id WHERE u.email = ?')
       .bind(email)
       .first<{ n: number }>()
     expect(sessions!.n).toBe(0)
-    expect((await client().post('/api/auth/sign-in/email', { email, password: newPassword }, captcha)).status).toBe(200)
-  })
-})
-
-describe('sign-in with an email code', () => {
-  it('existing accounts only, 3 wrong tries invalidate the code, a correct code signs in', async () => {
-    const email = uniqueEmail('code')
-    await signUpVerified(client(), email)
-
-    sent = []
-    await client().post('/api/auth/email-otp/send-verification-otp', { email: uniqueEmail('stranger'), type: 'sign-in' }, captcha)
-    await flush()
-    expect(sent).toHaveLength(0) // no account: no email, and no account created
 
     const c = client()
-    await c.post('/api/auth/email-otp/send-verification-otp', { email, type: 'sign-in' }, captcha)
-    await flush()
-    const code = sent.at(-1)!.subject.match(/(\d{6})$/)![1]!
-    const wrong = code === '000000' ? '111111' : '000000'
-    for (let i = 0; i < 3; i++) expect((await c.post('/api/auth/sign-in/email-otp', { email, otp: wrong })).status).toBe(400)
-    expect((await c.post('/api/auth/sign-in/email-otp', { email, otp: code })).status).not.toBe(200) // used up
-
-    await c.post('/api/auth/email-otp/send-verification-otp', { email, type: 'sign-in' }, captcha)
-    await flush()
-    const fresh = sent.at(-1)!.subject.match(/(\d{6})$/)![1]!
-    expect((await c.post('/api/auth/sign-in/email-otp', { email, otp: fresh })).status).toBe(200)
+    expect((await c.post('/api/auth/sign-in/email', { email, password: newPassword }, captcha)).status).toBe(200)
+    expect((await session(c))!.user.emailVerified).toBe(true) // opening the emailed link proved the inbox
   })
 
-  it('stores codes hashed, never in plain text', async () => {
-    const email = uniqueEmail('hashed')
-    await signUpVerified(client(), email)
-    await client().post('/api/auth/email-otp/send-verification-otp', { email, type: 'sign-in' }, captcha)
-    await flush()
-    const code = sent.at(-1)!.subject.match(/(\d{6})$/)![1]!
-    const rows = (await env.DB.prepare('SELECT value FROM verification').all<{ value: string }>()).results
-    expect(rows.some((r) => r.value.includes(code))).toBe(false)
-  })
-})
-
-describe('unused email-code features are switched off (found by attacking the API)', () => {
-  it('reset-password and verify-email by code do not exist', async () => {
+  it('ADMIN_EMAILS: admin only after the reset link proved the inbox', async () => {
     const c = client()
-    const email = uniqueEmail('nocode')
-    for (const path of [
-      '/api/auth/email-otp/request-password-reset',
-      '/api/auth/forget-password/email-otp',
-      '/api/auth/email-otp/reset-password',
-      '/api/auth/email-otp/verify-email',
-      '/api/auth/email-otp/check-verification-otp',
-    ]) {
-      expect((await c.post(path, { email, otp: '123456', password: 'Hacked#Pass1234', type: 'forget-password' })).status, path).toBe(404)
-    }
-  })
+    await signUp(c, 'chief@example.com')
+    expect((await session(c))!.user.role).toBe('user') // unproven: anyone could have typed this address
 
-  it('only sign-in codes can be requested, and no other code is ever stored', async () => {
-    const email = uniqueEmail('types')
-    await signUpVerified(client(), email)
-    for (const type of ['forget-password', 'email-verification', 'change-email']) {
-      const res = await client().post('/api/auth/email-otp/send-verification-otp', { email, type }, captcha)
-      expect(res.status, type).toBe(400)
-    }
-    const rows = (
-      await env.DB.prepare("SELECT identifier FROM verification WHERE identifier LIKE '%' || ? AND identifier NOT LIKE 'sign-in-otp-%'")
-        .bind(email)
-        .all<{ identifier: string }>()
-    ).results
-    expect(rows).toEqual([])
-  })
-})
-
-describe('changing the email', () => {
-  it('the CURRENT address must approve it', async () => {
-    const email = uniqueEmail('old')
-    const c = client()
-    await signUpVerified(c, email)
-    sent = []
-    expect((await c.post('/api/auth/change-email', { newEmail: uniqueEmail('new') })).status).toBe(200)
+    const token = await resetToken('chief@example.com')
+    expect((await client().post('/api/auth/reset-password', { token, newPassword: 'Chief#New7Password' })).status).toBe(200)
     await flush()
-    expect(sent).toHaveLength(1)
-    expect(sent[0]!.to).toBe(email)
-    expect(sent[0]!.subject).toContain('Confirm changing')
+    await client().post('/api/auth/sign-in/email', { email: 'chief@example.com', password: 'Chief#New7Password' }, captcha)
+    await flush()
+    const row = await env.DB.prepare("SELECT role FROM user WHERE email = 'chief@example.com'").first<{ role: string }>()
+    expect(row!.role).toBe('admin')
   })
 })
 
 describe('deleting the account', () => {
-  it('with email on, deletion waits for the emailed confirmation', async () => {
+  it('needs the password and happens right away, with no email', async () => {
     const email = uniqueEmail('del')
     const c = client()
-    await signUpVerified(c, email)
-    sent = []
+    await signUp(c, email)
+    expect((await c.post('/api/auth/delete-user', { password: 'wrong-password-123' })).status).toBe(400)
     expect((await c.post('/api/auth/delete-user', { password: STRONG_PASSWORD })).status).toBe(200)
     await flush()
-    expect(sent[0]!.to).toBe(email)
-    expect(await env.DB.prepare('SELECT 1 FROM user WHERE email = ?').bind(email).first()).not.toBeNull()
+    expect(sent).toEqual([])
+    expect(await env.DB.prepare('SELECT 1 FROM user WHERE email = ?').bind(email).first()).toBeNull()
   })
 })

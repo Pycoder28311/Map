@@ -35,16 +35,14 @@ export default function Account() {
       <p>
         Signed in as <b>{user.email}</b>
         {user.role === 'admin' && ' (admin)'}
-        {config.email && !user.emailVerified && ' — email not confirmed'}
       </p>
       <p>Sign-in methods: {methods}</p>
 
       <Profile name={user.name} />
-      {config.email && <ChangeEmail />}
       {hasPassword && <ChangePassword />}
       <Devices currentToken={session.session.token} />
       <SecurityLog />
-      <SignOutAndDelete emailOn={config.email} hasPassword={hasPassword} />
+      <SignOutAndDelete hasPassword={hasPassword} />
     </main>
   )
 }
@@ -66,32 +64,6 @@ function Profile({ name }: { name: string }) {
         </label>{' '}
         <button type="submit" disabled={a.busy}>
           Save
-        </button>
-      </form>
-      <Messages error={a.error} info={a.info} />
-    </section>
-  )
-}
-
-function ChangeEmail() {
-  const a = useAction()
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const newEmail = String(new FormData(e.currentTarget).get('email')).trim()
-    await a.run(
-      () => authClient.changeEmail({ newEmail, callbackURL: '/auth/account' }),
-      'Check your CURRENT inbox: the change happens once you approve it from there.',
-    )
-  }
-  return (
-    <section>
-      <h2>Email</h2>
-      <form onSubmit={onSubmit}>
-        <label>
-          New email <input name="email" type="email" autoComplete="email" required />
-        </label>{' '}
-        <button type="submit" disabled={a.busy}>
-          Change
         </button>
       </form>
       <Messages error={a.error} info={a.info} />
@@ -232,18 +204,15 @@ function SecurityLog() {
   )
 }
 
-function SignOutAndDelete({ emailOn, hasPassword }: { emailOn: boolean; hasPassword: boolean }) {
+function SignOutAndDelete({ hasPassword }: { hasPassword: boolean }) {
   const navigate = useNavigate()
   const a = useAction()
   async function onDelete(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const password = hasPassword ? String(new FormData(e.currentTarget).get('password')) : undefined
     if (!window.confirm('Delete your account and all its data? This cannot be undone.')) return
-    const err = await a.run(
-      () => authClient.deleteUser({ ...(password ? { password } : {}), callbackURL: '/' }),
-      emailOn ? 'We emailed you a link: your account is deleted once you open it.' : undefined,
-    )
-    if (!err && !emailOn) navigate('/', { replace: true })
+    const err = await a.run(() => authClient.deleteUser({ ...(password ? { password } : {}), callbackURL: '/' }))
+    if (!err) navigate('/', { replace: true })
   }
   return (
     <section>

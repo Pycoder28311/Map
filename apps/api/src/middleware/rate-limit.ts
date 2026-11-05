@@ -6,36 +6,14 @@ import type { AppEnv } from './auth'
 const STRICT_PATHS = new Set([
   '/api/auth/sign-in/email',
   '/api/auth/sign-up/email',
-  '/api/auth/sign-in/email-otp',
-  '/api/auth/email-otp/send-verification-otp',
   '/api/auth/request-password-reset',
   '/api/auth/reset-password',
-  '/api/auth/send-verification-email',
   '/api/auth/change-password',
-  '/api/auth/change-email',
   '/api/auth/delete-user',
-  // switched off in auth/options.ts; listed so they stay protected if ever switched back on
-  '/api/auth/email-otp/request-password-reset',
-  '/api/auth/forget-password/email-otp',
-  '/api/auth/email-otp/reset-password',
-  '/api/auth/email-otp/verify-email',
-  '/api/auth/email-otp/check-verification-otp',
 ])
 
 /** Of those, the ones that name an account by email: also AUTH_EMAIL (5/min per email), against many-IP attacks */
-const EMAIL_PATHS = new Set([
-  '/api/auth/sign-in/email',
-  '/api/auth/sign-up/email',
-  '/api/auth/sign-in/email-otp',
-  '/api/auth/email-otp/send-verification-otp',
-  '/api/auth/request-password-reset',
-  '/api/auth/send-verification-email',
-  '/api/auth/email-otp/request-password-reset',
-  '/api/auth/forget-password/email-otp',
-  '/api/auth/email-otp/reset-password',
-  '/api/auth/email-otp/verify-email',
-  '/api/auth/email-otp/check-verification-otp',
-])
+const EMAIL_PATHS = new Set(['/api/auth/sign-in/email', '/api/auth/sign-up/email', '/api/auth/request-password-reset'])
 
 /** Bodies of the strict actions are tiny; anything bigger is refused, never skipped */
 const MAX_BODY_BYTES = 10_000

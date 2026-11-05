@@ -7,11 +7,14 @@ React build from `apps/web`. See the root README for development and deploy comm
 
 | Feature | On when |
 |---|---|
-| Email + password (10–128 chars, leaked passwords rejected) | always |
-| Email verification, password reset, change email, "email me a code", delete confirmation | `RESEND_API_KEY` + `EMAIL_FROM` are set |
+| Email + password (10–128 chars, leaked passwords rejected). Sign-up signs in right away | always |
+| Password reset by email — **the only email the site sends** | `RESEND_API_KEY` + `EMAIL_FROM` are set |
 | Google sign-in | `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set |
-| Turnstile bot check (sign-up, sign-in, reset, code) | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set |
-| Admin role | a **verified** user whose email is in `ADMIN_EMAILS` signs in |
+| Turnstile bot check (sign-up, sign-in, reset) | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set |
+| Admin role | a user whose email is in `ADMIN_EMAILS` and **proven**: signed in with Google, or opened a password-reset link once |
+
+Sign-up and sign-in never send email: no confirmation link and no sign-in code. Changing the email
+address is not offered (it would need a confirmation email); deleting the account needs the password.
 
 Optional features switch on by setting their values — no code change. Half of a pair is an error
 (the API answers "server misconfigured" and logs which name is missing, never its value).
@@ -22,12 +25,12 @@ Optional features switch on by setting their values — no code change. Half of 
 |---|---|---|---|
 | `BETTER_AUTH_URL` | Text | yes | The site's address, e.g. `https://backendformat.<you>.workers.dev` (no trailing slash) |
 | `BETTER_AUTH_SECRET` | Secret | yes | Random, 32+ characters. Changing it signs everyone out |
-| `RESEND_API_KEY` | Secret | for email | resend.com → API Keys (your domain verified in Resend) |
-| `EMAIL_FROM` | Text | for email | e.g. `BackendFormat <no-reply@yourdomain.com>` |
+| `RESEND_API_KEY` | Secret | for password reset | resend.com → API Keys (your domain verified in Resend) |
+| `EMAIL_FROM` | Text | for password reset | e.g. `BackendFormat <no-reply@yourdomain.com>` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Secret | for Google | Google Cloud Console → Credentials → OAuth client (Web). Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google` |
 | `TURNSTILE_SITE_KEY` | Text | for Turnstile | Cloudflare → Turnstile → add widget (domain = your site) |
 | `TURNSTILE_SECRET_KEY` | Secret | for Turnstile | same widget |
-| `ADMIN_EMAILS` | Text | no | Comma-separated emails that become admin once verified |
+| `ADMIN_EMAILS` | Text | no | Comma-separated emails that become admin once proven (Google, or a reset link) |
 
 `APP_NAME` (shown in emails) lives in `wrangler.jsonc`. `"keep_vars": true` there keeps the
 dashboard values on every deploy; secrets are always kept. Use the **runtime** Variables and Secrets,
@@ -58,16 +61,16 @@ src/
 │   ├── me.ts              GET /api/me · GET /api/me/events
 │   └── public-config.ts   GET /api/public-config (which sign-in options are on)
 └── db/                    Drizzle: auth tables (generated) + auth_event
-test/                      31 tests in a local Workers runtime (npm test)
+test/                      29 tests in a local Workers runtime (npm test)
 ```
 
 ## Requests
 
 - **Better Auth** (`/api/auth/*`): `sign-up/email`, `sign-in/email`, `sign-in/social` + `callback/google`,
-  `email-otp/send-verification-otp` + `sign-in/email-otp`, `sign-out`, `get-session`,
-  `send-verification-email`, `verify-email`, `request-password-reset`, `reset-password`,
-  `change-password`, `change-email`, `update-user`, `delete-user`, `list-sessions`, `revoke-session`,
-  `revoke-other-sessions`, `admin/*`.
+  `sign-out`, `get-session`, `request-password-reset`, `reset-password`, `change-password`,
+  `update-user`, `delete-user`, `list-accounts`, `list-sessions`, `revoke-session`,
+  `revoke-other-sessions`, `admin/*`. Switched off: `send-verification-email`, `verify-email`,
+  `change-email`, `delete-user/callback`.
 - **Ours**: `GET /api/health`, `GET /api/public-config`, `GET /api/me`, `GET /api/me/events?limit=&before=`.
 
 ## Security rules (and where they live)
@@ -76,13 +79,12 @@ test/                      31 tests in a local Workers runtime (npm test)
 - CSRF: Origin / Sec-Fetch-Site check on every write (`middleware/csrf.ts`)
 - Rate limits: 5/min per IP and 5/min per email on password, email and credential actions; 120/min per IP otherwise (`middleware/rate-limit.ts`)
 - Those sensitive actions accept only JSON bodies up to 10 KB (415 / 413 otherwise), so the per-email limit can always read the email
-- Email codes are for signing in only: the plugin's reset-password / verify-email-by-code endpoints are switched off, and only `type: "sign-in"` codes can be requested
 - Emails sent in the background: same response time whether an account exists or not
 - Password reset: 1 hour, single use, signs out every device; same answer for unknown emails
-- Sensitive actions need a sign-in from the last 10 minutes; changing the email needs the current address's approval
+- Sensitive actions need a sign-in from the last 10 minutes
+- Opening a reset link marks the email as proven (it reached that inbox)
 - Google is the only provider allowed to link to an existing account with the same email
-- `role`, `banned`, `emailVerified` can't be set by users; admin only after a verified email
-- Email codes stored hashed, 3 attempts, 10 minutes
+- `role`, `banned`, `emailVerified` can't be set by users; admin only after a proven email
 - Security log: sign-ups, sign-ins, failed sign-ins, password changes/resets, kept 90 days
 - Errors never contain internals; env errors list names only; Resend errors log the status only
 - Site pages get CSP, HSTS, frame blocking from `apps/web/public/_headers`
