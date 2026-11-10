@@ -39,7 +39,12 @@ export type AuthDeps = {
   db: Db
   /** Runs work after the response is sent (Cloudflare's waitUntil) */
   background: (promise: Promise<unknown>) => void
+  /** The per-email rate limit (AUTH_EMAIL): true while `key` is under its limit. Absent in the CLI */
+  emailLimit?: (key: string) => Promise<boolean>
 }
+
+/** Actions that name an account by email: 5/min per email, against many-IP attacks */
+const EMAIL_LIMITED_PATHS = new Set(['/sign-in/email', '/sign-up/email', '/request-password-reset'])
 
 /** A user's name as stored: trimmed, 1–60 characters */
 function checkedName(name: string) {
@@ -62,7 +67,7 @@ function isValidImage(image: unknown): image is string | null {
   return image === null || (typeof image === 'string' && image.length <= IMAGE_MAX && image.startsWith('https://'))
 }
 
-export function authOptions({ config, db, background }: AuthDeps) {
+export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
   const emailOn = config.email !== null
 
   /**
@@ -207,6 +212,20 @@ export function authOptions({ config, db, background }: AuthDeps) {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Per-email limit. It runs here, AFTER the Turnstile check (the captcha plugin runs before
+        // every hook), so only attempts with a solved Turnstile count. Counted earlier, an attacker
+        // could lock the owner out by sending 5 attempts a minute without ever solving one.
+        if (emailLimit && EMAIL_LIMITED_PATHS.has(ctx.path) && typeof ctx.body?.email === 'string') {
+          // the same normalization Better Auth uses, so " Victim@X.com " and "victim@x.com" share one counter
+          const email = ctx.body.email.trim().toLowerCase()
+          if (!(await emailLimit(`${email}:/api/auth${ctx.path}`))) {
+            throw new APIError(
+              'TOO_MANY_REQUESTS',
+              { code: 'TOO_MANY_REQUESTS', message: 'Too many attempts. Please wait a minute and try again.' },
+              { 'Retry-After': '60' },
+            )
+          }
+        }
         // Better Auth deletes an account WITHOUT a password when the session is under 10 minutes old
         // (freshAge). Then a stolen cookie could delete the account. Accounts that have a password
         // must always give it; Google-only accounts (no password) keep the 10-minute rule.

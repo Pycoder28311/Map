@@ -19,14 +19,16 @@ const STRICT_PATHS = new Set([
  * stolen session cookie can't be used from many IPs to guess the password (with it, the attacker
  * could change the password or delete the account). Same limiter as the per-email limit (AUTH_EMAIL,
  * 5/min); the keys start with "session:", so they never share a counter with an email.
+ * (No Turnstile on these actions: the session cookie itself is what the attacker must have.)
  */
 const SESSION_PATHS = new Set(['/api/auth/change-password', '/api/auth/delete-user', '/api/auth/verify-password'])
 
 /** Better Auth's session cookie: "__Secure-" prefixed on https, plain on http://localhost */
 const SESSION_COOKIES = ['__Secure-better-auth.session_token', 'better-auth.session_token']
 
-/** Of those, the ones that name an account by email: also AUTH_EMAIL (5/min per email), against many-IP attacks */
-const EMAIL_PATHS = new Set(['/api/auth/sign-in/email', '/api/auth/sign-up/email', '/api/auth/request-password-reset'])
+// The per-email limit (AUTH_EMAIL, 5/min per email) of sign-in, sign-up and password reset is NOT here:
+// it runs inside Better Auth (auth/options.ts → hooks.before), AFTER the Turnstile check. Counted here,
+// attempts without a solved Turnstile would use up the owner's counter and lock them out.
 
 /** Bodies of the strict actions are tiny; anything bigger is refused, never skipped */
 const MAX_BODY_BYTES = 10_000
@@ -38,9 +40,9 @@ const tooMany = () =>
   })
 
 /**
- * The body of a strict action, read as JSON. The site always sends JSON, so any other format
- * (forms, multipart) or an oversized body is refused: otherwise the email couldn't be read and the
- * per-email limit would be skipped. Returns a Response to send back, or the parsed body.
+ * Checks the body of a strict action: JSON and small. The site always sends JSON, so any other format
+ * (forms, multipart) or an oversized body is refused: otherwise Better Auth could read an email the
+ * per-email limit can't. Returns a Response to send back, or the parsed body.
  */
 async function readStrictBody(req: Request): Promise<Response | Record<string, unknown>> {
   const type = req.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
@@ -88,13 +90,9 @@ export const rateLimit = createMiddleware<AppEnv>(async (c, next) => {
   }
   if (!(await c.env.AUTH_STRICT.limit({ key: `${ip}:${path}` })).success) return tooMany()
 
+  // JSON only and small: Better Auth then always sees the email the per-email limit counts
   const body = await readStrictBody(c.req.raw)
   if (body instanceof Response) return body
-  if (EMAIL_PATHS.has(path) && typeof body.email === 'string') {
-    // the same normalization Better Auth uses, so " Victim@X.com " and "victim@x.com" share one counter
-    const email = body.email.trim().toLowerCase()
-    if (!(await c.env.AUTH_EMAIL.limit({ key: `${email}:${path}` })).success) return tooMany()
-  }
   if (SESSION_PATHS.has(path)) {
     // the token part of "token.signature"; a changed signature is rejected by Better Auth anyway
     const cookie = SESSION_COOKIES.map((name) => getCookie(c, name)).find(Boolean)

@@ -1,5 +1,5 @@
-import { createScheduledController, env } from 'cloudflare:test'
-import { describe, expect, it } from 'vitest'
+import { createExecutionContext, createScheduledController, env } from 'cloudflare:test'
+import { describe, expect, it, vi } from 'vitest'
 import worker from '../src/index'
 import { BASE, Client, eventually, newIp, STRONG_PASSWORD } from './helpers'
 
@@ -160,6 +160,52 @@ describe('rate limits', () => {
     const statuses: number[] = []
     for (let i = 0; i < 11; i++) statuses.push((await new Client(newIp()).signIn(email, 'wrong-password-123')).status)
     expect(statuses).toContain(429)
+  })
+})
+
+describe('per-email limit with Turnstile on: an attacker cannot lock the owner out', () => {
+  // The same Worker with Turnstile switched on (a separate env object = separate config and auth)
+  const turnstileEnv = { ...env, TURNSTILE_SITE_KEY: 'test-site-key', TURNSTILE_SECRET_KEY: 'test-secret-key' }
+  const client = (ip = newIp()) => new Client(ip, (req) => worker.fetch(req, turnstileEnv as typeof env, createExecutionContext()))
+  /** Cloudflare's answer to the token check: every token sent by these tests is "solved" */
+  const solvedTokens = () => {
+    const realFetch = globalThis.fetch
+    return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url.includes('challenges.cloudflare.com/turnstile')) return Response.json({ success: true })
+      return realFetch(input, init)
+    })
+  }
+  const signIn = (c: Client, email: string, password: string, token?: string) =>
+    c.post('/api/auth/sign-in/email', { email, password }, token ? { 'x-captcha-response': token } : {})
+
+  it('attempts WITHOUT a solved Turnstile do not count: the owner can still sign in', async () => {
+    const spy = solvedTokens()
+    try {
+      const email = uniqueEmail('owner')
+      expect((await client().post('/api/auth/sign-up/email', { email, password: STRONG_PASSWORD, name: 'Owner' }, { 'x-captcha-response': 't' })).status).toBe(200)
+      const attack: number[] = []
+      for (let i = 0; i < 11; i++) attack.push((await signIn(client(), email, `guess-${i}-long`)).status)
+      expect(attack).toEqual(Array(11).fill(400)) // all refused by Turnstile (no token), none counted
+      expect((await signIn(client(), email, STRONG_PASSWORD, 'solved')).status).toBe(200)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('attempts WITH a solved Turnstile still meet the 5/min per-email limit', async () => {
+    const spy = solvedTokens()
+    try {
+      const email = uniqueEmail('target2')
+      const responses: Response[] = []
+      for (let i = 0; i < 11; i++) responses.push(await signIn(client(), email, `guess-${i}-long`, 'solved'))
+      const limited = responses.find((r) => r.status === 429)
+      expect(limited, 'no 429 among 11 attempts').toBeDefined()
+      expect(limited!.headers.get('Retry-After')).toBe('60')
+      expect(await limited!.json()).toMatchObject({ code: 'TOO_MANY_REQUESTS', message: 'Too many attempts. Please wait a minute and try again.' })
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
 

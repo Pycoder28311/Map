@@ -8,7 +8,12 @@ import { authOptions } from './options'
 
 const create = (env: Bindings) =>
   betterAuth({
-    ...authOptions({ config: getConfig(env), db: getDb(env), background: waitUntil }),
+    ...authOptions({
+      config: getConfig(env),
+      db: getDb(env),
+      background: waitUntil,
+      emailLimit: async (key) => (await env.AUTH_EMAIL.limit({ key })).success,
+    }),
     secret: getEnv(env).BETTER_AUTH_SECRET,
   })
 
