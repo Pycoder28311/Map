@@ -302,6 +302,53 @@ describe('account deletion', () => {
     expect(await env.DB.prepare('SELECT 1 FROM user WHERE id = ?').bind(id).first()).toBeNull()
     expect((await c.fetch('/api/me')).status).toBe(401)
   })
+
+  it('a password account can never be deleted without the password, even right after signing in', async () => {
+    const c = new Client()
+    await c.signUp(uniqueEmail('nopw')) // a brand-new session: "fresh" for 10 minutes
+    const id = ((await (await c.fetch('/api/me')).json()) as { user: { id: string } }).user.id
+    expect((await c.post('/api/auth/delete-user', {})).status).toBe(400)
+    expect(await env.DB.prepare('SELECT 1 FROM user WHERE id = ?').bind(id).first()).not.toBeNull()
+    expect((await c.fetch('/api/me')).status).toBe(200) // still signed in
+  })
+
+  it('an account without a password (Google only) can still be deleted from a fresh sign-in', async () => {
+    const c = new Client()
+    await c.signUp(uniqueEmail('google-only'))
+    const id = ((await (await c.fetch('/api/me')).json()) as { user: { id: string } }).user.id
+    // what a Google-only account looks like: no 'credential' (password) row
+    await env.DB.prepare("DELETE FROM account WHERE user_id = ? AND provider_id = 'credential'").bind(id).run()
+    expect((await c.post('/api/auth/delete-user', {})).status).toBe(200)
+    expect(await env.DB.prepare('SELECT 1 FROM user WHERE id = ?').bind(id).first()).toBeNull()
+  })
+})
+
+describe('password guessing with a stolen session cookie', () => {
+  it('verify-password: 5 per minute per IP, then 429', async () => {
+    const c = new Client()
+    await c.signUp(uniqueEmail('vp'))
+    const statuses: number[] = []
+    for (let i = 0; i < 11; i++) statuses.push((await c.post('/api/auth/verify-password', { password: `guess-number-${i}` })).status)
+    expect(statuses).toContain(429)
+  })
+
+  it('the same cookie from many IPs is limited too (5 per minute per session)', async () => {
+    const victim = new Client()
+    await victim.signUp(uniqueEmail('stolen'))
+    for (const path of ['/api/auth/verify-password', '/api/auth/change-password', '/api/auth/delete-user']) {
+      const statuses: number[] = []
+      for (let i = 0; i < 11; i++) {
+        const attacker = new Client(newIp()) // a new IP every attempt...
+        attacker.cookies = new Map(victim.cookies) // ...with the stolen cookie
+        const body = path === '/api/auth/change-password'
+          ? { currentPassword: `guess-${i}-long`, newPassword: 'Attacker-chosen-pw-1' }
+          : { password: `guess-${i}-long` }
+        statuses.push((await attacker.post(path, body)).status)
+      }
+      expect(statuses, path).toContain(429)
+    }
+    expect((await victim.fetch('/api/me')).status).toBe(200) // the account still exists
+  })
 })
 
 it('base URL used by the tests matches the config', () => {

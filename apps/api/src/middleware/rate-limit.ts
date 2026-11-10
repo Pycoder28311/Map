@@ -1,3 +1,4 @@
+import { getCookie } from 'hono/cookie'
 import { createMiddleware } from 'hono/factory'
 import { errorBody } from '../lib/errors'
 import type { AppEnv } from './auth'
@@ -10,7 +11,19 @@ const STRICT_PATHS = new Set([
   '/api/auth/reset-password',
   '/api/auth/change-password',
   '/api/auth/delete-user',
+  '/api/auth/verify-password',
 ])
+
+/**
+ * Of those, the ones that check the password of a SIGNED-IN user: also 5/min per session, so a
+ * stolen session cookie can't be used from many IPs to guess the password (with it, the attacker
+ * could change the password or delete the account). Same limiter as the per-email limit (AUTH_EMAIL,
+ * 5/min); the keys start with "session:", so they never share a counter with an email.
+ */
+const SESSION_PATHS = new Set(['/api/auth/change-password', '/api/auth/delete-user', '/api/auth/verify-password'])
+
+/** Better Auth's session cookie: "__Secure-" prefixed on https, plain on http://localhost */
+const SESSION_COOKIES = ['__Secure-better-auth.session_token', 'better-auth.session_token']
 
 /** Of those, the ones that name an account by email: also AUTH_EMAIL (5/min per email), against many-IP attacks */
 const EMAIL_PATHS = new Set(['/api/auth/sign-in/email', '/api/auth/sign-up/email', '/api/auth/request-password-reset'])
@@ -81,6 +94,12 @@ export const rateLimit = createMiddleware<AppEnv>(async (c, next) => {
     // the same normalization Better Auth uses, so " Victim@X.com " and "victim@x.com" share one counter
     const email = body.email.trim().toLowerCase()
     if (!(await c.env.AUTH_EMAIL.limit({ key: `${email}:${path}` })).success) return tooMany()
+  }
+  if (SESSION_PATHS.has(path)) {
+    // the token part of "token.signature"; a changed signature is rejected by Better Auth anyway
+    const cookie = SESSION_COOKIES.map((name) => getCookie(c, name)).find(Boolean)
+    const token = cookie?.split('.')[0]
+    if (token && !(await c.env.AUTH_EMAIL.limit({ key: `session:${token}:${path}` })).success) return tooMany()
   }
   await next()
 })

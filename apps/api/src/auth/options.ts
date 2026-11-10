@@ -3,9 +3,9 @@
 import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@backendformat/shared'
 import type { BetterAuthOptions } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api'
 import { admin, captcha, haveIBeenPwned } from 'better-auth/plugins'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { Db } from '../db'
 import * as schema from '../db/schema'
 import { resetPasswordEmail } from '../emails'
@@ -206,6 +206,22 @@ export function authOptions({ config, db, background }: AuthDeps) {
     },
 
     hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // Better Auth deletes an account WITHOUT a password when the session is under 10 minutes old
+        // (freshAge). Then a stolen cookie could delete the account. Accounts that have a password
+        // must always give it; Google-only accounts (no password) keep the 10-minute rule.
+        if (ctx.path === '/delete-user' && !ctx.body?.password) {
+          const session = await getSessionFromCtx(ctx)
+          if (!session) return // Better Auth answers 401 itself
+          const hasPassword = await db.query.account.findFirst({
+            where: and(eq(schema.account.userId, session.user.id), eq(schema.account.providerId, 'credential')),
+            columns: { id: true },
+          })
+          if (hasPassword) {
+            throw new APIError('BAD_REQUEST', { message: 'Enter your password to delete the account' })
+          }
+        }
+      }),
       after: createAuthMiddleware(async (ctx) => {
         const failed = isAPIError(ctx.context.returned)
         // Failed sign-ins go to the account's log (1 read to find it), so users see attacks on them
