@@ -1,5 +1,6 @@
 import { lt } from 'drizzle-orm'
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
 import { getAuth } from './auth'
@@ -23,6 +24,17 @@ app.use(checkEnv)
 app.use(secureHeaders())
 app.use(csrfProtection)
 app.use(rateLimit)
+
+// Every Better Auth body is tiny (an email, a password, a name): anything bigger is refused before
+// Better Auth reads it. Without this, update-user accepted megabytes and stored them in D1
+const AUTH_MAX_BODY_BYTES = 10_000
+app.use(
+  '/auth/*',
+  bodyLimit({
+    maxSize: AUTH_MAX_BODY_BYTES,
+    onError: (c) => c.json(errorBody('PAYLOAD_TOO_LARGE', 'The request is too large.'), 413),
+  }),
+)
 
 // Better Auth: sign-up, sign-in, sessions, passwords, Google, email codes, admin (GET/POST /api/auth/*)
 app.on(['GET', 'POST'], '/auth/*', (c) => getAuth(c.env).handler(c.req.raw))

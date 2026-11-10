@@ -99,6 +99,37 @@ describe('sign-up and sign-in (email not configured)', () => {
   })
 })
 
+describe('profile image', () => {
+  const imageOf = async (c: Client) => ((await (await c.fetch('/api/me')).json()) as { user: { image: string | null } }).user.image
+
+  it('a huge image is refused before Better Auth reads it, so nothing reaches the database', async () => {
+    const c = new Client()
+    await c.signUp(uniqueEmail('bigimg'))
+    const res = await c.post('/api/auth/update-user', { image: 'https://x.example/' + 'a'.repeat(1_000_000) })
+    expect(res.status).toBe(413)
+    expect(await imageOf(c)).toBeNull()
+  })
+
+  it('only short https addresses are accepted; null clears it', async () => {
+    const c = new Client()
+    await c.signUp(uniqueEmail('img'))
+    for (const image of ['javascript:alert(1)', 'data:image/png;base64,AAAA', 'http://x.example/a.png', 'https://x.example/' + 'a'.repeat(600), 42]) {
+      expect((await c.post('/api/auth/update-user', { image })).status, String(image).slice(0, 30)).toBe(400)
+    }
+    expect(await imageOf(c)).toBeNull()
+    expect((await c.post('/api/auth/update-user', { image: 'https://x.example/me.png' })).status).toBe(200)
+    expect(await imageOf(c)).toBe('https://x.example/me.png')
+    expect((await c.post('/api/auth/update-user', { image: null })).status).toBe(200)
+    expect(await imageOf(c)).toBeNull()
+  })
+
+  it('sign-up drops an invalid image instead of storing it', async () => {
+    const c = new Client()
+    expect((await c.post('/api/auth/sign-up/email', { email: uniqueEmail('sui'), password: STRONG_PASSWORD, name: 'X', image: 'javascript:x' })).status).toBe(200)
+    expect(await imageOf(c)).toBeNull()
+  })
+})
+
 describe('CSRF', () => {
   it('blocks writes from another website, allows same-origin and non-browser clients', async () => {
     const c = new Client()

@@ -50,6 +50,18 @@ function checkedName(name: string) {
   return trimmed
 }
 
+/** Longest profile-image address stored. Google's picture addresses are ~100 characters */
+const IMAGE_MAX = 500
+
+/**
+ * A profile image is only ever a short https address (or null). Without this, update-user stores
+ * whatever string it gets: megabytes per user (D1 storage, and every /api/me read returns it) or
+ * `javascript:` / `data:` values the website would one day put in an <img src>.
+ */
+function isValidImage(image: unknown): image is string | null {
+  return image === null || (typeof image === 'string' && image.length <= IMAGE_MAX && image.startsWith('https://'))
+}
+
 export function authOptions({ config, db, background }: AuthDeps) {
   const emailOn = config.email !== null
 
@@ -149,6 +161,8 @@ export function authOptions({ config, db, background }: AuthDeps) {
             data: {
               ...user,
               name: user.name.trim().slice(0, NAME_MAX) || 'User', // a long Google name must not block sign-in
+              // an invalid image is dropped, not refused, so a strange Google picture never blocks sign-in
+              image: user.image === undefined || isValidImage(user.image) ? user.image : null,
               ...(user.emailVerified && isAdminEmail(user.email) ? { role: 'admin' } : {}),
             },
           }),
@@ -156,8 +170,14 @@ export function authOptions({ config, db, background }: AuthDeps) {
             log({ userId: user.id, type: 'sign_up', detail: signInMethod(ctx?.path), ...requestInfo(ctx?.request) }),
         },
         update: {
-          before: async (data) =>
-            typeof data.name === 'string' ? { data: { ...data, name: checkedName(data.name) } } : { data },
+          before: async (data) => {
+            if (data.image !== undefined && !isValidImage(data.image)) {
+              throw new APIError('BAD_REQUEST', {
+                message: `The image must be an https:// address of at most ${IMAGE_MAX} characters`,
+              })
+            }
+            return typeof data.name === 'string' ? { data: { ...data, name: checkedName(data.name) } } : { data }
+          },
         },
       },
       session: {
