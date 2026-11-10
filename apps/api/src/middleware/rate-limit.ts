@@ -46,11 +46,26 @@ async function readStrictBody(req: Request): Promise<Response | Record<string, u
   }
 }
 
+/**
+ * The rate-limit key of a client address. IPv4 is used as it is. IPv6 is cut to its first 64 bits:
+ * one home or server connection gets a whole /64 block (billions of addresses), so counting each
+ * address separately would let one attacker pick a fresh counter for every attempt.
+ */
+export function ipKey(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip // IPv4, "unknown", or IPv4 written as IPv6
+  const [head = '', tail = ''] = ip.toLowerCase().split('::')
+  const h = head ? head.split(':') : []
+  const t = tail ? tail.split(':') : []
+  const groups = [...h, ...Array<string>(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t]
+  // "0db8" and "db8" are the same group: written without leading zeros, so every spelling gives one key
+  return groups.slice(0, 4).map((g) => parseInt(g || '0', 16).toString(16)).join(':') + '::/64'
+}
+
 /** Everything under /api: API_GENERAL (120/min per IP), plus the strict limits above */
 export const rateLimit = createMiddleware<AppEnv>(async (c, next) => {
   if (c.req.method === 'OPTIONS') return next()
 
-  const ip = c.req.header('cf-connecting-ip') ?? 'unknown'
+  const ip = ipKey(c.req.header('cf-connecting-ip') ?? 'unknown')
   const path = c.req.path
   const strict = c.req.method === 'POST' && STRICT_PATHS.has(path)
 

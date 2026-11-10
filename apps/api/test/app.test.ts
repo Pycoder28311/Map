@@ -164,6 +164,16 @@ describe('rate limits', () => {
 })
 
 describe('rate-limit bypasses (found by attacking the API)', () => {
+  it('IPv6: every address of one /64 block shares one counter (one connection owns the whole block)', async () => {
+    const block = `2001:db8:${Math.floor(Math.random() * 0xffff).toString(16)}:${Math.floor(Math.random() * 0xffff).toString(16)}`
+    const statuses: number[] = []
+    for (let i = 1; i <= 11; i++) {
+      // a new address AND a new email every time: only a per-block counter can stop this
+      statuses.push((await new Client(`${block}::${i.toString(16)}`).signIn(uniqueEmail('v6'), 'wrong-password-123')).status)
+    }
+    expect(statuses).toContain(429)
+  })
+
   it('sensitive actions refuse non-JSON bodies, so the per-email limit can always read the email', async () => {
     const c = new Client()
     const form = await c.fetch('/api/auth/sign-in/email', {

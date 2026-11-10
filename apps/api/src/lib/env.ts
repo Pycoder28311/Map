@@ -14,6 +14,12 @@ const pairs: [string, string][] = [
   ['CF_ZONE_ID', 'CF_PURGE_TOKEN'],
 ]
 
+/** True for http://localhost and http://127.0.0.1 (the same rule as config.isDev) */
+function isLocal(url: string) {
+  const u = new URL(url)
+  return u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname)
+}
+
 const envSchema = z
   .object({
     APP_NAME: z.string().trim().min(1),
@@ -39,6 +45,13 @@ const envSchema = z
       const hasA = env[a as keyof typeof env] !== undefined
       const hasB = env[b as keyof typeof env] !== undefined
       if (hasA !== hasB) ctx.addIssue({ code: 'custom', path: [hasA ? b : a], message: `${a} and ${b} must be set together` })
+    }
+    // A public site must have the Turnstile bot check: without it, many-IP attacks on sign-in and
+    // sign-up only meet per-IP limits. Local development (http://localhost) may run without it.
+    if (!isLocal(env.BETTER_AUTH_URL) && (env.TURNSTILE_SITE_KEY === undefined || env.TURNSTILE_SECRET_KEY === undefined)) {
+      for (const name of ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'] as const) {
+        if (env[name] === undefined) ctx.addIssue({ code: 'custom', path: [name], message: 'required on a public site' })
+      }
     }
   })
 
