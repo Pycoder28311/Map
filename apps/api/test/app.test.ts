@@ -369,6 +369,35 @@ describe('account deletion', () => {
   })
 })
 
+describe('revoked sessions stop working within 1 minute', () => {
+  it('a copied cookie stops working ~1 minute after "sign out other devices" (was up to 5)', async () => {
+    const owner = new Client()
+    const email = uniqueEmail('revoke')
+    await owner.signUp(email)
+    const stolen = new Client(newIp())
+    stolen.cookies = new Map(owner.cookies) // the attacker's copy of this session
+    expect((await stolen.fetch('/api/me')).status).toBe(200)
+
+    await owner.signIn(email) // the owner signs in again elsewhere...
+    expect((await owner.post('/api/auth/revoke-other-sessions')).status).toBe(200) // ...and revokes the rest
+
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(Date.now() + 61_000)
+      expect((await stolen.fetch('/api/me')).status).toBe(401)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect((await owner.fetch('/api/me')).status).toBe(200) // the owner's new session is untouched
+  })
+
+  it('the signed session copy in the cookie lasts 60 seconds', async () => {
+    const res = await new Client().signUp(uniqueEmail('cache'))
+    const data = res.headers.getSetCookie().find((c) => c.startsWith('better-auth.session_data='))
+    expect(data).toMatch(/Max-Age=60(;|$)/i)
+  })
+})
+
 describe('password guessing with a stolen session cookie', () => {
   it('verify-password: 5 per minute per IP, then 429', async () => {
     const c = new Client()

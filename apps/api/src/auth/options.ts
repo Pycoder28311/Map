@@ -16,9 +16,11 @@ import { logAuthEvent, signInMethod } from './events'
 
 /**
  * How long a signed copy of the session is trusted without reading D1. Higher = fewer reads; but a
- * revoked session, ban or role change can take this long to apply. 5 minutes is a common balance.
+ * revoked session (sign-out elsewhere, "sign out other devices", password reset, deleted account),
+ * a ban or a role change can take this long to apply to a copied cookie. 1 minute keeps that window
+ * short; the cost is at most one session read (2 indexed rows) per active user per minute.
  */
-const SESSION_COOKIE_CACHE_SECONDS = 5 * 60
+const SESSION_COOKIE_CACHE_SECONDS = 60
 
 /**
  * The ONLY email this site sends is the password-reset link. Sign-up and sign-in never send email
