@@ -164,10 +164,14 @@ try {
   const otherPage = await other.newPage()
   await signUp(otherPage, `e2e-other-${Date.now()}@example.com`)
   await otherPage.goto(`${BASE}/demo/notes/${secretId}`)
-  await otherPage.getByText("This item doesn't exist any more.").waitFor()
+  await otherPage.getByRole('heading', { name: 'Page not found' }).waitFor() // the generic error page
   check((await otherPage.evaluate((id) => fetch(`/api/demo-notes/${id}`).then((r) => r.status), secretId)) === 404, 'other user gets 404')
+  await otherPage.goto(`${BASE}/no-such-page`)
+  await otherPage.getByRole('heading', { name: 'Page not found' }).waitFor()
+  await otherPage.goto(`${BASE}/admin`)
+  await otherPage.getByRole('heading', { name: 'No access' }).waitFor()
   await other.close()
-  step("another user can't open the note (404)")
+  step("another user can't open the note (404 page); unknown address → 404 page; /admin → No access")
   check(noteId.length > 0, 'note id read')
 
   // ── admin table: password admin is asked for a passkey; passkey admin can create ──

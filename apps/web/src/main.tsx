@@ -7,7 +7,9 @@ import App from './App'
 import { ClearCacheOnUserChange } from './components/ClearCacheOnUserChange'
 import { RequireAdmin } from './components/RequireAdmin'
 import { RequireAuth } from './components/RequireAuth'
+import { RouteError } from './components/RouteError'
 import { MovedTo, NotFound } from './components/Routing'
+import { AppProvider } from './context/AppProvider'
 import { queryClient } from './lib/query'
 import Account from './routes/auth/account'
 import ForgotPassword from './routes/auth/forgot-password'
@@ -17,7 +19,7 @@ import { AdminHome } from './routes/admin/lazy'
 import { DemoAnnouncements, DemoRoutes } from './routes/demo/lazy'
 import SignUp from './routes/auth/sign-up'
 
-const router = createBrowserRouter([
+const routes = [
   { path: '/', element: <App /> },
   {
     path: '/auth',
@@ -73,13 +75,18 @@ const router = createBrowserRouter([
     element: <MovedTo path={`/auth/${p}`} />,
   })),
   { path: '*', element: <NotFound /> },
-])
+]
+
+// One parent with no address of its own: any page that crashes shows the generic error page
+const router = createBrowserRouter([{ errorElement: <RouteError />, children: routes }])
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <ClearCacheOnUserChange />
-      <RouterProvider router={router} />
+      <AppProvider>
+        <ClearCacheOnUserChange />
+        <RouterProvider router={router} />
+      </AppProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

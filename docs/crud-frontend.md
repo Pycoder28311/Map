@@ -103,6 +103,10 @@ list has one). Paging is "Load more", never page numbers or totals. `null` filte
 `useCrudForm` and `<ConfirmDelete>` already use all three. In custom code:
 `onError: (e) => handle(e) || setError(e)` and `<CrudError error={error} />`.
 
+When a whole page can't load its row (wrong address, someone else's row, no permission), show the
+generic error page instead: `if (!item.data) return <ApiErrorPage error={item.error} />` gives
+"Page not found" for 404, "No access" for 403, "Please sign in" for 401 (see apps/web/README.md).
+
 ## Forms
 
 ### `useCrudForm(schema, opts)`

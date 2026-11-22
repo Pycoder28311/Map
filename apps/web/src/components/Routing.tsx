@@ -1,4 +1,5 @@
-import { Link, Navigate, useLocation } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
+import { ErrorPage } from './ErrorPage'
 
 /** Old addresses → /auth/…, keeping ?token=… etc. (links in emails sent before the move) */
 export function MovedTo({ path }: { path: string }) {
@@ -6,13 +7,7 @@ export function MovedTo({ path }: { path: string }) {
   return <Navigate to={path + search + hash} replace />
 }
 
+/** Any address the site doesn't have (the last route in main.tsx) */
 export function NotFound() {
-  return (
-    <main>
-      <h1>Page not found</h1>
-      <p>
-        <Link to="/">Home</Link>
-      </p>
-    </main>
-  )
+  return <ErrorPage status={404} />
 }

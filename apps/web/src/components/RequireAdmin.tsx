@@ -5,6 +5,7 @@ import { useMe } from '../lib/api'
 import { useSession } from '../lib/auth-client'
 import { signInWithPasskey } from '../lib/passkeys'
 import { useAction } from '../lib/use-action'
+import { ErrorPage } from './ErrorPage'
 import { Messages } from './Messages'
 
 /**
@@ -25,14 +26,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
 }
 
 function NoAccess() {
-  return (
-    <main>
-      <p>You don't have access to this page.</p>
-      <p>
-        <Link to="/">Home</Link>
-      </p>
-    </main>
-  )
+  return <ErrorPage status={403} />
 }
 
 /** An admin signed in some other way (or more than 12 hours ago): sign in again with a passkey */

@@ -1,7 +1,8 @@
 import { createDemoNoteSchema, createDemoProjectSchema, updateDemoProjectSchema } from '@backendformat/shared'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ConfirmDelete, CrudError, CrudForm, CrudList } from '../../components/crud'
+import { ApiErrorPage } from '../../components/ApiErrorPage'
+import { ConfirmDelete, CrudForm, CrudList } from '../../components/crud'
 import { useCrudForm } from '../../lib/crud'
 import { demoNotes, demoProjects, type DemoProject } from '../../lib/resources'
 
@@ -52,7 +53,7 @@ export function ProjectDetail() {
   const project = demoProjects.useItem(id)
   const notes = demoProjects.useChildren(id, 'notes', { sort: '-createdAt' })
   if (project.isPending) return <p aria-busy="true">Loading…</p>
-  if (!project.data) return <CrudError error={project.error} />
+  if (!project.data) return <ApiErrorPage error={project.error} />
   return (
     <section>
       <h2>{project.data.name}</h2>

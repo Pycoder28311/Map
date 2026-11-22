@@ -16,6 +16,17 @@ React site (Vite, React Router, TanStack Query). Plain HTML pages with no stylin
 - `src/lib/resources.ts` — one `crudClient()` line per table
 - `src/routes/demo/`, `src/routes/admin/demo-announcements.tsx` — the demo feature (uses all of the above)
 - `src/components/ClearCacheOnUserChange.tsx` — empties the React cache when the user changes
+- **Error pages** — one generic page for every status, texts in `src/lib/error-page.ts`:
+  - `src/components/ErrorPage.tsx` — `<ErrorPage status={404 | 403 | 401 | 0 | 500…} />` (`inline` inside
+    another page; custom `title` / `message` / extra actions)
+  - `src/components/ApiErrorPage.tsx` — the page for a failed API request (`<ApiErrorPage error={q.error} />`)
+  - `src/components/RouteError.tsx` — the router's `errorElement`: any page that crashes
+  - unknown addresses → 404 (`NotFound`, the last route); no permission (`RequireAdmin`) → 403
+  - only fixed texts are shown: never a server message or error details (those go to the console)
+- **React context** — `src/lib/create-context.ts`: `createStrictContext<T>(name)` → `[Provider, useHook]`
+  (the hook throws outside its Provider) · `src/context/app-context.ts` + `AppProvider.tsx`: the app
+  context, wrapped around the whole site in `main.tsx`, read with `useAppContext()`. Set up only: no
+  page uses it yet. For small shared UI state (theme, sidebar…), never API data (TanStack Query) or secrets
 
 `npm run dev` proxies `/api` to `wrangler dev` on port 8787, so start `npm run dev:api` too.
 

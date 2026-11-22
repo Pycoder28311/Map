@@ -1,6 +1,7 @@
 import { createDemoNoteSchema, updateDemoNoteSchema } from '@backendformat/shared'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { ApiErrorPage } from '../../components/ApiErrorPage'
 import { ConfirmDelete, CrudError, CrudForm, CrudList, type FieldSpec } from '../../components/crud'
 import { useCrudErrorHandler, useCrudForm } from '../../lib/crud'
 import { demoNotes, demoProjects, demoTags, type DemoNote } from '../../lib/resources'
@@ -155,7 +156,7 @@ export function NoteDetail() {
   const note = demoNotes.useItem(id, { include: ['project', 'tags'] })
   const remove = demoNotes.useRemove()
   if (note.isPending) return <p aria-busy="true">Loading…</p>
-  if (!note.data) return <CrudError error={note.error} />
+  if (!note.data) return <ApiErrorPage error={note.error} />
   const n = note.data
   return (
     <article>
@@ -175,7 +176,7 @@ export function NoteEdit() {
   const { id } = useParams()
   const note = demoNotes.useItem(id, { include: ['tags'] })
   if (note.isPending) return <p aria-busy="true">Loading…</p>
-  if (!note.data) return <CrudError error={note.error} />
+  if (!note.data) return <ApiErrorPage error={note.error} />
   // key: a different note starts a fresh form
   return <NoteEditForm key={note.data.id} note={note.data} />
 }

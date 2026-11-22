@@ -2,6 +2,7 @@
 // (docs/crud-frontend.md). Loaded only when a signed-in user opens it (main.tsx: lazy + RequireAuth).
 // Every request is checked again by the server: these pages only display what it allows.
 import { NavLink, Navigate, Route, Routes } from 'react-router'
+import { ErrorPage } from '../../components/ErrorPage'
 import { Link } from 'react-router'
 import { NoteDetail, NoteEdit, NoteNew, NotesPage } from './notes'
 import { ProjectDetail, ProjectsPage } from './projects'
@@ -26,7 +27,7 @@ export default function DemoRoutes() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:id" element={<ProjectDetail />} />
         <Route path="tags" element={<TagsPage />} />
-        <Route path="*" element={<p>Not found.</p>} />
+        <Route path="*" element={<ErrorPage status={404} inline />} />
       </Routes>
     </main>
   )
