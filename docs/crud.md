@@ -112,6 +112,10 @@ The typed client in `apps/web` knows all of them: `api.api.notes.$post({ json: {
 - The owner condition is inside the SQL of every get/update/delete: someone else's row → 404,
   exactly like a missing one. `userId` and `id` always come from the server.
 - Admins have no special access to `owner` tables (private data).
+- "Admin" here means an **active admin**: role `admin` read fresh from D1 and a passkey sign-in from
+  the last 12 hours (`src/auth/admin.ts`). An admin signed in with a password or Google is treated
+  exactly like a user. Admin-only tables go in `src/resources/admin.ts`: they are served at
+  `/api/admin/<name>` behind `requireAdmin`, the admin rate limit and the audit log.
 
 ---
 

@@ -1,6 +1,17 @@
 # Plan: admin-only pages and API (secure admin role + passkey sign-in)
 
-Status: **planned, not built.** Nothing in this file has been implemented yet.
+Status: **built** (phases 1–5). Not done here: WAF and Cloudflare Access (§9), and the deploy
+steps only the owner can do (§8).
+
+Differences from the original plan, decided while building:
+- The audit log page is `GET /api/admin/audit-log` (`/api/admin/<name>` is for admin tables).
+- Passkey rules: a **passkey session** may always add/remove passkeys; an **admin who has a passkey**
+  may only do it from a passkey session; everyone else confirms with the password (Google-only
+  accounts: a sign-in from the last 10 minutes). Renaming a passkey needs only the session.
+- `/update-session` and `/admin/set-user-password` are also switched off.
+- `/api/me` also returns `passkeySession`. Passkey "options" requests share the 5/min per IP limit.
+- Audit rows are written by one middleware on `/api/admin` (every successful write) and by
+  `hooks.after` on Better Auth's `/admin/*`, rather than per-resource hooks.
 Goal: only real, currently-valid admins who signed in with a **passkey** can open admin pages or use
 admin API routes (including CRUD on `access: 'admin'` tables), with no extra steps for normal users
 and almost no extra D1 cost.
