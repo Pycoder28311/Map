@@ -11,7 +11,9 @@ React build from `apps/web`. See the root README for development and deploy comm
 | Password reset by email — **the only email the site sends** | `RESEND_API_KEY` + `EMAIL_FROM` are set |
 | Google sign-in | `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set |
 | Turnstile bot check (sign-up, sign-in, reset) | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set |
+| Passkeys (Face ID, fingerprint, device PIN, security keys) | always (bound to the domain of `BETTER_AUTH_URL`) |
 | Admin role | a user whose email is in `ADMIN_EMAILS` and **proven**: signed in with Google, or opened a password-reset link once |
+| Admin **power** (admin pages and API) | the admin signed in **with a passkey** less than 12 hours ago (`src/auth/admin.ts`) |
 
 Sign-up and sign-in never send email: no confirmation link and no sign-in code. Changing the email
 address is not offered (it would need a confirmation email); deleting the account needs the password.
@@ -47,7 +49,9 @@ src/
 ├── auth/
 │   ├── options.ts         THE Better Auth configuration (also used by better-auth.config.ts)
 │   ├── index.ts           getAuth(env): one Better Auth per Worker instance
-│   └── events.ts          security log writes
+│   ├── events.ts          security log writes
+│   ├── admin.ts           isActiveAdmin: THE rule for admin power
+│   └── audit.ts           admin audit log writes (secrets hidden)
 ├── emails.ts              email texts (HTML + plain text) — edit freely
 ├── lib/
 │   ├── env.ts             validates variables once; reports names, never values
@@ -56,16 +60,17 @@ src/
 │   └── errors.ts          { code, message } errors (same shape as Better Auth)
 ├── middleware/
 │   ├── env.ts             checkEnv: misconfigured deploy → clean 500
-│   ├── auth.ts            optionalAuth · requireAuth · requireRole('admin')
+│   ├── auth.ts            optionalAuth · requireAuth · requireAdmin
 │   ├── csrf.ts            blocks writes from other websites
-│   └── rate-limit.ts      per IP, per email, general
+│   └── rate-limit.ts      per IP, per email, per session, admin, general
 ├── routes/
 │   ├── me.ts              GET /api/me · GET /api/me/events
+│   ├── admin.ts           /api/admin/* (requireAdmin once, audit of every write, admin tables)
 │   └── public-config.ts   GET /api/public-config (which sign-in options are on)
 ├── lib/crud/              the reusable CRUD system (docs/crud.md)
-├── resources/             one defineResource() per real table (none yet)
-└── db/                    Drizzle: auth tables (generated) + auth_event
-test/                      103 tests (auth + CRUD) in a local Workers runtime (npm test)
+├── resources/             one defineResource() per real table (none yet); admin.ts = admin tables
+└── db/                    Drizzle: auth tables (generated) + auth_event + admin_audit
+test/                      tests (auth, passkeys, admin, CRUD) in a local Workers runtime (npm test)
 ```
 
 ## Requests
@@ -73,15 +78,18 @@ test/                      103 tests (auth + CRUD) in a local Workers runtime (n
 - **Better Auth** (`/api/auth/*`): `sign-up/email`, `sign-in/email`, `sign-in/social` + `callback/google`,
   `sign-out`, `get-session`, `request-password-reset`, `reset-password`, `change-password`,
   `update-user`, `delete-user`, `list-accounts`, `list-sessions`, `revoke-session`,
-  `revoke-other-sessions`, `admin/*`. Switched off: `send-verification-email`, `verify-email`,
-  `change-email`, `delete-user/callback`.
-- **Ours**: `GET /api/health`, `GET /api/public-config`, `GET /api/me`, `GET /api/me/events?limit=&before=`.
+  `revoke-other-sessions`, `passkey/*`, `admin/*` (active admins only). Switched off: `send-verification-email`,
+  `verify-email`, `change-email`, `delete-user/callback`, `update-session`, `admin/impersonate-user`,
+  `admin/stop-impersonating`, `admin/set-user-password`.
+- **Ours**: `GET /api/health`, `GET /api/public-config`, `GET /api/me` (with `adminActive`, `passkeySession`),
+  `GET /api/me/events?limit=&before=`, `GET /api/admin/audit-log?limit=&before=&target=&targetId=`,
+  `/api/admin/<table>` (admin tables, `src/resources/admin.ts`).
 
 ## Security rules (and where they live)
 
 - Cookies `httpOnly`, `secure`, `SameSite=Lax`; trusted origin = `BETTER_AUTH_URL` only (`auth/options.ts`)
 - CSRF: Origin / Sec-Fetch-Site check on every write (`middleware/csrf.ts`)
-- Rate limits: 5/min per IP and 5/min per email on password, email and credential actions; 120/min per IP otherwise (`middleware/rate-limit.ts`)
+- Rate limits: 5/min per IP and 5/min per email on password, email and credential actions (passkey sign-in and changes too); 60/min per session on admin routes; 120/min per IP otherwise (`middleware/rate-limit.ts`)
 - Those sensitive actions accept only JSON bodies up to 10 KB (415 / 413 otherwise), so the per-email limit can always read the email
 - Emails sent in the background: same response time whether an account exists or not
 - Password reset: 1 hour, single use, signs out every device; same answer for unknown emails
@@ -89,7 +97,15 @@ test/                      103 tests (auth + CRUD) in a local Workers runtime (n
 - Opening a reset link marks the email as proven (it reached that inbox)
 - Google is the only provider allowed to link to an existing account with the same email
 - `role`, `banned`, `emailVerified` can't be set by users; admin only after a proven email
-- Security log: sign-ups, sign-ins, failed sign-ins, password changes/resets, kept 90 days
+- **Admin power** (`src/auth/admin.ts` → `isActiveAdmin`, used by `/api/admin/*`, CRUD admin access,
+  Better Auth's `admin/*` and `/api/me`): role `admin` read fresh from D1 (not the 60 s cookie copy), not
+  banned, not impersonated, session created by a **passkey sign-in with user verification**
+  (`session.strongAuth`, never settable by a request), less than 12 hours ago. Otherwise an admin is a user
+- Passkeys: adding one needs a sign-in from the last 10 minutes and the password (Google-only accounts:
+  the recent sign-in). An admin who has a passkey can add or remove passkeys only from a passkey session
+- Admin audit log (`admin_audit`): every Better Auth `admin/*` change and every write under `/api/admin`,
+  with secrets hidden, kept 1 year
+- Security log: sign-ups, sign-ins (password, Google, passkey), failed sign-ins, password changes/resets, passkeys added/removed, kept 90 days
 - Errors never contain internals; env errors list names only; Resend errors log the status only
 - Site pages get CSP, HSTS, frame blocking from `apps/web/public/_headers`
 

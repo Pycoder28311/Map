@@ -12,6 +12,7 @@ const envWith = (vars: Record<string, string>) =>
     AUTH_STRICT: {},
     AUTH_EMAIL: {},
     API_GENERAL: {},
+    ADMIN: {},
     ...vars,
   }) as unknown as Bindings
 

@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@backendformat/shared": "^0.0.0",
+    "@better-auth/passkey": "^1.7.16",
     "@hono/zod-validator": "^0.9.1",
     "better-auth": "^1.7.16",
     "drizzle-orm": "^0.45.4",

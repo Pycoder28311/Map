@@ -12,7 +12,19 @@ const STRICT_PATHS = new Set([
   '/api/auth/change-password',
   '/api/auth/delete-user',
   '/api/auth/verify-password',
+  '/api/auth/passkey/verify-authentication', // passkey sign-in
+  '/api/auth/passkey/verify-registration', // adding a passkey (may check the password)
+  '/api/auth/passkey/delete-passkey', // removing one (may check the password)
 ])
+
+/**
+ * Passkey "options" requests (GET, no body). Each one stores a one-time challenge in D1, so they
+ * share AUTH_STRICT (5/min per IP + action) instead of the general 120/min.
+ */
+const STRICT_GET_PATHS = new Set(['/api/auth/passkey/generate-authenticate-options', '/api/auth/passkey/generate-register-options'])
+
+/** Admin routes: ADMIN (60/min per session), on top of the general limit. Limits what a stolen admin session can do */
+const isAdminPath = (path: string) => path.startsWith('/api/admin/') || path === '/api/admin' || path.startsWith('/api/auth/admin/')
 
 /**
  * Of those, the ones that check the password of a SIGNED-IN user: also 5/min per session, so a
@@ -21,7 +33,13 @@ const STRICT_PATHS = new Set([
  * 5/min); the keys start with "session:", so they never share a counter with an email.
  * (No Turnstile on these actions: the session cookie itself is what the attacker must have.)
  */
-const SESSION_PATHS = new Set(['/api/auth/change-password', '/api/auth/delete-user', '/api/auth/verify-password'])
+const SESSION_PATHS = new Set([
+  '/api/auth/change-password',
+  '/api/auth/delete-user',
+  '/api/auth/verify-password',
+  '/api/auth/passkey/verify-registration',
+  '/api/auth/passkey/delete-passkey',
+])
 
 /** Better Auth's session cookie: "__Secure-" prefixed on https, plain on http://localhost */
 const SESSION_COOKIES = ['__Secure-better-auth.session_token', 'better-auth.session_token']
@@ -76,7 +94,12 @@ export function ipKey(ip: string): string {
   return groups.slice(0, 4).map((g) => parseInt(g || '0', 16).toString(16)).join(':') + '::/64'
 }
 
-/** Everything under /api: API_GENERAL (120/min per IP), plus the strict limits above */
+/** The token part of the session cookie ("token.signature"), if any. A changed signature is rejected by Better Auth anyway */
+function sessionToken(c: Parameters<typeof getCookie>[0]) {
+  return SESSION_COOKIES.map((name) => getCookie(c, name)).find(Boolean)?.split('.')[0]
+}
+
+/** Everything under /api: API_GENERAL (120/min per IP), plus the strict and admin limits above */
 export const rateLimit = createMiddleware<AppEnv>(async (c, next) => {
   if (c.req.method === 'OPTIONS') return next()
 
@@ -86,6 +109,13 @@ export const rateLimit = createMiddleware<AppEnv>(async (c, next) => {
 
   if (!strict) {
     if (!(await c.env.API_GENERAL.limit({ key: ip })).success) return tooMany()
+    if (c.req.method === 'GET' && STRICT_GET_PATHS.has(path)) {
+      if (!(await c.env.AUTH_STRICT.limit({ key: `${ip}:${path}` })).success) return tooMany()
+    }
+    if (isAdminPath(path)) {
+      const token = sessionToken(c)
+      if (!(await c.env.ADMIN.limit({ key: token ? `session:${token}` : ip })).success) return tooMany()
+    }
     return next()
   }
   if (!(await c.env.AUTH_STRICT.limit({ key: `${ip}:${path}` })).success) return tooMany()
@@ -94,9 +124,7 @@ export const rateLimit = createMiddleware<AppEnv>(async (c, next) => {
   const body = await readStrictBody(c.req.raw)
   if (body instanceof Response) return body
   if (SESSION_PATHS.has(path)) {
-    // the token part of "token.signature"; a changed signature is rejected by Better Auth anyway
-    const cookie = SESSION_COOKIES.map((name) => getCookie(c, name)).find(Boolean)
-    const token = cookie?.split('.')[0]
+    const token = sessionToken(c)
     if (token && !(await c.env.AUTH_EMAIL.limit({ key: `session:${token}:${path}` })).success) return tooMany()
   }
   await next()

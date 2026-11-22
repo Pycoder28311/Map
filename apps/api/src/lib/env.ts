@@ -39,6 +39,7 @@ const envSchema = z
     AUTH_STRICT: binding,
     AUTH_EMAIL: binding,
     API_GENERAL: binding,
+    ADMIN: binding,
   })
   .superRefine((env, ctx) => {
     for (const [a, b] of pairs) {

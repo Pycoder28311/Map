@@ -14,12 +14,18 @@ export async function newUser(name = 'user') {
   return Object.assign(c, { email, userId: id })
 }
 
-/** A user promoted to admin (directly in the test database), signed in again so the session has the role */
-export async function newAdmin() {
+/**
+ * A user promoted to admin (directly in the test database) and signed in again. By default the new
+ * session is then marked as a passkey sign-in (strong_auth), which is what gives admin power;
+ * `{ passkey: false }` keeps the plain password session (an admin WITHOUT admin power).
+ * test/passkey.test.ts covers the real passkey sign-in end to end.
+ */
+export async function newAdmin({ passkey = true }: { passkey?: boolean } = {}) {
   const u = await newUser('admin')
   await env.DB.prepare("UPDATE user SET role = 'admin' WHERE id = ?").bind(u.userId).run()
   const c = new Client(undefined, (r) => handle(r))
   await c.signIn(u.email, STRONG_PASSWORD)
+  if (passkey) await env.DB.prepare('UPDATE session SET strong_auth = 1 WHERE user_id = ?').bind(u.userId).run()
   return Object.assign(c, { email: u.email, userId: u.userId })
 }
 

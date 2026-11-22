@@ -22,6 +22,13 @@
       "when": 1793818460380,
       "tag": "0002_auth_admin_and_security_log",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795361629236,
+      "tag": "0003_passkeys_and_admin_audit",
+      "breakpoints": true
     }
   ]
 }

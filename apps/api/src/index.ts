@@ -6,12 +6,13 @@ import { secureHeaders } from 'hono/secure-headers'
 import { getAuth } from './auth'
 import type { Bindings } from './bindings'
 import { getDb } from './db'
-import { authEvent } from './db/schema'
+import { adminAudit, authEvent } from './db/schema'
 import { errorBody, HttpError } from './lib/errors'
 import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
 import { checkEnv } from './middleware/env'
 import { rateLimit } from './middleware/rate-limit'
+import { adminRoutes } from './routes/admin'
 import { me } from './routes/me'
 import { publicConfig } from './routes/public-config'
 
@@ -57,16 +58,22 @@ const routes = app
   .get('/health', (c) => c.json({ ok: true }))
   .route('/public-config', publicConfig)
   .route('/me', me)
+  // Admin only (active admin: passkey sign-in < 12 h ago), see routes/admin.ts
+  .route('/admin', adminRoutes())
 
 export type AppType = typeof routes
 
 const SECURITY_LOG_DAYS = 90
+const ADMIN_AUDIT_DAYS = 365
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export default {
   fetch: app.fetch,
-  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than 90 days (indexed delete)
+  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than 90 days and admin audit
+  // rows older than 1 year (indexed deletes)
   async scheduled(_controller: ScheduledController, env: Bindings) {
-    const cutoff = new Date(Date.now() - SECURITY_LOG_DAYS * 24 * 60 * 60 * 1000)
-    await getDb(env).delete(authEvent).where(lt(authEvent.createdAt, cutoff))
+    const db = getDb(env)
+    await db.delete(authEvent).where(lt(authEvent.createdAt, new Date(Date.now() - SECURITY_LOG_DAYS * DAY_MS)))
+    await db.delete(adminAudit).where(lt(adminAudit.createdAt, new Date(Date.now() - ADMIN_AUDIT_DAYS * DAY_MS)))
   },
 } satisfies ExportedHandler<Bindings>

@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@backendformat/shared": "^0.0.0",
+    "@better-auth/passkey": "^1.7.16",
+    "@simplewebauthn/browser": "^13.3.0",
     "@tanstack/react-query": "^5.105.3",
     "better-auth": "^1.7.16",
     "hono": "^4.13.16",

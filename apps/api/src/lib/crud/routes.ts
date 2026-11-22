@@ -6,6 +6,7 @@ import { every } from 'hono/combine'
 import type { z } from 'zod'
 import { getConfig } from '../config'
 import { errorBody } from '../errors'
+import { isActiveAdmin } from '../../auth/admin'
 import { optionalAuth, type AppEnv } from '../../middleware/auth'
 import { affectedKeys, itemCacheKey, listCacheKey, purge, readCache, writeCache } from './cache'
 import type { AnyResource, CrudCtx, Operation, Relation, Resource } from './define'
@@ -65,7 +66,17 @@ function context(c: Context<AppEnv>): { ctx: CrudCtx; done: () => void } {
       void p.catch((e) => console.error(e)) // no execution context (e.g. app.request in tests)
     }
   }
-  return { ctx: { db, env: c.env, user: c.get('user'), waitUntil }, done }
+  return { ctx: { db, env: c.env, user: crudUser(c), waitUntil }, done }
+}
+
+/**
+ * The user the access rules see. role is 'admin' ONLY for an active admin (auth/admin.ts: fresh role,
+ * not banned, passkey sign-in < 12 h ago); any other admin session is treated exactly like a user.
+ */
+function crudUser(c: Context<AppEnv>): CrudCtx['user'] {
+  const user = c.get('user')
+  if (!user) return null
+  return { id: user.id, role: isActiveAdmin(user, c.get('session')) ? 'admin' : 'user' }
 }
 
 async function run<T>(c: Context<AppEnv>, fn: (ctx: CrudCtx) => Promise<T>): Promise<T> {

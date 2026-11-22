@@ -1,6 +1,7 @@
 // The ONE Better Auth configuration. Used by the Worker (auth/index.ts) and by the CLI that generates
 // the auth tables (better-auth.config.ts), so the database and the code can never drift apart.
 import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@backendformat/shared'
+import { passkey } from '@better-auth/passkey'
 import type { BetterAuthOptions } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api'
@@ -11,8 +12,9 @@ import * as schema from '../db/schema'
 import { resetPasswordEmail } from '../emails'
 import type { AppConfig } from '../lib/config'
 import { sendEmail, type Email } from '../lib/email'
+import { isActiveAdmin } from './admin'
+import { logAdminAction } from './audit'
 import { logAuthEvent, signInMethod } from './events'
-
 
 /**
  * How long a signed copy of the session is trusted without reading D1. Higher = fewer reads; but a
@@ -21,6 +23,9 @@ import { logAuthEvent, signInMethod } from './events'
  * short; the cost is at most one session read (2 indexed rows) per active user per minute.
  */
 const SESSION_COOKIE_CACHE_SECONDS = 60
+
+/** Sensitive actions need a sign-in from the last 10 minutes (Better Auth's "fresh" session) */
+const SESSION_FRESH_SECONDS = 10 * 60
 
 /**
  * The ONLY email this site sends is the password-reset link. Sign-up and sign-in never send email
@@ -31,7 +36,26 @@ const NEVER_USED_PATHS = [
   '/verify-email',
   '/change-email', // needs a confirmation email
   '/delete-user/callback', // deleting is confirmed with the password instead of an email
+  '/update-session', // nothing in a session is the client's to change (strongAuth must never be)
+  // Admin powers this site doesn't offer: acting as another user, or choosing someone's password
+  '/admin/impersonate-user',
+  '/admin/stop-impersonating',
+  '/admin/set-user-password',
 ]
+
+/** The ONLY sign-in that creates a strong session (session.strongAuth): a passkey with user verification */
+const PASSKEY_SIGN_IN_PATH = '/passkey/verify-authentication'
+
+/**
+ * Actions that add or remove a passkey (renaming is harmless and stays as the plugin has it).
+ * Guarded in hooks.before: an admin who has a passkey needs a passkey session; everyone else gives
+ * the password (Google-only accounts: a sign-in from the last 10 minutes).
+ */
+const PASSKEY_CHANGE_PATHS = new Set([
+  '/passkey/generate-register-options',
+  '/passkey/verify-registration',
+  '/passkey/delete-passkey',
+])
 
 /** Routes that need email to be configured (RESEND_API_KEY + EMAIL_FROM) */
 const EMAIL_PATHS = ['/request-password-reset', '/reset-password']
@@ -83,6 +107,72 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
   const log = (event: Parameters<typeof logAuthEvent>[1]) => background(logAuthEvent(db, event))
 
   const isAdminEmail = (email: string) => config.adminEmails.includes(email.trim().toLowerCase())
+
+  /**
+   * Better Auth's /admin/* endpoints (list users, set role, ban…) check only the role. Here they also
+   * need an ACTIVE admin (auth/admin.ts): session and role read fresh from D1, passkey sign-in < 12 h.
+   */
+  async function requireActiveAdmin(ctx: HookCtx) {
+    const session = await getSessionFromCtx(ctx, { disableCookieCache: true })
+    if (!session) return // the admin plugin answers 401 itself
+    if (isActiveAdmin(session.user, session.session)) return
+    throw new APIError(
+      'FORBIDDEN',
+      session.user.role === 'admin'
+        ? { code: 'ADMIN_REAUTH_REQUIRED', message: 'Sign in with your passkey to use admin tools.' }
+        : { code: 'FORBIDDEN', message: 'You are not allowed to do this.' },
+    )
+  }
+
+  /**
+   * Adding or removing a passkey. A passkey sign-in gives admin power, so:
+   *  - a passkey session may always do it;
+   *  - an ADMIN who already has a passkey must use a passkey session (a stolen password or cookie
+   *    can't add the attacker's own passkey, nor remove the owner's);
+   *  - everyone else confirms with the password (Google-only accounts: a sign-in from the last 10
+   *    minutes). Adding also needs that recent sign-in (the plugin's fresh-session check).
+   */
+  async function guardPasskeyChange(ctx: HookCtx) {
+    const session = await getSessionFromCtx(ctx, { disableCookieCache: true })
+    if (!session) return // the plugin answers 401 itself
+    if (ctx.path === '/passkey/verify-registration' && ctx.body?.createSession) {
+      throw new APIError('BAD_REQUEST', { message: 'Sign in with the passkey to start a session' })
+    }
+    if (session.session.strongAuth === true) return
+    const userId = session.user.id
+    const [u, existing] = await Promise.all([
+      db.query.user.findFirst({ where: eq(schema.user.id, userId), columns: { role: true } }),
+      db.query.passkey.findFirst({ where: eq(schema.passkey.userId, userId), columns: { id: true } }),
+    ])
+    if (u?.role === 'admin' && existing) {
+      throw new APIError('FORBIDDEN', {
+        code: 'PASSKEY_SESSION_REQUIRED',
+        message: 'Sign in with one of your passkeys to add or remove passkeys.',
+      })
+    }
+    // Only the options: nothing is saved yet. The password is checked when the passkey is saved
+    if (ctx.path === '/passkey/generate-register-options') return
+    const credential = await db.query.account.findFirst({
+      where: and(eq(schema.account.userId, userId), eq(schema.account.providerId, 'credential')),
+      columns: { password: true },
+    })
+    if (credential?.password) {
+      const password: unknown = ctx.body?.password
+      const ok =
+        typeof password === 'string' &&
+        password.length > 0 &&
+        password.length <= PASSWORD_MAX &&
+        (await ctx.context.password.verify({ hash: credential.password, password }))
+      if (!ok) throw new APIError('BAD_REQUEST', { code: 'INVALID_PASSWORD', message: 'Incorrect password' })
+      return
+    }
+    if (Date.now() - new Date(session.session.createdAt).getTime() >= SESSION_FRESH_SECONDS * 1000) {
+      throw new APIError('FORBIDDEN', {
+        code: 'SESSION_NOT_FRESH',
+        message: 'Sign in again (within the last 10 minutes) to change your passkeys.',
+      })
+    }
+  }
 
   return {
     appName: config.appName,
@@ -148,8 +238,13 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
     session: {
       expiresIn: 7 * 24 * 60 * 60,
       updateAge: 24 * 60 * 60, // extended at most once a day (fewer writes)
-      freshAge: 10 * 60, // sensitive actions need a sign-in from the last 10 minutes
+      freshAge: SESSION_FRESH_SECONDS, // sensitive actions need a sign-in from the last 10 minutes
       cookieCache: { enabled: true, maxAge: SESSION_COOKIE_CACHE_SECONDS },
+      additionalFields: {
+        // true only for sessions created by a passkey sign-in (databaseHooks.session.create.before).
+        // input: false → no request can set it (Better Auth refuses the field); /update-session is off
+        strongAuth: { type: 'boolean', required: false, defaultValue: false, input: false },
+      },
     },
 
     advanced: {
@@ -189,6 +284,8 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
       },
       session: {
         create: {
+          // Decided by the endpoint that creates the session, never by the request body
+          before: async (session, ctx) => ({ data: { ...session, strongAuth: ctx?.path === PASSKEY_SIGN_IN_PATH } }),
           after: async (session, ctx) => {
             log({
               userId: session.userId,
@@ -231,6 +328,9 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
         // Better Auth deletes an account WITHOUT a password when the session is under 10 minutes old
         // (freshAge). Then a stolen cookie could delete the account. Accounts that have a password
         // must always give it; Google-only accounts (no password) keep the 10-minute rule.
+        if (ctx.path.startsWith('/admin/')) await requireActiveAdmin(ctx)
+        if (PASSKEY_CHANGE_PATHS.has(ctx.path)) await guardPasskeyChange(ctx)
+
         if (ctx.path === '/delete-user' && !ctx.body?.password) {
           const session = await getSessionFromCtx(ctx)
           if (!session) return // Better Auth answers 401 itself
@@ -262,12 +362,37 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
         if (!failed && ctx.path === '/change-password' && ctx.context.session) {
           log({ userId: ctx.context.session.user.id, type: 'password_changed', ...requestInfo(ctx.request) })
         }
+        if (!failed && ctx.context.session) {
+          const userId = ctx.context.session.user.id
+          if (ctx.path === '/passkey/verify-registration') log({ userId, type: 'passkey_added', ...requestInfo(ctx.request) })
+          if (ctx.path === '/passkey/delete-passkey') log({ userId, type: 'passkey_removed', ...requestInfo(ctx.request) })
+        }
+        // Every change made through Better Auth's admin endpoints goes to the admin audit log
+        if (!failed && ctx.path.startsWith('/admin/') && ctx.request?.method === 'POST' && ctx.context.session) {
+          background(
+            logAdminAction(db, {
+              actorId: ctx.context.session.user.id,
+              action: ctx.path.slice('/admin/'.length),
+              target: 'user',
+              targetId: typeof ctx.body?.userId === 'string' ? ctx.body.userId : null,
+              changes: ctx.body,
+              ip: requestInfo(ctx.request).ip,
+            }),
+          )
+        }
       }),
     },
 
     plugins: [
       // user.role ("user" | "admin"), bans, admin user management under /api/auth/admin/*
       admin({ defaultRole: 'user', adminRoles: ['admin'] }),
+      // Passkeys (Face ID, fingerprint, Windows Hello, security keys). Bound to the site's domain
+      // (rpID and origin come from BETTER_AUTH_URL). user verification required: the device always
+      // asks for the biometric/PIN, so a passkey sign-in is two factors (the device + the person)
+      passkey({
+        rpName: config.appName,
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+      }),
       // rejects passwords found in known data leaks (only 5 characters of the SHA-1 hash leave the Worker)
       haveIBeenPwned({ enabled: config.breachCheck }),
       // Cloudflare Turnstile on the actions bots abuse (only when its keys are set)
@@ -283,6 +408,9 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
     ],
   } satisfies BetterAuthOptions
 }
+
+/** The context Better Auth gives a hooks.before/after middleware */
+type HookCtx = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0]
 
 /** IP (from Cloudflare) and user agent of a request, for the security log */
 function requestInfo(request: Request | undefined) {

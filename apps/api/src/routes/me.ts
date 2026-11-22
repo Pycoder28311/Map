@@ -1,6 +1,7 @@
 import { and, desc, eq, lt } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { isActiveAdmin } from '../auth/admin'
 import { getDb } from '../db'
 import { authEvent } from '../db/schema'
 import { badRequest } from '../lib/errors'
@@ -30,6 +31,11 @@ export const me = new Hono<AuthedEnv>()
         role: u.role ?? 'user',
         createdAt: new Date(u.createdAt).toISOString(),
       },
+      // true only when this session may use admin tools (passkey sign-in < 12 h ago; auth/admin.ts).
+      // Display only: every admin route checks it again on the server
+      adminActive: isActiveAdmin(u, c.get('session')),
+      // this session was created by a passkey sign-in (no password needed to change passkeys)
+      passkeySession: c.get('session').strongAuth === true,
     })
   })
   // The account's security log, newest first (indexed: about `limit` rows read)
