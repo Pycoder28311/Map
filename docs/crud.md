@@ -95,6 +95,7 @@ Commit to `main`; the deploy applies the migration to the real database.
 | `GET /api/projects/:id/notes` | The children of one row (each one-to-many relation), paginated |
 
 The typed client in `apps/web` knows all of them: `api.api.notes.$post({ json: { title } })`.
+For pages, use the reusable hooks and components instead: [crud-frontend.md](crud-frontend.md).
 
 ---
 
@@ -198,7 +199,7 @@ Three kinds, each for one kind of data:
 |---|---|---|
 | Site files (JS, CSS, images) | browser, 1 year (`/assets/*`, names change every build) | `apps/web/public/_headers` |
 | Public tables read a lot, changed rarely | **Cloudflare edge (Cache API)** — opt-in per table | `cache: { maxAge }` |
-| Private data (`owner`, `admin`) | **React only** (TanStack Query, this tab's memory) | `apps/web/src/lib/crud-client.ts` |
+| Private data (`owner`, `admin`) | **React only** (TanStack Query, this tab's memory) | `apps/web/src/lib/crud/` |
 
 Every other CRUD answer is sent with `Cache-Control: no-store`: browsers never keep database data.
 
@@ -234,10 +235,15 @@ API Tokens → custom token with only *Zone → Cache Purge → Purge* for that 
 ### React cache for private data
 
 ```ts
-const notes = useCrudList<Note>('notes', { sort: '-createdAt' })   // pages: notes.fetchNextPage()
-const note = useCrudItem<Note>('notes', id, { include: 'tags' })
-const update = useCrudUpdate<Note>('notes')                         // update.mutate({ id, data })
+// apps/web/src/lib/resources.ts: one line per table (types from the API and the shared schemas)
+export const notes = crudClient<Note, CreateNote, UpdateNote, { projectId?: string | null }, { tags: Tag[] }>('notes')
+
+const list = notes.useList({ sort: '-createdAt' })                 // list.rows · list.fetchNextPage()
+const note = notes.useItem(id, { include: ['tags'] })
+const update = notes.useUpdate()                                   // update.mutate({ id, data })
 ```
+
+Forms, lists, tables and relation pickers for any table: [crud-frontend.md](crud-frontend.md).
 
 - Your own changes show **immediately** (the saved row goes into the cache, lists refresh),
   whatever `staleTime` is. `staleTime` (default 30 s, per hook) only limits how long changes by

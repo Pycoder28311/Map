@@ -1,0 +1,223 @@
+// One end-to-end run of the reusable CRUD frontend through the demo pages, in a real browser,
+// against the real app with the LOCAL database (never the real one). How to run it:
+//   npm run build && npm run db:migrate:local
+//   (apps/api/.dev.vars with BETTER_AUTH_URL=http://localhost:8787 and PASSWORD_BREACH_CHECK=off)
+//   npm run dev:api            # wrangler dev on http://localhost:8787, in another terminal
+//   npm run e2e -w apps/web    # this file (first time: npx playwright install chromium)
+// Screenshots go to E2E_OUT (default: e2e/out, git-ignored).
+import { execFileSync } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+import { chromium, type Page } from 'playwright'
+
+const BASE = process.env.E2E_BASE ?? 'http://localhost:8787'
+const OUT = process.env.E2E_OUT ?? new URL('./out', import.meta.url).pathname
+const API_DIR = new URL('../../api', import.meta.url).pathname
+const PASSWORD = 'Xq7#vLm2pR9!tZ'
+/** Announcements are shared by all admins: a unique word keeps runs apart */
+const RUN = Date.now().toString(36)
+mkdirSync(OUT, { recursive: true })
+
+/** A statement on the LOCAL database (only used to make the test user an admin) */
+const localSql = (sql: string) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--command', sql], { cwd: API_DIR, stdio: 'pipe' })
+const step = (m: string) => console.log('•', m)
+function check(ok: unknown, message: string): asserts ok {
+  if (!ok) throw new Error(`FAILED: ${message}`)
+}
+
+async function signUp(page: Page, email: string) {
+  await page.goto(`${BASE}/auth/sign-up`)
+  await page.fill('input[name=name]', 'E2E')
+  await page.fill('input[name=email]', email)
+  await page.fill('input[name=password]', PASSWORD)
+  await page.fill('input[name=confirm]', PASSWORD)
+  await page.click('button[type=submit]')
+  await page.waitForURL(`${BASE}/`)
+}
+
+async function signInWithPassword(page: Page, email: string) {
+  await page.evaluate(() => fetch('/api/auth/sign-out', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }))
+  await page.goto(`${BASE}/auth/sign-in`)
+  await page.fill('input[name=email]', email)
+  await page.fill('input[name=password]', PASSWORD)
+  await page.locator('form').getByRole('button', { name: 'Sign in' }).click()
+  await page.waitForURL(`${BASE}/`)
+}
+
+// Local runs only: wrangler dev takes the client address from this header (Cloudflare sets it in
+// production), so each run gets its own rate-limit bucket (120 API requests a minute per address)
+const fakeIp = () => `10.77.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`
+
+const browser = await chromium.launch()
+const context = await browser.newContext({ viewport: { width: 1000, height: 900 }, extraHTTPHeaders: { 'cf-connecting-ip': fakeIp() } })
+const page = await context.newPage()
+try {
+  page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
+  const requests: { method: string; url: string; body: string | null }[] = []
+  page.on('request', (r) => {
+    if (r.url().includes('/api/demo-') || r.url().includes('/api/admin/demo-')) requests.push({ method: r.method(), url: r.url(), body: r.postData() })
+  })
+
+  const email = `e2e-crud-${Date.now()}@example.com`
+  await signUp(page, email)
+  step('signed up')
+
+  // ── projects and tags ──
+  await page.goto(`${BASE}/demo/projects`)
+  await page.getByLabel('New project *').fill('House')
+  await page.getByRole('button', { name: 'Add project' }).click()
+  await page.getByText('Project created.').waitFor()
+  await page.getByRole('link', { name: 'House' }).waitFor()
+  step('created a project')
+
+  await page.goto(`${BASE}/demo/tags`)
+  for (const name of ['red', 'blue']) {
+    await page.getByLabel('New tag *').fill(name)
+    await page.getByRole('button', { name: 'Add tag' }).click()
+    await page.getByRole('listitem').filter({ hasText: name }).waitFor()
+  }
+  await page.getByLabel('New tag *').fill('red')
+  await page.getByRole('button', { name: 'Add tag' }).click()
+  await page.getByText('This already exists.').waitFor()
+  step('created tags; a duplicate name shows "This already exists."')
+
+  // ── create a note with both relations ──
+  await page.goto(`${BASE}/demo/notes/new`)
+  await page.getByRole('button', { name: 'Create note' }).click()
+  await page.getByText('Enter a title').waitFor()
+  await page.waitForFunction(() => document.activeElement?.getAttribute('name') === 'title', null, { timeout: 2000 }) // focus on the first error
+  check(!requests.some((r) => r.method === 'POST' && r.url.endsWith('/api/demo-notes')), 'nothing sent while invalid')
+  step('invalid form: error under the field, focus on it, nothing sent')
+  await page.getByLabel('Title *').fill('  Buy milk  ')
+  await page.getByLabel('Details').fill('2 litres')
+  await page.getByLabel('Project').selectOption({ label: 'House' })
+  await page.getByRole('checkbox', { name: 'red' }).check()
+  await page.screenshot({ path: `${OUT}/1-new-note.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Create note' }).click()
+  await page.getByRole('heading', { name: 'Buy milk' }).waitFor()
+  await page.getByText('Tags: red').waitFor()
+  const post = requests.find((r) => r.method === 'POST' && r.url.endsWith('/api/demo-notes'))!
+  const sent = JSON.parse(post.body!)
+  check(sent.title === 'Buy milk' && sent.tagIds.length === 1 && sent.projectId && !('userId' in sent), 'create body cleaned')
+  step('created a note with a project and a tag (title trimmed, only schema fields sent)')
+  await page.screenshot({ path: `${OUT}/2-note.png`, fullPage: true })
+
+  // more notes for paging (same session, another address: they don't count against the page's limit)
+  const bulkIp = fakeIp()
+  for (let i = 1; i <= 21; i++) {
+    const res = await context.request.post(`${BASE}/api/demo-notes`, {
+      data: { title: `Note ${String(i).padStart(2, '0')}` },
+      headers: { origin: BASE, 'cf-connecting-ip': bulkIp },
+    })
+    check(res.status() === 201, `bulk create ${res.status()}`)
+  }
+
+  // ── list: load more, filters, sort ──
+  await page.goto(`${BASE}/demo/notes`)
+  await page.getByRole('listitem').first().waitFor()
+  check((await page.getByRole('listitem').count()) === 20, 'first page has 20 rows')
+  await page.getByRole('button', { name: 'Load more' }).click()
+  await page.getByRole('link', { name: 'Buy milk' }).waitFor()
+  check((await page.getByRole('listitem').count()) === 22, 'all 22 after Load more')
+  step('list: 20 rows, Load more → 22')
+  await page.getByLabel('Project').selectOption({ label: 'House' })
+  await page.waitForURL(/project=/)
+  await page.waitForFunction(() => document.querySelectorAll('li').length === 1)
+  step('filter by project → 1 note')
+  await page.getByLabel('Project').selectOption({ label: 'Any project' })
+  await page.getByLabel('Sort').selectOption({ label: 'Title A–Z' })
+  await page.waitForFunction(() => document.querySelector('li a')?.textContent === 'Buy milk')
+  step('sort by title A–Z')
+  await page.screenshot({ path: `${OUT}/3-list.png`, fullPage: true })
+
+  // ── edit: only the changed fields are sent ──
+  await page.getByRole('listitem').filter({ hasText: 'Buy milk' }).getByRole('link', { name: 'Edit' }).click()
+  await page.getByLabel('Title *').waitFor()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await page.getByText('No changes.').waitFor()
+  await page.getByRole('checkbox', { name: 'blue' }).check()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await page.getByText(/Tags: (red, blue|blue, red)/).waitFor()
+  const patch = requests.filter((r) => r.method === 'PATCH').at(-1)!
+  check(Object.keys(JSON.parse(patch.body!)).join() === 'tagIds', `edit sends only tagIds, sent ${patch.body}`)
+  step('edit: "No changes." without a request; then only tagIds sent')
+
+  // ── toggle done (optimistic) and delete with confirm ──
+  await page.goto(`${BASE}/demo/notes?sort=title`)
+  const row = page.getByRole('listitem').filter({ hasText: 'Buy milk' })
+  await row.getByRole('checkbox', { name: 'Done: Buy milk' }).click() // click, not check(): the box follows the cache a moment later
+  await row.locator('s').waitFor()
+  step('toggled done (shown at once)')
+  const noteId = new URL(await row.getByRole('link', { name: 'Buy milk' }).evaluate((a) => (a as HTMLAnchorElement).href)).pathname.split('/').pop()!
+  await row.getByRole('button', { name: 'Delete' }).click()
+  await row.getByRole('button', { name: 'Yes, delete' }).waitFor()
+  await page.screenshot({ path: `${OUT}/4-confirm-delete.png`, fullPage: true })
+  await row.getByRole('button', { name: 'Yes, delete' }).click()
+  await page.getByRole('link', { name: 'Buy milk' }).waitFor({ state: 'detached' })
+  step('deleted after confirming')
+
+  // ── another user can't see a note ──
+  const secretId = await page.evaluate(async () => {
+    const r = await fetch('/api/demo-notes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Secret' }) })
+    return ((await r.json()) as { id: string }).id
+  })
+  const other = await browser.newContext({ extraHTTPHeaders: { 'cf-connecting-ip': fakeIp() } })
+  const otherPage = await other.newPage()
+  await signUp(otherPage, `e2e-other-${Date.now()}@example.com`)
+  await otherPage.goto(`${BASE}/demo/notes/${secretId}`)
+  await otherPage.getByText("This item doesn't exist any more.").waitFor()
+  check((await otherPage.evaluate((id) => fetch(`/api/demo-notes/${id}`).then((r) => r.status), secretId)) === 404, 'other user gets 404')
+  await other.close()
+  step("another user can't open the note (404)")
+  check(noteId.length > 0, 'note id read')
+
+  // ── admin table: password admin is asked for a passkey; passkey admin can create ──
+  localSql(`UPDATE user SET role = 'admin' WHERE email = '${email}'`)
+  await signInWithPassword(page, email)
+  await page.goto(`${BASE}/admin/demo-announcements`)
+  await page.getByText('Admin tools need a passkey sign-in').waitFor()
+  check((await page.evaluate(() => fetch('/api/admin/demo-announcements').then((r) => r.status))) === 403, 'API refuses')
+  step('admin with a password session: asked for a passkey; API answers 403')
+
+  const cdp = await context.newCDPSession(page)
+  await cdp.send('WebAuthn.enable')
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  })
+  await page.goto(`${BASE}/auth/account`)
+  const pk = page.locator('section', { has: page.getByRole('heading', { name: 'Passkeys' }) })
+  await pk.locator('input[placeholder="e.g. My phone"]').fill('Virtual device')
+  await pk.locator('input[name=password]').fill(PASSWORD)
+  await pk.getByRole('button', { name: 'Add a passkey' }).click()
+  await pk.getByText('Passkey added.').waitFor()
+  await page.goto(`${BASE}/admin/demo-announcements`)
+  await page.getByRole('button', { name: 'Sign in with your passkey' }).click()
+  await page.getByRole('heading', { name: 'Announcements (demo)' }).waitFor()
+  step('passkey sign-in → the admin table opens')
+
+  await page.getByLabel('Title *').fill(`Maintenance on Sunday ${RUN}`)
+  await page.getByLabel('Text').fill('From 10:00 to 11:00')
+  await page.getByRole('button', { name: 'Create' }).click()
+  await page.getByText('Announcement created.').waitFor()
+  await page.getByRole('cell', { name: `Maintenance on Sunday ${RUN}` }).waitFor()
+  await page.getByRole('row', { name: new RegExp(`Maintenance on Sunday ${RUN}`) }).getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('heading', { name: /Edit/ }).waitFor()
+  const editForm = page.locator('section', { has: page.getByRole('heading', { name: /Edit/ }) })
+  await editForm.getByLabel('Title *').fill(`Maintenance on Monday ${RUN}`)
+  await editForm.getByRole('button', { name: 'Save changes' }).click()
+  await page.getByRole('cell', { name: `Maintenance on Monday ${RUN}` }).waitFor()
+  check(requests.some((r) => r.method === 'PATCH' && r.url.includes('/api/admin/demo-announcements/')), 'admin URL used')
+  await page.screenshot({ path: `${OUT}/5-admin-table.png`, fullPage: true })
+  step('admin: created and edited an announcement through /api/admin/demo-announcements')
+
+  await page.goto(`${BASE}/admin`)
+  await page.getByText(/create demo-announcements/).first().waitFor()
+  await page.getByText(/update demo-announcements/).first().waitFor()
+  step('both changes are in the audit log')
+  console.log('\nALL PASSED')
+} catch (err) {
+  await page.screenshot({ path: `${OUT}/failure.png`, fullPage: true }).catch(() => {})
+  console.log(`Failed at ${page.url()}; screenshot: ${OUT}/failure.png`)
+  throw err
+} finally {
+  await browser.close()
+}

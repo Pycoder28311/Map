@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { createdAt, id, junction, ownerId, ref, table, updatedAt } from '../lib/crud/table'
 import { user } from './auth-schema'
 
 // Better Auth's tables (user, session, account, verification) — generated, don't edit by hand
@@ -67,4 +68,50 @@ export const adminAudit = sqliteTable(
     index('admin_audit_created_at_idx').on(t.createdAt, t.id), // the audit page (newest first) and the cleanup
     index('admin_audit_target_idx').on(t.target, t.targetId, t.createdAt), // the history of one user or row
   ],
+)
+
+// ── Demo feature (docs/crud-frontend-plan.md §8) ─────────────────────────────
+// Small real tables that use every part of the reusable CRUD frontend (pages under /demo and
+// /admin/demo-announcements). Safe to delete later in 2 commits (docs/crud-frontend.md).
+
+/** A user's project: groups notes (one-to-many) */
+export const demoProject = table(
+  'demo_project',
+  { id: id(), userId: ownerId(), name: text('name').notNull(), createdAt: createdAt() },
+  { owner: 'userId', lists: [{ sort: 'createdAt' }, { sort: 'name' }] },
+)
+
+/** A user's note: optionally in a project (belongs-to), with tags (many-to-many) */
+export const demoNote = table(
+  'demo_note',
+  {
+    id: id(),
+    userId: ownerId(),
+    projectId: ref('project_id', () => demoProject.id, 'set null'),
+    title: text('title').notNull(),
+    body: text('body').notNull().default(''),
+    done: integer('done', { mode: 'boolean' }).notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  {
+    owner: 'userId',
+    lists: [{ sort: 'createdAt' }, { sort: 'title' }, { filter: ['projectId'], sort: 'createdAt' }, { filter: ['done'], sort: 'createdAt' }],
+  },
+)
+
+/** A user's tag (names unique per user) */
+export const demoTag = table(
+  'demo_tag',
+  { id: id(), userId: ownerId(), name: text('name').notNull(), createdAt: createdAt() },
+  { owner: 'userId', lists: [{ sort: 'name' }], unique: [['userId', 'name']] },
+)
+
+export const demoNoteTag = junction('demo_note_tag', ['noteId', 'note_id', () => demoNote.id], ['tagId', 'tag_id', () => demoTag.id])
+
+/** Admin-only: served at /api/admin/demo-announcements (passkey admins, audit log) */
+export const demoAnnouncement = table(
+  'demo_announcement',
+  { id: id(), title: text('title').notNull(), body: text('body').notNull().default(''), createdAt: createdAt(), updatedAt: updatedAt() },
+  { lists: [{ sort: 'createdAt' }] },
 )

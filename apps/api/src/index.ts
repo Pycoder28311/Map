@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
+import type { JSONParsed } from 'hono/utils/types'
 import { getAuth } from './auth'
 import type { Bindings } from './bindings'
 import { getDb } from './db'
@@ -12,6 +13,8 @@ import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
 import { checkEnv } from './middleware/env'
 import { rateLimit } from './middleware/rate-limit'
+import { crudRoutes, type OutOf } from './lib/crud'
+import { demoAnnouncements, demoNotes, demoProjects, demoTags } from './resources/demo'
 import { adminRoutes } from './routes/admin'
 import { me } from './routes/me'
 import { publicConfig } from './routes/public-config'
@@ -58,10 +61,22 @@ const routes = app
   .get('/health', (c) => c.json({ ok: true }))
   .route('/public-config', publicConfig)
   .route('/me', me)
+  // CRUD tables (docs/crud.md). Demo feature: docs/crud-frontend-plan.md §8
+  .route('/demo-projects', crudRoutes(demoProjects))
+  .route('/demo-notes', crudRoutes(demoNotes))
+  .route('/demo-tags', crudRoutes(demoTags))
   // Admin only (active admin: passkey sign-in < 12 h ago), see routes/admin.ts
   .route('/admin', adminRoutes())
 
 export type AppType = typeof routes
+
+/**
+ * Rows of the admin tables as the API sends them (JSON: dates as strings). They are mounted in a
+ * loop by routes/admin.ts, so AppType can't carry them; apps/web reads them from here.
+ */
+export type AdminRows = {
+  'demo-announcements': JSONParsed<OutOf<typeof demoAnnouncements>>
+}
 
 const SECURITY_LOG_DAYS = 90
 const ADMIN_AUDIT_DAYS = 365

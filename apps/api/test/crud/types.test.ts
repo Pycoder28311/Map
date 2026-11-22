@@ -16,7 +16,9 @@ describe('typed client', () => {
     expectTypeOf<ListOut['nextCursor']>().toEqualTypeOf<string | null>()
     expectTypeOf<ListOut['items'][number]['title']>().toEqualTypeOf<string>()
 
+    // only type-checked, never called (calling it would send a real request)
     // @ts-expect-error — not a field of the create body
-    api.api.notes.$post({ json: { title: 'x', userId: 'someone' } })
+    const refused = () => api.api.notes.$post({ json: { title: 'x', userId: 'someone' } })
+    void refused
   })
 })

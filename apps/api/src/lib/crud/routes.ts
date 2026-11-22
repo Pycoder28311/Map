@@ -16,7 +16,7 @@ import * as repo from './repo'
 import { crudDb } from './stats'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type OutOf<R> = R extends Resource<any, any, any, any, any, infer O> ? O : never
+export type OutOf<R> = R extends Resource<any, any, any, any, any, infer O> ? O : never
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CreateOf<R> = R extends Resource<any, infer C, any, any, any, any> ? C : never
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

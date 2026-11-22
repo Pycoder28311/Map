@@ -25,6 +25,9 @@ export default function App() {
           <p>
             <Link to="/auth/account">Your account</Link>
           </p>
+          <p>
+            <Link to="/demo">Demo: notes, projects and tags</Link>
+          </p>
           {session.user.role === 'admin' && (
             <p>
               <Link to="/admin">Admin tools</Link>

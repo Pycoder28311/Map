@@ -14,6 +14,7 @@ import ForgotPassword from './routes/auth/forgot-password'
 import ResetPassword from './routes/auth/reset-password'
 import SignIn from './routes/auth/sign-in'
 import { AdminHome } from './routes/admin/lazy'
+import { DemoAnnouncements, DemoRoutes } from './routes/demo/lazy'
 import SignUp from './routes/auth/sign-up'
 
 const router = createBrowserRouter([
@@ -44,6 +45,27 @@ const router = createBrowserRouter([
           <AdminHome />
         </Suspense>
       </RequireAdmin>
+    ),
+  },
+  {
+    path: '/admin/demo-announcements',
+    element: (
+      <RequireAdmin>
+        <Suspense fallback={<p>Loading…</p>}>
+          <DemoAnnouncements />
+        </Suspense>
+      </RequireAdmin>
+    ),
+  },
+  // The demo feature (docs/crud-frontend.md): signed-in users only
+  {
+    path: '/demo/*',
+    element: (
+      <RequireAuth>
+        <Suspense fallback={<p>Loading…</p>}>
+          <DemoRoutes />
+        </Suspense>
+      </RequireAuth>
     ),
   },
   ...['sign-in', 'sign-up', 'forgot-password', 'reset-password', 'account'].map((p) => ({

@@ -16,7 +16,7 @@ export default function AdminHome() {
   return (
     <main>
       <p>
-        <Link to="/">Home</Link> · <Link to="/auth/account">Your account</Link>
+        <Link to="/">Home</Link> · <Link to="/auth/account">Your account</Link> · <Link to="/admin/demo-announcements">Announcements (demo)</Link>
       </p>
       <h1>Admin</h1>
       <Users />

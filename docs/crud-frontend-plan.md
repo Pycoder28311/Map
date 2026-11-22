@@ -1,6 +1,22 @@
 # Plan: reusable CRUD frontend
 
-Status: **planned, not built yet.**
+Status: **built** (all phases). How to use it: [docs/crud-frontend.md](crud-frontend.md).
+
+Differences from this plan, found while building:
+- **Styling:** the site has no styling (Tailwind is set up but not used), so the components are plain
+  semantic HTML like every other page, not Tailwind.
+- **`useCrudForm` → `meta(name)`:** in an edit form (update schema: every field optional) a text that
+  can't be empty, such as a title, is still marked required, and emptying it is an error rather
+  than "no changes".
+- **Admin row types:** admin tables are mounted in a loop, so `AppType` can't carry them; the API
+  exports `AdminRows` (apps/api/src/index.ts) for the registry.
+- **`ADMIN_REAUTH_REQUIRED` during a form:** `RequireAdmin` replaces the page with its passkey
+  prompt, so typed values are lost (rare: admin sessions last 12 hours). Changing that would mean
+  changing `RequireAdmin`, which this plan leaves alone.
+- **e2e:** written in TypeScript and run with Node's built-in type stripping (`npm run e2e`);
+  `playwright` is a dev dependency of `apps/web`.
+- Also fixed on the way: `test/crud/types.test.ts` sent a real request (the old "Network connection
+  lost" error in `npm test`); now it is only type-checked.
 Goal: one shared, typed, tested set of React functions and components that gives **any** CRUD table
 (see [docs/crud.md](crud.md)) its full frontend (list, view, create, edit, delete, relations, admin
 tables) with one line per table and no per-table data code.

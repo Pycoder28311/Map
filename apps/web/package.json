@@ -8,7 +8,9 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "typecheck": "npm run typecheck -w @backendformat/api && tsc"
+    "typecheck": "npm run typecheck -w @backendformat/api && tsc && tsc -p test",
+    "test": "vitest run",
+    "e2e": "node e2e/crud.e2e.ts"
   },
   "dependencies": {
     "@backendformat/shared": "^0.0.0",
@@ -19,17 +21,24 @@
     "hono": "^4.13.16",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.1"
+    "react-router": "^8.5.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@backendformat/api": "^0.0.0",
     "@tailwindcss/vite": "^4.3.4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
+    "jsdom": "^31.0.1",
     "oxlint": "^1.91.0",
+    "playwright": "1.63.0",
     "tailwindcss": "^4.3.4",
     "typescript": "~5.9",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "vitest": "^4.1.12"
   }
 }

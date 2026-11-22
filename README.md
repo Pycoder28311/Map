@@ -6,11 +6,13 @@ React website + Cloudflare Worker API in one npm workspace.
 |---|---|---|
 | `apps/web` | React site (Vite) | React, React Router, TanStack Query, Tailwind, Better Auth client, Hono typed client |
 | `apps/api` | Cloudflare Worker | Hono, Drizzle ORM (D1), Better Auth, Zod — see [apps/api/README.md](apps/api/README.md) |
-| `packages/shared` | Code used by both | Account rules (password, email, name) |
+| `packages/shared` | Code used by both | Account rules (password, email, name), the rules of each table's forms (zod) |
 
 **Adding tables:** the reusable CRUD system (`apps/api/src/lib/crud`) gives a table list / get /
 create / update / remove with security, pagination, relations and generated indexes —
-see [docs/crud.md](docs/crud.md).
+see [docs/crud.md](docs/crud.md). Its frontend (typed hooks, forms, lists, tables, relation pickers)
+is reusable too: one line per table — see [docs/crud-frontend.md](docs/crud-frontend.md). The demo
+pages (`/demo`, `/admin/demo-announcements`) use all of it.
 
 In production **one Worker** serves everything: `/api/*` runs Hono, every other path is the React build.
 The site and the API share one origin, so Better Auth cookies need no CORS setup.
@@ -75,5 +77,8 @@ The deploy applies new migrations to D1 first. Variables and secrets are listed 
 npm run typecheck   # all workspaces (also writes apps/api/dist-types for the typed client)
 npm run lint
 npm run build
-npm test -w apps/api   # 103 auth + CRUD tests in a local Workers runtime (no internet, no remote database)
+npm test              # both apps:
+                      #   apps/api: auth + CRUD tests in a local Workers runtime (no internet, no remote database)
+                      #   apps/web: hooks and components in jsdom with a fake API (no network)
+npm run e2e -w apps/web   # one browser run through the demo pages (docs/crud-frontend.md#tests)
 ```

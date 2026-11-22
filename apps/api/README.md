@@ -68,8 +68,8 @@ src/
 │   ├── admin.ts           /api/admin/* (requireAdmin once, audit of every write, admin tables)
 │   └── public-config.ts   GET /api/public-config (which sign-in options are on)
 ├── lib/crud/              the reusable CRUD system (docs/crud.md)
-├── resources/             one defineResource() per real table (none yet); admin.ts = admin tables
-└── db/                    Drizzle: auth tables (generated) + auth_event + admin_audit
+├── resources/             one defineResource() per real table (demo.ts: the demo feature); admin.ts = admin tables
+└── db/                    Drizzle: auth tables (generated) + auth_event + admin_audit + demo_* tables
 test/                      tests (auth, passkeys, admin, CRUD) in a local Workers runtime (npm test)
 ```
 
