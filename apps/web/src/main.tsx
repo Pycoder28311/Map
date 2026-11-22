@@ -1,10 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode } from 'react'
+import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import App from './App'
 import { ClearCacheOnUserChange } from './components/ClearCacheOnUserChange'
+import { RequireAdmin } from './components/RequireAdmin'
 import { RequireAuth } from './components/RequireAuth'
 import { MovedTo, NotFound } from './components/Routing'
 import { queryClient } from './lib/query'
@@ -12,6 +13,7 @@ import Account from './routes/auth/account'
 import ForgotPassword from './routes/auth/forgot-password'
 import ResetPassword from './routes/auth/reset-password'
 import SignIn from './routes/auth/sign-in'
+import { AdminHome } from './routes/admin/lazy'
 import SignUp from './routes/auth/sign-up'
 
 const router = createBrowserRouter([
@@ -33,6 +35,16 @@ const router = createBrowserRouter([
         ),
       },
     ],
+  },
+  {
+    path: '/admin',
+    element: (
+      <RequireAdmin>
+        <Suspense fallback={<p>Loading…</p>}>
+          <AdminHome />
+        </Suspense>
+      </RequireAdmin>
+    ),
   },
   ...['sign-in', 'sign-up', 'forgot-password', 'reset-password', 'account'].map((p) => ({
     path: `/${p}`,

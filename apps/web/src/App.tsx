@@ -25,6 +25,11 @@ export default function App() {
           <p>
             <Link to="/auth/account">Your account</Link>
           </p>
+          {session.user.role === 'admin' && (
+            <p>
+              <Link to="/admin">Admin tools</Link>
+            </p>
+          )}
           <p>
             <button type="button" onClick={() => signOut()}>
               Sign out

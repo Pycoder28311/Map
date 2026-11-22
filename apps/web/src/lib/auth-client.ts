@@ -1,3 +1,4 @@
+import { passkeyClient } from '@better-auth/passkey/client'
 import { adminClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
 
@@ -6,7 +7,7 @@ import { createAuthClient } from 'better-auth/react'
 export const authClient = createAuthClient({
   baseURL: window.location.origin,
   basePath: '/api/auth',
-  plugins: [adminClient()],
+  plugins: [adminClient(), passkeyClient()],
 })
 
 export const { useSession, signIn, signUp, signOut } = authClient

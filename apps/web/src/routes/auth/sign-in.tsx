@@ -6,9 +6,10 @@ import { Turnstile } from '../../components/Turnstile'
 import { usePublicConfig } from '../../lib/api'
 import { captchaHeaders, signIn, useSession } from '../../lib/auth-client'
 import { safeNext } from '../../lib/next'
+import { signInWithPasskey } from '../../lib/passkeys'
 import { urlErrorMessage, useAction } from '../../lib/use-action'
 
-/** /auth/sign-in — password, and Google when configured. Signing in never sends an email */
+/** /auth/sign-in — passkey, password, and Google when configured. Signing in never sends an email */
 export default function SignIn() {
   const { data: config } = usePublicConfig()
   const { refetch } = useSession()
@@ -40,6 +41,11 @@ export default function SignIn() {
     if (!err) return done()
   }
 
+  async function onPasskey() {
+    const err = await a.run(signInWithPasskey)
+    if (!err) return done()
+  }
+
   function onGoogle() {
     a.run(() =>
       signIn.social({
@@ -58,6 +64,11 @@ export default function SignIn() {
       <h1>Sign in</h1>
       <Messages error={urlError} />
 
+      <p>
+        <button type="button" onClick={onPasskey} disabled={a.busy}>
+          Sign in with a passkey
+        </button>
+      </p>
       {config.google && (
         <p>
           <button type="button" onClick={onGoogle} disabled={a.busy}>

@@ -4,14 +4,16 @@ import { parseResponse } from 'hono/client'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Messages } from '../../components/Messages'
-import { api, usePublicConfig } from '../../lib/api'
+import { api, useMe, usePublicConfig } from '../../lib/api'
 import { authClient, errorMessage, signOut, useSession } from '../../lib/auth-client'
+import { addPasskey, removePasskey } from '../../lib/passkeys'
 import { useAction } from '../../lib/use-action'
 
 /** /auth/account — signed-in users only (wrapped in RequireAuth) */
 export default function Account() {
   const { data: session } = useSession()
   const { data: config } = usePublicConfig()
+  const me = useMe()
   // Which sign-in methods this account has: "credential" = password, "google"
   const accounts = useQuery({
     queryKey: ['linked-accounts'],
@@ -21,7 +23,7 @@ export default function Account() {
       return data
     },
   })
-  if (!session || !config || !accounts.data) return <p>Loading…</p>
+  if (!session || !config || !accounts.data || !me.data) return <p>Loading…</p>
   const { user } = session
   const hasPassword = accounts.data.some((acc) => acc.providerId === 'credential')
   const methods = accounts.data.map((acc) => (acc.providerId === 'credential' ? 'password' : acc.providerId)).join(', ')
@@ -36,9 +38,20 @@ export default function Account() {
         Signed in as <b>{user.email}</b>
         {user.role === 'admin' && ' (admin)'}
       </p>
+      {user.role === 'admin' && (
+        <p>
+          <Link to="/admin">Admin tools</Link>
+          {!me.data.adminActive && ' — need a passkey sign-in from the last 12 hours'}
+        </p>
+      )}
       <p>Sign-in methods: {methods}</p>
 
       <Profile name={user.name} />
+      <Passkeys
+        hasPassword={hasPassword}
+        passkeySession={me.data.passkeySession}
+        isAdmin={user.role === 'admin'}
+      />
       {hasPassword && <ChangePassword />}
       <Devices currentToken={session.session.token} />
       <SecurityLog />
@@ -164,6 +177,85 @@ function Devices({ currentToken }: { currentToken: string }) {
   )
 }
 
+function Passkeys({ hasPassword, passkeySession, isAdmin }: { hasPassword: boolean; passkeySession: boolean; isAdmin: boolean }) {
+  const queryClient = useQueryClient()
+  const a = useAction()
+  const passkeys = useQuery({
+    queryKey: ['passkeys'],
+    queryFn: async () => {
+      const { data, error } = await authClient.passkey.listUserPasskeys()
+      if (error) throw new Error(errorMessage(error) ?? '')
+      return data
+    },
+  })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['passkeys'] })
+  // A passkey sign-in never needs the password; otherwise accounts with a password give it
+  const askPassword = hasPassword && !passkeySession
+
+  async function onAdd(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const formEl = e.currentTarget
+    const form = new FormData(formEl)
+    const name = String(form.get('name') ?? '').trim().slice(0, 60) || undefined
+    const password = askPassword ? String(form.get('password') ?? '') : undefined
+    const err = await a.run(() => addPasskey({ name, password }), 'Passkey added.')
+    if (!err) formEl.reset()
+    await refresh()
+  }
+
+  async function onRemove(id: string) {
+    let password: string | undefined
+    if (askPassword) {
+      password = window.prompt('Enter your password to remove this passkey') ?? undefined
+      if (!password) return
+    } else if (!window.confirm('Remove this passkey?')) return
+    await a.run(() => removePasskey({ id, password }), 'Passkey removed.')
+    await refresh()
+  }
+
+  return (
+    <section>
+      <h2>Passkeys</h2>
+      <p>
+        Sign in with Face ID, a fingerprint or your device PIN instead of a password.
+        {isAdmin && ' Admin tools need a passkey sign-in. Add at least two (for example your phone and your computer).'}
+      </p>
+      {passkeys.isPending && <p>Loading…</p>}
+      <ul>
+        {passkeys.data?.map((p) => (
+          <li key={p.id}>
+            {p.name || 'Passkey'} — added {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '?'}
+            {p.backedUp ? ' (synced)' : ''}{' '}
+            <button type="button" disabled={a.busy} onClick={() => onRemove(p.id)}>
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+      {passkeys.data?.length === 0 && <p>No passkeys yet.</p>}
+      <form onSubmit={onAdd}>
+        <p>
+          <label>
+            Name (optional) <input name="name" maxLength={60} placeholder="e.g. My phone" />
+          </label>
+        </p>
+        {askPassword && (
+          <p>
+            <label>
+              Password <input name="password" type="password" autoComplete="current-password" required />
+            </label>
+          </p>
+        )}
+        <button type="submit" disabled={a.busy}>
+          Add a passkey
+        </button>
+      </form>
+      {!hasPassword && !passkeySession && <p>Adding or removing a passkey needs a sign-in from the last 10 minutes.</p>}
+      <Messages error={a.error} info={a.info} />
+    </section>
+  )
+}
+
 const EVENT_LABELS: Record<string, string> = {
   sign_up: 'Account created',
   sign_in: 'Signed in',
@@ -171,6 +263,8 @@ const EVENT_LABELS: Record<string, string> = {
   password_changed: 'Password changed',
   password_reset: 'Password reset',
   email_verified: 'Email confirmed',
+  passkey_added: 'Passkey added',
+  passkey_removed: 'Passkey removed',
 }
 
 function SecurityLog() {

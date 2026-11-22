@@ -15,3 +15,14 @@ export const usePublicConfig = () =>
     queryFn: () => parseResponse(api.api['public-config'].$get()),
     staleTime: 60_000,
   })
+
+/**
+ * The signed-in user as the API sees it, including `adminActive` (may use admin tools now) and
+ * `passkeySession` (signed in with a passkey). Display only: the server checks every request again.
+ */
+export const useMe = (enabled = true) =>
+  useQuery({
+    queryKey: ['me'],
+    queryFn: () => parseResponse(api.api.me.$get()),
+    enabled,
+  })
