@@ -1,8 +1,11 @@
 // useCrudForm(): form state for create and edit, checked with the SAME zod schema the server uses
 // (packages/shared). Browser checks are for quick feedback only; the server checks everything again.
-import { useCallback, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { z } from 'zod'
+import { fingerprint, readDraft, removeDraft, SECRET_FIELD, useDraftUser, writeDraft } from './draft'
 import { crudErrorMessage, fieldErrors, useCrudErrorHandler } from './errors'
+import { useLeaveWarning } from './leave'
+import { isApiError } from './request'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any zod object schema
 export type ObjectSchema = z.ZodObject<any>
@@ -101,6 +104,14 @@ export type CrudFormOptions<S extends ObjectSchema, R> = {
   onError?: (err: unknown) => void
   /** Shown after a successful save */
   successMessage?: string
+  /**
+   * Keep unsent values in this tab (lib/crud/draft.ts) under this name, e.g. 'note-new' or
+   * `note-edit:${id}`: they come back after signing in again. Not for forms with secrets
+   * (refused at startup for password / secret / token / key fields)
+   */
+  draftKey?: string
+  /** Ask before leaving with unsaved changes (links in the site, reload, closing the tab) */
+  warnOnLeave?: boolean
 }
 
 export function useCrudForm<S extends ObjectSchema, R = unknown>(schema: S, opts: CrudFormOptions<S, R>) {
@@ -117,6 +128,17 @@ export function useCrudForm<S extends ObjectSchema, R = unknown>(schema: S, opts
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false) // blocks a second submit before React re-renders (double click)
   const editing = opts.original !== undefined
+  const { draftKey } = opts
+  if (draftKey) {
+    const secret = Object.keys(schema.shape).find((k) => SECRET_FIELD.test(k))
+    if (secret) throw new Error(`useCrudForm: "${secret}" looks secret, so this form can't use draftKey`)
+  }
+  const userId = useDraftUser()
+  const [draftFingerprint] = useState(() => fingerprint(opts.original ?? null))
+  const [restored, setRestored] = useState(false)
+  const [restoreChecked, setRestoreChecked] = useState(false)
+  /** The form is finished (saved / discarded / left on purpose): no more draft writes */
+  const doneRef = useRef(false)
 
   const check = useMemo(() => {
     const before = baseline as Record<string, unknown>
@@ -128,6 +150,54 @@ export function useCrudForm<S extends ObjectSchema, R = unknown>(schema: S, opts
     [check, schema, baseline],
   )
   const dirty = Object.keys(values).some((k) => !same((values as Record<string, unknown>)[k], (baseline as Record<string, unknown>)[k]))
+  const { blocker, allowNextLeave } = useLeaveWarning(!!opts.warnOnLeave && dirty && !busy)
+
+  // ── drafts ──
+  // 1. once the user is known: bring back this form's draft (only fields the schema has)
+  useEffect(() => {
+    if (!draftKey || !userId || restoreChecked) return
+    // reading storage (outside React) once the user is known, which can be after the first render
+    // oxlint-disable-next-line react/set-state-in-effect
+    setRestoreChecked(true)
+    const d = readDraft(userId, draftKey, draftFingerprint)
+    if (!d) return
+    const known = Object.fromEntries(Object.entries(d).filter(([k]) => k in schema.shape))
+    if (Object.keys(known).length === 0) return
+    setValues((v) => ({ ...v, ...known }))
+    setRestored(true)
+  }, [draftKey, userId, restoreChecked, draftFingerprint, schema])
+
+  // 2. while typing: save at most every 500 ms; nothing unsaved → no draft
+  const latest = useRef({ values, dirty, userId })
+  useLayoutEffect(() => {
+    latest.current = { values, dirty, userId }
+  })
+  useEffect(() => {
+    if (!draftKey || !userId || !restoreChecked || doneRef.current) return
+    if (!dirty) {
+      removeDraft(userId, draftKey)
+      return
+    }
+    const t = setTimeout(() => writeDraft(userId, draftKey, draftFingerprint, values as Record<string, unknown>), 500)
+    return () => clearTimeout(t)
+  }, [draftKey, userId, restoreChecked, dirty, values, draftFingerprint])
+
+  // 3. leaving the page (unmount) inside those 500 ms: save the last keystrokes too
+  useEffect(
+    () => () => {
+      const { values: v, dirty: d, userId: u } = latest.current
+      if (draftKey && u && d && !doneRef.current) writeDraft(u, draftKey, draftFingerprint, v as Record<string, unknown>)
+    },
+    [draftKey, draftFingerprint],
+  )
+
+  /** The form is done on purpose: no draft, no "leave?" question */
+  const finish = useCallback(() => {
+    doneRef.current = true
+    allowNextLeave()
+    if (draftKey && userId) removeDraft(userId, draftKey)
+    setRestored(false)
+  }, [allowNextLeave, draftKey, userId])
 
   /** Errors to show: the browser's after a field was touched (all after a submit), plus the server's */
   const errors: Record<string, string> = { ...serverErrors }
@@ -136,6 +206,7 @@ export function useCrudForm<S extends ObjectSchema, R = unknown>(schema: S, opts
   const fieldId = useCallback((name: string) => `${formId}-${name}`, [formId])
 
   const set = useCallback(<K extends keyof Values<S> & string>(name: K, value: Values<S>[K]) => {
+    doneRef.current = false
     setValues((v) => ({ ...v, [name]: value }))
     setServerErrors((e) => (e[name] ? Object.fromEntries(Object.entries(e).filter(([k]) => k !== name)) : e))
     setInfo(null)
@@ -166,6 +237,7 @@ export function useCrudForm<S extends ObjectSchema, R = unknown>(schema: S, opts
     setBusy(true)
     try {
       const result = await opts.onSubmit(payload)
+      finish()
       setServerErrors({})
       setSubmitted(false)
       setTouched(new Set())
@@ -181,7 +253,16 @@ export function useCrudForm<S extends ObjectSchema, R = unknown>(schema: S, opts
       const known = Object.fromEntries(Object.entries(byField).filter(([k]) => k in schema.shape))
       setServerErrors(known)
       if (Object.keys(known).length) focusFirst(known)
-      else if (!handle(err)) setFormError(crudErrorMessage(err))
+      else {
+        // the session ended (401) or admin power needs a passkey again: the page goes away, so keep
+        // the values ("kept" survives the sign-out) and leave without asking
+        if (isApiError(err) && (err.status === 401 || err.code === 'ADMIN_REAUTH_REQUIRED')) {
+          if (draftKey && userId) writeDraft(userId, draftKey, draftFingerprint, values as Record<string, unknown>, true)
+          doneRef.current = true
+          allowNextLeave()
+        }
+        if (!handle(err)) setFormError(crudErrorMessage(err))
+      }
       opts.onError?.(err)
     } finally {
       busyRef.current = false
@@ -190,6 +271,8 @@ export function useCrudForm<S extends ObjectSchema, R = unknown>(schema: S, opts
   }
 
   function reset(next?: Values<S>) {
+    if (draftKey && userId) removeDraft(userId, draftKey)
+    setRestored(false)
     const v = (next ?? (editing ? baseline : (opts.defaults ?? {}))) as Values<S>
     setValues(v)
     if (next) setBaseline(next)
@@ -202,7 +285,28 @@ export function useCrudForm<S extends ObjectSchema, R = unknown>(schema: S, opts
 
   const meta = useCallback((name: string) => fieldMeta(schema, name, editing), [schema, editing])
 
-  return { schema, values, set, touch, errors, formError, info, busy, dirty, submit, reset, fieldId, meta }
+  /** Throws the restored draft away: back to the start values */
+  const discardDraft = () => reset()
+
+  /** Cancel on purpose (e.g. a Cancel button): no draft, no "leave?" question, then `then()` */
+  const cancel = (then?: () => void) => {
+    finish()
+    then?.()
+  }
+
+  /** The "leave with unsaved changes?" question: `asking`, then leave() or stay() */
+  const leave = {
+    asking: blocker.state === 'blocked',
+    leave: () => {
+      finish()
+      if (blocker.state === 'blocked') blocker.proceed()
+    },
+    stay: () => {
+      if (blocker.state === 'blocked') blocker.reset()
+    },
+  }
+
+  return { schema, values, set, touch, errors, formError, info, busy, dirty, submit, reset, fieldId, meta, restored, discardDraft, cancel, leave }
 }
 
 export type CrudForm<S extends ObjectSchema = ObjectSchema> = ReturnType<typeof useCrudForm<S>>

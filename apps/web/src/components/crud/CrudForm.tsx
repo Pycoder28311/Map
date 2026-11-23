@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { CrudForm as Form, ListSource, ObjectSchema } from '../../lib/crud'
 import { MultiRelationSelect } from './MultiRelationSelect'
 import { RelationSelect } from './RelationSelect'
@@ -48,6 +48,15 @@ type Props<S extends ObjectSchema> = {
 export function CrudForm<S extends ObjectSchema>({ form, fields, submitLabel = 'Save', onCancel }: Props<S>) {
   return (
     <form noValidate onSubmit={form.submit} aria-busy={form.busy}>
+      <LeaveWarning form={form} />
+      {form.restored && (
+        <p role="status">
+          Your unsaved changes were restored.{' '}
+          <button type="button" onClick={form.discardDraft}>
+            Discard
+          </button>
+        </p>
+      )}
       {fields.map((f) => (
         <Field key={f.name} form={form as unknown as Form<ObjectSchema>} spec={f} />
       ))}
@@ -58,12 +67,34 @@ export function CrudForm<S extends ObjectSchema>({ form, fields, submitLabel = '
           {form.busy ? 'Saving…' : submitLabel}
         </button>{' '}
         {onCancel && (
-          <button type="button" onClick={onCancel} disabled={form.busy}>
+          <button type="button" onClick={() => form.cancel(onCancel)} disabled={form.busy}>
             Cancel
           </button>
         )}
       </p>
     </form>
+  )
+}
+
+/** "Leave with unsaved changes?" while a link inside the site waits (useCrudForm's warnOnLeave) */
+export function LeaveWarning<S extends ObjectSchema>({ form }: { form: Form<S> }) {
+  const stayRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (form.leave.asking) stayRef.current?.focus()
+  }, [form.leave.asking])
+  if (!form.leave.asking) return null
+  return (
+    <div role="alertdialog" aria-labelledby={form.fieldId('leave-title')}>
+      <p id={form.fieldId('leave-title')}>You have unsaved changes. Leave this page?</p>
+      <p>
+        <button type="button" onClick={form.leave.leave}>
+          Leave
+        </button>{' '}
+        <button type="button" ref={stayRef} onClick={form.leave.stay}>
+          Stay
+        </button>
+      </p>
+    </div>
   )
 }
 

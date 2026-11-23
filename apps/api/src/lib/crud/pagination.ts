@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, lt, or, type SQL } from 'drizzle-orm'
+import { asc, desc, sql, type SQL } from 'drizzle-orm'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { badRequest } from './errors'
 
@@ -52,9 +52,12 @@ export function decodeCursor(raw: string | undefined): Cursor | null {
  */
 export function afterCursor(sortCol: AnySQLiteColumn, idCol: AnySQLiteColumn, dir: SortDirection, cursor: Cursor | null): SQL | undefined {
   if (!cursor) return undefined
-  const cmp = dir === 'desc' ? lt : gt
-  // compare with the STORED value: Drizzle would otherwise map a number through the column (e.g. as a Date)
-  return or(cmp(sortCol, rawParam(sortCol, cursor.v)), and(eq(sortCol, rawParam(sortCol, cursor.v)), cmp(idCol, cursor.id)))
+  // A row-value comparison "(sort, id) < (?, ?)": SQLite seeks to that spot in the index. The same
+  // condition written with OR ("sort < ? OR (sort = ? AND id < ?)") made it read every row before
+  // the cursor, so page N cost N pages (measured: 31 rows for the 2nd page of 10)
+  const value = sql.param(rawParam(sortCol, cursor.v), sortCol) // the STORED value, mapped like the column
+  const id = sql.param(cursor.id, idCol)
+  return dir === 'desc' ? sql`(${sortCol}, ${idCol}) < (${value}, ${id})` : sql`(${sortCol}, ${idCol}) > (${value}, ${id})`
 }
 
 /** Binds a stored value for a column without the column's JS → DB conversion */

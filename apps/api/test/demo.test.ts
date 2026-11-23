@@ -38,7 +38,7 @@ describe('demo projects, notes and tags', () => {
     const created = await send(u, 'POST', '/api/demo-notes', { title: '  Buy milk ', projectId: project.id, tagIds: [tagA.id] })
     expect(created.status).toBe(201)
     const note = await json<Row>(created)
-    expect(note).toMatchObject({ title: 'Buy milk', body: '', done: false, projectId: project.id })
+    expect(note).toMatchObject({ title: 'Buy milk', body: '', done: false, url: null, projectId: project.id })
 
     const full = await json<Row>(await u.fetch(`/api/demo-notes/${note.id}?include=project,tags`))
     expect(full.project).toMatchObject({ id: project.id, name: 'Home' })
@@ -83,6 +83,19 @@ describe('demo projects, notes and tags', () => {
     const dup = await send(u, 'POST', '/api/demo-tags', { name: 'same' })
     expect(dup.status).toBe(409)
     expect((await json<{ code: string }>(dup)).code).toBe('ALREADY_EXISTS')
+  })
+
+  it('links: only https / http addresses are saved', async () => {
+    const u = await user()
+    for (const url of ['javascript:alert(1)', 'data:text/html,x', '//evil.example', 'https://a:b@example.com', 'example.com']) {
+      const res = await send(u, 'POST', '/api/demo-notes', { title: 'x', url })
+      expect(res.status, url).toBe(400)
+      expect((await json<{ code: string }>(res)).code).toBe('VALIDATION_ERROR')
+    }
+    const ok = await json<Row>(await send(u, 'POST', '/api/demo-notes', { title: 'x', url: ' https://example.com/page ' }))
+    expect(ok.url).toBe('https://example.com/page')
+    expect((await send(u, 'PATCH', `/api/demo-notes/${ok.id}`, { url: 'javascript:alert(1)' })).status).toBe(400)
+    expect((await json<Row>(await send(u, 'PATCH', `/api/demo-notes/${ok.id}`, { url: null }))).url).toBeNull()
   })
 
   it('deleting a project keeps its notes (the link is cleared)', async () => {

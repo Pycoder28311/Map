@@ -1,24 +1,42 @@
 /* oxlint-disable react/only-export-components -- test helpers, not app code */
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, renderHook } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { useState, type ReactNode } from 'react'
+import { createMemoryRouter, Link, RouterProvider, useLocation } from 'react-router'
 import { queryClient } from '../src/lib/query'
 
-/** Shows where the router is, so tests can check redirects */
+/** Shows where the router is, so tests can check redirects; and a link to leave the page */
 function Where() {
   const l = useLocation()
-  return <output data-testid="where">{l.pathname + l.search}</output>
+  return (
+    <>
+      <output data-testid="where">{l.pathname + l.search}</output>
+      <Link to="/elsewhere">Elsewhere</Link>
+    </>
+  )
 }
 
+/** A data router like main.tsx's (useBlocker needs one); every address renders the children */
 export function Providers({ children, route = '/page' }: { children: ReactNode; route?: string }) {
+  const [router] = useState(() =>
+    createMemoryRouter(
+      [
+        {
+          path: '*',
+          element: (
+            <>
+              {children}
+              <Where />
+            </>
+          ),
+        },
+      ],
+      { initialEntries: [route] },
+    ),
+  )
   return (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>
-        <Routes>
-          <Route path="*" element={<>{children}<Where /></>} />
-        </Routes>
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   )
 }

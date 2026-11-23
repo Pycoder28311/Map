@@ -79,11 +79,14 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
     } else if (rel.limit >= rel.max) {
       // many-to-many, ONE query for all rows: writes cap links at `max` per row, so this reads at most
       // rows × max links (0 when there are none) — cheaper than one query per row
+      // CROSS JOIN fixes the loop order in SQLite: the junction rows of these parents first (primary
+      // key), then each target by id. A plain JOIN let SQLite start from the target table and read
+      // every link of every target (measured: 125 rows instead of ~40 for 20 notes)
       const q = ctx.db
         .select({ ...tsel, __parent: hidden(rel.from, '__parent') })
         .from(rel.through)
-        .innerJoin(target.table, eq(target.meta.idColumn, rel.to))
-        .where(and(inArray(rel.from, ids), visible))
+        .crossJoin(target.table)
+        .where(and(inArray(rel.from, ids), eq(target.meta.idColumn, rel.to), visible))
       plans.push({ name, rel, target, queries: [q] })
     } else {
       // many-to-many with a smaller include limit than `max`: one limited query per row (same batch)
@@ -91,8 +94,8 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
         ctx.db
           .select(tsel)
           .from(rel.through)
-          .innerJoin(target.table, eq(target.meta.idColumn, rel.to))
-          .where(and(eq(rel.from, pid), visible))
+          .crossJoin(target.table) // junction first, see above
+          .where(and(eq(rel.from, pid), eq(target.meta.idColumn, rel.to), visible))
           .orderBy(asc(target.meta.idColumn))
           .limit(rel.limit),
       )

@@ -1,6 +1,19 @@
 # Plan: finishing the CRUD frontend (no styling)
 
-Status: **planned, not built yet.**
+Status: **built** (all phases). How to use it: [crud-frontend.md](crud-frontend.md). D1 cost of
+every request: [request-costs.md](request-costs.md).
+
+Differences from this plan, found while building:
+- **Drafts at sign-out:** the plan said every draft goes at sign-out. A session that ended (the
+  case drafts exist for) looks exactly like a sign-out to the site, so at sign-out every draft
+  goes **except** one saved by a refused save ("kept"). It is still bound to the user's id, gone
+  with the tab, and gone after 24 hours. Another user signing in removes all of them.
+- **`safeUrlSchema`** trims the address but doesn't rewrite it (e.g. no added "/"), so an edit
+  form doesn't see a change the user didn't make.
+- **Tests:** the test helper now uses a data router like the site (`useBlocker` needs one).
+- **Found by measuring (docs/request-costs.md) and fixed** in the CRUD system: a later page read
+  every row before the cursor (now a row-value comparison), and many-to-many includes read every
+  link of every target (now `CROSS JOIN`).
 Follows [crud-frontend-plan.md](crud-frontend-plan.md) (built) and closes what it left open:
 
 1. **Keep typed form values** when the session runs out mid-form (sign in again, or passkey again).

@@ -13,6 +13,8 @@ React site (Vite, React Router, TanStack Query). Plain HTML pages with no stylin
   errors, `usePagedSource` · `src/components/crud/` — `CrudList`, `CrudTable`, `CrudForm`,
   `RelationSelect`, `MultiRelationSelect`, `ConfirmDelete`, `LoadMore`, `CrudError`
   ([docs/crud-frontend.md](../../docs/crud-frontend.md))
+- `src/lib/crud/draft.ts`, `leave.ts` — form drafts (`draftKey`) and "unsaved changes" warning (`warnOnLeave`)
+- `src/lib/safe-url.ts`, `src/components/SafeLink.tsx` — links from data: only http/https, checked again when shown
 - `src/lib/resources.ts` — one `crudClient()` line per table
 - `src/routes/demo/`, `src/routes/admin/demo-announcements.tsx` — the demo feature (uses all of the above)
 - `src/components/ClearCacheOnUserChange.tsx` — empties the React cache when the user changes

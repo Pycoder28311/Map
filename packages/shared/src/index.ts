@@ -2,3 +2,4 @@
 // Keep it free of browser-only or Worker-only APIs.
 export * from './auth'
 export * from './demo'
+export * from './url'

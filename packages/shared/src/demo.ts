@@ -2,6 +2,7 @@
 // (apps/api/src/resources/demo.ts) AND the React forms, so both check exactly the same rules.
 // Every schema is .strict(): unknown fields are refused by the API (and dropped by the forms).
 import { z } from 'zod'
+import { safeUrlSchema } from './url'
 
 const linkId = z.string().min(1).max(64)
 
@@ -19,6 +20,8 @@ export const createDemoNoteSchema = z
     done: z.boolean().optional(),
     projectId: linkId.nullable().optional(),
     tagIds: z.array(linkId).max(DEMO_TAGS_MAX, `At most ${DEMO_TAGS_MAX} tags`).optional(),
+    /** A web link (https/http only: safeUrlSchema) */
+    url: safeUrlSchema.nullable().optional(),
   })
   .strict()
 export const updateDemoNoteSchema = createDemoNoteSchema.partial()

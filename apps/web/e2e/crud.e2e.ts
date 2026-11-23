@@ -52,6 +52,7 @@ const context = await browser.newContext({ viewport: { width: 1000, height: 900 
 const page = await context.newPage()
 try {
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
+  page.on('dialog', (d) => void d.accept()) // the browser's "leave site?" prompt on full page loads
   const requests: { method: string; url: string; body: string | null }[] = []
   page.on('request', (r) => {
     if (r.url().includes('/api/demo-') || r.url().includes('/api/admin/demo-')) requests.push({ method: r.method(), url: r.url(), body: r.postData() })
@@ -91,6 +92,12 @@ try {
   await page.getByLabel('Details').fill('2 litres')
   await page.getByLabel('Project').selectOption({ label: 'House' })
   await page.getByRole('checkbox', { name: 'red' }).check()
+  await page.getByLabel('Link').fill('javascript:alert(1)')
+  await page.getByRole('button', { name: 'Create note' }).click()
+  await page.getByText('Enter a web address starting with https://').waitFor()
+  check(!requests.some((r) => r.method === 'POST' && r.url.endsWith('/api/demo-notes')), 'unsafe link: nothing sent')
+  step('a javascript: link is refused under the field, nothing sent')
+  await page.getByLabel('Link').fill('https://example.com/milk')
   await page.screenshot({ path: `${OUT}/1-new-note.png`, fullPage: true })
   await page.getByRole('button', { name: 'Create note' }).click()
   await page.getByRole('heading', { name: 'Buy milk' }).waitFor()
@@ -98,7 +105,9 @@ try {
   const post = requests.find((r) => r.method === 'POST' && r.url.endsWith('/api/demo-notes'))!
   const sent = JSON.parse(post.body!)
   check(sent.title === 'Buy milk' && sent.tagIds.length === 1 && sent.projectId && !('userId' in sent), 'create body cleaned')
-  step('created a note with a project and a tag (title trimmed, only schema fields sent)')
+  const link = page.getByRole('link', { name: /example\.com\/milk/ })
+  check((await link.getAttribute('target')) === '_blank' && (await link.getAttribute('rel')) === 'noopener noreferrer nofollow', 'external link is safe')
+  step('created a note with a project, a tag and an https link (opens in a new tab, noopener)')
   await page.screenshot({ path: `${OUT}/2-note.png`, fullPage: true })
 
   // more notes for paging (same session, another address: they don't count against the page's limit)
@@ -154,6 +163,42 @@ try {
   await row.getByRole('button', { name: 'Yes, delete' }).click()
   await page.getByRole('link', { name: 'Buy milk' }).waitFor({ state: 'detached' })
   step('deleted after confirming')
+
+  // ── leave warning: unsaved changes ask first ──
+  await page.goto(`${BASE}/demo/notes/new`)
+  await page.getByLabel('Title *').fill('Leaving soon')
+  await page.getByRole('link', { name: 'Notes', exact: true }).click()
+  await page.getByRole('alertdialog').getByText('You have unsaved changes. Leave this page?').waitFor()
+  await page.screenshot({ path: `${OUT}/4b-leave-warning.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Stay' }).click()
+  check(new URL(page.url()).pathname === '/demo/notes/new', 'Stay stays')
+  await page.getByRole('link', { name: 'Notes', exact: true }).click()
+  await page.getByRole('button', { name: 'Leave' }).click()
+  await page.waitForURL(`${BASE}/demo/notes`)
+  step('leaving a changed form asks first: Stay stays, Leave leaves')
+
+  // ── draft: the session ends while saving; after signing in again the text is back ──
+  await page.goto(`${BASE}/demo/notes/new`)
+  await page.getByRole('heading', { name: 'New note' }).waitFor()
+  check((await page.getByLabel('Title *').inputValue()) === '', 'Leave dropped the draft')
+  await page.getByLabel('Title *').fill('Written before the session ended')
+  await page.getByLabel('Details').fill('Long text the user must not lose')
+  await context.clearCookies() // the session is gone (expired / signed out elsewhere)
+  await page.getByRole('button', { name: 'Create note' }).click()
+  await page.waitForURL(/\/auth\/sign-in\?next=%2Fdemo%2Fnotes%2Fnew/)
+  step('session ended while saving → sign-in page (no "leave?" question)')
+  await page.fill('input[name=email]', email)
+  await page.fill('input[name=password]', PASSWORD)
+  await page.locator('form').getByRole('button', { name: 'Sign in' }).click()
+  await page.waitForURL(`${BASE}/demo/notes/new`)
+  await page.getByText('Your unsaved changes were restored.').waitFor()
+  check((await page.getByLabel('Title *').inputValue()) === 'Written before the session ended', 'title restored')
+  check((await page.getByLabel('Details').inputValue()) === 'Long text the user must not lose', 'details restored')
+  await page.screenshot({ path: `${OUT}/4c-draft-restored.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Create note' }).click()
+  await page.getByRole('heading', { name: 'Written before the session ended' }).waitFor()
+  check((await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('crud-draft:')).length)) === 0, 'draft removed after saving')
+  step('signed in again → back on the form with the text restored → saved; draft removed')
 
   // ── another user can't see a note ──
   const secretId = await page.evaluate(async () => {

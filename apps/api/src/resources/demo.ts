@@ -36,6 +36,7 @@ export const demoNotes = defineResource({
     title: demoNote.title,
     body: demoNote.body,
     done: demoNote.done,
+    url: demoNote.url,
     projectId: demoNote.projectId,
     createdAt: demoNote.createdAt,
     updatedAt: demoNote.updatedAt,

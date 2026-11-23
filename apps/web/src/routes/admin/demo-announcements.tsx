@@ -20,6 +20,8 @@ export default function DemoAnnouncementsPage() {
   const [editing, setEditing] = useState<DemoAnnouncement | null>(null)
   const form = useCrudForm(createDemoAnnouncementSchema, {
     defaults: { title: '', body: '' },
+    draftKey: 'demo-announcement-new',
+    warnOnLeave: true,
     onSubmit: (v) => create.mutateAsync(v),
     successMessage: 'Announcement created.',
   })
@@ -59,6 +61,8 @@ function Edit({ row, onDone }: { row: DemoAnnouncement; onDone: () => void }) {
   const update = demoAnnouncements.useUpdate()
   const form = useCrudForm(updateDemoAnnouncementSchema, {
     original: { title: row.title, body: row.body },
+    draftKey: `demo-announcement-edit:${row.id}`,
+    warnOnLeave: true,
     onSubmit: (data) => update.mutateAsync({ id: row.id, data }),
     onSuccess: onDone,
   })

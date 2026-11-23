@@ -253,6 +253,9 @@ Forms, lists, tables and relation pickers for any table: [crud-frontend.md](crud
 
 ## Cost (measured with D1's counters, `test/crud/cost.test.ts`)
 
+Every request of the demo feature, including the session check and the audit log:
+[request-costs.md](request-costs.md).
+
 Note table with 5 secondary indexes:
 
 | Function | Rows read | Rows written |

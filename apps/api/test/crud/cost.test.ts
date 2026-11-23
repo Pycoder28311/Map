@@ -63,7 +63,9 @@ describe('rows read / written per function (note table: 5 secondary indexes)', (
     report.push(`list 20 + 3 includes read ${inc.read}  written ${inc.written}  (${inc.queries} queries, 1 round trip for includes)`)
     expect(inc.written).toBe(0)
     expect(inc.queries).toBe(3) // the list + 1 query per included relation, not 1 per row
-    expect(inc.read).toBeLessThanOrEqual(list.read + 2) // nothing linked → (almost) nothing extra read
+    // nothing linked: the many-to-many looks up each row's links once in the junction's primary key
+    // (1 index row per row, relations.ts: CROSS JOIN); the other relations add (almost) nothing
+    expect(inc.read).toBeLessThanOrEqual(list.read + 20 + 2)
     console.log('\n' + report.join('\n'))
   })
 })

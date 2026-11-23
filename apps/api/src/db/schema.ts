@@ -91,6 +91,8 @@ export const demoNote = table(
     title: text('title').notNull(),
     body: text('body').notNull().default(''),
     done: integer('done', { mode: 'boolean' }).notNull().default(false),
+    /** A web link, checked by safeUrlSchema (https/http only) */
+    url: text('url'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

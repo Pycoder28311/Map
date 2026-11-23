@@ -118,8 +118,11 @@ generic error page instead: `if (!item.data) return <ApiErrorPage error={item.er
 | `opts.original` | Edit: the loaded row as form values (e.g. `tagIds: note.tags.map(t => t.id)`) |
 | `opts.onSubmit(values)` | Sends them, e.g. `create.mutateAsync` or `(data) => update.mutateAsync({ id, data })` |
 | `opts.onSuccess` / `opts.onError` / `opts.successMessage` | After the answer |
+| `opts.draftKey` | Keep unsent values in this tab (below), e.g. `'note-new'`, `` `note-edit:${id}` `` |
+| `opts.warnOnLeave` | Ask before leaving with unsaved changes (below) |
 
-Returns `{ values, set, touch, errors, formError, info, busy, dirty, submit, reset, fieldId, meta }`.
+Returns `{ values, set, touch, errors, formError, info, busy, dirty, submit, reset, fieldId, meta,
+restored, discardDraft, cancel, leave }`.
 
 **Before sending:**
 - Runs the same schema the server uses. Errors show under a field once it was left, and all of
@@ -138,6 +141,49 @@ Returns `{ values, set, touch, errors, formError, info, busy, dirty, submit, res
 401 and `ADMIN_REAUTH_REQUIRED` go to `useCrudErrorHandler`. A new form is emptied; an edit form
 keeps the saved values as its new starting point.
 
+### Drafts (`draftKey`): typed values survive signing in again
+
+While a form has unsaved changes, its values are kept in this tab's `sessionStorage`
+(`lib/crud/draft.ts`):
+- **Saved** at most every 500 ms, and once more when the page closes.
+- **Restored** when the same form opens again, with "Your unsaved changes were restored." and a
+  **Discard** button.
+- **When it matters:**
+  - **Session ended (401) while saving:** the draft is marked "kept", the user goes to sign-in,
+    and comes back to the form with the text.
+  - **Admin power needs a passkey again:** `RequireAdmin` shows its prompt, then the form comes
+    back with the text.
+
+| Rule | |
+|---|---|
+| Whose | saved under the user's id; another user never gets it |
+| Edit forms | restored only if the row still has the same values (else dropped: old text never overwrites a newer change) |
+| Removed | after a save, on Cancel / Discard / "Leave", after 24 hours, over 50 KB not saved; tab closed → gone |
+| Sign-out | every draft goes except "kept" ones (a session that ended looks exactly like a sign-out); another user signing in removes all of them |
+| Secrets | a schema with a password / secret / token / key field can't use `draftKey` (error at startup) |
+| Storage blocked | the form works without drafts |
+
+### Leave warning (`warnOnLeave`)
+
+- **Links inside the site:** "You have unsaved changes. Leave this page?" (Leave / Stay), using
+  React Router's `useBlocker`. It needs the data router of `main.tsx`.
+- **Reload or closing the tab:** the browser's own prompt.
+- **Never asked** after a save, on Cancel, or when a refused save (401) sends the user to
+  sign-in; the draft keeps the text there.
+
+## Links from data
+
+- **`safeUrlSchema`** (`packages/shared`): the one rule for addresses people type in. Only
+  `https://` / `http://` with a real host, no user name or password, at most 2000 characters. The
+  API refuses anything else (400), and forms show the same error under the field.
+- **`<SafeLink href={row.url} />`** checks it again when showing:
+  - links on this site become router links;
+  - other sites open in a new tab with `rel="noopener noreferrer nofollow"`;
+  - anything else (`javascript:`, `data:`, `//host`…) is shown as plain text.
+
+  `safeHref(value)` is the same check as a function. `<CrudTable>` never makes links by itself:
+  use `render: (row) => <SafeLink href={row.url} />`.
+
 ## Components
 
 | Component | Props |
@@ -150,6 +196,8 @@ keeps the saved values as its new starting point.
 | `<MultiRelationSelect>` | `client` · `value: string[]` · `onChange(ids)` · `labelKey` · `max?` · `query?` |
 | `<ConfirmDelete>` | `remove` · `id` · `label` · `onDone?` · `buttonLabel?` |
 | `<CrudError>` | `error` |
+| `<LeaveWarning>` | `form` (already inside `<CrudForm>`) |
+| `<SafeLink>` | `href` · `children?` |
 
 `FieldSpec`: `{ name, label, type?, options?, source?, labelKey?, query?, help?, placeholder?, render? }`.
 
@@ -198,13 +246,13 @@ computer, run `npx playwright install chromium`.
 ## The demo feature
 
 Tables `demo_project`, `demo_note`, `demo_tag`, `demo_note_tag` and `demo_announcement`
-(migration `0004_demo_crud.sql`). Each user's projects, notes and tags are private; announcements
+(migrations `0004_demo_crud.sql`, `0005_demo_note_url.sql`). Each user's projects, notes and tags are private; announcements
 are admin-only.
 
 | Page | Shows |
 |---|---|
 | `/demo/notes` | filters and sort in the address, Load more, a done checkbox that changes at once (optimistic), delete with confirm, preloading a note on hover |
-| `/demo/notes/new`, `/demo/notes/:id/edit` | forms with a project picker and tag checkboxes; edit sends only the changes |
+| `/demo/notes/new`, `/demo/notes/:id/edit` | forms with a project picker, tag checkboxes and a link (`safeUrlSchema`); edit sends only the changes; drafts and the leave warning |
 | `/demo/notes/:id` | `include: ['project', 'tags']` |
 | `/demo/projects`, `/demo/projects/:id` | rename, the project's notes (`useChildren`), a quick note that refreshes them (`invalidates`) |
 | `/demo/tags` | add, rename inline, a duplicate name → "This already exists." |
@@ -218,7 +266,8 @@ are admin-only.
    - the routes in `apps/api/src/index.ts` (and `AdminRows`);
    - `resources/demo.ts` and its entries in `resources/index.ts` and `resources/admin.ts`;
    - `packages/shared/src/demo.ts`;
-   - `test/demo.test.ts` and `e2e/crud.e2e.ts`.
+   - `test/demo.test.ts`, `test/request-costs.test.ts` (or point it at your own tables), and
+     `e2e/crud.e2e.ts`.
 
    Then deploy.
 2. Remove the `demo*` tables from `apps/api/src/db/schema.ts`, run `npm run db:generate`, and

@@ -12,7 +12,8 @@ React website + Cloudflare Worker API in one npm workspace.
 create / update / remove with security, pagination, relations and generated indexes —
 see [docs/crud.md](docs/crud.md). Its frontend (typed hooks, forms, lists, tables, relation pickers)
 is reusable too: one line per table — see [docs/crud-frontend.md](docs/crud-frontend.md). The demo
-pages (`/demo`, `/admin/demo-announcements`) use all of it.
+pages (`/demo`, `/admin/demo-announcements`) use all of it. D1 rows read / written by every request:
+[docs/request-costs.md](docs/request-costs.md).
 
 In production **one Worker** serves everything: `/api/*` runs Hono, every other path is the React build.
 The site and the API share one origin, so Better Auth cookies need no CORS setup.

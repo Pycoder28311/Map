@@ -2,6 +2,7 @@ import { createDemoNoteSchema, updateDemoNoteSchema } from '@backendformat/share
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ApiErrorPage } from '../../components/ApiErrorPage'
+import { SafeLink } from '../../components/SafeLink'
 import { ConfirmDelete, CrudError, CrudForm, CrudList, type FieldSpec } from '../../components/crud'
 import { useCrudErrorHandler, useCrudForm } from '../../lib/crud'
 import { demoNotes, demoProjects, demoTags, type DemoNote } from '../../lib/resources'
@@ -17,6 +18,7 @@ const SORTS = [
 const noteFields: FieldSpec[] = [
   { name: 'title', label: 'Title' },
   { name: 'body', label: 'Details', type: 'textarea' },
+  { name: 'url', label: 'Link', placeholder: 'https://…', help: 'A web address starting with https://' },
   { name: 'done', label: 'Done', type: 'checkbox' },
   { name: 'projectId', label: 'Project', type: 'relation', source: demoProjects, labelKey: 'name', query: { sort: 'name' } },
   { name: 'tagIds', label: 'Tags', type: 'relations', source: demoTags, labelKey: 'name' },
@@ -128,7 +130,13 @@ function NoteRow({
         {note.done ? <s>{note.title}</s> : note.title}
       </Link>
       {note.project && <> · {note.project.name}</>}
-      {note.tags.length > 0 && <> · {note.tags.map((t) => t.name).join(', ')}</>} · <Link to={`/demo/notes/${note.id}/edit`}>Edit</Link>{' '}
+      {note.tags.length > 0 && <> · {note.tags.map((t) => t.name).join(', ')}</>}
+      {note.url && (
+        <>
+          {' · '}
+          <SafeLink href={note.url}>link</SafeLink>
+        </>
+      )} · <Link to={`/demo/notes/${note.id}/edit`}>Edit</Link>{' '}
       <ConfirmDelete remove={remove} id={note.id} label={note.title} />
     </>
   )
@@ -138,7 +146,9 @@ export function NoteNew() {
   const navigate = useNavigate()
   const create = demoNotes.useCreate()
   const form = useCrudForm(createDemoNoteSchema, {
-    defaults: { title: '', body: '', done: false, projectId: null, tagIds: [] },
+    defaults: { title: '', body: '', url: '', done: false, projectId: null, tagIds: [] },
+    draftKey: 'demo-note-new',
+    warnOnLeave: true,
     onSubmit: (v) => create.mutateAsync(v),
     onSuccess: (row) => navigate(`/demo/notes/${row.id}`),
   })
@@ -163,6 +173,11 @@ export function NoteDetail() {
       <h2>{n.title}</h2>
       <p>{n.done ? 'Done' : 'Open'}</p>
       {n.body && <p style={{ whiteSpace: 'pre-wrap' }}>{n.body}</p>}
+      {n.url && (
+        <p>
+          Link: <SafeLink href={n.url} />
+        </p>
+      )}
       <p>Project: {n.project ? <Link to={`/demo/projects/${n.project.id}`}>{n.project.name}</Link> : '—'}</p>
       <p>Tags: {n.tags.length ? n.tags.map((t) => t.name).join(', ') : '—'}</p>
       <p>
@@ -185,7 +200,9 @@ function NoteEditForm({ note }: { note: DemoNote & { tags: { id: string }[] } })
   const navigate = useNavigate()
   const update = demoNotes.useUpdate()
   const form = useCrudForm(updateDemoNoteSchema, {
-    original: { title: note.title, body: note.body, done: note.done, projectId: note.projectId, tagIds: note.tags.map((t) => t.id) },
+    original: { title: note.title, body: note.body, url: note.url ?? '', done: note.done, projectId: note.projectId, tagIds: note.tags.map((t) => t.id) },
+    draftKey: `demo-note-edit:${note.id}`,
+    warnOnLeave: true,
     onSubmit: (data) => update.mutateAsync({ id: note.id, data }),
     onSuccess: () => navigate(`/demo/notes/${note.id}`),
   })
