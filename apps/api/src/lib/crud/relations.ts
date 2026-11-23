@@ -67,11 +67,12 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
       const fkKey = keyOf(target.meta.allColumns, rel.column)
       const list = target.meta.lists.find((l) => (l.filter ?? []).length === 1 && l.filter![0] === fkKey)!
       const sortCol = target.meta.allColumns[list.sort]!
+      const listVisible = visibleRows(target, ctx.user, { ownerByFilter: list.ownerFromFilter })
       const queries = ids.map((pid) =>
         ctx.db
           .select(tsel)
           .from(target.table)
-          .where(and(eq(rel.column, pid), visible))
+          .where(and(eq(rel.column, pid), listVisible))
           .orderBy(...orderFor(sortCol, target.meta.idColumn, 'desc'))
           .limit(rel.limit),
       )

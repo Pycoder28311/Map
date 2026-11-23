@@ -26,8 +26,14 @@ const NONE = sql`0 = 1`
  * Which rows of `res` this user can SEE, as a WHERE condition (undefined = all rows).
  * owner → only their rows · public-* → all · admin → all for admins, none for others.
  */
-export function visibleRows(res: AnyResource, user: CrudUser | null): SQL | undefined {
-  if (res.access === 'owner') return user ? eq(res.meta.ownerColumn!, user.id) : NONE
+export function visibleRows(res: AnyResource, user: CrudUser | null, opts: { ownerByFilter?: boolean } = {}): SQL | undefined {
+  if (res.access === 'owner') {
+    if (!user) return NONE
+    // a list whose index starts with an own-rows link (ownerFromFilter): "+column" keeps SQLite from
+    // choosing the owner's index instead (same condition, same security; only the index choice)
+    if (opts.ownerByFilter) return sql`+${res.meta.ownerColumn!} = ${sql.param(user.id, res.meta.ownerColumn!)}`
+    return eq(res.meta.ownerColumn!, user.id)
+  }
   if (res.access === 'admin') return isAdmin(user) ? undefined : NONE
   return undefined
 }

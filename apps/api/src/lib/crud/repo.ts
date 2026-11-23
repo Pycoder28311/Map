@@ -60,7 +60,9 @@ export async function list(res: AnyResource, ctx: CrudCtx, query: Record<string,
   const rows = (await ctx.db
     .select(selection(res, extras))
     .from(res.table)
-    .where(and(visibleRows(res, ctx.user), ...q.filters, afterCursor(q.sortColumn, res.meta.idColumn, q.dir, q.cursor)))
+    .where(
+      and(visibleRows(res, ctx.user, { ownerByFilter: q.list.ownerFromFilter }), ...q.filters, afterCursor(q.sortColumn, res.meta.idColumn, q.dir, q.cursor)),
+    )
     .orderBy(...orderFor(q.sortColumn, res.meta.idColumn, q.dir))
     .limit(q.limit + 1)) as Row[]
 

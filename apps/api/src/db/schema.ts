@@ -98,7 +98,14 @@ export const demoNote = table(
   },
   {
     owner: 'userId',
-    lists: [{ sort: 'createdAt' }, { sort: 'title' }, { filter: ['projectId'], sort: 'createdAt' }, { filter: ['done'], sort: 'createdAt' }],
+    lists: [
+      { sort: 'createdAt' },
+      { sort: 'title' },
+      // a note's project is always the same user's (linkable 'owner'): the index starts with the
+      // project and also serves the foreign key, one index less (lib/crud/table.ts)
+      { filter: ['projectId'], sort: 'createdAt', ownerFromFilter: true },
+      { filter: ['done'], sort: 'createdAt' },
+    ],
   },
 )
 

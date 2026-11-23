@@ -13,12 +13,12 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --minify",
     "typecheck": "tsc && tsc -p test",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "node scripts/generate-migration.mjs drizzle.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "auth:generate": "auth generate --config better-auth.config.ts --output src/db/auth-schema.ts --yes",
     "test": "vitest run",
-    "db:generate:test": "drizzle-kit generate --config drizzle.test.config.ts",
+    "db:generate:test": "node scripts/generate-migration.mjs drizzle.test.config.ts",
     "check:indexes": "vitest run test/crud/indexes.test.ts"
   },
   "dependencies": {

@@ -246,6 +246,16 @@ export function defineResource<
       fail('cache.browserMaxAge must be 0–maxAge seconds')
   }
   if (info.options.lists.length === 0) fail('the table declares no lists')
+  // ownerFromFilter (lib/crud/table.ts) is only right when the filter links to the SAME user's rows
+  for (const list of info.options.lists) {
+    if (!list.ownerFromFilter) continue
+    const col = allColumns[list.filter![0]!]
+    const ownLink = Object.values((config.relations ?? {}) as Record<string, Relation>).some(
+      (r) => r.kind === 'belongsTo' && r.column === col && r.linkable === 'owner',
+    )
+    if (config.access !== 'owner' || !ownLink)
+      fail(`lists: ownerFromFilter on "${list.filter![0]}" needs access "owner" and a belongsTo relation on it with linkable "owner"`)
+  }
 
   const max = Math.min(config.pageSize?.max ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE)
   const meta: ResourceMeta = {

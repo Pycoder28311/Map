@@ -16,7 +16,18 @@ import {
 import { user } from '../../db/auth-schema'
 
 /** One allowed list query: equality filters + one sort column (always paginated by cursor) */
-export type ListSpec<K extends string = string> = { filter?: readonly K[]; sort: K }
+export type ListSpec<K extends string = string> = {
+  filter?: readonly K[]
+  sort: K
+  /**
+   * The ONE filter is a link to a row of the same owner (e.g. a note's own project:
+   * `belongsTo(…, { linkable: 'owner' })`, checked when the resource is defined). Every row with
+   * that value belongs to one user, so the index can start with the filter instead of the owner:
+   * (projectId, sort, id). It then also serves the foreign key, which saves one index (one write
+   * per insert / delete). The owner condition stays in every query; only the index changes.
+   */
+  ownerFromFilter?: boolean
+}
 
 export type TableOptions<K extends string = string> = {
   /** Column holding the owning user's id (set with ownerId()); owner-only tables need it */
@@ -46,6 +57,8 @@ export type TableInfo = {
 export type AnyTable = SQLiteTableWithColumns<any>
 
 const FOREIGN_KEY_BUILDERS = new WeakSet<object>()
+/** Every table made by table() / junction(): they are all WITHOUT ROWID (scripts/generate-migration.mjs) */
+export const CRUD_TABLE_NAMES = new Set<string>()
 const TABLE_INFO = new WeakMap<object, TableInfo>()
 
 // ── Column helpers ────────────────────────────────────────────────────────────
@@ -99,7 +112,8 @@ const startsWith = (long: string[], short: string[]) => short.every((c, i) => lo
 /**
  * The indexes a table needs, from its options:
  * - each list → (owner, ...filters, sort, id): equality columns first, then the sort column, then
- *   `id` as the cursor's tie-break — so D1 reads only the rows it returns
+ *   `id` as the cursor's tie-break — so D1 reads only the rows it returns. A list with
+ *   `ownerFromFilter` → (filter, sort, id), which also serves that foreign key
  * - each foreign key → its own index, unless another index already starts with it (needed so
  *   cascades / "set null" on the other table don't scan this one)
  * - `unique` groups → unique indexes
@@ -110,7 +124,8 @@ export function planIndexes(options: TableOptions, foreignKeys: string[]): Index
   const owner = options.owner && (options.listScope ?? 'owner') === 'owner' ? [options.owner] : []
   const plans: IndexPlan[] = []
   for (const list of options.lists) {
-    plans.push({ columns: uniq([...owner, ...(list.filter ?? []), list.sort, 'id']), unique: false })
+    const start = list.ownerFromFilter ? [] : owner
+    plans.push({ columns: uniq([...start, ...(list.filter ?? []), list.sort, 'id']), unique: false })
   }
   for (const group of options.unique ?? []) plans.push({ columns: [...group], unique: true })
   for (const fk of foreignKeys) plans.push({ columns: [fk], unique: false })
@@ -160,6 +175,12 @@ export function table<TName extends string, TColumns extends Record<string, SQLi
       // nobody may choose whose rows to list: the owner condition always comes from the session
       if (f === options.owner) throw new Error(`table('${name}'): the owner column can't be a filter`)
     }
+    if (list.ownerFromFilter) {
+      const fk = list.filter?.[0]
+      if (!options.owner || (options.listScope ?? 'owner') !== 'owner' || list.filter?.length !== 1 || !FOREIGN_KEY_BUILDERS.has(columns[fk!]!)) {
+        throw new Error(`table('${name}'): ownerFromFilter needs an owner table and exactly one filter that is a ref() column`)
+      }
+    }
   }
   for (const group of options.unique ?? []) for (const c of group) check(c, 'unique')
 
@@ -179,6 +200,7 @@ export function table<TName extends string, TColumns extends Record<string, SQLi
     if (!built[list.sort]!.notNull) throw new Error(`table('${name}'): sort column "${list.sort}" must be NOT NULL`)
   }
   TABLE_INFO.set(t, { name, options, foreignKeys, indexes: plans })
+  CRUD_TABLE_NAMES.add(name)
   return t
 }
 
@@ -214,6 +236,7 @@ export function junction<
       { columns: [to[0]], unique: false },
     ],
   })
+  CRUD_TABLE_NAMES.add(name)
   return t
 }
 const textNotNull = () => text('x').notNull()

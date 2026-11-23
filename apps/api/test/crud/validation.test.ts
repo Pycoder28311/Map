@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { defineResource } from '../../src/lib/crud'
-import { note, post } from '../fixtures/schema'
+import { projects } from '../fixtures/resources'
+import { note, post, project } from '../fixtures/schema'
 import { json, newUser } from './helpers'
 
 describe('what clients may send', () => {
@@ -68,5 +69,21 @@ describe('defineResource refuses unsafe setups when the Worker starts', () => {
     expect(() => defineResource({ ...ok, create: strict, update: strict, access: 'public-owner' })).toThrow(/listScope: 'all'/)
     expect(() => defineResource({ ...ok, create: strict, update: strict, access: 'nobody' as never })).toThrow(/unknown access/)
     expect(() => defineResource({ ...ok, create: strict, update: strict, columns: { title: note.title } as never })).toThrow(/include id/)
+  })
+
+  it('ownerFromFilter needs a belongs-to link to the SAME user\'s rows', async () => {
+    const { table, id, ownerId, ref } = await import('../../src/lib/crud/table')
+    const { belongsTo } = await import('../../src/lib/crud')
+    const { integer } = await import('drizzle-orm/sqlite-core')
+    const t = table(
+      'x_owned_filter',
+      { id: id(), userId: ownerId(), projectId: ref('project_id', () => project.id, 'set null'), n: integer('n').notNull() },
+      { owner: 'userId', lists: [{ filter: ['projectId'], sort: 'n', ownerFromFilter: true }] },
+    )
+    const s = z.object({ n: z.number() }).strict()
+    const base = { name: 'x-owned', table: t, access: 'owner' as const, create: s, update: s, columns: { id: t.id } }
+    expect(() => defineResource(base)).toThrow(/ownerFromFilter/) // no relation on it
+    expect(() => defineResource({ ...base, relations: { project: belongsTo(() => projects, { column: t.projectId, linkable: 'public' }) } })).toThrow(/ownerFromFilter/)
+    expect(() => defineResource({ ...base, relations: { project: belongsTo(() => projects, { column: t.projectId, linkable: 'owner' }) } })).not.toThrow()
   })
 })

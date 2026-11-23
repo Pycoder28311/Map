@@ -2,6 +2,7 @@ import { env } from 'cloudflare:test'
 import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { describe, expect, it } from 'vitest'
+import { visibleRows } from '../../src/lib/crud/access'
 import { afterCursor, orderFor } from '../../src/lib/crud/pagination'
 import { planIndexes } from '../../src/lib/crud/table'
 import { resources as realResources } from '../../src/resources'
@@ -20,6 +21,11 @@ describe('index planning rules', () => {
   it('public tables (listScope all) do not start with the owner', () => {
     expect(cols(planIndexes({ owner: 'userId', listScope: 'all', lists: [{ sort: 'createdAt' }] }, ['userId']))).toEqual(['createdAt,id', 'userId'])
   })
+  it('ownerFromFilter: the index starts with the own-rows link and also serves its foreign key', () => {
+    expect(
+      cols(planIndexes({ owner: 'userId', lists: [{ sort: 'createdAt' }, { filter: ['projectId'], sort: 'createdAt', ownerFromFilter: true }] }, ['userId', 'projectId'])),
+    ).toEqual(['userId,createdAt,id', 'projectId,createdAt,id']) // no separate projectId index
+  })
   it('drops indexes served by a longer one or by a unique one', () => {
     expect(cols(planIndexes({ owner: 'userId', lists: [{ sort: 'name' }], unique: [['userId', 'name']] }, ['userId']))).toEqual(['U:userId,name'])
     expect(cols(planIndexes({ lists: [{ filter: ['a'], sort: 'b' }] }, ['a']))).toEqual(['a,b,id'])
@@ -32,6 +38,10 @@ describe('index planning rules', () => {
       /owner column can't be a filter/,
     )
     expect(() => table('x3', { name: text('name').notNull() }, { lists: [{ sort: 'name' }] })).toThrow(/needs an "id"/)
+    // ownerFromFilter only on an owner table, with exactly one filter that is a ref() column
+    expect(() =>
+      table('x4', { id: id(), userId: ownerId(), n: integer('n').notNull(), k: text('k').notNull() }, { owner: 'userId', lists: [{ filter: ['k'], sort: 'n', ownerFromFilter: true }] }),
+    ).toThrow(/ownerFromFilter/)
   })
 })
 
@@ -46,7 +56,7 @@ describe('every declared list of every table uses an index (EXPLAIN QUERY PLAN)'
           const c = res.meta.allColumns
           const sortCol = c[list.sort]!
           const where = and(
-            res.access === 'owner' ? eq(res.meta.ownerColumn!, 'u1') : undefined,
+            res.access === 'owner' ? visibleRows(res, { id: 'u1' }, { ownerByFilter: list.ownerFromFilter }) : undefined,
             ...(list.filter ?? []).map((f) => eq(c[f]!, c[f]!.columnType === 'SQLiteBoolean' ? true : 'x')),
             afterCursor(sortCol, res.meta.idColumn, dir, { v: sortCol.columnType === 'SQLiteTimestamp' ? 1 : 'm', id: 'i' }),
           )
@@ -55,6 +65,14 @@ describe('every declared list of every table uses an index (EXPLAIN QUERY PLAN)'
           const text = plan.join(' | ')
           expect(text, text).toMatch(/USING (COVERING )?INDEX|USING PRIMARY KEY/)
           expect(text, text).not.toMatch(/^SCAN \w+$|SCAN \w+ \||TEMP B-TREE/)
+          // …and the index planned for THIS list, not another one that merely avoids sorting
+          // (e.g. the owner's "newest" index, which would read all of the user's rows)
+          const owner = res.meta.ownerKey && (res.meta.info.options.listScope ?? 'owner') === 'owner' && !list.ownerFromFilter ? [res.meta.ownerKey] : []
+          const wanted = [...new Set([...owner, ...(list.filter ?? []), list.sort, 'id'])]
+          const starts = (long: string[], short: string[]) => short.every((k, i) => long[i] === k)
+          const planned = res.meta.info.indexes.find((p) => starts(p.columns, wanted) || (p.unique && starts(wanted, p.columns)))!
+          const name = `${res.meta.info.name}_${planned.columns.map((k) => c[k]!.name).join('_')}_${planned.unique ? 'unique' : 'idx'}`
+          expect(text, `${label} should use ${name}: ${text}`).toContain(`INDEX ${name}`)
         })
       }
     }

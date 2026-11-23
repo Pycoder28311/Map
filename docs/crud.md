@@ -74,7 +74,7 @@ Add it to the list in `apps/api/src/resources/index.ts` (so `check:indexes` cove
 **5. Migration and checks** (all local — never `--remote`)
 
 ```bash
-npm run db:generate -w apps/api      # writes the SQL (tables + generated indexes)
+npm run db:generate -w apps/api      # writes the SQL (tables + generated indexes; CRUD tables WITHOUT ROWID)
 npm run check:indexes -w apps/api    # every declared list uses an index
 npm test                             # everything still passes
 ```
@@ -125,6 +125,28 @@ For pages, use the reusable hooks and components instead: [crud-frontend.md](cru
 Each `lists` entry = one allowed query = one index `(owner, …filters, sort, id)`.
 Plus: an index per foreign key (unless another index starts with it), and `unique` groups.
 Redundant indexes are dropped automatically (fewer indexes = fewer writes).
+
+**Fewer writes, built in:**
+
+- **Every CRUD table is `WITHOUT ROWID`.** That covers every `table()` and `junction()`. Rows are
+  stored in `id` order, so no separate primary-key index is kept: one write less on every insert
+  and delete.
+  - Drizzle can't declare this, so `npm run db:generate` (`scripts/generate-migration.mjs`) adds
+    it to the migration it just made, and never touches applied ones.
+  - `test/crud/without-rowid.test.ts` fails if a table misses it.
+  - Always make migrations with `npm run db:generate`, not `drizzle-kit generate` directly.
+  - If Drizzle ever rebuilds a table (some type changes), it is kept as well.
+- **`ownerFromFilter: true` on a list whose ONE filter links to the same user's rows**, e.g.
+  `{ filter: ['projectId'], sort: 'createdAt', ownerFromFilter: true }`.
+  - The index becomes `(projectId, sort, id)` instead of `(owner, projectId, sort, id)`. It
+    also serves the foreign key, so the separate `projectId` index goes: one write less.
+  - Every row with that project belongs to one user, so lists stay just as fast.
+  - The owner condition is still in every query; only the index changes.
+  - When the Worker starts, it is refused unless the table is `owner` access with a
+    `belongsTo(…, { linkable: 'owner' })` on that column. With `linkable: 'public'`, rows of many
+    users could share the value.
+  - Opt-in per list, not automatic: the index plan is fixed when the table is defined, before
+    its relations are known.
 
 - Only declared lists are allowed. `?sort=` / filters must match one entry, else 400.
 - `?sort=title` ascending, `?sort=-title` or no sort: descending. Default = the first matching list.
@@ -263,10 +285,10 @@ Note table with 5 secondary indexes:
 | list (20) | 21 | 0 |
 | list (20) + 3 includes, nothing linked | 21 | 0 |
 | get | 1 | 0 |
-| create | 1 | 7 (row + primary key + 5 indexes) |
+| create | 1 | 6 (row + 5 indexes; no separate primary-key index: WITHOUT ROWID) |
 | update, nothing changed | 1 | **0** |
 | update of an unindexed field | 3 | 1 |
-| remove | 2 | 1 (+ cascaded children) |
+| remove | 3 | 1 (+ cascaded children) |
 | get / first page of a cached table, HIT | **0** | 0 |
 
 See it while developing: `CRUD_STATS=on` in `apps/api/.dev.vars` logs
