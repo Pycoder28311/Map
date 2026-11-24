@@ -59,7 +59,7 @@ describe('what clients may send', () => {
 })
 
 describe('defineResource refuses unsafe setups when the Worker starts', () => {
-  const ok = { name: 'x', table: note, access: 'owner' as const, columns: { id: note.id, title: note.title } }
+  const ok = { name: 'x', table: note, access: 'owner' as const, operations: ['list'] as const, columns: { id: note.id, title: note.title } }
   it('non-strict schemas, writable id/owner, foreign columns, scope mismatch', () => {
     const strict = z.object({ title: z.string() }).strict()
     expect(() => defineResource({ ...ok, create: z.object({ title: z.string() }), update: strict })).toThrow(/strict/)
@@ -69,6 +69,18 @@ describe('defineResource refuses unsafe setups when the Worker starts', () => {
     expect(() => defineResource({ ...ok, create: strict, update: strict, access: 'public-owner' })).toThrow(/listScope: 'all'/)
     expect(() => defineResource({ ...ok, create: strict, update: strict, access: 'nobody' as never })).toThrow(/unknown access/)
     expect(() => defineResource({ ...ok, create: strict, update: strict, columns: { title: note.title } as never })).toThrow(/include id/)
+  })
+
+  it('operations: required, at least one, known, no repeats; no config for a missing route', () => {
+    const strict = z.object({ title: z.string() }).strict()
+    const cfg = { ...ok, create: strict, update: strict }
+    expect(() => defineResource({ ...cfg, operations: undefined as never })).toThrow(/operations is required/)
+    expect(() => defineResource({ ...cfg, operations: [] })).toThrow(/operations is required/)
+    expect(() => defineResource({ ...cfg, operations: ['list', 'children' as never] })).toThrow(/unknown operation "children"/)
+    expect(() => defineResource({ ...cfg, operations: ['list', 'list'] })).toThrow(/twice/)
+    expect(() => defineResource({ ...cfg, middleware: { remove: [] } })).toThrow(/middleware.remove/)
+    expect(() => defineResource({ ...cfg, hooks: { beforeCreate: (_c, i) => i } })).toThrow(/hooks.beforeCreate/)
+    expect(() => defineResource({ ...cfg, operations: ['list', 'create'], hooks: { beforeCreate: (_c, i) => i } })).not.toThrow()
   })
 
   it('ownerFromFilter needs a belongs-to link to the SAME user\'s rows', async () => {
@@ -81,7 +93,7 @@ describe('defineResource refuses unsafe setups when the Worker starts', () => {
       { owner: 'userId', lists: [{ filter: ['projectId'], sort: 'n', ownerFromFilter: true }] },
     )
     const s = z.object({ n: z.number() }).strict()
-    const base = { name: 'x-owned', table: t, access: 'owner' as const, create: s, update: s, columns: { id: t.id } }
+    const base = { name: 'x-owned', table: t, access: 'owner' as const, operations: ['list'] as const, create: s, update: s, columns: { id: t.id } }
     expect(() => defineResource(base)).toThrow(/ownerFromFilter/) // no relation on it
     expect(() => defineResource({ ...base, relations: { project: belongsTo(() => projects, { column: t.projectId, linkable: 'public' }) } })).toThrow(/ownerFromFilter/)
     expect(() => defineResource({ ...base, relations: { project: belongsTo(() => projects, { column: t.projectId, linkable: 'owner' }) } })).not.toThrow()

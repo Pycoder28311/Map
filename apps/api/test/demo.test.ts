@@ -29,7 +29,7 @@ async function admin(passkey: boolean) {
 const send = (c: Client, method: string, path: string, body?: unknown) => c.fetch(path, { method, json: body })
 
 describe('demo projects, notes and tags', () => {
-  it('full CRUD with relations: create, include, filter, children, update links, remove', async () => {
+  it('full CRUD with relations: create, include, filter, update links, remove', async () => {
     const u = await user()
     const project = await json<Row>(await send(u, 'POST', '/api/demo-projects', { name: 'Home' }))
     const tagA = await json<Row>(await send(u, 'POST', '/api/demo-tags', { name: 'red' }))
@@ -46,7 +46,6 @@ describe('demo projects, notes and tags', () => {
 
     expect((await json<Page>(await u.fetch(`/api/demo-notes?projectId=${project.id}`))).items.map((n) => n.id)).toEqual([note.id])
     expect((await json<Page>(await u.fetch(`/api/demo-notes?done=false`))).items).toHaveLength(1)
-    expect((await json<Page>(await u.fetch(`/api/demo-projects/${project.id}/notes`))).items.map((n) => n.id)).toEqual([note.id])
 
     const updated = await json<Row>(await send(u, 'PATCH', `/api/demo-notes/${note.id}`, { done: true, projectId: null, tagIds: [tagB.id] }))
     expect(updated).toMatchObject({ done: true, projectId: null })
@@ -98,6 +97,20 @@ describe('demo projects, notes and tags', () => {
     expect((await json<Row>(await send(u, 'PATCH', `/api/demo-notes/${ok.id}`, { url: null }))).url).toBeNull()
   })
 
+  it('only the listed operations exist: no "get one tag", no children route (404 like any unknown path)', async () => {
+    const u = await user()
+    const tag = await json<Row>(await send(u, 'POST', '/api/demo-tags', { name: 'only' }))
+    const project = await json<Row>(await send(u, 'POST', '/api/demo-projects', { name: 'P' }))
+    for (const path of [`/api/demo-tags/${tag.id}`, `/api/demo-projects/${project.id}/notes`]) {
+      const res = await u.fetch(path)
+      expect(res.status, path).toBe(404)
+      expect(await res.json()).toEqual({ code: 'NOT_FOUND', message: 'Not found.' })
+    }
+    // the listed ones work
+    expect((await send(u, 'PATCH', `/api/demo-tags/${tag.id}`, { name: 'renamed' })).status).toBe(200)
+    expect((await send(u, 'DELETE', `/api/demo-tags/${tag.id}`)).status).toBe(204)
+  })
+
   it('deleting a project keeps its notes (the link is cleared)', async () => {
     const u = await user()
     const project = await json<Row>(await send(u, 'POST', '/api/demo-projects', { name: 'P' }))
@@ -125,6 +138,7 @@ describe('demo announcements (admin only)', () => {
     expect(created.status).toBe(201)
     const row = await json<Row>(created)
     expect((await json<Page>(await boss.fetch('/api/admin/demo-announcements'))).items.some((i) => i.id === row.id)).toBe(true)
+    expect((await boss.fetch(`/api/admin/demo-announcements/${row.id}`)).status).toBe(404) // no "get one" (operations)
     expect((await send(boss, 'PATCH', `/api/admin/demo-announcements/${row.id}`, { title: 'Hi' })).status).toBe(200)
     expect((await send(boss, 'DELETE', `/api/admin/demo-announcements/${row.id}`)).status).toBe(204)
 

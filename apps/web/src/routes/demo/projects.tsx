@@ -47,11 +47,11 @@ export function ProjectsPage() {
   )
 }
 
-/** /demo/projects/:id: rename, and its notes (GET /api/demo-projects/:id/notes, paginated) */
+/** /demo/projects/:id: rename, and its notes (the notes list filtered by this project, paginated) */
 export function ProjectDetail() {
   const { id } = useParams()
   const project = demoProjects.useItem(id)
-  const notes = demoProjects.useChildren(id, 'notes', { sort: '-createdAt' })
+  const notes = demoNotes.useList({ projectId: id, sort: '-createdAt' }, { enabled: !!id })
   if (project.isPending) return <p aria-busy="true">Loading…</p>
   if (!project.data) return <ApiErrorPage error={project.error} />
   return (

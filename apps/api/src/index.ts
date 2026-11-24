@@ -16,7 +16,7 @@ import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
 import { checkEnv } from './middleware/env'
 import { rateLimit } from './middleware/rate-limit'
-import { crudRoutes, type OutOf } from './lib/crud'
+import { crudRoutes, type OpsOf, type OutOf } from './lib/crud'
 import { demoAnnouncements, demoNotes, demoProjects, demoTags } from './resources/demo'
 import { adminRoutes } from './routes/admin'
 import { me } from './routes/me'
@@ -79,13 +79,19 @@ const routes = app
 
 export type AppType = typeof routes
 
-/**
- * Rows of the admin tables as the API sends them (JSON: dates as strings). They are mounted in a
- * loop by routes/admin.ts, so AppType can't carry them; apps/web reads them from here.
- */
-export type AdminRows = {
-  'demo-announcements': JSONParsed<OutOf<typeof demoAnnouncements>>
+/** Every CRUD table by name (public ones above, admin ones in resources/admin.ts) */
+type CrudTables = {
+  'demo-projects': typeof demoProjects
+  'demo-notes': typeof demoNotes
+  'demo-tags': typeof demoTags
+  'demo-announcements': typeof demoAnnouncements
 }
+
+/** Rows as the API sends them (JSON: dates as strings). apps/web reads its row types from here */
+export type CrudRows = { [K in keyof CrudTables]: JSONParsed<OutOf<CrudTables[K]>> }
+
+/** Each table's operations ('list' | 'get' | …): apps/web's crudClient gives hooks only for these */
+export type CrudOperations = { [K in keyof CrudTables]: OpsOf<CrudTables[K]> }
 
 const SECURITY_LOG_DAYS = 90
 const ADMIN_AUDIT_DAYS = 365

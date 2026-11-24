@@ -1,6 +1,7 @@
 import { act, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { crudClient } from '../src/lib/crud'
+import type { CrudOperation } from '../src/lib/crud/client'
 import { crudKeys } from '../src/lib/crud/keys'
 import { request, ApiError } from '../src/lib/crud/request'
 import { queryClient } from '../src/lib/query'
@@ -9,10 +10,10 @@ import { renderHookWithProviders } from './render'
 
 type Note = { id: string; title: string; done?: boolean; projectId?: string | null }
 type Tag = { id: string; name: string }
-const notes = crudClient<Note, { title: string }, Partial<Note> & { tagIds?: string[] }, { projectId?: string | null; done?: boolean }, { tags: Tag[] }>('notes', {
+const notes = crudClient<Note, { title: string }, Partial<Note> & { tagIds?: string[] }, CrudOperation, { projectId?: string | null; done?: boolean }, { tags: Tag[] }>('notes', {
   invalidates: ['projects'],
 })
-const projects = crudClient<{ id: string; name: string }, { name: string }, { name?: string }, Record<never, never>, Record<never, never>, { notes: Note }>('projects')
+const projects = crudClient<{ id: string; name: string }, { name: string }, { name?: string }>('projects')
 const announcements = crudClient<{ id: string; title: string }>('announcements', { admin: true })
 
 describe('request', () => {
@@ -78,16 +79,12 @@ describe('crudClient', () => {
     expect(api.calls[1]!.url).toBe('/api/notes/a%2Fb?include=tags')
   })
 
-  it('admin tables use /api/admin/<name>; children use /<id>/<relation>', async () => {
+  it('admin tables use /api/admin/<name>', async () => {
     const api = fakeApi()
     api.seed('admin:announcements', [{ id: 'n1', title: 'Hi' }])
-    api.seed('notes', [{ id: 'k1', title: 'child', parentId: 'p1' }])
     const a = renderHookWithProviders(() => announcements.useList())
     await waitFor(() => expect(a.result.current.rows).toHaveLength(1))
     expect(api.calls[0]!.path).toBe('/api/admin/announcements')
-    const c = renderHookWithProviders(() => projects.useChildren('p1', 'notes'))
-    await waitFor(() => expect(c.result.current.rows.map((r) => r.id)).toEqual(['k1']))
-    expect(api.calls[1]!.path).toBe('/api/projects/p1/notes')
   })
 
   it('create / update / remove: right method and URL; cache updated; lists and `invalidates` refreshed', async () => {

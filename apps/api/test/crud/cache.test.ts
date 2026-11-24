@@ -109,13 +109,13 @@ describe('private data is never cached', () => {
     const s = z.object({ title: z.string() }).strict()
     const m = z.object({ message: z.string() }).strict()
     expect(() =>
-      defineResource({ name: 'x', table: note, access: 'owner', create: s, update: s, columns: { id: note.id }, cache: { maxAge: 60 } }),
+      defineResource({ name: 'x', table: note, access: 'owner', operations: ['list'], create: s, update: s, columns: { id: note.id }, cache: { maxAge: 60 } }),
     ).toThrow(/only for public tables/)
     expect(() =>
-      defineResource({ name: 'y', table: auditEntry, access: 'admin', create: m, update: m, columns: { id: auditEntry.id }, cache: { maxAge: 60 } }),
+      defineResource({ name: 'y', table: auditEntry, access: 'admin', operations: ['list'], create: m, update: m, columns: { id: auditEntry.id }, cache: { maxAge: 60 } }),
     ).toThrow(/only for public tables/)
     expect(() =>
-      defineResource({ name: 'z', table: post, access: 'public-owner', create: s, update: s, columns: { id: post.id }, cache: { maxAge: 0 } }),
+      defineResource({ name: 'z', table: post, access: 'public-owner', operations: ['list'], create: s, update: s, columns: { id: post.id }, cache: { maxAge: 0 } }),
     ).toThrow(/maxAge/)
   })
 })

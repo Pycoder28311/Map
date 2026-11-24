@@ -4,7 +4,7 @@ import { CrudError } from './CrudError'
 import { LoadMore } from './LoadMore'
 
 type Props<T extends { id: string }> = {
-  /** From useList / useChildren / usePagedSource */
+  /** From useList / usePagedSource */
   list: ListResult<T>
   renderItem: (row: T) => ReactNode
   /** Shown when there are no rows */

@@ -41,7 +41,7 @@ describe('one-to-many / belongs-to (note.projectId → project)', () => {
     expect((await json<Note>(await alice.fetch(`/api/notes/${n.id}`, { method: 'PATCH', json: { projectId: null } }))).projectId).toBeNull()
   })
 
-  it("the children of one parent: /projects/:id/notes, only that project's, only for its owner", async () => {
+  it("one parent's rows: the filtered list (the old /projects/:id/notes route is gone: 404)", async () => {
     const alice = await newUser('ch')
     const bob = await newUser('ch2')
     const p1 = await json<Proj>(await alice.post('/api/projects', { name: 'P1' }))
@@ -49,14 +49,14 @@ describe('one-to-many / belongs-to (note.projectId → project)', () => {
     for (let i = 0; i < 4; i++) await alice.post('/api/notes', { title: `p1-${i}`, projectId: p1.id })
     await alice.post('/api/notes', { title: 'p2', projectId: p2.id })
 
-    const page = await json<PageOf<Note>>(await alice.fetch(`/api/projects/${p1.id}/notes?limit=3`))
+    expect((await alice.fetch(`/api/projects/${p1.id}/notes`)).status).toBe(404)
+    const page = await json<PageOf<Note>>(await alice.fetch(`/api/notes?projectId=${p1.id}&limit=3`))
     expect(page.items).toHaveLength(3)
     expect(page.items.every((n) => n.projectId === p1.id)).toBe(true)
-    const rest = await json<PageOf<Note>>(await alice.fetch(`/api/projects/${p1.id}/notes?limit=3&cursor=${page.nextCursor}`))
+    const rest = await json<PageOf<Note>>(await alice.fetch(`/api/notes?projectId=${p1.id}&limit=3&cursor=${page.nextCursor}`))
     expect(rest.items).toHaveLength(1)
-    expect((await bob.fetch(`/api/projects/${p1.id}/notes`)).status).toBe(404)
-    // same through the filter, and as an include (limited to 3 per project)
-    expect((await json<PageOf<Note>>(await alice.fetch(`/api/notes?projectId=${p1.id}&limit=100`))).items).toHaveLength(4)
+    expect((await json<PageOf<Note>>(await bob.fetch(`/api/notes?projectId=${p1.id}`))).items).toEqual([]) // only your own rows
+    // as an include (limited to 3 per project)
     const inc = await json<Proj>(await alice.fetch(`/api/projects/${p1.id}?include=notes`))
     expect(inc.notes).toHaveLength(3)
   })

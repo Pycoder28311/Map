@@ -1,7 +1,6 @@
 import { isActiveAdmin } from '@backendformat/shared'
 import { zValidator } from '@hono/zod-validator'
-import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
-import { Hono, type Context, type MiddlewareHandler } from 'hono'
+import { Hono, type Context, type MiddlewareHandler, type Schema } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { every } from 'hono/combine'
 import type { z } from 'zod'
@@ -9,18 +8,22 @@ import { getConfig } from '../config'
 import { errorBody } from '../errors'
 import { optionalAuth, type AppEnv } from '../../middleware/auth'
 import { affectedKeys, itemCacheKey, listCacheKey, purge, readCache, writeCache } from './cache'
-import type { AnyResource, CrudCtx, Operation, Relation, Resource } from './define'
+import type { AnyResource, CrudCtx, Operation, OpsOf, Resource } from './define'
 import { validationError } from './errors'
 import type { Page } from './pagination'
 import * as repo from './repo'
 import { crudDb } from './stats'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type OutOf<R> = R extends Resource<any, any, any, any, any, infer O> ? O : never
+export type OutOf<R> = R extends Resource<any, any, any, any, any, infer O, any> ? O : never
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type CreateOf<R> = R extends Resource<any, infer C, any, any, any, any> ? C : never
+type CreateOf<R> = R extends Resource<any, infer C, any, any, any, any, any> ? C : never
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type UpdateOf<R> = R extends Resource<any, any, infer U, any, any, any> ? U : never
+type UpdateOf<R> = R extends Resource<any, any, infer U, any, any, any, any> ? U : never
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SchemaOf<H> = H extends Hono<any, infer S, any> ? S : never
+type UnionToIntersection<U> = (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never
+type AsSchema<S> = S extends Schema ? S : never
 
 const passthrough: MiddlewareHandler<AppEnv> = async (_c, next) => next()
 
@@ -89,14 +92,13 @@ async function run<T>(c: Context<AppEnv>, fn: (ctx: CrudCtx) => Promise<T>): Pro
 }
 
 /**
- * The standard routes for one resource:
- *   GET /            list (cursor pages, filters, sort, include)
- *   GET /:id         one row
- *   POST /           create        → 201
- *   PATCH /:id       update
- *   DELETE /:id      remove        → 204
- *   GET /:id/<rel>   the children of one row, for each one-to-many relation (paginated)
- * Chained, so apps/web's typed client knows every route, input and output.
+ * The routes of one resource, ONLY those in its `operations` (the others don't exist: 404):
+ *   list    GET /         cursor pages, filters, sort, include
+ *   get     GET /:id      one row
+ *   create  POST /        → 201
+ *   update  PATCH /:id
+ *   remove  DELETE /:id   → 204
+ * The type keeps exactly those routes, so apps/web's typed client knows each route, input and output.
  */
 export function crudRoutes<R extends AnyResource>(res: R) {
   const mw = (op: Operation) => {
@@ -116,6 +118,43 @@ export function crudRoutes<R extends AnyResource>(res: R) {
     await purge(keys, getConfig(c.env).purge, ctx.waitUntil)
   }
 
+  // One small app per operation (typed); only the listed ones are mounted below
+  const routes = {
+    list: new Hono<AppEnv>().get('/', listSession, mw('list'), async (c) => {
+      const key = listCacheKey(res, new URL(c.req.url))
+      if (key) {
+        const hit = await readCache(key)
+        if (hit) return hit as unknown as ReturnType<typeof c.json<Page<Out>, 200>>
+        return (await writeCache(res, key, await run(c, (ctx) => repo.list(res, ctx, c.req.query())))) as unknown as ReturnType<typeof c.json<Page<Out>, 200>>
+      }
+      return c.json((await run(c, (ctx) => repo.list(res, ctx, c.req.query()))) as Page<Out>)
+    }),
+    get: new Hono<AppEnv>().get('/:id', itemSession, mw('get'), async (c) => {
+      const key = itemCacheKey(res, new URL(c.req.url))
+      if (key) {
+        const hit = await readCache(key)
+        if (hit) return hit as unknown as ReturnType<typeof c.json<Out, 200>>
+        return (await writeCache(res, key, await run(c, (ctx) => repo.get(res, ctx, c.req.param('id'))))) as unknown as ReturnType<typeof c.json<Out, 200>>
+      }
+      return c.json((await run(c, (ctx) => repo.get(res, ctx, c.req.param('id'), c.req.query('include')))) as Out)
+    }),
+    create: new Hono<AppEnv>().post('/', optionalAuth, mw('create'), body(res.create as CreateOf<R>), async (c) => {
+      const out = await run(c, (ctx) => repo.create(res, ctx, c.req.valid('json') as Record<string, unknown>))
+      await purgeAfterWrite(c, null)
+      return c.json(out as Out, 201)
+    }),
+    update: new Hono<AppEnv>().patch('/:id', optionalAuth, mw('update'), body(res.update as UpdateOf<R>), async (c) => {
+      const out = await run(c, (ctx) => repo.update(res, ctx, c.req.param('id'), c.req.valid('json') as Record<string, unknown>))
+      await purgeAfterWrite(c, c.req.param('id'))
+      return c.json(out as Out)
+    }),
+    remove: new Hono<AppEnv>().delete('/:id', optionalAuth, mw('remove'), async (c) => {
+      await run(c, (ctx) => repo.remove(res, ctx, c.req.param('id')))
+      await purgeAfterWrite(c, c.req.param('id'))
+      return c.body(null, 204)
+    }),
+  }
+
   const app = new Hono<AppEnv>()
     .use(
       bodyLimit({
@@ -124,53 +163,8 @@ export function crudRoutes<R extends AnyResource>(res: R) {
       }),
     )
     .use(noStoreByDefault)
-    .get('/', listSession, mw('list'), async (c) => {
-      const key = listCacheKey(res, new URL(c.req.url))
-      if (key) {
-        const hit = await readCache(key)
-        if (hit) return hit as unknown as ReturnType<typeof c.json<Page<Out>, 200>>
-        return (await writeCache(res, key, await run(c, (ctx) => repo.list(res, ctx, c.req.query())))) as unknown as ReturnType<typeof c.json<Page<Out>, 200>>
-      }
-      return c.json((await run(c, (ctx) => repo.list(res, ctx, c.req.query()))) as Page<Out>)
-    })
-    .get('/:id', itemSession, mw('get'), async (c) => {
-      const key = itemCacheKey(res, new URL(c.req.url))
-      if (key) {
-        const hit = await readCache(key)
-        if (hit) return hit as unknown as ReturnType<typeof c.json<Out, 200>>
-        return (await writeCache(res, key, await run(c, (ctx) => repo.get(res, ctx, c.req.param('id'))))) as unknown as ReturnType<typeof c.json<Out, 200>>
-      }
-      return c.json((await run(c, (ctx) => repo.get(res, ctx, c.req.param('id'), c.req.query('include')))) as Out)
-    })
-    .post('/', optionalAuth, mw('create'), body(res.create as CreateOf<R>), async (c) => {
-      const out = await run(c, (ctx) => repo.create(res, ctx, c.req.valid('json') as Record<string, unknown>))
-      await purgeAfterWrite(c, null)
-      return c.json(out as Out, 201)
-    })
-    .patch('/:id', optionalAuth, mw('update'), body(res.update as UpdateOf<R>), async (c) => {
-      const out = await run(c, (ctx) => repo.update(res, ctx, c.req.param('id'), c.req.valid('json') as Record<string, unknown>))
-      await purgeAfterWrite(c, c.req.param('id'))
-      return c.json(out as Out)
-    })
-    .delete('/:id', optionalAuth, mw('remove'), async (c) => {
-      await run(c, (ctx) => repo.remove(res, ctx, c.req.param('id')))
-      await purgeAfterWrite(c, c.req.param('id'))
-      return c.body(null, 204)
-    })
+  for (const op of res.operations as readonly Operation[]) app.route('/', routes[op])
 
-  // children of one row: GET /projects/:id/notes → the notes list, filtered by that project
-  for (const [name, rel] of Object.entries((res.relations ?? {}) as Record<string, Relation>)) {
-    if (rel.kind !== 'hasMany') continue
-    app.get(`/:id/${name}`, optionalAuth, mw('list'), async (c) =>
-      c.json(
-        await run(c, async (ctx) => {
-          const target = rel.target()
-          await repo.get(res, ctx, c.req.param('id')) // the parent must be visible to this user (else 404)
-          const fk = Object.keys(target.meta.allColumns).find((k) => target.meta.allColumns[k] === (rel.column as AnySQLiteColumn))!
-          return repo.list(target, ctx, c.req.query(), { [fk]: c.req.param('id') })
-        }),
-      ),
-    )
-  }
-  return app
+  type Routes = typeof routes
+  return app as unknown as Hono<AppEnv, AsSchema<UnionToIntersection<SchemaOf<Routes[OpsOf<R> & keyof Routes]>>>, '/'>
 }

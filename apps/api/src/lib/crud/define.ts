@@ -21,7 +21,9 @@ export type Access = 'owner' | 'public-read' | 'public-owner' | 'admin'
 /** Which rows of the OTHER table a user may link to: their own, any, or only admins may link */
 export type Linkable = 'owner' | 'public' | 'admin'
 
+/** The routes a resource can have. Each resource lists the ones it uses (`operations`) */
 export type Operation = 'list' | 'get' | 'create' | 'update' | 'remove'
+export const OPERATIONS: readonly Operation[] = ['list', 'get', 'create', 'update', 'remove']
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type CrudDb = DrizzleD1Database<any>
@@ -111,12 +113,18 @@ export type ResourceConfig<
   Cols extends Record<string, AnySQLiteColumn>,
   Rels extends Record<string, Relation>,
   Out,
+  Ops extends readonly Operation[] = readonly Operation[],
 > = {
   /** Used in error messages and logs, e.g. "notes" */
   name: string
   table: T
   /** Required, no default: a new table can't be public by mistake */
   access: Access
+  /**
+   * Required: the ONLY routes this table has (list, get, create, update, remove). The others don't
+   * exist: they answer 404 like any unknown path, and apps/web gets no hook for them.
+   */
+  operations: Ops
   /** zod .strict() objects: the ONLY fields a client may send */
   create: C
   update: U
@@ -153,13 +161,18 @@ export type Resource<
   Cols extends Record<string, AnySQLiteColumn> = Record<string, AnySQLiteColumn>,
   Rels extends Record<string, Relation> = Record<string, Relation>,
   Out = unknown,
-> = ResourceConfig<T, C, U, Cols, Rels, Out> & {
+  Ops extends readonly Operation[] = readonly Operation[],
+> = ResourceConfig<T, C, U, Cols, Rels, Out, Ops> & {
   /** Resolved facts about the table, checked once */
   meta: ResourceMeta
 }
 /** Any defined resource (the shared code works on all of them; per-table types stay with each resource) */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AnyResource = Resource<AnyTable, any, any, any, any, any>
+export type AnyResource = Resource<AnyTable, any, any, any, any, any, any>
+
+/** The operations of a resource, as a union: 'list' | 'create' | … */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type OpsOf<R> = R extends Resource<any, any, any, any, any, any, infer O> ? O[number] : never
 
 export type ResourceMeta = {
   info: TableInfo
@@ -191,12 +204,35 @@ export function defineResource<
   Cols extends Record<string, AnySQLiteColumn>,
   Rels extends Record<string, Relation> = Record<never, Relation>,
   Out = RowOf<Cols>,
->(config: ResourceConfig<T, C, U, Cols, Rels, Out>): Resource<T, C, U, Cols, Rels, Out> {
+  const Ops extends readonly Operation[] = readonly Operation[],
+>(config: ResourceConfig<T, C, U, Cols, Rels, Out, Ops>): Resource<T, C, U, Cols, Rels, Out, Ops> {
   const fail = (msg: string): never => {
     throw new Error(`defineResource('${config.name}'): ${msg}`)
   }
   const ACCESS: Access[] = ['owner', 'public-read', 'public-owner', 'admin']
   if (!ACCESS.includes(config.access)) fail(`unknown access "${String(config.access)}"`)
+
+  // operations: required, at least one, known names, no repeats
+  const ops = config.operations as readonly string[] | undefined
+  if (!Array.isArray(ops) || ops.length === 0) fail(`operations is required: the routes this table has (${OPERATIONS.join(', ')})`)
+  for (const op of ops!) if (!OPERATIONS.includes(op as Operation)) fail(`unknown operation "${op}"`)
+  if (new Set(ops).size !== ops!.length) fail('operations lists an operation twice')
+  const has = (op: Operation) => ops!.includes(op)
+  // config for a route that doesn't exist is a mistake (it would never run)
+  for (const key of Object.keys(config.middleware ?? {})) {
+    if (key !== 'all' && !has(key as Operation)) fail(`middleware.${key}: "${key}" is not in operations`)
+  }
+  const HOOK_OPS: Record<string, Operation> = {
+    beforeCreate: 'create',
+    afterCreate: 'create',
+    beforeUpdate: 'update',
+    afterUpdate: 'update',
+    beforeRemove: 'remove',
+    afterRemove: 'remove',
+  }
+  for (const key of Object.keys(config.hooks ?? {})) {
+    if (HOOK_OPS[key] && !has(HOOK_OPS[key])) fail(`hooks.${key}: "${HOOK_OPS[key]}" is not in operations`)
+  }
 
   const info = tableInfo(config.table)
   const allColumns = columnsOf(config.table)

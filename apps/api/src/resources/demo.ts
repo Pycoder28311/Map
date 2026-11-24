@@ -18,6 +18,7 @@ export const demoProjects = defineResource({
   name: 'demo-projects',
   table: demoProject,
   access: 'owner',
+  operations: ['list', 'get', 'create', 'update', 'remove'], // the project page opens one (get)
   create: createDemoProjectSchema,
   update: updateDemoProjectSchema,
   columns: { id: demoProject.id, name: demoProject.name, createdAt: demoProject.createdAt },
@@ -29,6 +30,7 @@ export const demoNotes = defineResource({
   name: 'demo-notes',
   table: demoNote,
   access: 'owner',
+  operations: ['list', 'get', 'create', 'update', 'remove'],
   create: createDemoNoteSchema,
   update: updateDemoNoteSchema,
   columns: {
@@ -59,6 +61,7 @@ export const demoTags = defineResource({
   name: 'demo-tags',
   table: demoTag,
   access: 'owner',
+  operations: ['list', 'create', 'update', 'remove'], // no page opens one tag: no get
   create: createDemoTagSchema,
   update: updateDemoTagSchema,
   columns: { id: demoTag.id, name: demoTag.name },
@@ -69,6 +72,7 @@ export const demoAnnouncements = defineResource({
   name: 'demo-announcements',
   table: demoAnnouncement,
   access: 'admin',
+  operations: ['list', 'create', 'update', 'remove'], // the edit form starts from the row in the table
   create: createDemoAnnouncementSchema,
   update: updateDemoAnnouncementSchema,
   columns: {

@@ -75,7 +75,6 @@ describe('rows read / written per request (demo feature, real app)', () => {
     await measure(u, 'POST /api/demo-notes (invalid: refused by the rules)', '/api/demo-notes', send('POST', { title: '' }))
     await measure(u, 'GET /api/demo-projects', '/api/demo-projects')
     await measure(u, 'GET /api/demo-projects/:id', `/api/demo-projects/${projects[0]}`)
-    await measure(u, 'GET /api/demo-projects/:id/notes (children)', `/api/demo-projects/${projects[0]}/notes`)
     const p = await measure(u, 'POST /api/demo-projects', '/api/demo-projects', send('POST', { name: 'cost project' }))
     const pid = (await json<Row>(p.res)).id
     await measure(u, 'PATCH /api/demo-projects/:id (rename)', `/api/demo-projects/${pid}`, send('PATCH', { name: 'renamed' }))
@@ -106,7 +105,6 @@ describe('rows read / written per request (demo feature, real app)', () => {
     await measure(admin, 'GET /api/admin/demo-announcements (20)', '/api/admin/demo-announcements')
     const ann = await measure(admin, 'POST /api/admin/demo-announcements (+ audit row)', '/api/admin/demo-announcements', send('POST', { title: 'cost', body: 'x' }))
     const aid = (await json<Row>(ann.res)).id
-    await measure(admin, 'GET /api/admin/demo-announcements/:id', `/api/admin/demo-announcements/${aid}`)
     await measure(admin, 'PATCH /api/admin/demo-announcements/:id (+ audit row)', `/api/admin/demo-announcements/${aid}`, send('PATCH', { title: 'cost 2' }))
     await measure(admin, 'DELETE /api/admin/demo-announcements/:id (+ audit row)', `/api/admin/demo-announcements/${aid}`, send('DELETE'))
     await measure(admin, 'GET /api/admin/audit-log (20)', '/api/admin/audit-log?limit=20')

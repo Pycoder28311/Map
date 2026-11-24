@@ -20,6 +20,7 @@ const hooked = defineResource({
   name: 'hooked',
   table: note,
   access: 'owner',
+  operations: ['list', 'get', 'create', 'update', 'remove'],
   create: body,
   update: body.partial(),
   columns: { id: note.id, title: note.title, createdAt: note.createdAt },

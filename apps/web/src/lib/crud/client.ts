@@ -1,5 +1,5 @@
 // crudClient(): the whole frontend data layer of one CRUD table (docs/crud.md), in one line.
-// Hooks for list / one row / children / create / update / remove, with the cache rules:
+// Hooks for list / one row / create / update / remove (only the table's operations), with the cache rules:
 // - your own changes show at once (the saved row goes into the cache, lists refresh);
 // - `staleTime` only limits how long changes made by OTHERS take to appear;
 // - `{ optimistic: true }` on update/remove changes the screen before the answer (undone on error).
@@ -44,6 +44,18 @@ export type CrudClientOptions = {
   staleTime?: number
 }
 
+/** The routes a table can have (apps/api lib/crud: `operations`) */
+export type CrudOperation = 'list' | 'get' | 'create' | 'update' | 'remove'
+
+/** The hooks each operation gives; name, base, url and invalidate are always there */
+type OperationKeys = {
+  list: 'useList'
+  get: 'useItem' | 'prefetch'
+  create: 'useCreate'
+  update: 'useUpdate'
+  remove: 'useRemove'
+}
+
 type NoFilters = Record<never, FilterValue>
 type NoRelations = Record<never, unknown>
 
@@ -61,17 +73,17 @@ function normalize(query: Record<string, unknown>): Record<string, string> {
  * @typeParam Row       a row as GET /:id returns it
  * @typeParam Create    the create body (z.input of the shared create schema)
  * @typeParam Update    the update body
+ * @typeParam Ops       the table's operations, from the API: CrudOperations['<name>'] (only their hooks exist)
  * @typeParam Filters   the filter fields of the table's declared lists
  * @typeParam Includes  the relations ?include= can add, e.g. { project: Project | null; tags: Tag[] }
- * @typeParam Children  rows of each one-to-many relation (GET /:id/<relation>), e.g. { notes: Note }
  */
 export function crudClient<
   Row extends { id: string },
   Create = Record<string, unknown>,
   Update = Partial<Create>,
+  Ops extends CrudOperation = CrudOperation,
   Filters extends Record<string, FilterValue> = NoFilters,
   Includes = NoRelations,
-  Children extends Record<string, { id: string }> = Record<never, { id: string }>,
 >(name: string, options: CrudClientOptions = {}) {
   if (!NAME.test(name)) throw new Error(`crudClient: "${name}" is not a valid table name`)
   const base: CrudBase = options.admin ? 'admin' : 'api'
@@ -126,27 +138,6 @@ export function crudClient<
       enabled: !!id && opts.enabled !== false,
       staleTime: opts.staleTime ?? staleTime,
     })
-  }
-
-  /** The rows of a one-to-many relation of one row: GET /<name>/:id/<relation> (paginated) */
-  function useChildren<R extends keyof Children & string>(
-    id: string | undefined,
-    relation: R,
-    query: { sort?: string; limit?: number } = {},
-    opts: Freshness = {},
-  ) {
-    const q = normalize(query)
-    const result = useInfiniteQuery({
-      queryKey: crudKeys.child(base, name, id ?? '', relation, q),
-      initialPageParam: null as string | null,
-      queryFn: ({ pageParam }) =>
-        request<Page<Children[R]>>('GET', `${rowUrl(id!)}/${encodeURIComponent(relation)}${queryString({ ...q, ...(pageParam ? { cursor: pageParam } : {}) })}`),
-      getNextPageParam: (last) => last.nextCursor,
-      enabled: !!id && opts.enabled !== false,
-      staleTime: opts.staleTime ?? staleTime,
-    })
-    const rows = useMemo(() => result.data?.pages.flatMap((p) => p.items) ?? [], [result.data])
-    return { ...result, rows } satisfies ListResult<Children[R]>
   }
 
   /** Create: the new row is cached at once, then the lists refresh */
@@ -210,13 +201,12 @@ export function crudClient<
     })
   }
 
-  return {
+  const all = {
     name,
     base,
     url,
     useList,
     useItem,
-    useChildren,
     useCreate,
     useUpdate,
     useRemove,
@@ -227,6 +217,9 @@ export function crudClient<
     invalidate: (id?: string, qc: QueryClient = appQueryClient) =>
       qc.invalidateQueries({ queryKey: id ? crudKeys.item(base, name, id) : crudKeys.all(base, name) }),
   }
+  // Only the hooks of the table's operations: a route the API doesn't have is a TypeScript error
+  // here, not a 404 at run time
+  return all as Pick<typeof all, 'name' | 'base' | 'url' | 'invalidate' | OperationKeys[Ops]>
 }
 
 /** Anything with a `useList` (a crudClient): what the relation pickers need */

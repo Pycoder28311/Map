@@ -16,9 +16,6 @@ export const crudKeys = {
   /** Every cached copy of one row (with or without ?include=) */
   item: (base: CrudBase, name: string, id: string) => ['crud', base, name, 'item', id] as const,
   itemWith: (base: CrudBase, name: string, id: string, include: string) => ['crud', base, name, 'item', id, include] as const,
-  /** GET /:id/<relation> lists of one table */
-  children: (base: CrudBase, name: string) => ['crud', base, name, 'children'] as const,
-  child: (base: CrudBase, name: string, id: string, relation: string, query: Query) => ['crud', base, name, 'children', id, relation, query] as const,
 }
 
 /** ?include= as one stable string: sorted, no duplicates ('' = none) */

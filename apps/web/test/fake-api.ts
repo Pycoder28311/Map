@@ -37,15 +37,12 @@ export function fakeApi() {
       const f = failures.splice(fail, 1)[0]!
       return json(f.status, { code: f.code, message: f.message })
     }
-    // /api/<name>, /api/<name>/<id>, /api/<name>/<id>/<relation>, with optional /admin
+    // /api/<name>, /api/<name>/<id>, with optional /admin
     const parts = url.pathname.replace(/^\/api\/(admin\/)?/, '').split('/').map(decodeURIComponent)
     const name = (url.pathname.startsWith('/api/admin/') ? 'admin:' : '') + parts[0]
     const rows = table(name)
-    const [, id, relation] = parts
-    if (relation) {
-      const children = table(relation).filter((r) => r.parentId === id)
-      return json(200, { items: children, nextCursor: null })
-    }
+    const [, id, extra] = parts
+    if (extra) return json(404, { code: 'NOT_FOUND', message: 'Not found.' })
     if (!id) {
       if (call.method === 'POST') {
         const row = { id: `id-${++seq}`, ...(call.body as object) }

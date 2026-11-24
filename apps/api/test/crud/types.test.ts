@@ -1,5 +1,6 @@
 import { hc } from 'hono/client'
 import { describe, expectTypeOf, it } from 'vitest'
+import type { AppType, CrudOperations } from '../../src/index'
 import type { TestAppType } from '../fixtures/app'
 
 // Compile-time checks: the typed client (what apps/web uses) knows the CRUD routes, inputs and outputs.
@@ -20,5 +21,15 @@ describe('typed client', () => {
     // @ts-expect-error — not a field of the create body
     const refused = () => api.api.notes.$post({ json: { title: 'x', userId: 'someone' } })
     void refused
+  })
+
+  it("keeps ONLY the resource's operations in the route types", () => {
+    const api = hc<AppType>('http://localhost')
+    expectTypeOf<CrudOperations['demo-tags']>().toEqualTypeOf<'list' | 'create' | 'update' | 'remove'>()
+    expectTypeOf(api.api['demo-tags'].$get).toBeFunction()
+    expectTypeOf(api.api['demo-tags'][':id'].$patch).toBeFunction()
+    // @ts-expect-error — demo-tags has no "get" operation, so GET /:id isn't in the types
+    const noGet = () => api.api['demo-tags'][':id'].$get({ param: { id: 'x' } })
+    void noGet
   })
 })
