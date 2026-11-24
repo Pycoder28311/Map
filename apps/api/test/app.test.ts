@@ -399,18 +399,21 @@ describe('revoked sessions stop working within 1 minute', () => {
 })
 
 describe('password guessing with a stolen session cookie', () => {
-  it('verify-password: 5 per minute per IP, then 429', async () => {
+  it('change-password: 5 per minute per IP, then 429 (verify-password is switched off: 404)', async () => {
     const c = new Client()
     await c.signUp(uniqueEmail('vp'))
+    expect((await c.post('/api/auth/verify-password', { password: 'guess' })).status).toBe(404)
     const statuses: number[] = []
-    for (let i = 0; i < 11; i++) statuses.push((await c.post('/api/auth/verify-password', { password: `guess-number-${i}` })).status)
+    for (let i = 0; i < 11; i++) {
+      statuses.push((await c.post('/api/auth/change-password', { currentPassword: `guess-number-${i}`, newPassword: 'Attacker-chosen-pw-1' })).status)
+    }
     expect(statuses).toContain(429)
   })
 
   it('the same cookie from many IPs is limited too (5 per minute per session)', async () => {
     const victim = new Client()
     await victim.signUp(uniqueEmail('stolen'))
-    for (const path of ['/api/auth/verify-password', '/api/auth/change-password', '/api/auth/delete-user']) {
+    for (const path of ['/api/auth/change-password', '/api/auth/delete-user']) {
       const statuses: number[] = []
       for (let i = 0; i < 11; i++) {
         const attacker = new Client(newIp()) // a new IP every attempt...

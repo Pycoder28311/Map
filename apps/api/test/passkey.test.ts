@@ -182,7 +182,7 @@ describe('admins and passkeys', () => {
     expect((await strong.post('/api/auth/admin/set-user-password', { userId: other.userId, newPassword: 'Another#Pass123' })).status).toBe(404)
   })
 
-  it("admin actions through Better Auth go to the audit log (passwords never stored)", async () => {
+  it('admin actions through Better Auth go to the audit log', async () => {
     const u = await signedUp('boss')
     await makeAdmin(u.userId)
     const device = new PasskeyDevice()
@@ -198,11 +198,13 @@ describe('admins and passkeys', () => {
     expect(row.target_id).toBe(other.userId)
     expect(JSON.parse(row.changes!)).toMatchObject({ role: 'user' })
 
-    expect((await strong.post('/api/auth/admin/create-user', { email: uniqueEmail('made'), password: STRONG_PASSWORD, name: 'Made' })).status).toBe(200)
-    const created = await eventually(() =>
-      env.DB.prepare("SELECT changes FROM admin_audit WHERE actor_id = ? AND action = 'create-user'").bind(u.userId).first<{ changes: string }>(),
+    expect((await strong.post('/api/auth/admin/ban-user', { userId: other.userId, banReason: 'spam' })).status).toBe(200)
+    const banned = await eventually(() =>
+      env.DB.prepare("SELECT changes FROM admin_audit WHERE actor_id = ? AND action = 'ban-user'").bind(u.userId).first<{ changes: string }>(),
     )
-    expect(created.changes).not.toContain(STRONG_PASSWORD)
+    expect(JSON.parse(banned.changes)).toMatchObject({ userId: other.userId, banReason: 'spam' })
+    // creating users (with a password) is not an admin power of this site: 404
+    expect((await strong.post('/api/auth/admin/create-user', { email: uniqueEmail('made'), password: STRONG_PASSWORD, name: 'Made' })).status).toBe(404)
 
     const page = await json<{ items: { action: string; actorEmail: string }[] }>(await strong.fetch('/api/admin/audit-log'))
     expect(page.items.some((i) => i.action === 'set-role' && i.actorEmail === u.email)).toBe(true)

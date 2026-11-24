@@ -5,9 +5,11 @@ import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
 import type { JSONParsed } from 'hono/utils/types'
 import { getAuth } from './auth'
+import { isDisabledAuthPath } from './auth/options'
 import type { Bindings } from './bindings'
 import { getDb } from './db'
 import { adminAudit, authEvent } from './db/schema'
+import { getConfig } from './lib/config'
 import { errorBody, HttpError } from './lib/errors'
 import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
@@ -28,6 +30,15 @@ app.use(checkEnv)
 app.use(secureHeaders())
 app.use(csrfProtection)
 app.use(rateLimit)
+
+// Better Auth endpoints this site doesn't use answer 404 here, the same as any unknown path, before
+// Better Auth reads anything. auth/options.ts keeps the lists (also given to Better Auth's own
+// disabledPaths); this check also covers the paths with a variable part, which disabledPaths can't
+const notFound = () => Response.json(errorBody('NOT_FOUND', 'Not found.'), { status: 404 })
+app.use('/auth/*', async (c, next) => {
+  if (isDisabledAuthPath(getConfig(c.env), c.req.path.slice('/api/auth'.length))) return notFound()
+  await next()
+})
 
 // Every Better Auth body is tiny (an email, a password, a name): anything bigger is refused before
 // Better Auth reads it. Without this, update-user accepted megabytes and stored them in D1
@@ -54,7 +65,7 @@ app.onError((err, c) => {
   console.error(err)
   return c.json(errorBody('INTERNAL_ERROR', 'Something went wrong. Please try again.'), 500)
 })
-app.notFound((c) => c.json(errorBody('NOT_FOUND', 'Not found.'), 404))
+app.notFound(() => notFound())
 
 // Chained so the route types are kept in AppType for the typed client in apps/web
 const routes = app

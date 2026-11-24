@@ -11,7 +11,6 @@ const STRICT_PATHS = new Set([
   '/api/auth/reset-password',
   '/api/auth/change-password',
   '/api/auth/delete-user',
-  '/api/auth/verify-password',
   '/api/auth/passkey/verify-authentication', // passkey sign-in
   '/api/auth/passkey/verify-registration', // adding a passkey (may check the password)
   '/api/auth/passkey/delete-passkey', // removing one (may check the password)
@@ -36,7 +35,6 @@ const isAdminPath = (path: string) => path.startsWith('/api/admin/') || path ===
 const SESSION_PATHS = new Set([
   '/api/auth/change-password',
   '/api/auth/delete-user',
-  '/api/auth/verify-password',
   '/api/auth/passkey/verify-registration',
   '/api/auth/passkey/delete-passkey',
 ])

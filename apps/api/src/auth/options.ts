@@ -28,26 +28,75 @@ const SESSION_COOKIE_CACHE_SECONDS = 60
 const SESSION_FRESH_SECONDS = 10 * 60
 
 /**
- * The ONLY email this site sends is the password-reset link. Sign-up and sign-in never send email
- * (no confirmation link, no sign-in code), so these Better Auth routes are always switched off.
+ * Better Auth endpoints this site never uses. They answer 404 (src/index.ts, before Better Auth, and
+ * Better Auth's own disabledPaths). Everything Better Auth defines is either here or in the list of
+ * used endpoints in test/auth-endpoints.test.ts, so an upgrade that adds an endpoint fails that test.
  */
 const NEVER_USED_PATHS = [
-  '/send-verification-email', // confirmation links
+  // The ONLY email this site sends is the password-reset link: no confirmation links, no codes
+  '/send-verification-email',
   '/verify-email',
   '/change-email', // needs a confirmation email
   '/delete-user/callback', // deleting is confirmed with the password instead of an email
   '/update-session', // nothing in a session is the client's to change (strongAuth must never be)
-  // Admin powers this site doesn't offer: acting as another user, or choosing someone's password
+  '/verify-password', // a "right password?" check: only helps guessing
+  '/revoke-sessions', // revoke-other-sessions + sign-out cover it
+  // Google: the site never calls Google for the user, and links Google only at sign-in (verified email)
+  '/get-access-token',
+  '/refresh-token',
+  '/account-info',
+  '/link-social',
+  '/unlink-account',
+  '/passkey/update-passkey', // renaming a passkey: no page for it
+  '/ok', // a health check nobody calls
+  // Admin powers this site doesn't offer: acting as another user, choosing someone's password,
+  // creating / editing / deleting users, custom permissions; and reads the admin page doesn't use
   '/admin/impersonate-user',
   '/admin/stop-impersonating',
   '/admin/set-user-password',
+  '/admin/create-user',
+  '/admin/update-user',
+  '/admin/remove-user',
+  '/admin/get-user',
+  '/admin/list-user-sessions',
+  '/admin/revoke-user-session',
+  '/admin/has-permission',
 ]
+
+/** Need email (RESEND_API_KEY + EMAIL_FROM). Plus /reset-password/:token (isDisabledAuthPath) */
+const EMAIL_PATHS = ['/request-password-reset', '/reset-password']
+
+/** Need Google (GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET). Plus /callback/:id (isDisabledAuthPath) */
+const GOOGLE_PATHS = ['/sign-in/social', '/error']
+
+/** The exact paths (after /api/auth) switched off for this configuration */
+export function disabledAuthPaths(config: AppConfig): string[] {
+  return [...NEVER_USED_PATHS, ...(config.email ? [] : EMAIL_PATHS), ...(config.google ? [] : GOOGLE_PATHS)]
+}
+
+const disabledSets = new WeakMap<AppConfig, Set<string>>()
+
+/**
+ * True when a path (after /api/auth) must answer 404 before Better Auth sees it. Covers the exact
+ * paths above AND the two with a variable part, which Better Auth's disabledPaths can't match (it
+ * compares exact strings): /callback/:id (only /callback/google, only with Google) and
+ * /reset-password/:token (only with email). Trailing slashes are ignored, as Better Auth does.
+ */
+export function isDisabledAuthPath(config: AppConfig, path: string): boolean {
+  let disabled = disabledSets.get(config)
+  if (!disabled) disabledSets.set(config, (disabled = new Set(disabledAuthPaths(config))))
+  const p = path.replace(/\/+$/, '') || '/'
+  if (disabled.has(p)) return true
+  if (p.startsWith('/callback/')) return !(config.google && p === '/callback/google')
+  if (p.startsWith('/reset-password/')) return !config.email
+  return false
+}
 
 /** The ONLY sign-in that creates a strong session (session.strongAuth): a passkey with user verification */
 const PASSKEY_SIGN_IN_PATH = '/passkey/verify-authentication'
 
 /**
- * Actions that add or remove a passkey (renaming is harmless and stays as the plugin has it).
+ * Actions that add or remove a passkey (renaming is off: NEVER_USED_PATHS).
  * Guarded in hooks.before: an admin who has a passkey needs a passkey session; everyone else gives
  * the password (Google-only accounts: a sign-in from the last 10 minutes).
  */
@@ -56,9 +105,6 @@ const PASSKEY_CHANGE_PATHS = new Set([
   '/passkey/verify-registration',
   '/passkey/delete-passkey',
 ])
-
-/** Routes that need email to be configured (RESEND_API_KEY + EMAIL_FROM) */
-const EMAIL_PATHS = ['/request-password-reset', '/reset-password']
 
 export type AuthDeps = {
   config: AppConfig
@@ -185,7 +231,7 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
     // Better Auth's own limiter keeps counts in memory, which isn't shared between Worker instances.
     // middleware/rate-limit.ts uses Cloudflare's rate-limit bindings instead.
     rateLimit: { enabled: false },
-    disabledPaths: [...NEVER_USED_PATHS, ...(emailOn ? [] : EMAIL_PATHS)],
+    disabledPaths: disabledAuthPaths(config),
 
     emailAndPassword: {
       enabled: true,
