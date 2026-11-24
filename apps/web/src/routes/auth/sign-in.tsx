@@ -3,7 +3,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Messages } from '../../components/Messages'
 import { Turnstile } from '../../components/Turnstile'
-import { usePublicConfig } from '../../lib/api'
+import { appConfig as config } from '../../lib/app-config'
 import { captchaHeaders, signIn, useSession } from '../../lib/auth-client'
 import { safeNext } from '../../lib/next'
 import { signInWithPasskey } from '../../lib/passkeys'
@@ -11,7 +11,6 @@ import { urlErrorMessage, useAction } from '../../lib/use-action'
 
 /** /auth/sign-in — passkey, password, and Google when configured. Signing in never sends an email */
 export default function SignIn() {
-  const { data: config } = usePublicConfig()
   const { refetch } = useSession()
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -22,7 +21,6 @@ export default function SignIn() {
   const onToken = useCallback((t: string | null) => setToken(t), [])
   const urlError = urlErrorMessage(params.get('error'))
 
-  if (!config) return <p>Loading…</p>
   const waitingForCaptcha = !!config.turnstileSiteKey && !token
 
   // Reload the session before leaving, or the next page would still see "signed out"

@@ -6,6 +6,10 @@
   "exports": {
     ".": {
       "types": "./dist-types/index.d.ts"
+    },
+    "./public-config": {
+      "types": "./dist-types/lib/public-config.d.ts",
+      "default": "./src/lib/public-config.ts"
     }
   },
   "scripts": {

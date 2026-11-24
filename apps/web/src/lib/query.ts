@@ -17,9 +17,8 @@ export const queryClient = new QueryClient({
   },
 })
 
-/** Queries that hold nothing private and may survive a user change */
-const PUBLIC_QUERIES = new Set(['public-config'])
-
-/** Drops every cached answer that could belong to the previous user */
-export const clearPrivateCache = () =>
-  queryClient.removeQueries({ predicate: (q) => !PUBLIC_QUERIES.has(String(q.queryKey[0])) })
+/**
+ * Drops every cached answer: any of them could belong to the previous user. (The public config
+ * isn't a query: it comes with the page, lib/app-config.ts.)
+ */
+export const clearPrivateCache = () => queryClient.removeQueries()

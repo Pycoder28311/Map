@@ -10,6 +10,7 @@ import type { Bindings } from './bindings'
 import { getDb } from './db'
 import { adminAudit, authEvent } from './db/schema'
 import { getConfig } from './lib/config'
+import { servePage } from './lib/serve-page'
 import { errorBody, HttpError } from './lib/errors'
 import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
@@ -19,10 +20,9 @@ import { crudRoutes, type OutOf } from './lib/crud'
 import { demoAnnouncements, demoNotes, demoProjects, demoTags } from './resources/demo'
 import { adminRoutes } from './routes/admin'
 import { me } from './routes/me'
-import { publicConfig } from './routes/public-config'
 
-// Every API route lives under /api. Other paths never reach this code:
-// wrangler.jsonc serves them from the React build (apps/web/dist)
+// Every API route lives under /api. The pages (/, /auth/…, any other path except the built files)
+// are served by servePage(): the React build's index.html with the public config written into it
 const app = new Hono<AppEnv>().basePath('/api')
 
 // Order matters: config check → headers → CSRF → rate limits → routes
@@ -69,8 +69,6 @@ app.notFound(() => notFound())
 
 // Chained so the route types are kept in AppType for the typed client in apps/web
 const routes = app
-  .get('/health', (c) => c.json({ ok: true }))
-  .route('/public-config', publicConfig)
   .route('/me', me)
   // CRUD tables (docs/crud.md). Demo feature: docs/crud-frontend-plan.md §8
   .route('/demo-projects', crudRoutes(demoProjects))
@@ -93,8 +91,13 @@ const SECURITY_LOG_DAYS = 90
 const ADMIN_AUDIT_DAYS = 365
 const DAY_MS = 24 * 60 * 60 * 1000
 
+const isApi = (pathname: string) => pathname === '/api' || pathname.startsWith('/api/')
+
 export default {
-  fetch: app.fetch,
+  // /api/* → the Hono app; the rest → the page (wrangler.jsonc run_worker_first keeps the built
+  // JS / CSS / images away from the Worker: they're served directly)
+  fetch: (request: Request, env: Bindings, ctx: ExecutionContext) =>
+    isApi(new URL(request.url).pathname) ? app.fetch(request, env, ctx) : servePage(request, env),
   // Daily (wrangler.jsonc "triggers"): drop security-log rows older than 90 days and admin audit
   // rows older than 1 year (indexed deletes)
   async scheduled(_controller: ScheduledController, env: Bindings) {

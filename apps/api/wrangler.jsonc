@@ -5,13 +5,16 @@
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
 
-  // One Worker serves the whole site: /api/* runs the Hono app (src/index.ts),
-  // every other path is the React build from apps/web (run `npm run build` at the root first)
+  // One Worker serves the whole site (run `npm run build` at the root first):
+  //  - /api/*: the Hono app (src/index.ts)
+  //  - the pages: the Worker adds the public config to index.html (src/lib/public-config.ts)
+  //  - the built files (/assets/*, /favicon.svg): served directly, the Worker doesn't run.
+  //    Add any new file of apps/web/public here too, or it goes through the Worker (still works)
   "assets": {
     "directory": "../web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/*", "!/assets/*", "!/favicon.svg"]
   },
 
   "d1_databases": [

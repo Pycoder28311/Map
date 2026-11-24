@@ -4,7 +4,7 @@ import { parseResponse } from 'hono/client'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Messages } from '../../components/Messages'
-import { api, useMe, usePublicConfig } from '../../lib/api'
+import { api, useMe } from '../../lib/api'
 import { authClient, errorMessage, signOut, useSession } from '../../lib/auth-client'
 import { addPasskey, removePasskey } from '../../lib/passkeys'
 import { useAction } from '../../lib/use-action'
@@ -12,7 +12,6 @@ import { useAction } from '../../lib/use-action'
 /** /auth/account — signed-in users only (wrapped in RequireAuth) */
 export default function Account() {
   const { data: session } = useSession()
-  const { data: config } = usePublicConfig()
   const me = useMe()
   // Which sign-in methods this account has: "credential" = password, "google"
   const accounts = useQuery({
@@ -23,7 +22,7 @@ export default function Account() {
       return data
     },
   })
-  if (!session || !config || !accounts.data || !me.data) return <p>Loading…</p>
+  if (!session || !accounts.data || !me.data) return <p>Loading…</p>
   const { user } = session
   const hasPassword = accounts.data.some((acc) => acc.providerId === 'credential')
   const methods = accounts.data.map((acc) => (acc.providerId === 'credential' ? 'password' : acc.providerId)).join(', ')

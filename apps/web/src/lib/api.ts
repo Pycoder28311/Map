@@ -8,14 +8,6 @@ export const api = hc<AppType>(window.location.origin, {
   init: { credentials: 'include' },
 })
 
-/** Which sign-in options the server has switched on (email, Google, Turnstile) */
-export const usePublicConfig = () =>
-  useQuery({
-    queryKey: ['public-config'],
-    queryFn: () => parseResponse(api.api['public-config'].$get()),
-    staleTime: 60_000,
-  })
-
 /**
  * The signed-in user as the API sees it, including `adminActive` (may use admin tools now) and
  * `passkeySession` (signed in with a passkey). Display only: the server checks every request again.

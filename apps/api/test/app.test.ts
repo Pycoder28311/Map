@@ -6,17 +6,13 @@ import { BASE, Client, eventually, newIp, STRONG_PASSWORD } from './helpers'
 const uniqueEmail = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}@example.com`
 
 describe('basics', () => {
-  it('health and public config (no secrets)', async () => {
-    const c = new Client()
-    expect(await (await c.fetch('/api/health')).json()).toEqual({ ok: true })
-    const config = await (await c.fetch('/api/public-config')).json()
-    expect(config).toEqual({
-      appName: 'BackendFormat',
-      email: false,
-      google: false,
-      turnstileSiteKey: null,
-      password: { min: 10, max: 128 },
-    })
+  it('removed routes answer the same 404 as unknown ones', async () => {
+    // /api/health: nothing calls it. /api/public-config: the config is in the page (test/public-config.test.ts)
+    for (const path of ['/api/health', '/api/public-config']) {
+      const res = await new Client().fetch(path)
+      expect(res.status, path).toBe(404)
+      expect(await res.json()).toEqual({ code: 'NOT_FOUND', message: 'Not found.' })
+    }
   })
 
   it('unknown API routes answer JSON 404 and every answer has security headers', async () => {

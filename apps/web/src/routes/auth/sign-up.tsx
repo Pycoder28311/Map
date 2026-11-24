@@ -1,16 +1,15 @@
-import { signUpSchema } from '@backendformat/shared'
+import { PASSWORD_MAX, PASSWORD_MIN, signUpSchema } from '@backendformat/shared'
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Messages } from '../../components/Messages'
 import { Turnstile } from '../../components/Turnstile'
-import { usePublicConfig } from '../../lib/api'
+import { appConfig as config } from '../../lib/app-config'
 import { captchaHeaders, signIn, signUp, useSession } from '../../lib/auth-client'
 import { safeNext } from '../../lib/next'
 import { useAction } from '../../lib/use-action'
 
 /** /auth/sign-up — creates the account and signs in right away (no confirmation email) */
 export default function SignUp() {
-  const { data: config } = usePublicConfig()
   const { refetch } = useSession()
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -20,7 +19,6 @@ export default function SignUp() {
   const [resetKey, setResetKey] = useState(0)
   const onToken = useCallback((t: string | null) => setToken(t), [])
 
-  if (!config) return <p>Loading…</p>
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -71,13 +69,13 @@ export default function SignUp() {
         </p>
         <p>
           <label>
-            Password ({config.password.min}+ characters){' '}
+            Password ({PASSWORD_MIN}+ characters){' '}
             <input
               name="password"
               type="password"
               autoComplete="new-password"
-              minLength={config.password.min}
-              maxLength={config.password.max}
+              minLength={PASSWORD_MIN}
+              maxLength={PASSWORD_MAX}
               required
             />
           </label>
