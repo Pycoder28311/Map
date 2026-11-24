@@ -1,7 +1,7 @@
+import { isActiveAdmin } from '@backendformat/shared'
 import type { Context } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { getAuth, type SessionData, type SessionUser } from '../auth'
-import { isActiveAdmin } from '../auth/admin'
 import type { Bindings } from '../bindings'
 import { forbidden, HttpError, unauthorized } from '../lib/errors'
 

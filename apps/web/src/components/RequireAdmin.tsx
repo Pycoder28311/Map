@@ -1,7 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { useMe } from '../lib/api'
+import { useAdminStatus } from '../lib/admin-status'
 import { useSession } from '../lib/auth-client'
 import { signInWithPasskey } from '../lib/passkeys'
 import { useAction } from '../lib/use-action'
@@ -9,19 +8,18 @@ import { ErrorPage } from './ErrorPage'
 import { Messages } from './Messages'
 
 /**
- * Shows `children` only to an ACTIVE admin (admin role + passkey sign-in from the last 12 hours, as
- * /api/me reports it). Display only: every admin request is checked again on the server.
+ * Shows `children` only to an ACTIVE admin (admin role + passkey sign-in from the last 12 hours:
+ * lib/admin-status.ts, the server's own rule). Display only: every admin request is checked again
+ * on the server.
  */
 export function RequireAdmin({ children }: { children: ReactNode }) {
-  const { data: session, isPending } = useSession()
-  const me = useMe(!!session)
+  const { data: session } = useSession()
+  const { isPending, isAdmin, adminActive } = useAdminStatus()
   const location = useLocation()
   if (isPending) return <p>Loading…</p>
   if (!session) return <Navigate to={`/auth/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
-  if (session.user.role !== 'admin') return <NoAccess />
-  if (!me.data) return <p>Loading…</p>
-  if (me.data.user.role !== 'admin') return <NoAccess />
-  if (!me.data.adminActive) return <PasskeyStepUp />
+  if (!isAdmin) return <NoAccess />
+  if (!adminActive) return <PasskeyStepUp />
   return <>{children}</>
 }
 
@@ -31,14 +29,12 @@ function NoAccess() {
 
 /** An admin signed in some other way (or more than 12 hours ago): sign in again with a passkey */
 function PasskeyStepUp() {
-  const queryClient = useQueryClient()
   const { refetch } = useSession()
   const a = useAction()
   async function onPasskey() {
     const err = await a.run(signInWithPasskey)
     if (err) return
-    await refetch()
-    await queryClient.invalidateQueries({ queryKey: ['me'] })
+    await refetch() // the passkey sign-in made a new session: adminActive comes from it
   }
   return (
     <main>

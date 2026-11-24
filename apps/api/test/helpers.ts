@@ -50,6 +50,19 @@ export class Client {
   signIn(email: string, password = STRONG_PASSWORD) {
     return this.post('/api/auth/sign-in/email', { email, password })
   }
+
+  /** The signed-in user and session, as the website gets them (Better Auth's get-session), or null */
+  async session() {
+    const res = await this.fetch('/api/auth/get-session')
+    return (await res.json()) as { user: { id: string; name: string; email: string; role: string; image: string | null }; session: { id: string; createdAt: string; strongAuth?: boolean; impersonatedBy?: string | null } } | null
+  }
+
+  /** The signed-in user's id (throws when signed out) */
+  async userId() {
+    const s = await this.session()
+    if (!s) throw new Error('not signed in')
+    return s.user.id
+  }
 }
 
 /** Waits for background work (security log writes) to land */

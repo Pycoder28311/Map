@@ -25,15 +25,14 @@ describe('basics', () => {
 })
 
 describe('sign-up and sign-in (email not configured)', () => {
-  it('signs up, trims the name, and /api/me returns only safe fields', async () => {
+  it('signs up and trims the name; /api/me is gone (the session has the user)', async () => {
     const c = new Client()
     const email = uniqueEmail('alice')
     expect((await c.signUp(email, STRONG_PASSWORD, '  Alice  ')).status).toBe(200)
-    const res = await c.fetch('/api/me')
-    expect(res.headers.get('cache-control')).toBe('no-store')
-    const { user } = (await res.json()) as { user: Record<string, unknown> }
-    expect(Object.keys(user).sort()).toEqual(['createdAt', 'email', 'emailVerified', 'id', 'image', 'name', 'role'])
-    expect(user).toMatchObject({ name: 'Alice', email, role: 'user', emailVerified: false })
+    expect((await c.session())!.user).toMatchObject({ name: 'Alice', email, role: 'user', emailVerified: false })
+    expect((await c.fetch('/api/me')).status).toBe(404)
+    const events = await c.fetch('/api/me/events')
+    expect(events.headers.get('cache-control')).toBe('no-store')
   })
 
   it('session cookies are httpOnly and SameSite=Lax', async () => {
@@ -67,15 +66,14 @@ describe('sign-up and sign-in (email not configured)', () => {
       role: 'admin',
     })
     expect(signUpWithRole.status).toBe(400)
-    const { user } = (await (await c.fetch('/api/me')).json()) as { user: { role: string } }
-    expect(user.role).toBe('user')
+    expect((await c.session())!.user.role).toBe('user')
   })
 
-  it('wrong password → 401, signed-out /api/me → 401', async () => {
+  it('wrong password → 401, signed-out API request → 401', async () => {
     const email = uniqueEmail('bob')
     await new Client().signUp(email)
     expect((await new Client().signIn(email, 'wrong-password-123')).status).toBe(401)
-    const me = await new Client().fetch('/api/me')
+    const me = await new Client().fetch('/api/me/events')
     expect(me.status).toBe(401)
     expect(await me.json()).toEqual({ code: 'UNAUTHORIZED', message: 'Please sign in.' })
   })
@@ -83,9 +81,9 @@ describe('sign-up and sign-in (email not configured)', () => {
   it('sign-out ends the session', async () => {
     const c = new Client()
     await c.signUp(uniqueEmail('out'))
-    expect((await c.fetch('/api/me')).status).toBe(200)
+    expect((await c.fetch('/api/me/events')).status).toBe(200)
     expect((await c.post('/api/auth/sign-out')).status).toBe(200)
-    expect((await c.fetch('/api/me')).status).toBe(401)
+    expect((await c.fetch('/api/me/events')).status).toBe(401)
   })
 
   it('email-only actions are switched off until email is configured', async () => {
@@ -96,7 +94,7 @@ describe('sign-up and sign-in (email not configured)', () => {
 })
 
 describe('profile image', () => {
-  const imageOf = async (c: Client) => ((await (await c.fetch('/api/me')).json()) as { user: { image: string | null } }).user.image
+  const imageOf = async (c: Client) => (await c.session())!.user.image
 
   it('a huge image is refused before Better Auth reads it, so nothing reaches the database', async () => {
     const c = new Client()
@@ -132,7 +130,7 @@ describe('CSRF', () => {
     await c.signUp(uniqueEmail('csrf'))
     expect((await c.post('/api/auth/sign-out', {}, { origin: 'https://evil.example' })).status).toBe(403)
     expect((await c.post('/api/auth/sign-out', {}, { 'sec-fetch-site': 'cross-site' })).status).toBe(403)
-    expect((await c.fetch('/api/me')).status).toBe(200) // still signed in
+    expect((await c.fetch('/api/me/events')).status).toBe(200) // still signed in
   })
 })
 
@@ -290,7 +288,7 @@ describe('security log', () => {
     const b = new Client()
     await a.signUp(uniqueEmail('a'))
     await b.signUp(uniqueEmail('b'))
-    const aId = ((await (await a.fetch('/api/me')).json()) as { user: { id: string } }).user.id
+    const aId = await a.userId()
     await eventually(async () =>
       (await env.DB.prepare('SELECT 1 FROM auth_event WHERE user_id = ?').bind(aId).first()) ? true : null,
     )
@@ -314,8 +312,7 @@ describe('admin role', () => {
   it('ADMIN_EMAILS makes a user admin only once the email is verified', async () => {
     const c = new Client()
     await c.signUp('boss@example.com')
-    let me = (await (await c.fetch('/api/me')).json()) as { user: { role: string } }
-    expect(me.user.role).toBe('user') // unverified: anyone could have typed this address
+    expect((await c.session())!.user.role).toBe('user') // unverified: anyone could have typed this address
 
     await env.DB.prepare("UPDATE user SET email_verified = 1 WHERE email = 'boss@example.com'").run()
     const fresh = new Client()
@@ -338,26 +335,26 @@ describe('account deletion', () => {
     const c = new Client()
     const email = uniqueEmail('delete')
     await c.signUp(email)
-    const id = ((await (await c.fetch('/api/me')).json()) as { user: { id: string } }).user.id
+    const id = await c.userId()
     expect((await c.post('/api/auth/delete-user', { password: 'wrong-password-123' })).status).toBe(400)
     expect((await c.post('/api/auth/delete-user', { password: STRONG_PASSWORD })).status).toBe(200)
     expect(await env.DB.prepare('SELECT 1 FROM user WHERE id = ?').bind(id).first()).toBeNull()
-    expect((await c.fetch('/api/me')).status).toBe(401)
+    expect((await c.fetch('/api/me/events')).status).toBe(401)
   })
 
   it('a password account can never be deleted without the password, even right after signing in', async () => {
     const c = new Client()
     await c.signUp(uniqueEmail('nopw')) // a brand-new session: "fresh" for 10 minutes
-    const id = ((await (await c.fetch('/api/me')).json()) as { user: { id: string } }).user.id
+    const id = await c.userId()
     expect((await c.post('/api/auth/delete-user', {})).status).toBe(400)
     expect(await env.DB.prepare('SELECT 1 FROM user WHERE id = ?').bind(id).first()).not.toBeNull()
-    expect((await c.fetch('/api/me')).status).toBe(200) // still signed in
+    expect((await c.fetch('/api/me/events')).status).toBe(200) // still signed in
   })
 
   it('an account without a password (Google only) can still be deleted from a fresh sign-in', async () => {
     const c = new Client()
     await c.signUp(uniqueEmail('google-only'))
-    const id = ((await (await c.fetch('/api/me')).json()) as { user: { id: string } }).user.id
+    const id = await c.userId()
     // what a Google-only account looks like: no 'credential' (password) row
     await env.DB.prepare("DELETE FROM account WHERE user_id = ? AND provider_id = 'credential'").bind(id).run()
     expect((await c.post('/api/auth/delete-user', {})).status).toBe(200)
@@ -372,7 +369,7 @@ describe('revoked sessions stop working within 1 minute', () => {
     await owner.signUp(email)
     const stolen = new Client(newIp())
     stolen.cookies = new Map(owner.cookies) // the attacker's copy of this session
-    expect((await stolen.fetch('/api/me')).status).toBe(200)
+    expect((await stolen.fetch('/api/me/events')).status).toBe(200)
 
     await owner.signIn(email) // the owner signs in again elsewhere...
     expect((await owner.post('/api/auth/revoke-other-sessions')).status).toBe(200) // ...and revokes the rest
@@ -380,11 +377,11 @@ describe('revoked sessions stop working within 1 minute', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       vi.setSystemTime(Date.now() + 61_000)
-      expect((await stolen.fetch('/api/me')).status).toBe(401)
+      expect((await stolen.fetch('/api/me/events')).status).toBe(401)
     } finally {
       vi.useRealTimers()
     }
-    expect((await owner.fetch('/api/me')).status).toBe(200) // the owner's new session is untouched
+    expect((await owner.fetch('/api/me/events')).status).toBe(200) // the owner's new session is untouched
   })
 
   it('the signed session copy in the cookie lasts 60 seconds', async () => {
@@ -421,7 +418,7 @@ describe('password guessing with a stolen session cookie', () => {
       }
       expect(statuses, path).toContain(429)
     }
-    expect((await victim.fetch('/api/me')).status).toBe(200) // the account still exists
+    expect((await victim.fetch('/api/me/events')).status).toBe(200) // the account still exists
   })
 })
 

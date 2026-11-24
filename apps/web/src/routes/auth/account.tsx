@@ -4,7 +4,8 @@ import { parseResponse } from 'hono/client'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Messages } from '../../components/Messages'
-import { api, useMe } from '../../lib/api'
+import { useAdminStatus } from '../../lib/admin-status'
+import { api } from '../../lib/api'
 import { authClient, errorMessage, signOut, useSession } from '../../lib/auth-client'
 import { addPasskey, removePasskey } from '../../lib/passkeys'
 import { useAction } from '../../lib/use-action'
@@ -12,7 +13,7 @@ import { useAction } from '../../lib/use-action'
 /** /auth/account — signed-in users only (wrapped in RequireAuth) */
 export default function Account() {
   const { data: session } = useSession()
-  const me = useMe()
+  const { adminActive, passkeySession } = useAdminStatus()
   // Which sign-in methods this account has: "credential" = password, "google"
   const accounts = useQuery({
     queryKey: ['linked-accounts'],
@@ -22,7 +23,7 @@ export default function Account() {
       return data
     },
   })
-  if (!session || !accounts.data || !me.data) return <p>Loading…</p>
+  if (!session || !accounts.data) return <p>Loading…</p>
   const { user } = session
   const hasPassword = accounts.data.some((acc) => acc.providerId === 'credential')
   const methods = accounts.data.map((acc) => (acc.providerId === 'credential' ? 'password' : acc.providerId)).join(', ')
@@ -40,7 +41,7 @@ export default function Account() {
       {user.role === 'admin' && (
         <p>
           <Link to="/admin">Admin tools</Link>
-          {!me.data.adminActive && ' — need a passkey sign-in from the last 12 hours'}
+          {!adminActive && ' — need a passkey sign-in from the last 12 hours'}
         </p>
       )}
       <p>Sign-in methods: {methods}</p>
@@ -48,7 +49,7 @@ export default function Account() {
       <Profile name={user.name} />
       <Passkeys
         hasPassword={hasPassword}
-        passkeySession={me.data.passkeySession}
+        passkeySession={passkeySession}
         isAdmin={user.role === 'admin'}
       />
       {hasPassword && <ChangePassword />}

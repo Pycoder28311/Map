@@ -83,7 +83,7 @@ describe('rows read / written per request (demo feature, real app)', () => {
     await measure(u, 'GET /api/demo-tags', '/api/demo-tags')
     await measure(u, 'POST /api/demo-tags', '/api/demo-tags', send('POST', { name: 'new tag' }))
     await measure(u, 'POST /api/demo-tags (duplicate → 409)', '/api/demo-tags', send('POST', { name: 'new tag' }))
-    await measure(u, 'GET /api/me', '/api/me')
+    await measure(u, 'GET /api/auth/get-session (every page)', '/api/auth/get-session')
 
     rows.push('| **Signed-in user, cookie copy expired** (every 60 s) | | | | |')
     await measure(u, 'GET /api/demo-notes (first page, 20)', '/api/demo-notes', {}, true)

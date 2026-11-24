@@ -1,3 +1,4 @@
+import { isActiveAdmin } from '@backendformat/shared'
 import { env } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 import { Client, eventually, STRONG_PASSWORD } from './helpers'
@@ -10,7 +11,7 @@ async function signedUp(name = 'pk') {
   const c = new Client()
   const email = uniqueEmail(name)
   expect((await c.signUp(email)).status).toBe(200)
-  const id = (await json<{ user: { id: string } }>(await c.fetch('/api/me'))).user.id
+  const id = await c.userId()
   return Object.assign(c, { email, userId: id })
 }
 
@@ -45,7 +46,7 @@ describe('passkeys', () => {
 
     const c = new Client()
     expect((await passkeySignIn(c, device)).status).toBe(200)
-    expect((await c.fetch('/api/me')).status).toBe(200)
+    expect((await c.fetch('/api/me/events')).status).toBe(200)
     expect(await strongFlags(u.userId)).toEqual([0, 1]) // the password sign-up: 0; the passkey sign-in: 1
 
     const types = await eventually(async () => {
@@ -78,7 +79,7 @@ describe('passkeys', () => {
     const c = new Client()
     const email = uniqueEmail('forge')
     const res = await c.post('/api/auth/sign-up/email', { email, password: STRONG_PASSWORD, name: 'X', strongAuth: true })
-    const id = res.status === 200 ? (await json<{ user: { id: string } }>(await c.fetch('/api/me'))).user.id : null
+    const id = res.status === 200 ? await c.userId() : null
     if (id) expect(await strongFlags(id)).toEqual([0])
     // the endpoint that edits session fields is switched off
     const u = await signedUp()
@@ -102,7 +103,9 @@ describe('admins and passkeys', () => {
     // password session: an admin by role, but no admin power
     const weak = new Client()
     await weak.signIn(u.email)
-    expect((await json<{ adminActive: boolean }>(await weak.fetch('/api/me'))).adminActive).toBe(false)
+    // the website's rule (shared isActiveAdmin on its get-session copy) gives the server's answer
+    const weakSession = await weak.session()
+    expect(isActiveAdmin(weakSession?.user, weakSession?.session)).toBe(false)
     const r1 = await weak.fetch('/api/admin/audit-log')
     expect(r1.status).toBe(403)
     expect((await json<{ code: string }>(r1)).code).toBe('ADMIN_REAUTH_REQUIRED')
@@ -111,7 +114,9 @@ describe('admins and passkeys', () => {
     // passkey session: admin power
     const strong = new Client()
     expect((await passkeySignIn(strong, device)).status).toBe(200)
-    expect((await json<{ adminActive: boolean }>(await strong.fetch('/api/me'))).adminActive).toBe(true)
+    const strongSession = await strong.session()
+    expect(isActiveAdmin(strongSession?.user, strongSession?.session)).toBe(true)
+    expect(strongSession?.session.strongAuth).toBe(true)
     expect((await strong.fetch('/api/admin/audit-log')).status).toBe(200)
     expect((await strong.fetch('/api/auth/admin/list-users')).status).toBe(200)
   })
@@ -167,7 +172,7 @@ describe('admins and passkeys', () => {
       .bind(Date.now() - 12 * 60 * 60 * 1000 - 1000, u.userId)
       .run()
     expect((await strong.fetch('/api/admin/audit-log')).status).toBe(403)
-    expect((await json<{ adminActive: boolean }>(await strong.fetch('/api/me'))).adminActive).toBe(false)
+    expect((await strong.fetch('/api/admin/audit-log')).status).toBe(403)
   })
 
   it('impersonation and setting other users’ passwords are switched off', async () => {

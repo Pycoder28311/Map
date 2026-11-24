@@ -1,6 +1,9 @@
-// THE rule for "this request may use admin power". Used by the admin routes (middleware/auth.ts →
-// requireAdmin), the CRUD system (lib/crud/routes.ts), Better Auth's own /admin/* endpoints
-// (auth/options.ts → hooks.before) and /api/me (adminActive). Keep it in this one place.
+// THE rule for "this session may use admin power", shared by the API and the website.
+// The API is the judge: the admin routes (middleware/auth.ts → requireAdmin), the CRUD system
+// (lib/crud/routes.ts) and Better Auth's own /admin/* endpoints (auth/options.ts → hooks.before)
+// check it on every request, with the user and session read fresh from D1.
+// The website uses the SAME rule only to show or hide things (lib/admin-status.ts), from its
+// session copy (up to 60 s old). Keep it in this one place.
 
 /**
  * How long an admin session keeps admin power after its sign-in. Normal sessions last 7 days; an
@@ -16,7 +19,7 @@ export type AdminCheckUser = {
   banExpires?: Date | string | number | null
 }
 
-/** The session fields the check reads (strongAuth is set ONLY by a passkey sign-in: auth/options.ts) */
+/** The session fields the check reads (strongAuth is set ONLY by a passkey sign-in: apps/api auth/options.ts) */
 export type AdminCheckSession = {
   strongAuth?: boolean | null
   impersonatedBy?: string | null
@@ -25,7 +28,7 @@ export type AdminCheckSession = {
 
 /**
  * True only when ALL of these hold:
- *  1. the role is exactly "admin" (the caller must pass a user read from D1, not the 60 s cookie copy)
+ *  1. the role is exactly "admin" (the API passes a user read from D1, not the 60 s cookie copy)
  *  2. not banned (or the ban has ended)
  *  3. not an impersonation session
  *  4. the session was created by a passkey sign-in with user verification (Face ID, fingerprint, PIN)

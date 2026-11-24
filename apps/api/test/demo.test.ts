@@ -12,7 +12,7 @@ async function user(name = 'demo') {
   const c = new Client()
   const email = uniqueEmail(name)
   expect((await c.signUp(email)).status).toBe(200)
-  const id = (await json<{ user: { id: string } }>(await c.fetch('/api/me'))).user.id
+  const id = await c.userId()
   return Object.assign(c, { email, userId: id })
 }
 

@@ -1,8 +1,9 @@
 // CRUD errors → what the user reads. Only the server's own `message` (never internals) or a fixed
 // text is shown. 401 and "sign in again with a passkey" are handled by useCrudErrorHandler.
-import { useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { markAdminReauthRequired } from '../admin-status'
+import { useSession } from '../auth-client'
 import { safeNext } from '../next'
 import { isApiError } from './request'
 
@@ -43,12 +44,14 @@ export function fieldErrors(err: unknown): Record<string, string> {
 /**
  * Returns `handle(err)`: true when it took care of the error.
  * - 401: go to sign-in, and come back to this page afterwards
- * - 403 ADMIN_REAUTH_REQUIRED: refresh /api/me, so RequireAdmin shows its passkey sign-in
+ * - 403 ADMIN_REAUTH_REQUIRED: this session is marked as not active (lib/admin-status.ts) and the
+ *   session is reloaded, so RequireAdmin shows its passkey sign-in
  */
 export function useCrudErrorHandler() {
   const navigate = useNavigate()
   const location = useLocation()
-  const qc = useQueryClient()
+  const { data: session, refetch } = useSession()
+  const sessionId = session?.session.id
   return useCallback(
     (err: unknown) => {
       if (!isApiError(err)) return false
@@ -58,11 +61,12 @@ export function useCrudErrorHandler() {
         return true
       }
       if (err.code === 'ADMIN_REAUTH_REQUIRED') {
-        void qc.invalidateQueries({ queryKey: ['me'] })
+        markAdminReauthRequired(sessionId)
+        void refetch()
         return true
       }
       return false
     },
-    [navigate, location.pathname, location.search, location.hash, qc],
+    [navigate, location.pathname, location.search, location.hash, sessionId, refetch],
   )
 }

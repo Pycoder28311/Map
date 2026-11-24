@@ -1,6 +1,6 @@
 import { createScheduledController, env } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
-import { ADMIN_SESSION_MAX_AGE_MS, isActiveAdmin } from '../../src/auth/admin'
+import { ADMIN_SESSION_MAX_AGE_MS, isActiveAdmin } from '@backendformat/shared'
 import { auditChanges } from '../../src/auth/audit'
 import worker from '../../src/index'
 import { newIp } from '../helpers'

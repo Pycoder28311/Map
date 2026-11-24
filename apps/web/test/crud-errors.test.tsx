@@ -2,8 +2,12 @@ import { act, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { crudErrorMessage, fieldErrors, useCrudErrorHandler } from '../src/lib/crud'
 import { ApiError } from '../src/lib/crud/request'
-import { queryClient } from '../src/lib/query'
 import { renderHookWithProviders } from './render'
+
+const refetch = vi.fn()
+vi.mock('../src/lib/auth-client', () => ({ useSession: () => ({ data: { session: { id: 'session-1' }, user: {} }, refetch }) }))
+const marked = vi.fn()
+vi.mock('../src/lib/admin-status', () => ({ markAdminReauthRequired: (id: string) => marked(id) }))
 
 const err = (status: number, code: string, message = code) => new ApiError(status, code, message)
 
@@ -46,11 +50,11 @@ describe('useCrudErrorHandler', () => {
     expect(handled).toBe(true)
     expect(screen.getByTestId('where').textContent).toBe('/auth/sign-in?next=%2Fdemo%2Fnotes%3Fdone%3Dtrue')
   })
-  it('ADMIN_REAUTH_REQUIRED → refreshes /api/me (RequireAdmin then asks for a passkey)', () => {
-    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+  it('ADMIN_REAUTH_REQUIRED → this session marked not active + session reloaded (RequireAdmin then asks for a passkey)', () => {
     const h = renderHookWithProviders(() => useCrudErrorHandler())
     expect(h.result.current(err(403, 'ADMIN_REAUTH_REQUIRED'))).toBe(true)
-    expect(spy).toHaveBeenCalledWith({ queryKey: ['me'] })
+    expect(marked).toHaveBeenCalledWith('session-1')
+    expect(refetch).toHaveBeenCalled()
   })
   it('leaves everything else to the caller', () => {
     const h = renderHookWithProviders(() => useCrudErrorHandler())

@@ -1,7 +1,6 @@
 import { and, desc, eq, lt } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { isActiveAdmin } from '../auth/admin'
 import { getDb } from '../db'
 import { authEvent } from '../db/schema'
 import { badRequest } from '../lib/errors'
@@ -12,31 +11,15 @@ const eventsQuery = z.object({
   before: z.coerce.number().int().positive().optional(), // createdAt (ms) of the last event shown
 })
 
-/** The signed-in user's own data. Never returns tokens, password hashes or session internals */
+/**
+ * The signed-in user's own security log. (The user and session themselves come from Better Auth's
+ * get-session, which every page already loads; the admin rule is shared: packages/shared/src/admin.ts.)
+ */
 export const me = new Hono<AuthedEnv>()
   .use(requireAuth)
   .use(async (c, next) => {
     await next()
     c.header('Cache-Control', 'no-store')
-  })
-  .get('/', (c) => {
-    const u = c.get('user')
-    return c.json({
-      user: {
-        id: u.id,
-        name: u.name,
-        email: u.email,
-        image: u.image ?? null,
-        emailVerified: u.emailVerified,
-        role: u.role ?? 'user',
-        createdAt: new Date(u.createdAt).toISOString(),
-      },
-      // true only when this session may use admin tools (passkey sign-in < 12 h ago; auth/admin.ts).
-      // Display only: every admin route checks it again on the server
-      adminActive: isActiveAdmin(u, c.get('session')),
-      // this session was created by a passkey sign-in (no password needed to change passkeys)
-      passkeySession: c.get('session').strongAuth === true,
-    })
   })
   // The account's security log, newest first (indexed: about `limit` rows read)
   .get('/events', async (c) => {

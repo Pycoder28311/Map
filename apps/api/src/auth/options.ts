@@ -1,6 +1,6 @@
 // The ONE Better Auth configuration. Used by the Worker (auth/index.ts) and by the CLI that generates
 // the auth tables (better-auth.config.ts), so the database and the code can never drift apart.
-import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@backendformat/shared'
+import { isActiveAdmin, NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@backendformat/shared'
 import { passkey } from '@better-auth/passkey'
 import type { BetterAuthOptions } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
@@ -12,7 +12,6 @@ import * as schema from '../db/schema'
 import { resetPasswordEmail } from '../emails'
 import type { AppConfig } from '../lib/config'
 import { sendEmail, type Email } from '../lib/email'
-import { isActiveAdmin } from './admin'
 import { logAdminAction } from './audit'
 import { logAuthEvent, signInMethod } from './events'
 
