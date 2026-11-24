@@ -1,7 +1,9 @@
 # @backendformat/api
 
-Cloudflare Worker: Hono + Better Auth + Drizzle on D1. Serves `/api/*`; every other path is the
-React build from `apps/web`. See the root README for development and deploy commands.
+Cloudflare Worker: Hono + Better Auth + Drizzle on D1. Serves `/api/*`, and the pages of the React
+build from `apps/web` with the public config written into them (`src/lib/serve-page.ts`). The
+built JS / CSS / images are served directly, without running the Worker. See the root README for
+development and deploy commands.
 
 ## Auth at a glance
 
@@ -13,7 +15,7 @@ React build from `apps/web`. See the root README for development and deploy comm
 | Turnstile bot check (sign-up, sign-in, reset) | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set |
 | Passkeys (Face ID, fingerprint, device PIN, security keys) | always (bound to the domain of `BETTER_AUTH_URL`) |
 | Admin role | a user whose email is in `ADMIN_EMAILS` and **proven**: signed in with Google, or opened a password-reset link once |
-| Admin **power** (admin pages and API) | the admin signed in **with a passkey** less than 12 hours ago (`src/auth/admin.ts`) |
+| Admin **power** (admin pages and API) | the admin signed in **with a passkey** less than 12 hours ago (`packages/shared/src/admin.ts`) |
 
 Sign-up and sign-in never send email: no confirmation link and no sign-in code. Changing the email
 address is not offered (it would need a confirmation email); deleting the account needs the password.
@@ -50,12 +52,13 @@ src/
 │   ├── options.ts         THE Better Auth configuration (also used by better-auth.config.ts)
 │   ├── index.ts           getAuth(env): one Better Auth per Worker instance
 │   ├── events.ts          security log writes
-│   ├── admin.ts           isActiveAdmin: THE rule for admin power
 │   └── audit.ts           admin audit log writes (secrets hidden)
 ├── emails.ts              email texts (HTML + plain text) — edit freely
 ├── lib/
 │   ├── env.ts             validates variables once; reports names, never values
 │   ├── config.ts          settings + which optional features are on
+│   ├── public-config.ts   publicConfig(): the ONLY settings the pages may know (no secrets)
+│   ├── serve-page.ts      the pages: index.html + the config tag (HTMLRewriter)
 │   ├── email.ts           Resend over fetch
 │   └── errors.ts          { code, message } errors (same shape as Better Auth)
 ├── middleware/
@@ -64,9 +67,8 @@ src/
 │   ├── csrf.ts            blocks writes from other websites
 │   └── rate-limit.ts      per IP, per email, per session, admin, general
 ├── routes/
-│   ├── me.ts              GET /api/me · GET /api/me/events
-│   ├── admin.ts           /api/admin/* (requireAdmin once, audit of every write, admin tables)
-│   └── public-config.ts   GET /api/public-config (which sign-in options are on)
+│   ├── me.ts              GET /api/me/events (the security log)
+│   └── admin.ts           /api/admin/* (requireAdmin once, audit of every write, admin tables)
 ├── lib/crud/              the reusable CRUD system (docs/crud.md)
 ├── resources/             one defineResource() per real table (demo.ts: the demo feature); admin.ts = admin tables
 └── db/                    Drizzle: auth tables (generated) + auth_event + admin_audit + demo_* tables
@@ -75,15 +77,29 @@ test/                      tests (auth, passkeys, admin, CRUD) in a local Worker
 
 ## Requests
 
-- **Better Auth** (`/api/auth/*`): `sign-up/email`, `sign-in/email`, `sign-in/social` + `callback/google`,
-  `sign-out`, `get-session`, `request-password-reset`, `reset-password`, `change-password`,
-  `update-user`, `delete-user`, `list-accounts`, `list-sessions`, `revoke-session`,
-  `revoke-other-sessions`, `passkey/*`, `admin/*` (active admins only). Switched off: `send-verification-email`,
-  `verify-email`, `change-email`, `delete-user/callback`, `update-session`, `admin/impersonate-user`,
-  `admin/stop-impersonating`, `admin/set-user-password`.
-- **Ours**: `GET /api/health`, `GET /api/public-config`, `GET /api/me` (with `adminActive`, `passkeySession`),
-  `GET /api/me/events?limit=&before=`, `GET /api/admin/audit-log?limit=&before=&target=&targetId=`,
-  `/api/admin/<table>` (admin tables, `src/resources/admin.ts`).
+Only what the pages use. Everything else answers the same 404 as an unknown path.
+
+- **Better Auth** (`/api/auth/*`), 28 with email and Google set up (22 always):
+  - sign-up / in / out: `sign-up/email`, `sign-in/email`, `sign-out`; with Google `sign-in/social`,
+    `callback/google`, `error`
+  - passkeys: `passkey/generate-register-options`, `verify-registration`,
+    `generate-authenticate-options`, `verify-authentication`, `list-user-passkeys`, `delete-passkey`
+  - sessions: `get-session`, `list-sessions`, `revoke-session`, `revoke-other-sessions`
+  - account: `update-user`, `change-password`, `delete-user`, `list-accounts`
+  - with email: `request-password-reset`, `reset-password`, `reset-password/:token`
+  - admin page (active admins only): `admin/list-users`, `set-role`, `ban-user`, `unban-user`,
+    `revoke-user-sessions`
+
+  The other 24 are switched off in `src/auth/options.ts` (`NEVER_USED_PATHS`), and Google or email
+  routes too while they aren't set up. They answer 404 in `src/index.ts` before Better Auth runs; the
+  two with a variable part (`callback/:id`, `reset-password/:token`) can only be blocked there,
+  because Better Auth's own `disabledPaths` compares exact paths. **`test/auth-endpoints.test.ts`**
+  compares every endpoint Better Auth defines with this list: a Better Auth upgrade that adds one
+  fails it until someone allows it or switches it off.
+- **Ours**: `GET /api/me/events?limit=&before=` (security log), `GET /api/admin/audit-log?limit=&before=&target=&targetId=`.
+  The user and session come from `get-session` (every page already loads it).
+- **CRUD tables**: only the `operations` each one lists (docs/crud.md); admin tables under
+  `/api/admin/<table>` (`src/resources/admin.ts`). The demo has 18.
 
 ## Security rules (and where they live)
 
@@ -97,8 +113,9 @@ test/                      tests (auth, passkeys, admin, CRUD) in a local Worker
 - Opening a reset link marks the email as proven (it reached that inbox)
 - Google is the only provider allowed to link to an existing account with the same email
 - `role`, `banned`, `emailVerified` can't be set by users; admin only after a proven email
-- **Admin power** (`src/auth/admin.ts` → `isActiveAdmin`, used by `/api/admin/*`, CRUD admin access,
-  Better Auth's `admin/*` and `/api/me`): role `admin` read fresh from D1 (not the 60 s cookie copy), not
+- **Admin power** (`packages/shared/src/admin.ts` → `isActiveAdmin`, used by `/api/admin/*`, CRUD admin
+  access and Better Auth's `admin/*`; the website shows or hides admin things with the same rule):
+  role `admin` read fresh from D1 (not the 60 s cookie copy), not
   banned, not impersonated, session created by a **passkey sign-in with user verification**
   (`session.strongAuth`, never settable by a request), less than 12 hours ago. Otherwise an admin is a user
 - Passkeys: adding one needs a sign-in from the last 10 minutes and the password (Google-only accounts:
@@ -107,7 +124,8 @@ test/                      tests (auth, passkeys, admin, CRUD) in a local Worker
   with secrets hidden, kept 1 year
 - Security log: sign-ups, sign-ins (password, Google, passkey), failed sign-ins, password changes/resets, passkeys added/removed, kept 90 days
 - Errors never contain internals; env errors list names only; Resend errors log the status only
-- Site pages get CSP, HSTS, frame blocking from `apps/web/public/_headers`
+- Site pages get CSP, HSTS, frame blocking from `apps/web/public/_headers` (kept when the Worker adds
+  the config tag; the page is sent with `no-cache` and no ETag, so a changed setting shows on the next load)
 
 ## Changing auth
 

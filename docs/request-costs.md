@@ -32,14 +32,13 @@ with far more rows.
 | POST /api/demo-notes (invalid: refused by the rules) | 400 | 0 | 0 | 0 |
 | GET /api/demo-projects | 200 | 3 | 0 | 1 |
 | GET /api/demo-projects/:id | 200 | 1 | 0 | 1 |
-| GET /api/demo-projects/:id/notes (children) | 200 | 13 | 0 | 2 |
 | POST /api/demo-projects | 201 | 1 | 3 | 1 |
 | PATCH /api/demo-projects/:id (rename) | 200 | 3 | 2 | 2 |
 | DELETE /api/demo-projects/:id (no notes) | 204 | 3 | 1 | 1 |
 | GET /api/demo-tags | 200 | 5 | 0 | 1 |
 | POST /api/demo-tags | 201 | 1 | 2 | 1 |
 | POST /api/demo-tags (duplicate → 409) | 409 | 0 | 0 | 0 |
-| GET /api/me | 200 | 0 | 0 | 0 |
+| GET /api/auth/get-session (every page) | 200 | 0 | 0 | 0 |
 | **Signed-in user, cookie copy expired** (every 60 s) | | | | |
 | GET /api/demo-notes (first page, 20) | 200 | 23 | 0 | 3 |
 | POST /api/demo-notes (title only) | 201 | 3 | 5 | 3 |
@@ -48,7 +47,6 @@ with far more rows.
 | **Admin** (passkey session; the session and role are always re-read from D1) | | | | |
 | GET /api/admin/demo-announcements (20) | 200 | 23 | 0 | 3 |
 | POST /api/admin/demo-announcements (+ audit row) | 201 | 3 | 6 | 4 |
-| GET /api/admin/demo-announcements/:id | 200 | 3 | 0 | 3 |
 | PATCH /api/admin/demo-announcements/:id (+ audit row) | 200 | 5 | 5 | 5 |
 | DELETE /api/admin/demo-announcements/:id (+ audit row) | 204 | 4 | 5 | 4 |
 | GET /api/admin/audit-log (20) | 200 | 44 | 0 | 3 |

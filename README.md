@@ -29,8 +29,14 @@ The site and the API share one origin, so Better Auth cookies need no CORS setup
 | `/auth/reset-password` | Opened from the reset email |
 | `/auth/account` | Name, password, signed-in devices, security activity, sign out, delete |
 
-Pages are plain HTML with no styling, and only show the options that are switched on
-(`GET /api/public-config`). Every rule is enforced by the API, not by the pages.
+Pages are plain HTML with no styling, and only show the options that are switched on. The Worker
+writes which ones are on into the page itself (`<script id="app-config" type="application/json">`),
+so no request is needed for it. Every rule is enforced by the API, not by the pages.
+
+The API answers only what the pages use: **48 requests** with email and Google set up (2 of our
+own, 18 CRUD routes of the demo tables, 28 of Better Auth); 45 with only one of them, 42 with
+neither, 30 without the demo. Anything else is the same 404 as an unknown path
+([docs/minimal-endpoints-plan.md](docs/minimal-endpoints-plan.md)).
 
 ## First-time setup
 

@@ -16,6 +16,8 @@ Read `docs/crud.md` first; it is the source of truth. Follow it exactly.
 - Lists: 2–4 per table, only what the frontend uses. Each list is an index (a write per insert).
 - Public tables (`public-read`, `public-owner`) need `listScope: 'all'` on the table.
 - Relation targets are written `(): AnyResource => other`.
+- `operations` is required: list ONLY the routes the pages use (`list`, `get`, `create`, `update`,
+  `remove`). The others don't exist (404). One parent's rows = the filtered list, not a route.
 - Edge cache (`cache: { maxAge }`) only for public tables read a lot and changed rarely — never for
   private data or for things that change all the time (comments, chat). See "Caching" in docs/crud.md.
 
@@ -23,10 +25,13 @@ Read `docs/crud.md` first; it is the source of truth. Follow it exactly.
 1. Table with `table()` + `lists` in `apps/api/src/db/schema.ts`.
 2. zod schemas in `packages/shared/src/<name>.ts` (export from `packages/shared/src/index.ts`).
 3. `defineResource({...})` in `apps/api/src/resources/<name>.ts`; add it to `src/resources/index.ts`.
-4. `.route('/<name>', crudRoutes(<resource>))` in the `routes` chain of `apps/api/src/index.ts`.
-5. `npm run db:generate -w apps/api` — review the SQL (no table rebuilds of referenced tables without telling the user).
-6. `npm run typecheck`, `npm run check:indexes -w apps/api`, `npm test`, `npm run build`.
-7. Tell the user what the migration does before they push it to `main`.
+4. `.route('/<name>', crudRoutes(<resource>))` in the `routes` chain of `apps/api/src/index.ts`
+   (admin tables: `src/resources/admin.ts` instead), and the table in `CrudTables` there.
+5. Frontend: one `crudClient<CrudRows['<name>'], Create, Update, CrudOperations['<name>'], …>` line
+   in `apps/web/src/lib/resources.ts` (docs/crud-frontend.md).
+6. `npm run db:generate -w apps/api` — review the SQL (no table rebuilds of referenced tables without telling the user).
+7. `npm run typecheck`, `npm run check:indexes -w apps/api`, `npm test`, `npm run build`.
+8. Tell the user what the migration does before they push it to `main`.
 
 ## Removing a field / table or renaming in the database
 Two commits: first stop using it everywhere (zod, `columns`, `lists`, hooks, React, relations),

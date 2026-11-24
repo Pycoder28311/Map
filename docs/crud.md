@@ -57,6 +57,7 @@ export const notes = defineResource({
   name: 'notes',
   table: note,
   access: 'owner',
+  operations: ['list', 'get', 'create', 'update', 'remove'], // required: ONLY the routes the pages use
   create: createNoteSchema,
   update: updateNoteSchema,
   columns: { id: note.id, title: note.title, projectId: note.projectId, createdAt: note.createdAt },
@@ -65,7 +66,8 @@ export const notes = defineResource({
 
 Add it to the list in `apps/api/src/resources/index.ts` (so `check:indexes` covers it).
 
-**4. The routes** — `apps/api/src/index.ts`, in the `routes` chain:
+**4. The routes** — `apps/api/src/index.ts`, in the `routes` chain, and the table in
+`CrudTables` there (apps/web reads the row type and the operations from it):
 
 ```ts
   .route('/notes', crudRoutes(notes))
@@ -85,16 +87,20 @@ Commit to `main`; the deploy applies the migration to the real database.
 
 ## What you get
 
-| Request | Does |
-|---|---|
-| `GET /api/notes?limit=20&cursor=…&sort=-createdAt&projectId=…&include=project` | A page: `{ items, nextCursor }` |
-| `GET /api/notes/:id?include=project,tags` | One row, or 404 |
-| `POST /api/notes` | Create → 201 |
-| `PATCH /api/notes/:id` | Update (only changed fields are written) |
-| `DELETE /api/notes/:id` | Remove → 204 |
-| `GET /api/projects/:id/notes` | The children of one row (each one-to-many relation), paginated |
+| Operation | Request | Does |
+|---|---|---|
+| `list` | `GET /api/notes?limit=20&cursor=…&sort=-createdAt&projectId=…&include=project` | A page: `{ items, nextCursor }` |
+| `get` | `GET /api/notes/:id?include=project,tags` | One row, or 404 |
+| `create` | `POST /api/notes` | Create → 201 |
+| `update` | `PATCH /api/notes/:id` | Update (only changed fields are written) |
+| `remove` | `DELETE /api/notes/:id` | Remove → 204 |
 
-The typed client in `apps/web` knows all of them: `api.api.notes.$post({ json: { title } })`.
+**Only the listed `operations` exist.** The others answer 404 like any unknown path, the typed
+client doesn't have them, and `crudClient` gives no hook for them. List only what a page uses
+(a template keeps the API small): e.g. tags that are never opened one by one have no `get`.
+One parent's rows (a project's notes) are the filtered list: `GET /api/notes?projectId=…`.
+
+The typed client in `apps/web` knows the listed ones: `api.api.notes.$post({ json: { title } })`.
 For pages, use the reusable hooks and components instead: [crud-frontend.md](crud-frontend.md).
 
 ---
@@ -114,7 +120,7 @@ For pages, use the reusable hooks and components instead: [crud-frontend.md](cru
   exactly like a missing one. `userId` and `id` always come from the server.
 - Admins have no special access to `owner` tables (private data).
 - "Admin" here means an **active admin**: role `admin` read fresh from D1 and a passkey sign-in from
-  the last 12 hours (`src/auth/admin.ts`). An admin signed in with a password or Google is treated
+  the last 12 hours (`isActiveAdmin`, `packages/shared/src/admin.ts`). An admin signed in with a password or Google is treated
   exactly like a user. Admin-only tables go in `src/resources/admin.ts`: they are served at
   `/api/admin/<name>` behind `requireAdmin`, the admin rate limit and the audit log.
 
@@ -315,7 +321,8 @@ Never edit an applied migration. Back up (D1 Time Travel) before deleting data.
 
 ## Startup checks (fail at once instead of exposing data)
 
-`defineResource` refuses: unknown access · non-strict schemas · `id` / owner in a schema ·
+`defineResource` refuses: unknown access · missing or empty `operations`, an unknown or repeated
+one · `middleware` or `hooks` for an operation not listed · non-strict schemas · `id` / owner in a schema ·
 `columns` from another table · no `id` in `columns` · public access on an owner-scoped table (or
 the reverse) · `includable` names that aren't relations. On first use: `linkable: 'public'` to a
 private table, `hasMany` without a matching list, `hasOne` without a unique column.

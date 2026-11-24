@@ -1,6 +1,26 @@
 # Plan: only the necessary endpoints
 
-Status: **planned, not built yet.**
+Status: **built** (phases 1–5). Phase 6, the merge to `main`, waits for a yes.
+
+Differences from this plan, found while building:
+- **`/callback/:id` with Google on:** only `/callback/google` answers; any other id is 404 too.
+- **The 404s:** switched-off Better Auth endpoints give the API's own `{ code: 'NOT_FOUND' }` 404
+  (the check in `src/index.ts` runs first), the same answer as an unknown path.
+- **`/verify-password` gone:** it was in the rate limits; the tests now check the password limits on
+  `change-password` and `delete-user`.
+- **The admin audit test** used `admin/create-user` (now off); it uses `admin/ban-user`.
+- **The page tag:** the Worker also strips `ETag` / `Last-Modified` and ignores the browser's
+  "if changed since" headers for the page, so a changed setting can't be hidden by a 304.
+  `run_worker_first` is `["/*", "!/assets/*", "!/favicon.svg"]` (wrangler refuses `/api/*` next to
+  `/*` as redundant). Checked locally: the page keeps every `_headers` header (CSP, HSTS…).
+- **Vite:** `vite.config.ts` imports the API's `publicConfigFromVars()`, so `dev` / `build` /
+  `preview` run with `--configLoader runner` (the workspace packages are TypeScript). `@types/node`
+  added as a dev dependency for `tsconfig.node.json`.
+- **Admin status on the site:** when the server answers `ADMIN_REAUTH_REQUIRED`, that session is
+  shown as not active even if the site's 60 s copy still says active; a new (passkey) sign-in starts fresh.
+- **`crudClient` operations** come only from the API's types (`CrudOperations['name']`, 4th type
+  argument): no second list to keep in step. Row types come from `CrudRows` (replaces `AdminRows`).
+- **`AppType`** keeps only each table's listed routes too (checked in `test/crud/types.test.ts`).
 Goal: this repo is a template used in many projects, so it should answer only what its pages
 need. Every endpoint is either **used by the website** or **gone**: unknown paths get the same
 404 as missing ones.

@@ -54,13 +54,19 @@ try {
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
   page.on('dialog', (d) => void d.accept()) // the browser's "leave site?" prompt on full page loads
   const requests: { method: string; url: string; body: string | null }[] = []
+  const apiPaths = new Set<string>() // every /api path the site called
   page.on('request', (r) => {
     if (r.url().includes('/api/demo-') || r.url().includes('/api/admin/demo-')) requests.push({ method: r.method(), url: r.url(), body: r.postData() })
+    const u = new URL(r.url())
+    if (u.pathname.startsWith('/api/')) apiPaths.add(u.pathname)
   })
 
   const email = `e2e-crud-${Date.now()}@example.com`
+  await page.goto(`${BASE}/auth/sign-up`)
+  const config = await page.evaluate(() => JSON.parse(document.getElementById('app-config')?.textContent ?? 'null'))
+  check(config && typeof config.appName === 'string' && typeof config.email === 'boolean' && !('password' in config), `config in the page: ${JSON.stringify(config)}`)
   await signUp(page, email)
-  step('signed up')
+  step('the config is in the page (no request for it); signed up')
 
   // ── projects and tags ──
   await page.goto(`${BASE}/demo/projects`)
@@ -132,6 +138,13 @@ try {
   await page.waitForURL(/project=/)
   await page.waitForFunction(() => document.querySelectorAll('li').length === 1)
   step('filter by project → 1 note')
+  await page.goto(`${BASE}/demo/projects`)
+  await page.getByRole('link', { name: 'House' }).click()
+  await page.getByRole('heading', { name: 'House' }).waitFor()
+  await page.getByRole('link', { name: 'Buy milk' }).waitFor()
+  check(requests.some((r) => r.method === 'GET' && /\/api\/demo-notes\?.*projectId=/.test(r.url)), "project page: the notes list filtered by the project")
+  step("the project page lists its notes (through the filtered notes list)")
+  await page.goto(`${BASE}/demo/notes`)
   await page.getByLabel('Project').selectOption({ label: 'Any project' })
   await page.getByLabel('Sort').selectOption({ label: 'Title A–Z' })
   await page.waitForFunction(() => document.querySelector('li a')?.textContent === 'Buy milk')
@@ -262,6 +275,13 @@ try {
   await page.getByText(/create demo-announcements/).first().waitFor()
   await page.getByText(/update demo-announcements/).first().waitFor()
   step('both changes are in the audit log')
+  const removed = [...apiPaths].filter((p) => p === '/api/me' || p === '/api/public-config' || p === '/api/health' || /^\/api\/demo-projects\/[^/]+\/notes$/.test(p))
+  check(removed.length === 0, `no request to a removed route: ${removed.join(', ')}`)
+  for (const p of ['/api/me', '/api/public-config', '/api/health', '/api/auth/verify-password', '/api/auth/ok']) {
+    const status = await page.evaluate((path) => fetch(path, { method: path.includes('verify') ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: path.includes('verify') ? '{}' : undefined }).then((r) => r.status), p)
+    check(status === 404, `${p} → ${status}`)
+  }
+  step(`no request to a removed route; they answer 404 (${apiPaths.size} different /api paths used)`)
   console.log('\nALL PASSED')
 } catch (err) {
   await page.screenshot({ path: `${OUT}/failure.png`, fullPage: true }).catch(() => {})

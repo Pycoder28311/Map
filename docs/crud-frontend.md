@@ -22,13 +22,17 @@ used through this code.
 **1. One line in `src/lib/resources.ts`**
 
 ```ts
-export type Thing = RowOf<'things'>                       // the row type, from the API's own types
-export const things = crudClient<Thing, CreateThing, UpdateThing, { categoryId?: string | null }, { category: Category | null }>(
-  'things',
-  { invalidates: ['categories'] },                          // other tables to refresh after a change
-)
-// admin-only table (served at /api/admin/<name>): crudClient<…>('things', { admin: true }),
-// with its row type added to AdminRows in apps/api/src/index.ts
+export type Thing = CrudRows['things']                    // the row type, from the API's own types
+export const things = crudClient<
+  Thing,
+  CreateThing,
+  UpdateThing,
+  CrudOperations['things'],                                // only these hooks exist (the API's `operations`)
+  { categoryId?: string | null },                          // filters
+  { category: Category | null }                            // includes
+>('things', { invalidates: ['categories'] })               // other tables to refresh after a change
+// admin-only table (served at /api/admin/<name>): crudClient<…>('things', { admin: true })
+// CrudRows / CrudOperations: add the table to CrudTables in apps/api/src/index.ts
 ```
 
 **2. A page**
@@ -46,7 +50,7 @@ const form = useCrudForm(createThingSchema, { defaults: { name: '' }, onSubmit: 
 
 ## Setup
 
-### `crudClient<Row, Create, Update, Filters, Includes, Children>(name, options?)`
+### `crudClient<Row, Create, Update, Ops, Filters, Includes>(name, options?)`
 
 | Argument | Meaning |
 |---|---|
@@ -57,26 +61,26 @@ const form = useCrudForm(createThingSchema, { defaults: { name: '' }, onSubmit: 
 
 | Type | From |
 |---|---|
-| `Row` | `RowOf<'name'>`: the API's `GET /:id` response (`AppType`), or `AdminRows['name']` for admin tables |
+| `Row` | `CrudRows['name']`: a row as the API sends it (`apps/api/src/index.ts`) |
 | `Create` / `Update` | `z.input` of the shared schemas in `packages/shared` |
+| `Ops` | `CrudOperations['name']`: the table's `operations`. Only their hooks exist (below) |
 | `Filters` | The filter fields of the table's `lists`, e.g. `{ projectId?: string \| null; done?: boolean }` |
 | `Includes` | The relations `?include=` can add, e.g. `{ project: Project \| null; tags: Tag[] }` |
-| `Children` | Rows of each one-to-many relation (`GET /:id/<relation>`), e.g. `{ notes: Note }` |
 
-A wrong filter, include or field name is a TypeScript error.
+A wrong filter, include or field name is a TypeScript error, and so is a hook for an operation
+the table doesn't have (e.g. `useItem` on a table without `get`).
 
 ## Data hooks
 
-| Function | Arguments | Gives |
+| Function (operation) | Arguments | Gives |
 |---|---|---|
-| `useList(query?, opts?)` | `query: { sort?, limit?, ...Filters }` · `opts: { include?, staleTime?, enabled?, refetchInterval? }` | `rows` (all loaded pages), `fetchNextPage`, `hasNextPage`, states |
-| `useItem(id, opts?)` | `id` · `opts: { include?, staleTime?, enabled? }` | `data`: one row (+ included relations) |
-| `useChildren(id, relation, query?, opts?)` | `id` · `relation` · `query: { sort?, limit? }` | Like `useList`, for `GET /:id/<relation>` |
-| `useCreate(opts?)` | `opts: { onSuccess?, onError? }` | `mutate(input)` / `mutateAsync(input)` |
-| `useUpdate(opts?)` | `opts: { optimistic?, onSuccess?, onError? }` | `mutate({ id, data })` |
-| `useRemove(opts?)` | `opts: { optimistic?, onSuccess?, onError? }` | `mutate(id)` |
-| `prefetch(id, opts?)` | `id` · `opts: { include? }` | Loads a row before its page opens (on hover) |
-| `invalidate(id?)` | `id?` | Refreshes one row, or everything of the table |
+| `useList(query?, opts?)` (`list`) | `query: { sort?, limit?, ...Filters }` · `opts: { include?, staleTime?, enabled?, refetchInterval? }` | `rows` (all loaded pages), `fetchNextPage`, `hasNextPage`, states |
+| `useItem(id, opts?)` (`get`) | `id` · `opts: { include?, staleTime?, enabled? }` | `data`: one row (+ included relations) |
+| `useCreate(opts?)` (`create`) | `opts: { onSuccess?, onError? }` | `mutate(input)` / `mutateAsync(input)` |
+| `useUpdate(opts?)` (`update`) | `opts: { optimistic?, onSuccess?, onError? }` | `mutate({ id, data })` |
+| `useRemove(opts?)` (`remove`) | `opts: { optimistic?, onSuccess?, onError? }` | `mutate(id)` |
+| `prefetch(id, opts?)` (`get`) | `id` · `opts: { include? }` | Loads a row before its page opens (on hover) |
+| `invalidate(id?)` (always) | `id?` | Refreshes one row, or everything of the table |
 
 **After a change:**
 - **create:** the new row is cached; this table's lists and the `invalidates` tables refresh.
@@ -98,7 +102,7 @@ list has one). Paging is "Load more", never page numbers or totals. `null` filte
 |---|---|
 | `crudErrorMessage(err)` | A readable message per code: `NOT_FOUND`, `ALREADY_EXISTS`, `HAS_RELATED_ITEMS`, `INVALID_REFERENCE`, `PAYLOAD_TOO_LARGE`, 429, network errors. The server's message for validation. Never internals: 5xx and unknown errors give "Something went wrong" |
 | `fieldErrors(err)` | `VALIDATION_ERROR` "`title: Too short`" → `{ title: 'Too short' }` |
-| `useCrudErrorHandler()` | Returns `handle(err)`. **401** → sign-in, then back to this page. **`ADMIN_REAUTH_REQUIRED`** → refreshes `/api/me`, so `RequireAdmin` shows its passkey sign-in. Returns `false` for anything else |
+| `useCrudErrorHandler()` | Returns `handle(err)`. **401** → sign-in, then back to this page. **`ADMIN_REAUTH_REQUIRED`** → marks this session as not active and reloads the session (`lib/admin-status.ts`), so `RequireAdmin` shows its passkey sign-in. Returns `false` for anything else |
 
 `useCrudForm` and `<ConfirmDelete>` already use all three. In custom code:
 `onError: (e) => handle(e) || setError(e)` and `<CrudError error={error} />`.
@@ -214,7 +218,7 @@ While a form has unsaved changes, its values are kept in this tab's `sessionStor
 `render` covers anything else (dates, rich text…). Required marks (`*`), `maxLength` and the most
 tags allowed come from the schema.
 
-The `list` the components take is any `ListResult`: from `useList`, `useChildren`, or
+The `list` the components take is any `ListResult`: from `useList` or
 **`usePagedSource(key, fetchPage)`**, which turns any other cursor-paginated endpoint into the same
 shape.
 
@@ -254,7 +258,7 @@ are admin-only.
 | `/demo/notes` | filters and sort in the address, Load more, a done checkbox that changes at once (optimistic), delete with confirm, preloading a note on hover |
 | `/demo/notes/new`, `/demo/notes/:id/edit` | forms with a project picker, tag checkboxes and a link (`safeUrlSchema`); edit sends only the changes; drafts and the leave warning |
 | `/demo/notes/:id` | `include: ['project', 'tags']` |
-| `/demo/projects`, `/demo/projects/:id` | rename, the project's notes (`useChildren`), a quick note that refreshes them (`invalidates`) |
+| `/demo/projects`, `/demo/projects/:id` | rename, the project's notes (`demoNotes.useList({ projectId })`), a quick note that refreshes them (`invalidates`) |
 | `/demo/tags` | add, rename inline, a duplicate name → "This already exists." |
 | `/admin/demo-announcements` | `<CrudTable>` on an admin table: passkey admins only, every change in the audit log |
 
@@ -263,7 +267,7 @@ are admin-only.
    - the pages (`routes/demo/`, `routes/admin/demo-announcements.tsx`), their routes in `main.tsx`
      and the links in `App.tsx` and `routes/admin/index.tsx`;
    - the `demo*` lines in `lib/resources.ts`;
-   - the routes in `apps/api/src/index.ts` (and `AdminRows`);
+   - the routes in `apps/api/src/index.ts` (and `CrudTables`);
    - `resources/demo.ts` and its entries in `resources/index.ts` and `resources/admin.ts`;
    - `packages/shared/src/demo.ts`;
    - `test/demo.test.ts`, `test/request-costs.test.ts` (or point it at your own tables), and
