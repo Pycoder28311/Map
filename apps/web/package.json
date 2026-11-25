@@ -10,7 +10,7 @@
     "preview": "vite preview --configLoader runner",
     "typecheck": "npm run typecheck -w @backendformat/api && tsc && tsc -p tsconfig.node.json && tsc -p test",
     "test": "vitest run",
-    "e2e": "node e2e/crud.e2e.ts"
+    "e2e": "node e2e/auth.e2e.ts"
   },
   "dependencies": {
     "@backendformat/shared": "^0.0.0",

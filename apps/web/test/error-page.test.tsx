@@ -32,8 +32,8 @@ describe('<ErrorPage>', () => {
     expect(screen.getByRole('main')).toBeTruthy()
   })
   it('401: a Sign in link that comes back to this page', () => {
-    renderWithProviders(<ErrorPage status={401} />, '/demo/notes?done=true')
-    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/auth/sign-in?next=%2Fdemo%2Fnotes%3Fdone%3Dtrue')
+    renderWithProviders(<ErrorPage status={401} />, '/notes?done=true')
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/auth/sign-in?next=%2Fnotes%3Fdone%3Dtrue')
   })
   it('temporary problems offer "Try again"; 403 does not', () => {
     renderWithProviders(<ErrorPage status={0} />)

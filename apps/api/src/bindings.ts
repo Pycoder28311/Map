@@ -3,7 +3,6 @@
 export type Bindings = {
   // bindings (wrangler.jsonc)
   DB: D1Database
-  BUCKET: R2Bucket // not used by auth; kept for the file features that come later
   ASSETS: Fetcher
   AUTH_STRICT: RateLimit // 5/min per IP + action: sign-in, sign-up, password and email actions
   AUTH_EMAIL: RateLimit // 5/min per email + action: the same actions, against attacks from many IPs

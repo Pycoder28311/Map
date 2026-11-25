@@ -1,6 +1,7 @@
 import { isActiveAdmin } from '@backendformat/shared'
 import { env } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
+import { handle } from './fixtures/app'
 import { Client, eventually, STRONG_PASSWORD } from './helpers'
 import { PasskeyDevice } from './passkey-device'
 
@@ -13,6 +14,17 @@ async function signedUp(name = 'pk') {
   expect((await c.signUp(email)).status).toBe(200)
   const id = await c.userId()
   return Object.assign(c, { email, userId: id })
+}
+
+/**
+ * GET of an admin table, with this client's cookies. The real app has no admin tables (a clean
+ * template), so this goes through the test app (fixtures/app.ts): the same middleware, Better Auth,
+ * D1 and admin router, with the example admin table at /api/admin/audit.
+ */
+function adminGet(c: Client) {
+  const viaTestApp = new Client(c.ip, (req) => handle(req))
+  viaTestApp.cookies = c.cookies
+  return viaTestApp.fetch('/api/admin/audit')
 }
 
 /** The browser's two steps for adding a passkey: options, then the device's answer */
@@ -106,7 +118,7 @@ describe('admins and passkeys', () => {
     // the website's rule (shared isActiveAdmin on its get-session copy) gives the server's answer
     const weakSession = await weak.session()
     expect(isActiveAdmin(weakSession?.user, weakSession?.session)).toBe(false)
-    const r1 = await weak.fetch('/api/admin/demo-announcements')
+    const r1 = await adminGet(weak)
     expect(r1.status).toBe(403)
     expect((await json<{ code: string }>(r1)).code).toBe('ADMIN_REAUTH_REQUIRED')
 
@@ -116,7 +128,7 @@ describe('admins and passkeys', () => {
     const strongSession = await strong.session()
     expect(isActiveAdmin(strongSession?.user, strongSession?.session)).toBe(true)
     expect(strongSession?.session.strongAuth).toBe(true)
-    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200)
+    expect((await adminGet(strong)).status).toBe(200)
   })
 
   it('an admin who has a passkey can add or remove passkeys only from a passkey session', async () => {
@@ -150,26 +162,26 @@ describe('admins and passkeys', () => {
     expect((await addPasskey(u, device)).status).toBe(200)
     const strong = new Client()
     expect((await passkeySignIn(strong, device)).status).toBe(200)
-    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200)
+    expect((await adminGet(strong)).status).toBe(200)
 
     // demoted while the 60-second cookie copy still says "admin": refused on the very next request,
     // with the same 404 as any non-admin
     await env.DB.prepare("UPDATE user SET role = 'user' WHERE id = ?").bind(u.userId).run()
-    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(404)
+    expect((await adminGet(strong)).status).toBe(404)
     await makeAdmin(u.userId)
-    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200)
+    expect((await adminGet(strong)).status).toBe(200)
 
     // banned
     await env.DB.prepare('UPDATE user SET banned = 1, ban_expires = NULL WHERE id = ?').bind(u.userId).run()
-    expect((await strong.fetch('/api/admin/demo-announcements')).status).not.toBe(200)
+    expect((await adminGet(strong)).status).not.toBe(200)
     await env.DB.prepare('UPDATE user SET banned = 0 WHERE id = ?').bind(u.userId).run()
-    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200)
+    expect((await adminGet(strong)).status).toBe(200)
 
     // the passkey sign-in was 12 hours ago
     await env.DB.prepare('UPDATE session SET created_at = ? WHERE user_id = ? AND strong_auth = 1')
       .bind(Date.now() - 12 * 60 * 60 * 1000 - 1000, u.userId)
       .run()
-    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(403)
+    expect((await adminGet(strong)).status).toBe(403)
   })
 
   it("every endpoint of Better Auth's admin plugin is off, even for an active admin; bans still work", async () => {
@@ -179,7 +191,7 @@ describe('admins and passkeys', () => {
     expect((await addPasskey(u, device)).status).toBe(200)
     const strong = new Client()
     expect((await passkeySignIn(strong, device)).status).toBe(200)
-    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200) // an active admin
+    expect((await adminGet(strong)).status).toBe(200) // an active admin
     const other = await signedUp('target')
     for (const [path, body] of [
       ['/api/auth/admin/list-users', null],

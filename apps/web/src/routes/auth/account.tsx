@@ -37,14 +37,8 @@ export default function Account() {
       <h1>Your account</h1>
       <p>
         Signed in as <b>{user.email}</b>
-        {user.role === 'admin' && ' (admin)'}
+        {user.role === 'admin' && (adminActive ? ' (admin)' : ' (admin: sign in with your passkey to use admin pages)')}
       </p>
-      {user.role === 'admin' && (
-        <p>
-          <Link to="/admin/demo-announcements">Admin: announcements (demo)</Link>
-          {!adminActive && ' — need a passkey sign-in from the last 12 hours'}
-        </p>
-      )}
       <p>Sign-in methods: {methods}</p>
 
       <Profile name={user.name} />

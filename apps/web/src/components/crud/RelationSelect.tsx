@@ -3,7 +3,7 @@ import { CrudError } from './CrudError'
 import { LoadMore } from './LoadMore'
 
 type Props<T extends { id: string }> = {
-  /** The other table's crudClient, e.g. demoProjects */
+  /** The other table's crudClient, e.g. projects */
   client: ListSource<T>
   value: string | null | undefined
   onChange: (id: string | null) => void

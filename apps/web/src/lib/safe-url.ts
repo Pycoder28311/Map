@@ -6,7 +6,7 @@ import { safeNext } from './next'
 export type SafeHref = { kind: 'internal'; path: string } | { kind: 'external'; href: string } | null
 
 /**
- * - a path on this site ("/demo/notes") or a full address of this site → internal (router link)
+ * - a path on this site ("/notes") or a full address of this site → internal (router link)
  * - another site over https/http → external (opens in a new tab, without access to this page)
  * - anything else (javascript:, data:, "//host", not a string…) → null: show it as text only
  */

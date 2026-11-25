@@ -76,8 +76,8 @@ src/
 │   ├── me.ts              GET /api/me/events (the security log; 404 while it is off)
 │   └── admin.ts           /api/admin/* (requireAdmin once, then the admin tables)
 ├── lib/crud/              the reusable CRUD system (docs/crud.md)
-├── resources/             one defineResource() per real table (demo.ts: the demo feature); admin.ts = admin tables
-└── db/                    Drizzle: auth tables (generated) + auth_event + demo_* tables
+├── resources/             one defineResource() per table (index.ts lists them); admin.ts = admin tables
+└── db/                    Drizzle: auth tables (generated) + auth_event, then your tables
 test/                      tests (auth, passkeys, admin, CRUD) in a local Workers runtime (npm test)
 ```
 
@@ -104,7 +104,7 @@ Only what the pages use. Everything else answers the same 404 as an unknown path
 - **Ours**: only with `SECURITY_LOG: true`: `GET /api/me/events?limit=&before=` (security log). The user and session come from
   `get-session` (every page already loads it).
 - **CRUD tables**: only the `operations` each one lists (docs/crud.md); admin tables under
-  `/api/admin/<table>` (`src/resources/admin.ts`). The demo has 18.
+  `/api/admin/<table>` (`src/resources/admin.ts`). The template has none yet.
 
 ## Admin
 

@@ -16,8 +16,7 @@ import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
 import { checkEnv } from './middleware/env'
 import { rateLimit } from './middleware/rate-limit'
-import { crudRoutes, type OpsOf, type OutOf } from './lib/crud'
-import { demoAnnouncements, demoNotes, demoProjects, demoTags } from './resources/demo'
+import type { OpsOf, OutOf } from './lib/crud'
 import { adminRoutes } from './routes/admin'
 import { me } from './routes/me'
 
@@ -51,7 +50,7 @@ app.use(
   }),
 )
 
-// Better Auth: sign-up, sign-in, sessions, passwords, Google, email codes, admin (GET/POST /api/auth/*)
+// Better Auth: sign-up, sign-in, sessions, passwords, Google, passkeys (GET/POST /api/auth/*)
 app.on(['GET', 'POST'], '/auth/*', (c) => getAuth(c.env).handler(c.req.raw))
 
 app.onError((err, c) => {
@@ -70,22 +69,18 @@ app.notFound(() => notFound())
 // Chained so the route types are kept in AppType for the typed client in apps/web
 const routes = app
   .route('/me', me)
-  // CRUD tables (docs/crud.md). Demo feature: docs/crud-frontend-plan.md §8
-  .route('/demo-projects', crudRoutes(demoProjects))
-  .route('/demo-notes', crudRoutes(demoNotes))
-  .route('/demo-tags', crudRoutes(demoTags))
+  // CRUD tables (docs/crud.md), one line each: .route('/notes', crudRoutes(notes))
   // Admin only (active admin: passkey sign-in < 12 h ago), see routes/admin.ts
   .route('/admin', adminRoutes())
 
 export type AppType = typeof routes
 
-/** Every CRUD table by name (public ones above, admin ones in resources/admin.ts) */
-type CrudTables = {
-  'demo-projects': typeof demoProjects
-  'demo-notes': typeof demoNotes
-  'demo-tags': typeof demoTags
-  'demo-announcements': typeof demoAnnouncements
-}
+/**
+ * Every CRUD table by name (public ones above, admin ones in resources/admin.ts), e.g.
+ *   notes: typeof notes
+ * apps/web's registry (src/lib/resources.ts) reads row types and operations from here.
+ */
+type CrudTables = Record<never, never>
 
 /** Rows as the API sends them (JSON: dates as strings). apps/web reads its row types from here */
 export type CrudRows = { [K in keyof CrudTables]: JSONParsed<OutOf<CrudTables[K]>> }

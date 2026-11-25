@@ -12,7 +12,7 @@ import { csrfProtection } from '../../src/middleware/csrf'
 import { checkEnv } from '../../src/middleware/env'
 import { rateLimit } from '../../src/middleware/rate-limit'
 import { adminRoutes } from '../../src/routes/admin'
-import { audit, cachedPosts, categories, invoices, notes, posts, projects, settings, tags } from './resources'
+import { audit, cachedPosts, categories, invoices, notes, posts, projects, settings, tags, tagsNoGet } from './resources'
 
 const app = new Hono<AppEnv>().basePath('/api')
 app.use(checkEnv)
@@ -37,6 +37,7 @@ export const routes = app
   .route('/projects', crudRoutes(projects))
   .route('/notes', crudRoutes(notes))
   .route('/tags', crudRoutes(tags))
+  .route('/tags-no-get', crudRoutes(tagsNoGet))
   .route('/settings', crudRoutes(settings))
   .route('/invoices', crudRoutes(invoices))
   .route('/posts', crudRoutes(posts))

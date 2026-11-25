@@ -1,6 +1,9 @@
 # BackendFormat
 
-React website + Cloudflare Worker API in one npm workspace.
+A reusable starting point for websites: React website + Cloudflare Worker API in one npm workspace,
+with sign-in (password, Google, passkeys), an admin gate, a reusable CRUD system and caching.
+It starts empty: no tables of its own besides the sign-in ones, no example pages. Copy it, run
+`npm run init-site` and add your tables ([Start a new site](#start-a-new-site)).
 
 | Folder | What | Main libraries |
 |---|---|---|
@@ -11,9 +14,9 @@ React website + Cloudflare Worker API in one npm workspace.
 **Adding tables:** the reusable CRUD system (`apps/api/src/lib/crud`) gives a table list / get /
 create / update / remove with security, pagination, relations and generated indexes —
 see [docs/crud.md](docs/crud.md). Its frontend (typed hooks, forms, lists, tables, relation pickers)
-is reusable too: one line per table — see [docs/crud-frontend.md](docs/crud-frontend.md). The demo
-pages (`/demo`, `/admin/demo-announcements`) use all of it. D1 rows read / written by every request:
-[docs/request-costs.md](docs/request-costs.md).
+is reusable too: one line per table — see [docs/crud-frontend.md](docs/crud-frontend.md). The
+`add-table` skill (`.claude/skills/add-table`) walks through it. D1 rows read / written by every
+request: [docs/request-costs.md](docs/request-costs.md).
 
 In production **one Worker** serves everything: `/api/*` runs Hono, every other path is the React build.
 The site and the API share one origin, so Better Auth cookies need no CORS setup.
@@ -33,12 +36,31 @@ Pages are plain HTML with no styling, and only show the options that are switche
 writes which ones are on into the page itself (`<script id="app-config" type="application/json">`),
 so no request is needed for it. Every rule is enforced by the API, not by the pages.
 
-The API answers only what the pages use: **41 requests** with email and Google set up (18 CRUD
-routes of the demo tables, 23 of Better Auth); 38 with only one of them, 35 with neither, 23
-without the demo. Switching on the security log (`"SECURITY_LOG": true` in
-`apps/api/wrangler.jsonc`, off by default) adds 1: `GET /api/me/events`. Admin-only routes live under `/api/admin/*` and answer 404 to
-anyone who isn't an admin (apps/api/README.md, "Admin"). Anything else is the same 404 as an unknown path
-([docs/minimal-endpoints-plan.md](docs/minimal-endpoints-plan.md)).
+The API answers only what the pages use: **23 requests** of Better Auth with email and Google set
+up, 20 with only one of them, 17 with neither, plus the CRUD routes of the tables you add.
+Switching on the security log (`"SECURITY_LOG": true` in `apps/api/wrangler.jsonc`, off by
+default) adds 1: `GET /api/me/events`. Admin-only routes live under `/api/admin/*` and answer 404
+to anyone who isn't an admin (apps/api/README.md, "Admin"). Anything else is the same 404 as an
+unknown path.
+
+## Start a new site
+
+1. Copy this repository (GitHub → Use this template, or clone it and push to a new repository).
+2. `npm install`
+3. Give the copy its own Cloudflare names, so it never shares the template's Worker, database or
+   rate-limit counters:
+   ```bash
+   npm run init-site -- --name my-site --app-name "My Site"
+   npm run init-site -- --create-db     # creates the D1 database (logs in to Cloudflare) and saves its id
+   ```
+4. Local development: [First-time setup](#first-time-setup).
+5. Cloudflare: Workers & Pages → Create → Import a repository, with the settings in
+   [Deploying to Cloudflare](#deploying-to-cloudflare). Then the Worker's Settings → Variables and
+   Secrets: at least `BETTER_AUTH_URL` (your site's address), `BETTER_AUTH_SECRET` (32+ random
+   characters, e.g. `openssl rand -base64 32`) and the two Turnstile keys (required on a public
+   site). Optional: Google, email (Resend), `ADMIN_EMAILS`. The full list:
+   [apps/api/README.md](apps/api/README.md#variables-and-secrets-cloudflare--worker--settings--variables-and-secrets).
+6. Add your tables with the `add-table` skill, or by hand: [docs/crud.md](docs/crud.md).
 
 ## First-time setup
 
@@ -53,7 +75,7 @@ npm run db:migrate:local                      # create the tables in the local D
 Two terminals:
 
 ```bash
-npm run dev:api   # wrangler dev on http://localhost:8787 (local D1 + R2)
+npm run dev:api   # wrangler dev on http://localhost:8787 (local D1)
 npm run dev:web   # Vite on http://localhost:5173 — open this one; it proxies /api to the Worker
 ```
 
@@ -104,5 +126,5 @@ npm run build
 npm test              # both apps:
                       #   apps/api: auth + CRUD tests in a local Workers runtime (no internet, no remote database)
                       #   apps/web: hooks and components in jsdom with a fake API (no network)
-npm run e2e -w apps/web   # one browser run through the demo pages (docs/crud-frontend.md#tests)
+npm run e2e -w apps/web   # one browser run: sign-up, sign-in, passkey, admin gate (apps/web/e2e/auth.e2e.ts)
 ```

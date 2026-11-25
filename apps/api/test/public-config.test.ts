@@ -46,7 +46,7 @@ async function configIn(res: Response) {
 
 describe('public config in the page', () => {
   it('every page (/, /auth/sign-in, any SPA path) carries it, with the values of this deploy', async () => {
-    for (const path of ['/', '/auth/sign-in', '/demo/notes/123']) {
+    for (const path of ['/', '/auth/sign-in', '/notes/123']) {
       expect(await configIn(await get(path))).toEqual({ appName: 'BackendFormat', email: false, google: false, turnstileSiteKey: null, securityLog: true })
     }
     const on = await get('/', {

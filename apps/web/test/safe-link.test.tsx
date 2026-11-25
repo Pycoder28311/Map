@@ -32,8 +32,8 @@ describe('safeUrlSchema (the shared rule: API and forms)', () => {
 
 describe('safeHref (checked again when showing)', () => {
   it('this site → internal, other sites → external, anything else → null', () => {
-    expect(safeHref('/demo/notes?x=1')).toEqual({ kind: 'internal', path: '/demo/notes?x=1' })
-    expect(safeHref(`${window.location.origin}/demo`)).toEqual({ kind: 'internal', path: '/demo' })
+    expect(safeHref('/notes?x=1')).toEqual({ kind: 'internal', path: '/notes?x=1' })
+    expect(safeHref(`${window.location.origin}/about`)).toEqual({ kind: 'internal', path: '/about' })
     expect(safeHref('https://example.com/x')).toEqual({ kind: 'external', href: 'https://example.com/x' })
     for (const bad of BAD) expect(safeHref(bad)).toBeNull()
     expect(safeHref(null)).toBeNull()
@@ -50,8 +50,8 @@ describe('<SafeLink>', () => {
     expect(a.getAttribute('rel')).toBe('noopener noreferrer nofollow')
   })
   it('internal: a router link', () => {
-    renderWithProviders(<SafeLink href="/demo/notes">Notes</SafeLink>)
-    expect(screen.getByRole('link', { name: 'Notes' }).getAttribute('href')).toBe('/demo/notes')
+    renderWithProviders(<SafeLink href="/notes">Notes</SafeLink>)
+    expect(screen.getByRole('link', { name: 'Notes' }).getAttribute('href')).toBe('/notes')
     expect(screen.getByRole('link', { name: 'Notes' }).getAttribute('target')).toBeNull()
   })
   it.each(BAD)('unsafe %s: text only, never a link', (url) => {

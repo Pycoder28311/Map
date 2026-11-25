@@ -10,7 +10,7 @@ const tables = async () =>
 describe('CRUD tables are WITHOUT ROWID (scripts/generate-migration.mjs)', () => {
   it('every table made with table() / junction() — real and test-only — after the migrations', async () => {
     const all = await tables()
-    expect(CRUD_TABLE_NAMES.size).toBeGreaterThan(10)
+    expect(CRUD_TABLE_NAMES.size).toBeGreaterThan(5) // the test-only tables, at least
     for (const name of CRUD_TABLE_NAMES) {
       expect(all.has(name), `${name} exists`).toBe(true)
       expect(all.get(name), `${name} must be WITHOUT ROWID: was the migration made with npm run db:generate?`).toMatch(/\)\s*WITHOUT ROWID\s*$/i)

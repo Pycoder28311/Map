@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Messages } from './components/Messages'
+import { appConfig } from './lib/app-config'
 import { signOut, useSession } from './lib/auth-client'
 import { urlErrorMessage } from './lib/use-action'
 
@@ -15,7 +16,7 @@ export default function App() {
 
   return (
     <main>
-      <h1>BackendFormat</h1>
+      <h1>{appConfig.appName}</h1>
       <Messages error={urlError} />
       {session ? (
         <>
@@ -25,14 +26,6 @@ export default function App() {
           <p>
             <Link to="/auth/account">Your account</Link>
           </p>
-          <p>
-            <Link to="/demo">Demo: notes, projects and tags</Link>
-          </p>
-          {session.user.role === 'admin' && (
-            <p>
-              <Link to="/admin/demo-announcements">Admin: announcements (demo)</Link>
-            </p>
-          )}
           <p>
             <button type="button" onClick={() => signOut()}>
               Sign out

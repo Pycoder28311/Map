@@ -1,7 +1,8 @@
 import { hc } from 'hono/client'
 import { describe, expectTypeOf, it } from 'vitest'
-import type { AppType, CrudOperations } from '../../src/index'
+import type { OpsOf } from '../../src/lib/crud'
 import type { TestAppType } from '../fixtures/app'
+import type { tagsNoGet } from '../fixtures/resources'
 
 // Compile-time checks: the typed client (what apps/web uses) knows the CRUD routes, inputs and outputs.
 describe('typed client', () => {
@@ -24,12 +25,12 @@ describe('typed client', () => {
   })
 
   it("keeps ONLY the resource's operations in the route types", () => {
-    const api = hc<AppType>('http://localhost')
-    expectTypeOf<CrudOperations['demo-tags']>().toEqualTypeOf<'list' | 'create' | 'update' | 'remove'>()
-    expectTypeOf(api.api['demo-tags'].$get).toBeFunction()
-    expectTypeOf(api.api['demo-tags'][':id'].$patch).toBeFunction()
-    // @ts-expect-error — demo-tags has no "get" operation, so GET /:id isn't in the types
-    const noGet = () => api.api['demo-tags'][':id'].$get({ param: { id: 'x' } })
+    const api = hc<TestAppType>('http://localhost')
+    expectTypeOf<OpsOf<typeof tagsNoGet>>().toEqualTypeOf<'list' | 'create' | 'update' | 'remove'>()
+    expectTypeOf(api.api['tags-no-get'].$get).toBeFunction()
+    expectTypeOf(api.api['tags-no-get'][':id'].$patch).toBeFunction()
+    // @ts-expect-error — tags-no-get has no "get" operation, so GET /:id isn't in the types
+    const noGet = () => api.api['tags-no-get'][':id'].$get({ param: { id: 'x' } })
     void noGet
   })
 })

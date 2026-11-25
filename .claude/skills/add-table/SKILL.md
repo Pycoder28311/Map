@@ -22,11 +22,14 @@ Read `docs/crud.md` first; it is the source of truth. Follow it exactly.
   private data or for things that change all the time (comments, chat). See "Caching" in docs/crud.md.
 
 ## Adding a table
-1. Table with `table()` + `lists` in `apps/api/src/db/schema.ts`.
+1. Table with `table()` + `lists` in `apps/api/src/db/schema.ts` (import `table`, `id`, `ownerId`, … from
+   `../lib/crud/table`). The test-only tables in `apps/api/test/fixtures/` show every kind:
+   owner, public, admin, belongs-to, one-to-one, many-to-many.
 2. zod schemas in `packages/shared/src/<name>.ts` (export from `packages/shared/src/index.ts`).
 3. `defineResource({...})` in `apps/api/src/resources/<name>.ts`; add it to `src/resources/index.ts`.
 4. `.route('/<name>', crudRoutes(<resource>))` in the `routes` chain of `apps/api/src/index.ts`
-   (admin tables: `src/resources/admin.ts` instead), and the table in `CrudTables` there.
+   (import `crudRoutes` from `./lib/crud`; admin tables: `src/resources/admin.ts` instead), and the
+   table in `CrudTables` there (it starts as `Record<never, never>`: make it an object type).
 5. Frontend: one `crudClient<CrudRows['<name>'], Create, Update, CrudOperations['<name>'], …>` line
    in `apps/web/src/lib/resources.ts` (docs/crud-frontend.md).
 6. `npm run db:generate -w apps/api` — review the SQL (no table rebuilds of referenced tables without telling the user).

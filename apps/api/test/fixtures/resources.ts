@@ -62,6 +62,17 @@ export const tags = defineResource({
   columns: { id: tag.id, name: tag.name },
 })
 
+/** The same tags with only some operations: no "get" (GET /:id), so its route and types don't exist */
+export const tagsNoGet = defineResource({
+  name: 'tags-no-get',
+  table: tag,
+  access: 'owner',
+  operations: ['list', 'create', 'update', 'remove'],
+  create: tagCreate,
+  update: tagCreate.partial(),
+  columns: { id: tag.id, name: tag.name },
+})
+
 const settingsCreate = z.object({ noteId: shortId, color: z.enum(['none', 'red', 'blue']).optional() }).strict()
 export const settings = defineResource({
   name: 'settings',
@@ -132,4 +143,4 @@ export const cachedPosts = defineResource({
   serialize: (row, ctx) => ({ ...row, viewer: ctx.user ? 'signed-in' : 'anonymous' }),
 })
 
-export const allResources = [projects, notes, tags, settings, invoices, posts, categories, audit, cachedPosts]
+export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts]

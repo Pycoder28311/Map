@@ -1,1 +1,0 @@
-ALTER TABLE `demo_note` ADD `url` text;

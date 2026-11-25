@@ -19,8 +19,8 @@ React site (Vite, React Router, TanStack Query). Plain HTML pages with no stylin
   ([docs/crud-frontend.md](../../docs/crud-frontend.md))
 - `src/lib/crud/draft.ts`, `leave.ts` — form drafts (`draftKey`) and "unsaved changes" warning (`warnOnLeave`)
 - `src/lib/safe-url.ts`, `src/components/SafeLink.tsx` — links from data: only http/https, checked again when shown
-- `src/lib/resources.ts` — one `crudClient()` line per table
-- `src/routes/demo/`, `src/routes/admin/demo-announcements.tsx` — the demo feature (uses all of the above)
+- `src/lib/resources.ts` — one `crudClient()` line per table (empty: an example in the comment)
+- `src/main.tsx` — the routes: add your pages there (`RequireAuth` / `RequireAdmin` around them)
 - `src/components/ClearCacheOnUserChange.tsx` — empties the React cache when the user changes
 - **Error pages** — one generic page for every status, texts in `src/lib/error-page.ts`:
   - `src/components/ErrorPage.tsx` — `<ErrorPage status={404 | 403 | 401 | 0 | 500…} />` (`inline` inside
@@ -37,4 +37,4 @@ React site (Vite, React Router, TanStack Query). Plain HTML pages with no stylin
 `npm run dev` proxies `/api` to `wrangler dev` on port 8787, so start `npm run dev:api` too.
 
 `npm test` — Vitest + Testing Library (`test/`, a fake API: no network) · `npm run e2e` — one
-Playwright run through the demo pages against `wrangler dev` with the local database (`e2e/`).
+Playwright run (sign-up, sign-in, passkey, admin gate) against `wrangler dev` with the local database (`e2e/`).

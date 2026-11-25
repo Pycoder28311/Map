@@ -211,9 +211,9 @@ describe('<CrudForm>', () => {
   it('401 while saving → sign-in page, coming back here', async () => {
     const api = fakeApi()
     api.fail((c) => c.method === 'POST', 401, 'UNAUTHORIZED')
-    renderWithProviders(<NewNote />, '/demo/notes/new')
+    renderWithProviders(<NewNote />, '/notes/new')
     await userEvent.type(screen.getByLabelText('Title *'), 'x')
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/auth/sign-in?next=%2Fdemo%2Fnotes%2Fnew'))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/auth/sign-in?next=%2Fnotes%2Fnew'))
   })
 })

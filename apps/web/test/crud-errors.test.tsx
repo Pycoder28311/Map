@@ -42,13 +42,13 @@ describe('fieldErrors', () => {
 
 describe('useCrudErrorHandler', () => {
   it('401 → sign-in, coming back to this page', () => {
-    const h = renderHookWithProviders(() => useCrudErrorHandler(), '/demo/notes?done=true')
+    const h = renderHookWithProviders(() => useCrudErrorHandler(), '/notes?done=true')
     let handled = false
     act(() => {
       handled = h.result.current(err(401, 'UNAUTHORIZED'))
     })
     expect(handled).toBe(true)
-    expect(screen.getByTestId('where').textContent).toBe('/auth/sign-in?next=%2Fdemo%2Fnotes%3Fdone%3Dtrue')
+    expect(screen.getByTestId('where').textContent).toBe('/auth/sign-in?next=%2Fnotes%3Fdone%3Dtrue')
   })
   it('ADMIN_REAUTH_REQUIRED → this session marked not active + session reloaded (RequireAdmin then asks for a passkey)', () => {
     const h = renderHookWithProviders(() => useCrudErrorHandler())

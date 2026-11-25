@@ -7,8 +7,7 @@ error code per table.
 - Data and logic: `apps/web/src/lib/crud/`
 - Components: `apps/web/src/components/crud/`
 - Registry (one line per table): `apps/web/src/lib/resources.ts`
-- Working example: the demo feature, at `/demo` and `/admin/demo-announcements`
-  (`apps/web/src/routes/demo/`)
+- Tests that show every part in use: `apps/web/test/crud-*.test.tsx`
 
 **Nothing here protects anything.** The server checks every request: signed in, owner, active
 admin, validation and rate limits. Browser checks only give quick feedback. The
@@ -54,7 +53,7 @@ const form = useCrudForm(createThingSchema, { defaults: { name: '' }, onSubmit: 
 
 | Argument | Meaning |
 |---|---|
-| `name` | The resource name, e.g. `'demo-notes'` (`a-z 0-9 -`, checked at startup) |
+| `name` | The resource name, e.g. `'notes'` (`a-z 0-9 -`, checked at startup) |
 | `options.admin` | `true` → `/api/admin/<name>` |
 | `options.invalidates` | Other tables whose cached lists and rows refresh after a change here |
 | `options.staleTime` | How long data counts as fresh (default 30 s). Only limits how fast changes by **others** appear |
@@ -239,42 +238,10 @@ Plain HTML like the rest of the site (no CSS framework). Row data is always show
 
 ```bash
 npm test -w apps/web       # Vitest + Testing Library (jsdom), with a fake API: no network
-npm run e2e -w apps/web    # one Playwright run through the demo pages (see apps/web/e2e/crud.e2e.ts)
+npm run e2e -w apps/web    # one Playwright run: sign-in flows and the admin gate (apps/web/e2e/auth.e2e.ts)
 ```
 
 The e2e run needs the built site served by `npm run dev:api` with the **local** database
 (`npm run build && npm run db:migrate:local`), and `apps/api/.dev.vars` with
 `BETTER_AUTH_URL=http://localhost:8787` and `PASSWORD_BREACH_CHECK=off`. The first time on a new
 computer, run `npx playwright install chromium`.
-
-## The demo feature
-
-Tables `demo_project`, `demo_note`, `demo_tag`, `demo_note_tag` and `demo_announcement`
-(migrations `0004_demo_crud.sql`, `0005_demo_note_url.sql`). Each user's projects, notes and tags are private; announcements
-are admin-only.
-
-| Page | Shows |
-|---|---|
-| `/demo/notes` | filters and sort in the address, Load more, a done checkbox that changes at once (optimistic), delete with confirm, preloading a note on hover |
-| `/demo/notes/new`, `/demo/notes/:id/edit` | forms with a project picker, tag checkboxes and a link (`safeUrlSchema`); edit sends only the changes; drafts and the leave warning |
-| `/demo/notes/:id` | `include: ['project', 'tags']` |
-| `/demo/projects`, `/demo/projects/:id` | rename, the project's notes (`demoNotes.useList({ projectId })`), a quick note that refreshes them (`invalidates`) |
-| `/demo/tags` | add, rename inline, a duplicate name → "This already exists." |
-| `/admin/demo-announcements` | `<CrudTable>` on an admin table: passkey admins only (others: "Page not found") |
-
-**To delete the demo later** (2 commits, as in [crud.md](crud.md#changing-tables-later)):
-1. Remove:
-   - the pages (`routes/demo/`, `routes/admin/demo-announcements.tsx`), their routes in `main.tsx`
-     and the links in `App.tsx` and `routes/admin/index.tsx`;
-   - the `demo*` lines in `lib/resources.ts`;
-   - the routes in `apps/api/src/index.ts` (and `CrudTables`);
-   - `resources/demo.ts` and its entries in `resources/index.ts` and `resources/admin.ts`;
-   - `packages/shared/src/demo.ts`;
-   - `test/demo.test.ts`, `test/request-costs.test.ts` (or point it at your own tables), and
-     `e2e/crud.e2e.ts`.
-
-   Then deploy.
-2. Remove the `demo*` tables from `apps/api/src/db/schema.ts`, run `npm run db:generate`, and
-   deploy. This drops the tables.
-
-The reusable functions and components stay.
