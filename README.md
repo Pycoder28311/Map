@@ -33,9 +33,10 @@ Pages are plain HTML with no styling, and only show the options that are switche
 writes which ones are on into the page itself (`<script id="app-config" type="application/json">`),
 so no request is needed for it. Every rule is enforced by the API, not by the pages.
 
-The API answers only what the pages use: **42 requests** with email and Google set up (1 of our
-own, 18 CRUD routes of the demo tables, 23 of Better Auth); 39 with only one of them, 36 with
-neither, 24 without the demo. Admin-only routes live under `/api/admin/*` and answer 404 to
+The API answers only what the pages use: **41 requests** with email and Google set up (18 CRUD
+routes of the demo tables, 23 of Better Auth); 38 with only one of them, 35 with neither, 23
+without the demo. Switching on the security log (`"SECURITY_LOG": true` in
+`apps/api/wrangler.jsonc`, off by default) adds 1: `GET /api/me/events`. Admin-only routes live under `/api/admin/*` and answer 404 to
 anyone who isn't an admin (apps/api/README.md, "Admin"). Anything else is the same 404 as an unknown path
 ([docs/minimal-endpoints-plan.md](docs/minimal-endpoints-plan.md)).
 

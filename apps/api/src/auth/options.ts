@@ -163,7 +163,10 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
     background(
       sendEmail(config, email).catch((err) => console.error(err instanceof Error ? err.message : err)),
     )
-  const log = (event: Parameters<typeof logAuthEvent>[1]) => background(logAuthEvent(db, event))
+  /** The security log: only when SECURITY_LOG is true (off by default: then nothing is read or written) */
+  const log = (event: Parameters<typeof logAuthEvent>[1]) => {
+    if (config.securityLog) background(logAuthEvent(db, event))
+  }
 
   const isAdminEmail = (email: string) => config.adminEmails.includes(email.trim().toLowerCase())
 
@@ -388,7 +391,7 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
       after: createAuthMiddleware(async (ctx) => {
         const failed = isAPIError(ctx.context.returned)
         // Failed sign-ins go to the account's log (1 read to find it), so users see attacks on them
-        if (failed && ctx.path === '/sign-in/email') {
+        if (config.securityLog && failed && ctx.path === '/sign-in/email') {
           const email = typeof ctx.body?.email === 'string' ? ctx.body.email.trim().toLowerCase() : null
           if (!email) return
           const u = await db.query.user.findFirst({ where: eq(schema.user.email, email), columns: { id: true } })

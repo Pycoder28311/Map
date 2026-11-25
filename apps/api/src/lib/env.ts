@@ -4,6 +4,19 @@ import type { Bindings } from '../bindings'
 /** Empty strings (e.g. a variable saved blank in the dashboard) count as "not set" */
 const emptyAsUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v)
 const optionalText = z.preprocess(emptyAsUndefined, z.string().trim().min(1).optional())
+/**
+ * An on/off switch: true / false in wrangler.jsonc, or the text "true" / "false" (also "on" / "off")
+ * from the dashboard or .dev.vars. Missing → false. Anything else is a configuration error.
+ */
+const flag = z.preprocess((v) => {
+  if (v === undefined || v === null || v === '') return false
+  if (typeof v === 'string') {
+    const t = v.trim().toLowerCase()
+    if (t === 'true' || t === 'on') return true
+    if (t === 'false' || t === 'off') return false
+  }
+  return v
+}, z.boolean())
 const binding = z.custom<object>((v) => typeof v === 'object' && v !== null, { message: 'Binding is missing' })
 
 /** Optional features need ALL of their values; half-configured is an error, not "off" */
@@ -35,6 +48,7 @@ const envSchema = z
     CF_PURGE_TOKEN: optionalText,
     ADMIN_EMAILS: z.string().default(''),
     PASSWORD_BREACH_CHECK: z.preprocess(emptyAsUndefined, z.enum(['on', 'off']).default('on')),
+    SECURITY_LOG: flag,
     DB: binding,
     AUTH_STRICT: binding,
     AUTH_EMAIL: binding,

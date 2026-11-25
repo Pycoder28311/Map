@@ -38,7 +38,14 @@ Optional features switch on by setting their values — no code change. Half of 
 | `CF_ZONE_ID` | Text | for CRUD cache purge | your domain → Overview → Zone ID (only with a custom domain) |
 | `CF_PURGE_TOKEN` | Secret | for CRUD cache purge | My Profile → API Tokens → custom token: *Zone → Cache Purge → Purge* |
 
-`APP_NAME` (shown in emails) lives in `wrangler.jsonc`. `"keep_vars": true` there keeps the
+`APP_NAME` (shown in emails) and **`SECURITY_LOG`** live in `wrangler.jsonc`:
+
+| `SECURITY_LOG` | Effect |
+|---|---|
+| `false` (default) | Nothing is written to or read from the security log; `GET /api/me/events` answers 404; the account page hides "Security activity"; the daily cleanup does nothing |
+| `true` | Sign-ups, sign-ins, failed sign-ins, password changes / resets and passkey changes are logged (4 D1 writes each) and shown on the account page; kept 90 days |
+
+ `"keep_vars": true` there keeps the
 dashboard values on every deploy; secrets are always kept. Use the **runtime** Variables and Secrets,
 not the Build variables.
 
@@ -51,7 +58,7 @@ src/
 ├── auth/
 │   ├── options.ts         THE Better Auth configuration (also used by better-auth.config.ts)
 │   ├── index.ts           getAuth(env): one Better Auth per Worker instance
-│   ├── events.ts          security log writes
+│   ├── events.ts          security log writes (only with SECURITY_LOG: true)
 ├── emails.ts              email texts (HTML + plain text) — edit freely
 ├── lib/
 │   ├── env.ts             validates variables once; reports names, never values
@@ -66,7 +73,7 @@ src/
 │   ├── csrf.ts            blocks writes from other websites
 │   └── rate-limit.ts      per IP, per email, per session, admin, general
 ├── routes/
-│   ├── me.ts              GET /api/me/events (the security log)
+│   ├── me.ts              GET /api/me/events (the security log; 404 while it is off)
 │   └── admin.ts           /api/admin/* (requireAdmin once, then the admin tables)
 ├── lib/crud/              the reusable CRUD system (docs/crud.md)
 ├── resources/             one defineResource() per real table (demo.ts: the demo feature); admin.ts = admin tables
@@ -94,7 +101,7 @@ Only what the pages use. Everything else answers the same 404 as an unknown path
   because Better Auth's own `disabledPaths` compares exact paths. **`test/auth-endpoints.test.ts`**
   compares every endpoint Better Auth defines with this list: a Better Auth upgrade that adds one
   fails it until someone allows it or switches it off.
-- **Ours**: `GET /api/me/events?limit=&before=` (security log). The user and session come from
+- **Ours**: only with `SECURITY_LOG: true`: `GET /api/me/events?limit=&before=` (security log). The user and session come from
   `get-session` (every page already loads it).
 - **CRUD tables**: only the `operations` each one lists (docs/crud.md); admin tables under
   `/api/admin/<table>` (`src/resources/admin.ts`). The demo has 18.
@@ -147,7 +154,7 @@ found", an admin without a recent passkey sign-in → asked for the passkey. Dis
   (`session.strongAuth`, never settable by a request), less than 12 hours ago. Otherwise an admin is a user
 - Passkeys: adding one needs a sign-in from the last 10 minutes and the password (Google-only accounts:
   the recent sign-in). An admin who has a passkey can add or remove passkeys only from a passkey session
-- Security log: sign-ups, sign-ins (password, Google, passkey), failed sign-ins, password changes/resets, passkeys added/removed, kept 90 days
+- Security log (**off by default**, `SECURITY_LOG`): sign-ups, sign-ins (password, Google, passkey), failed sign-ins, password changes/resets, passkeys added/removed, kept 90 days
 - Errors never contain internals; env errors list names only; Resend errors log the status only
 - Site pages get CSP, HSTS, frame blocking from `apps/web/public/_headers` (kept when the Worker adds
   the config tag; the page is sent with `no-cache` and no ETag, so a changed setting shows on the next load)

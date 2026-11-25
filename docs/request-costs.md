@@ -2,7 +2,8 @@
 
 Measured by `apps/api/test/request-costs.test.ts` (part of `npm test`, which prints this table)
 through the **real app**. Each number covers the whole request: the session check, access rules,
-the query, relations, and background writes such as the security log. The counts are D1's own
+the query, relations, and background writes. (These tests run with the security log on; it is
+off by default, `SECURITY_LOG`, and then adds nothing.) The counts are D1's own
 `rows_read` / `rows_written`, the numbers Cloudflare bills. Rate limits, the edge cache and
 everything in the browser cost no D1 rows.
 

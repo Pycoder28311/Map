@@ -20,6 +20,9 @@ export default defineConfig(async () => {
             BETTER_AUTH_URL: 'http://localhost:8787',
             ADMIN_EMAILS: 'boss@example.com',
             PASSWORD_BREACH_CHECK: 'off', // the leaked-password service needs internet
+            // ON in tests, so the security-log tests can check it (the deploy default is false in
+            // wrangler.jsonc; test/security-log-off.test.ts checks that default and the off mode)
+            SECURITY_LOG: 'true',
             // Optional features OFF, whatever a local .dev.vars says (empty = not set).
             // test/email.test.ts switches email + Turnstile on for its own auth instance
             RESEND_API_KEY: '',

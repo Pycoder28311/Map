@@ -103,8 +103,10 @@ export default {
   // JS / CSS / images away from the Worker: they're served directly)
   fetch: (request: Request, env: Bindings, ctx: ExecutionContext) =>
     isApi(new URL(request.url).pathname) ? app.fetch(request, env, ctx) : servePage(request, env),
-  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than 90 days (indexed delete)
+  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than 90 days (indexed delete).
+  // Nothing to do while the security log is off (SECURITY_LOG)
   async scheduled(_controller: ScheduledController, env: Bindings) {
+    if (!getConfig(env).securityLog) return
     const db = getDb(env)
     await db.delete(authEvent).where(lt(authEvent.createdAt, new Date(Date.now() - SECURITY_LOG_DAYS * DAY_MS)))
   },

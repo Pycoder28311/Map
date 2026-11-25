@@ -5,7 +5,7 @@ React site (Vite, React Router, TanStack Query). Plain HTML pages with no stylin
 - `src/App.tsx` — homepage: signed-in email, or a Sign in button
 - `src/routes/auth/` — sign-in, sign-up, forgot-password, reset-password, account
 - `src/lib/auth-client.ts` — Better Auth React client (`useSession`, `signIn`, `signUp`, `signOut`)
-- `src/lib/api.ts` — typed Hono client (the security log; CRUD tables use `crudClient`)
+- `src/lib/api.ts` — typed Hono client (the security log, shown only when `appConfig.securityLog`; CRUD tables use `crudClient`)
 - `src/lib/app-config.ts` — `appConfig`: which sign-in options are on, read from the tag the Worker
   writes into the page (in development the Vite plugin in `vite.config.ts` adds the same tag)
 - `src/lib/admin-status.ts` — `useAdminStatus()`: admin / active admin / passkey session, from the

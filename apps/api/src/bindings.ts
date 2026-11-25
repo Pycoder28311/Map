@@ -17,6 +17,7 @@ export type Bindings = {
   ADMIN_EMAILS?: string
   TURNSTILE_SITE_KEY?: string
   PASSWORD_BREACH_CHECK?: string // "off" disables the Have I Been Pwned check (local tests only)
+  SECURITY_LOG?: boolean | string // true: the account's security log (auth_event) is written and shown. Default false
   CRUD_STATS?: string // "on" logs rows read/written per CRUD request (local development only)
   CF_ZONE_ID?: string // the domain's Zone ID: lets cached CRUD data be purged everywhere after a change
 

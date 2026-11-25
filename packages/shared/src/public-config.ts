@@ -13,6 +13,8 @@ export const publicConfigSchema = z.object({
   google: z.boolean(),
   /** Cloudflare Turnstile site key, or null when the bot check is off */
   turnstileSiteKey: z.string().min(1).nullable(),
+  /** The account's security log is on (SECURITY_LOG): the account page shows it */
+  securityLog: z.boolean(),
 })
 
 export type PublicConfig = z.infer<typeof publicConfigSchema>

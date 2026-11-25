@@ -3,7 +3,8 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { getDb } from '../db'
 import { authEvent } from '../db/schema'
-import { badRequest } from '../lib/errors'
+import { getConfig } from '../lib/config'
+import { badRequest, notFound } from '../lib/errors'
 import { requireAuth, type AuthedEnv } from '../middleware/auth'
 
 const eventsQuery = z.object({
@@ -12,10 +13,15 @@ const eventsQuery = z.object({
 })
 
 /**
- * The signed-in user's own security log. (The user and session themselves come from Better Auth's
+ * The signed-in user's own security log. Only when SECURITY_LOG is true; otherwise it answers 404
+ * like any unknown path (and nothing is ever written to the log). (The user and session themselves come from Better Auth's
  * get-session, which every page already loads; the admin rule is shared: packages/shared/src/admin.ts.)
  */
 export const me = new Hono<AuthedEnv>()
+  .use(async (c, next) => {
+    if (!getConfig(c.env).securityLog) throw notFound()
+    await next()
+  })
   .use(requireAuth)
   .use(async (c, next) => {
     await next()

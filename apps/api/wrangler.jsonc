@@ -51,7 +51,11 @@
   "keep_vars": true,
 
   "vars": {
-    "APP_NAME": "BackendFormat"
+    "APP_NAME": "BackendFormat",
+    // The account's security log (sign-ins, failed sign-ins, password and passkey changes), shown
+    // on the account page and kept 90 days. Off: nothing is written or read, and GET /api/me/events
+    // answers 404. true = on (4 D1 writes per logged event)
+    "SECURITY_LOG": false
   },
 
   "observability": {

@@ -5,6 +5,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Messages } from '../../components/Messages'
 import { useAdminStatus } from '../../lib/admin-status'
+import { appConfig } from '../../lib/app-config'
 import { api } from '../../lib/api'
 import { authClient, errorMessage, signOut, useSession } from '../../lib/auth-client'
 import { addPasskey, removePasskey } from '../../lib/passkeys'
@@ -54,7 +55,7 @@ export default function Account() {
       />
       {hasPassword && <ChangePassword />}
       <Devices currentToken={session.session.token} />
-      <SecurityLog />
+      {appConfig.securityLog && <SecurityLog />}
       <SignOutAndDelete hasPassword={hasPassword} />
     </main>
   )
