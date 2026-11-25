@@ -1,0 +1,23 @@
+# The checks (typecheck, lint, all tests) on GitHub's machines. They run ONLY when started by hand:
+# GitHub → Actions → "Tests" → Run workflow (choose the branch). Never on a push.
+# They never use Cloudflare: a local Workers runtime and a throw-away D1 (0 reads, 0 writes).
+name: Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check

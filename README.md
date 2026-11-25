@@ -77,10 +77,25 @@ Every push to `main` deploys through Workers Builds:
 | Build command | `npm run build` |
 | Deploy command | `npm run db:migrate:remote && npx wrangler deploy --config apps/api/wrangler.jsonc` |
 
-The deploy applies new migrations to D1 first. Variables and secrets are listed in
+The deploy applies new migrations to D1 first.
+
+**Tests before a deploy, only when asked.** The build doesn't run the tests by default. Put
+`[run tests]` in the commit message (the last commit of the push) and the build runs
+`npm run check` first. If anything fails, the build stops and Cloudflare doesn't deploy. The tests
+use a local Workers runtime and a throw-away D1, so they cost 0 Cloudflare reads and writes; the build
+takes about 2 minutes longer. Variables and secrets are listed in
 [apps/api/README.md](apps/api/README.md#variables-and-secrets-cloudflare--worker--settings--variables-and-secrets).
 
 ## Checks
+
+Nothing runs these on its own. When you want them:
+
+| How | What runs |
+|---|---|
+| `npm run check` | typecheck + lint + all tests, on your computer |
+| `npm run build:tested` / `npm run deploy:tested` | the same, then the build (and the deploy); stops if a check fails |
+| `[run tests]` in the commit message | the same, in Cloudflare's build, before the deploy (see above) |
+| GitHub → Actions → **Tests** → Run workflow | the same, on GitHub's machines (`.github/workflows/tests.yml`), never on a push |
 
 ```bash
 npm run typecheck   # all workspaces (also writes apps/api/dist-types for the typed client)
