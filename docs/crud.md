@@ -122,7 +122,7 @@ For pages, use the reusable hooks and components instead: [crud-frontend.md](cru
 - "Admin" here means an **active admin**: role `admin` read fresh from D1 and a passkey sign-in from
   the last 12 hours (`isActiveAdmin`, `packages/shared/src/admin.ts`). An admin signed in with a password or Google is treated
   exactly like a user. Admin-only tables go in `src/resources/admin.ts`: they are served at
-  `/api/admin/<name>` behind `requireAdmin`, the admin rate limit and the audit log.
+  `/api/admin/<name>` behind `requireAdmin` (anyone else gets 404) and the admin rate limit.
 
 ---
 
@@ -281,7 +281,7 @@ Forms, lists, tables and relation pickers for any table: [crud-frontend.md](crud
 
 ## Cost (measured with D1's counters, `test/crud/cost.test.ts`)
 
-Every request of the demo feature, including the session check and the audit log:
+Every request of the demo feature, including the session check:
 [request-costs.md](request-costs.md).
 
 Note table with 5 secondary indexes:

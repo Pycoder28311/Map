@@ -22,8 +22,8 @@ const STRICT_PATHS = new Set([
  */
 const STRICT_GET_PATHS = new Set(['/api/auth/passkey/generate-authenticate-options', '/api/auth/passkey/generate-register-options'])
 
-/** Admin routes: ADMIN (60/min per session), on top of the general limit. Limits what a stolen admin session can do */
-const isAdminPath = (path: string) => path.startsWith('/api/admin/') || path === '/api/admin' || path.startsWith('/api/auth/admin/')
+/** Admin routes (/api/admin/*): ADMIN (60/min per session), on top of the general limit. Limits what a stolen admin session can do */
+const isAdminPath = (path: string) => path.startsWith('/api/admin/') || path === '/api/admin'
 
 /**
  * Of those, the ones that check the password of a SIGNED-IN user: also 5/min per session, so a

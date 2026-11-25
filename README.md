@@ -33,9 +33,10 @@ Pages are plain HTML with no styling, and only show the options that are switche
 writes which ones are on into the page itself (`<script id="app-config" type="application/json">`),
 so no request is needed for it. Every rule is enforced by the API, not by the pages.
 
-The API answers only what the pages use: **48 requests** with email and Google set up (2 of our
-own, 18 CRUD routes of the demo tables, 28 of Better Auth); 45 with only one of them, 42 with
-neither, 30 without the demo. Anything else is the same 404 as an unknown path
+The API answers only what the pages use: **42 requests** with email and Google set up (1 of our
+own, 18 CRUD routes of the demo tables, 23 of Better Auth); 39 with only one of them, 36 with
+neither, 24 without the demo. Admin-only routes live under `/api/admin/*` and answer 404 to
+anyone who isn't an admin (apps/api/README.md, "Admin"). Anything else is the same 404 as an unknown path
 ([docs/minimal-endpoints-plan.md](docs/minimal-endpoints-plan.md)).
 
 ## First-time setup

@@ -1,5 +1,5 @@
 // D1 rows read / written by EVERY request of the demo feature, through the REAL app (src/index.ts):
-// session check, access rules, the query, relations, background writes (audit log) — everything.
+// session check, access rules, the query, relations, background writes (security log) — everything.
 // `npm test` prints the table; docs/request-costs.md keeps a copy.
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
@@ -12,7 +12,7 @@ const measuredEnv = { ...env, DB: measuredD1(env.DB, (q) => costs.push(q)) } as 
 const handler = async (req: Request) => {
   const ctx = createExecutionContext()
   const res = await worker.fetch(req, measuredEnv, ctx)
-  await waitOnExecutionContext(ctx) // background work (audit log, security log) counts too
+  await waitOnExecutionContext(ctx) // background work (security log) counts too
   return res
 }
 
@@ -103,14 +103,13 @@ describe('rows read / written per request (demo feature, real app)', () => {
 
     rows.push('| **Admin** (passkey session; the session and role are always re-read from D1) | | | | |')
     await measure(admin, 'GET /api/admin/demo-announcements (20)', '/api/admin/demo-announcements')
-    const ann = await measure(admin, 'POST /api/admin/demo-announcements (+ audit row)', '/api/admin/demo-announcements', send('POST', { title: 'cost', body: 'x' }))
+    const ann = await measure(admin, 'POST /api/admin/demo-announcements', '/api/admin/demo-announcements', send('POST', { title: 'cost', body: 'x' }))
     const aid = (await json<Row>(ann.res)).id
-    await measure(admin, 'PATCH /api/admin/demo-announcements/:id (+ audit row)', `/api/admin/demo-announcements/${aid}`, send('PATCH', { title: 'cost 2' }))
-    await measure(admin, 'DELETE /api/admin/demo-announcements/:id (+ audit row)', `/api/admin/demo-announcements/${aid}`, send('DELETE'))
-    await measure(admin, 'GET /api/admin/audit-log (20)', '/api/admin/audit-log?limit=20')
+    await measure(admin, 'PATCH /api/admin/demo-announcements/:id', `/api/admin/demo-announcements/${aid}`, send('PATCH', { title: 'cost 2' }))
+    await measure(admin, 'DELETE /api/admin/demo-announcements/:id', `/api/admin/demo-announcements/${aid}`, send('DELETE'))
     const weak = new Client(undefined, handler)
     await weak.signIn(aEmail, STRONG_PASSWORD)
-    await measure(weak, 'GET /api/admin/demo-announcements (password session → 403)', '/api/admin/demo-announcements')
+    await measure(weak, 'GET /api/admin/demo-announcements (password session → 403 reauth)', '/api/admin/demo-announcements')
 
     console.log(['', '| Request | Status | Rows read | Rows written | Queries |', '|---|---|---|---|---|', ...rows].join('\n'))
     expect(rows.length).toBeGreaterThan(30)

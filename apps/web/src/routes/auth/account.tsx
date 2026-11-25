@@ -40,7 +40,7 @@ export default function Account() {
       </p>
       {user.role === 'admin' && (
         <p>
-          <Link to="/admin">Admin tools</Link>
+          <Link to="/admin/demo-announcements">Admin: announcements (demo)</Link>
           {!adminActive && ' — need a passkey sign-in from the last 12 hours'}
         </p>
       )}

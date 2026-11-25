@@ -52,7 +52,6 @@ src/
 │   ├── options.ts         THE Better Auth configuration (also used by better-auth.config.ts)
 │   ├── index.ts           getAuth(env): one Better Auth per Worker instance
 │   ├── events.ts          security log writes
-│   └── audit.ts           admin audit log writes (secrets hidden)
 ├── emails.ts              email texts (HTML + plain text) — edit freely
 ├── lib/
 │   ├── env.ts             validates variables once; reports names, never values
@@ -68,10 +67,10 @@ src/
 │   └── rate-limit.ts      per IP, per email, per session, admin, general
 ├── routes/
 │   ├── me.ts              GET /api/me/events (the security log)
-│   └── admin.ts           /api/admin/* (requireAdmin once, audit of every write, admin tables)
+│   └── admin.ts           /api/admin/* (requireAdmin once, then the admin tables)
 ├── lib/crud/              the reusable CRUD system (docs/crud.md)
 ├── resources/             one defineResource() per real table (demo.ts: the demo feature); admin.ts = admin tables
-└── db/                    Drizzle: auth tables (generated) + auth_event + admin_audit + demo_* tables
+└── db/                    Drizzle: auth tables (generated) + auth_event + demo_* tables
 test/                      tests (auth, passkeys, admin, CRUD) in a local Workers runtime (npm test)
 ```
 
@@ -79,7 +78,7 @@ test/                      tests (auth, passkeys, admin, CRUD) in a local Worker
 
 Only what the pages use. Everything else answers the same 404 as an unknown path.
 
-- **Better Auth** (`/api/auth/*`), 28 with email and Google set up (22 always):
+- **Better Auth** (`/api/auth/*`), 23 with email and Google set up (17 always):
   - sign-up / in / out: `sign-up/email`, `sign-in/email`, `sign-out`; with Google `sign-in/social`,
     `callback/google`, `error`
   - passkeys: `passkey/generate-register-options`, `verify-registration`,
@@ -87,19 +86,47 @@ Only what the pages use. Everything else answers the same 404 as an unknown path
   - sessions: `get-session`, `list-sessions`, `revoke-session`, `revoke-other-sessions`
   - account: `update-user`, `change-password`, `delete-user`, `list-accounts`
   - with email: `request-password-reset`, `reset-password`, `reset-password/:token`
-  - admin page (active admins only): `admin/list-users`, `set-role`, `ban-user`, `unban-user`,
-    `revoke-user-sessions`
 
-  The other 24 are switched off in `src/auth/options.ts` (`NEVER_USED_PATHS`), and Google or email
+  The other 29 are switched off in `src/auth/options.ts` (`NEVER_USED_PATHS`), including every
+  endpoint of the admin plugin (all of `/api/auth/admin/*`, also future ones), and Google or email
   routes too while they aren't set up. They answer 404 in `src/index.ts` before Better Auth runs; the
   two with a variable part (`callback/:id`, `reset-password/:token`) can only be blocked there,
   because Better Auth's own `disabledPaths` compares exact paths. **`test/auth-endpoints.test.ts`**
   compares every endpoint Better Auth defines with this list: a Better Auth upgrade that adds one
   fails it until someone allows it or switches it off.
-- **Ours**: `GET /api/me/events?limit=&before=` (security log), `GET /api/admin/audit-log?limit=&before=&target=&targetId=`.
-  The user and session come from `get-session` (every page already loads it).
+- **Ours**: `GET /api/me/events?limit=&before=` (security log). The user and session come from
+  `get-session` (every page already loads it).
 - **CRUD tables**: only the `operations` each one lists (docs/crud.md); admin tables under
   `/api/admin/<table>` (`src/resources/admin.ts`). The demo has 18.
+
+## Admin
+
+**How a request is checked.** Admin-only things live in one place, `/api/admin/*`
+(`src/routes/admin.ts`). Every request there, known path or not, goes through `requireAdmin`
+(`src/middleware/auth.ts`) before anything else:
+
+1. The session and the user's role are read **fresh from D1**, never from the 60-second cookie copy,
+   so a removed role, a ban or a signed-out session stops admin power on the very next request.
+2. Not signed in, or the role isn't `admin` → **404**, the same answer as a path that doesn't exist.
+   Outsiders can't tell admin routes are there.
+3. An admin without admin power right now → **403 `ADMIN_REAUTH_REQUIRED`**, so the page asks for the passkey.
+4. Otherwise the route runs. Admin power = `isActiveAdmin` (`packages/shared/src/admin.ts`, the ONE
+   rule): role `admin`, not banned, not impersonated, signed in **with a passkey** (user verification)
+   less than 12 hours ago.
+
+Plus: the ADMIN rate limit (60/min per session) and `Cache-Control: no-store` on every answer.
+
+**Making something admin-only:**
+- a CRUD table → `access: 'admin'` and list it in `src/resources/admin.ts` → served at `/api/admin/<name>`;
+- a public table that only admins may change → `access: 'public-read'` (everyone reads; writes need an active admin);
+- any other route → add it in `src/routes/admin.ts` (it is behind `requireAdmin` automatically).
+
+**Who is admin:** emails in `ADMIN_EMAILS` once proven (Google sign-in or a reset link), or set
+`role = 'admin'` in Cloudflare → D1 → Console. Bans the same way (`banned = 1`). Better Auth's admin
+plugin stays only for these fields and to refuse sign-in to banned users; all its endpoints are off.
+
+**Website:** wrap admin pages in `<RequireAdmin>`: signed out → sign-in, not an admin → "Page not
+found", an admin without a recent passkey sign-in → asked for the passkey. Display only.
 
 ## Security rules (and where they live)
 
@@ -113,15 +140,13 @@ Only what the pages use. Everything else answers the same 404 as an unknown path
 - Opening a reset link marks the email as proven (it reached that inbox)
 - Google is the only provider allowed to link to an existing account with the same email
 - `role`, `banned`, `emailVerified` can't be set by users; admin only after a proven email
-- **Admin power** (`packages/shared/src/admin.ts` → `isActiveAdmin`, used by `/api/admin/*`, CRUD admin
-  access and Better Auth's `admin/*`; the website shows or hides admin things with the same rule):
+- **Admin power** (`packages/shared/src/admin.ts` → `isActiveAdmin`, used by `/api/admin/*` and CRUD
+  admin access; the website shows or hides admin things with the same rule; see "Admin" above):
   role `admin` read fresh from D1 (not the 60 s cookie copy), not
   banned, not impersonated, session created by a **passkey sign-in with user verification**
   (`session.strongAuth`, never settable by a request), less than 12 hours ago. Otherwise an admin is a user
 - Passkeys: adding one needs a sign-in from the last 10 minutes and the password (Google-only accounts:
   the recent sign-in). An admin who has a passkey can add or remove passkeys only from a passkey session
-- Admin audit log (`admin_audit`): every Better Auth `admin/*` change and every write under `/api/admin`,
-  with secrets hidden, kept 1 year
 - Security log: sign-ups, sign-ins (password, Google, passkey), failed sign-ins, password changes/resets, passkeys added/removed, kept 90 days
 - Errors never contain internals; env errors list names only; Resend errors log the status only
 - Site pages get CSP, HSTS, frame blocking from `apps/web/public/_headers` (kept when the Worker adds

@@ -30,7 +30,7 @@ export default function App() {
           </p>
           {session.user.role === 'admin' && (
             <p>
-              <Link to="/admin">Admin tools</Link>
+              <Link to="/admin/demo-announcements">Admin: announcements (demo)</Link>
             </p>
           )}
           <p>

@@ -1,7 +1,7 @@
 // The demo feature's real tables, through the REAL app (src/index.ts), like the website uses them
 import { env } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
-import { Client, eventually, STRONG_PASSWORD } from './helpers'
+import { Client, STRONG_PASSWORD } from './helpers'
 
 const uniqueEmail = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}@example.com`
 const json = async <T = Record<string, unknown>>(res: Response) => (await res.json()) as T
@@ -121,10 +121,10 @@ describe('demo projects, notes and tags', () => {
 })
 
 describe('demo announcements (admin only)', () => {
-  it('users and password-session admins are refused; passkey admins can do everything, audited', async () => {
+  it('users get 404, password-session admins 403 (reauth); passkey admins can do everything', async () => {
     const u = await user()
-    expect((await u.fetch('/api/admin/demo-announcements')).status).toBe(403)
-    expect((await send(u, 'POST', '/api/admin/demo-announcements', { title: 'x' })).status).toBe(403)
+    expect((await u.fetch('/api/admin/demo-announcements')).status).toBe(404)
+    expect((await send(u, 'POST', '/api/admin/demo-announcements', { title: 'x' })).status).toBe(404)
     // not served outside /api/admin
     expect((await u.fetch('/api/demo-announcements')).status).toBe(404)
 
@@ -141,15 +141,5 @@ describe('demo announcements (admin only)', () => {
     expect((await boss.fetch(`/api/admin/demo-announcements/${row.id}`)).status).toBe(404) // no "get one" (operations)
     expect((await send(boss, 'PATCH', `/api/admin/demo-announcements/${row.id}`, { title: 'Hi' })).status).toBe(200)
     expect((await send(boss, 'DELETE', `/api/admin/demo-announcements/${row.id}`)).status).toBe(204)
-
-    const actions = await eventually(async () => {
-      const r = (
-        await env.DB.prepare("SELECT action FROM admin_audit WHERE actor_id = ? AND target = 'demo-announcements' ORDER BY created_at")
-          .bind(boss.userId)
-          .all<{ action: string }>()
-      ).results.map((x) => x.action)
-      return r.length === 3 ? r : null
-    })
-    expect([...actions].sort()).toEqual(['create', 'remove', 'update']) // same millisecond possible: order not checked
   })
 })

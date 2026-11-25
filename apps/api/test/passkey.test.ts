@@ -106,10 +106,9 @@ describe('admins and passkeys', () => {
     // the website's rule (shared isActiveAdmin on its get-session copy) gives the server's answer
     const weakSession = await weak.session()
     expect(isActiveAdmin(weakSession?.user, weakSession?.session)).toBe(false)
-    const r1 = await weak.fetch('/api/admin/audit-log')
+    const r1 = await weak.fetch('/api/admin/demo-announcements')
     expect(r1.status).toBe(403)
     expect((await json<{ code: string }>(r1)).code).toBe('ADMIN_REAUTH_REQUIRED')
-    expect((await weak.fetch('/api/auth/admin/list-users')).status).toBe(403)
 
     // passkey session: admin power
     const strong = new Client()
@@ -117,8 +116,7 @@ describe('admins and passkeys', () => {
     const strongSession = await strong.session()
     expect(isActiveAdmin(strongSession?.user, strongSession?.session)).toBe(true)
     expect(strongSession?.session.strongAuth).toBe(true)
-    expect((await strong.fetch('/api/admin/audit-log')).status).toBe(200)
-    expect((await strong.fetch('/api/auth/admin/list-users')).status).toBe(200)
+    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200)
   })
 
   it('an admin who has a passkey can add or remove passkeys only from a passkey session', async () => {
@@ -152,66 +150,51 @@ describe('admins and passkeys', () => {
     expect((await addPasskey(u, device)).status).toBe(200)
     const strong = new Client()
     expect((await passkeySignIn(strong, device)).status).toBe(200)
-    expect((await strong.fetch('/api/admin/audit-log')).status).toBe(200)
+    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200)
 
-    // demoted while the 60-second cookie copy still says "admin": refused on the very next request
+    // demoted while the 60-second cookie copy still says "admin": refused on the very next request,
+    // with the same 404 as any non-admin
     await env.DB.prepare("UPDATE user SET role = 'user' WHERE id = ?").bind(u.userId).run()
-    expect((await strong.fetch('/api/admin/audit-log')).status).toBe(403)
-    expect((await strong.fetch('/api/auth/admin/list-users')).status).toBe(403)
+    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(404)
     await makeAdmin(u.userId)
-    expect((await strong.fetch('/api/admin/audit-log')).status).toBe(200)
+    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200)
 
     // banned
     await env.DB.prepare('UPDATE user SET banned = 1, ban_expires = NULL WHERE id = ?').bind(u.userId).run()
-    expect((await strong.fetch('/api/admin/audit-log')).status).not.toBe(200)
+    expect((await strong.fetch('/api/admin/demo-announcements')).status).not.toBe(200)
     await env.DB.prepare('UPDATE user SET banned = 0 WHERE id = ?').bind(u.userId).run()
-    expect((await strong.fetch('/api/admin/audit-log')).status).toBe(200)
+    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200)
 
     // the passkey sign-in was 12 hours ago
     await env.DB.prepare('UPDATE session SET created_at = ? WHERE user_id = ? AND strong_auth = 1')
       .bind(Date.now() - 12 * 60 * 60 * 1000 - 1000, u.userId)
       .run()
-    expect((await strong.fetch('/api/admin/audit-log')).status).toBe(403)
-    expect((await strong.fetch('/api/admin/audit-log')).status).toBe(403)
+    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(403)
   })
 
-  it('impersonation and setting other users’ passwords are switched off', async () => {
+  it("every endpoint of Better Auth's admin plugin is off, even for an active admin; bans still work", async () => {
     const u = await signedUp('boss')
     await makeAdmin(u.userId)
     const device = new PasskeyDevice()
     expect((await addPasskey(u, device)).status).toBe(200)
     const strong = new Client()
     expect((await passkeySignIn(strong, device)).status).toBe(200)
-    const other = await signedUp('victim')
-    expect((await strong.post('/api/auth/admin/impersonate-user', { userId: other.userId })).status).toBe(404)
-    expect((await strong.post('/api/auth/admin/set-user-password', { userId: other.userId, newPassword: 'Another#Pass123' })).status).toBe(404)
-  })
-
-  it('admin actions through Better Auth go to the audit log', async () => {
-    const u = await signedUp('boss')
-    await makeAdmin(u.userId)
-    const device = new PasskeyDevice()
-    expect((await addPasskey(u, device)).status).toBe(200)
-    const strong = new Client()
-    expect((await passkeySignIn(strong, device)).status).toBe(200)
+    expect((await strong.fetch('/api/admin/demo-announcements')).status).toBe(200) // an active admin
     const other = await signedUp('target')
-    expect((await strong.post('/api/auth/admin/set-role', { userId: other.userId, role: 'user' })).status).toBe(200)
-    const row = await eventually(() =>
-      env.DB.prepare("SELECT * FROM admin_audit WHERE actor_id = ? AND action = 'set-role'").bind(u.userId).first<Record<string, string>>(),
-    )
-    expect(row.target).toBe('user')
-    expect(row.target_id).toBe(other.userId)
-    expect(JSON.parse(row.changes!)).toMatchObject({ role: 'user' })
-
-    expect((await strong.post('/api/auth/admin/ban-user', { userId: other.userId, banReason: 'spam' })).status).toBe(200)
-    const banned = await eventually(() =>
-      env.DB.prepare("SELECT changes FROM admin_audit WHERE actor_id = ? AND action = 'ban-user'").bind(u.userId).first<{ changes: string }>(),
-    )
-    expect(JSON.parse(banned.changes)).toMatchObject({ userId: other.userId, banReason: 'spam' })
-    // creating users (with a password) is not an admin power of this site: 404
-    expect((await strong.post('/api/auth/admin/create-user', { email: uniqueEmail('made'), password: STRONG_PASSWORD, name: 'Made' })).status).toBe(404)
-
-    const page = await json<{ items: { action: string; actorEmail: string }[] }>(await strong.fetch('/api/admin/audit-log'))
-    expect(page.items.some((i) => i.action === 'set-role' && i.actorEmail === u.email)).toBe(true)
+    for (const [path, body] of [
+      ['/api/auth/admin/list-users', null],
+      ['/api/auth/admin/set-role', { userId: other.userId, role: 'admin' }],
+      ['/api/auth/admin/ban-user', { userId: other.userId }],
+      ['/api/auth/admin/impersonate-user', { userId: other.userId }],
+      ['/api/auth/admin/set-user-password', { userId: other.userId, newPassword: 'Another#Pass123' }],
+      ['/api/auth/admin/some-future-endpoint', {}],
+    ] as const) {
+      const res = body ? await strong.post(path, body) : await strong.fetch(path)
+      expect(res.status, path).toBe(404)
+    }
+    expect((await env.DB.prepare('SELECT role FROM user WHERE id = ?').bind(other.userId).first<{ role: string }>())!.role).toBe('user')
+    // the plugin still refuses a banned user (ban set in the D1 console)
+    await env.DB.prepare('UPDATE user SET banned = 1, ban_expires = NULL WHERE id = ?').bind(other.userId).run()
+    expect((await new Client().signIn(other.email)).status).toBe(403)
   })
 })

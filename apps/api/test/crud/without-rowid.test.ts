@@ -18,6 +18,6 @@ describe('CRUD tables are WITHOUT ROWID (scripts/generate-migration.mjs)', () =>
   })
   it('other tables (Better Auth, logs) are left as they are', async () => {
     const all = await tables()
-    for (const name of ['user', 'session', 'account', 'auth_event', 'admin_audit']) expect(all.get(name)).not.toMatch(/WITHOUT ROWID/i)
+    for (const name of ['user', 'session', 'account', 'auth_event']) expect(all.get(name)).not.toMatch(/WITHOUT ROWID/i)
   })
 })

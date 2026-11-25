@@ -15,7 +15,6 @@ import Account from './routes/auth/account'
 import ForgotPassword from './routes/auth/forgot-password'
 import ResetPassword from './routes/auth/reset-password'
 import SignIn from './routes/auth/sign-in'
-import { AdminHome } from './routes/admin/lazy'
 import { DemoAnnouncements, DemoRoutes } from './routes/demo/lazy'
 import SignUp from './routes/auth/sign-up'
 
@@ -38,16 +37,6 @@ const routes = [
         ),
       },
     ],
-  },
-  {
-    path: '/admin',
-    element: (
-      <RequireAdmin>
-        <Suspense fallback={<p>Loading…</p>}>
-          <AdminHome />
-        </Suspense>
-      </RequireAdmin>
-    ),
   },
   {
     path: '/admin/demo-announcements',

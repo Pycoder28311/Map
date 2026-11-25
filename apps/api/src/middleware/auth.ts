@@ -3,7 +3,7 @@ import type { Context } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { getAuth, type SessionData, type SessionUser } from '../auth'
 import type { Bindings } from '../bindings'
-import { forbidden, HttpError, unauthorized } from '../lib/errors'
+import { HttpError, notFound, unauthorized } from '../lib/errors'
 
 /** Base environment of every route: user/session are null when nobody is signed in */
 export type AppEnv = {
@@ -54,15 +54,18 @@ export const adminReauthRequired = () =>
   new HttpError(403, 'ADMIN_REAUTH_REQUIRED', 'Sign in with your passkey to use admin tools.')
 
 /**
- * Admin routes: signed in (401) AND an active admin (403) — role read fresh from D1, not banned, not
- * impersonated, passkey sign-in less than 12 hours ago. See auth/admin.ts → isActiveAdmin.
+ * THE gate of every admin route (/api/admin/*, routes/admin.ts). The role and session are read fresh
+ * from D1 (loadSession), then:
+ *  - not signed in, or not an admin → 404, the same answer as a path that doesn't exist, so outsiders
+ *    can't even tell admin routes are there;
+ *  - an admin without admin power right now (no passkey sign-in in the last 12 hours, banned…) →
+ *    403 ADMIN_REAUTH_REQUIRED, so the page asks for the passkey;
+ *  - an active admin (isActiveAdmin, packages/shared/src/admin.ts) → the route runs.
  */
 export const requireAdmin = createMiddleware<AuthedEnv>(async (c, next) => {
   const data = await loadSession(c as unknown as Context<AppEnv>)
-  if (!data) throw unauthorized()
-  if (!isActiveAdmin(data.user, data.session)) {
-    throw data.user.role === 'admin' ? adminReauthRequired() : forbidden()
-  }
+  if (!data || data.user.role !== 'admin') throw notFound()
+  if (!isActiveAdmin(data.user, data.session)) throw adminReauthRequired()
   c.set('user', data.user)
   c.set('session', data.session)
   await next()

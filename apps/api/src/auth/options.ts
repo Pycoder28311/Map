@@ -1,6 +1,6 @@
 // The ONE Better Auth configuration. Used by the Worker (auth/index.ts) and by the CLI that generates
 // the auth tables (better-auth.config.ts), so the database and the code can never drift apart.
-import { isActiveAdmin, NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@backendformat/shared'
+import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@backendformat/shared'
 import { passkey } from '@better-auth/passkey'
 import type { BetterAuthOptions } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
@@ -12,7 +12,6 @@ import * as schema from '../db/schema'
 import { resetPasswordEmail } from '../emails'
 import type { AppConfig } from '../lib/config'
 import { sendEmail, type Email } from '../lib/email'
-import { logAdminAction } from './audit'
 import { logAuthEvent, signInMethod } from './events'
 
 /**
@@ -25,6 +24,29 @@ const SESSION_COOKIE_CACHE_SECONDS = 60
 
 /** Sensitive actions need a sign-in from the last 10 minutes (Better Auth's "fresh" session) */
 const SESSION_FRESH_SECONDS = 10 * 60
+
+/**
+ * Better Auth's admin plugin endpoints (user management for admins). None is part of the template:
+ * roles come from ADMIN_EMAILS (or the D1 console), bans from the D1 console. All of /admin/* is
+ * also refused as a prefix (isDisabledAuthPath), so a new one in a Better Auth upgrade is off too.
+ */
+const ADMIN_PLUGIN_PATHS = [
+  '/admin/set-role',
+  '/admin/get-user',
+  '/admin/create-user',
+  '/admin/update-user',
+  '/admin/list-users',
+  '/admin/list-user-sessions',
+  '/admin/ban-user',
+  '/admin/unban-user',
+  '/admin/impersonate-user',
+  '/admin/stop-impersonating',
+  '/admin/revoke-user-session',
+  '/admin/revoke-user-sessions',
+  '/admin/remove-user',
+  '/admin/set-user-password',
+  '/admin/has-permission',
+]
 
 /**
  * Better Auth endpoints this site never uses. They answer 404 (src/index.ts, before Better Auth, and
@@ -48,18 +70,9 @@ const NEVER_USED_PATHS = [
   '/unlink-account',
   '/passkey/update-passkey', // renaming a passkey: no page for it
   '/ok', // a health check nobody calls
-  // Admin powers this site doesn't offer: acting as another user, choosing someone's password,
-  // creating / editing / deleting users, custom permissions; and reads the admin page doesn't use
-  '/admin/impersonate-user',
-  '/admin/stop-impersonating',
-  '/admin/set-user-password',
-  '/admin/create-user',
-  '/admin/update-user',
-  '/admin/remove-user',
-  '/admin/get-user',
-  '/admin/list-user-sessions',
-  '/admin/revoke-user-session',
-  '/admin/has-permission',
+  // Every endpoint of Better Auth's admin plugin (ADMIN_PLUGIN_PATHS below): the plugin is kept only
+  // for the user's role / ban fields and for refusing sign-in to banned users
+  ...ADMIN_PLUGIN_PATHS,
 ]
 
 /** Need email (RESEND_API_KEY + EMAIL_FROM). Plus /reset-password/:token (isDisabledAuthPath) */
@@ -86,6 +99,7 @@ export function isDisabledAuthPath(config: AppConfig, path: string): boolean {
   if (!disabled) disabledSets.set(config, (disabled = new Set(disabledAuthPaths(config))))
   const p = path.replace(/\/+$/, '') || '/'
   if (disabled.has(p)) return true
+  if (p.startsWith('/admin/')) return true // the admin plugin's endpoints, including future ones
   if (p.startsWith('/callback/')) return !(config.google && p === '/callback/google')
   if (p.startsWith('/reset-password/')) return !config.email
   return false
@@ -152,22 +166,6 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
   const log = (event: Parameters<typeof logAuthEvent>[1]) => background(logAuthEvent(db, event))
 
   const isAdminEmail = (email: string) => config.adminEmails.includes(email.trim().toLowerCase())
-
-  /**
-   * Better Auth's /admin/* endpoints (list users, set role, ban…) check only the role. Here they also
-   * need an ACTIVE admin (auth/admin.ts): session and role read fresh from D1, passkey sign-in < 12 h.
-   */
-  async function requireActiveAdmin(ctx: HookCtx) {
-    const session = await getSessionFromCtx(ctx, { disableCookieCache: true })
-    if (!session) return // the admin plugin answers 401 itself
-    if (isActiveAdmin(session.user, session.session)) return
-    throw new APIError(
-      'FORBIDDEN',
-      session.user.role === 'admin'
-        ? { code: 'ADMIN_REAUTH_REQUIRED', message: 'Sign in with your passkey to use admin tools.' }
-        : { code: 'FORBIDDEN', message: 'You are not allowed to do this.' },
-    )
-  }
 
   /**
    * Adding or removing a passkey. A passkey sign-in gives admin power, so:
@@ -373,7 +371,6 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
         // Better Auth deletes an account WITHOUT a password when the session is under 10 minutes old
         // (freshAge). Then a stolen cookie could delete the account. Accounts that have a password
         // must always give it; Google-only accounts (no password) keep the 10-minute rule.
-        if (ctx.path.startsWith('/admin/')) await requireActiveAdmin(ctx)
         if (PASSKEY_CHANGE_PATHS.has(ctx.path)) await guardPasskeyChange(ctx)
 
         if (ctx.path === '/delete-user' && !ctx.body?.password) {
@@ -412,24 +409,12 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
           if (ctx.path === '/passkey/verify-registration') log({ userId, type: 'passkey_added', ...requestInfo(ctx.request) })
           if (ctx.path === '/passkey/delete-passkey') log({ userId, type: 'passkey_removed', ...requestInfo(ctx.request) })
         }
-        // Every change made through Better Auth's admin endpoints goes to the admin audit log
-        if (!failed && ctx.path.startsWith('/admin/') && ctx.request?.method === 'POST' && ctx.context.session) {
-          background(
-            logAdminAction(db, {
-              actorId: ctx.context.session.user.id,
-              action: ctx.path.slice('/admin/'.length),
-              target: 'user',
-              targetId: typeof ctx.body?.userId === 'string' ? ctx.body.userId : null,
-              changes: ctx.body,
-              ip: requestInfo(ctx.request).ip,
-            }),
-          )
-        }
       }),
     },
 
     plugins: [
-      // user.role ("user" | "admin"), bans, admin user management under /api/auth/admin/*
+      // ONLY for user.role ("user" | "admin") and bans (a banned user can't sign in). Its endpoints
+      // (/api/auth/admin/*) are all switched off: admin power is checked by isActiveAdmin instead
       admin({ defaultRole: 'user', adminRoles: ['admin'] }),
       // Passkeys (Face ID, fingerprint, Windows Hello, security keys). Bound to the site's domain
       // (rpID and origin come from BETTER_AUTH_URL). user verification required: the device always

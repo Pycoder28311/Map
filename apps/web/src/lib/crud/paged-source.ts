@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import type { ListResult, Page } from './client'
 
 /**
- * @param key        what the data depends on, e.g. ['audit-log', filter]. Stored under
+ * @param key        what the data depends on, e.g. ['security-log', filter]. Stored under
  *                   ['crud', 'source', ...key], so it is private and dropped when the user changes
  * @param fetchPage  loads one page: `cursor` is null for the first one; return `nextCursor: null` at the end
  */

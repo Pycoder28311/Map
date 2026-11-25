@@ -2,7 +2,7 @@
 
 Measured by `apps/api/test/request-costs.test.ts` (part of `npm test`, which prints this table)
 through the **real app**. Each number covers the whole request: the session check, access rules,
-the query, relations, and background writes such as the admin audit log. The counts are D1's own
+the query, relations, and background writes such as the security log. The counts are D1's own
 `rows_read` / `rows_written`, the numbers Cloudflare bills. Rate limits, the edge cache and
 everything in the browser cost no D1 rows.
 
@@ -14,8 +14,8 @@ with far more rows.
 |---|---|---|---|---|
 | **Signed-in user** (session from the 60 s cookie copy) | | | | |
 | GET /api/demo-notes (first page, 20) | 200 | 21 | 0 | 1 |
-| GET /api/demo-notes?include=project,tags | 200 | 107 | 0 | 3 |
-| GET /api/demo-notes?cursor=… (next page) | 200 | 12 | 0 | 1 |
+| GET /api/demo-notes?include=project,tags | 200 | 106 | 0 | 3 |
+| GET /api/demo-notes?cursor=… (next page) | 200 | 11 | 0 | 1 |
 | GET /api/demo-notes?projectId=… (filter) | 200 | 11 | 0 | 1 |
 | GET /api/demo-notes?done=false (filter) | 200 | 21 | 0 | 1 |
 | GET /api/demo-notes?sort=title | 200 | 21 | 0 | 1 |
@@ -46,11 +46,10 @@ with far more rows.
 | GET /api/demo-notes (→ 401) | 401 | 0 | 0 | 0 |
 | **Admin** (passkey session; the session and role are always re-read from D1) | | | | |
 | GET /api/admin/demo-announcements (20) | 200 | 23 | 0 | 3 |
-| POST /api/admin/demo-announcements (+ audit row) | 201 | 3 | 6 | 4 |
-| PATCH /api/admin/demo-announcements/:id (+ audit row) | 200 | 5 | 5 | 5 |
-| DELETE /api/admin/demo-announcements/:id (+ audit row) | 204 | 4 | 5 | 4 |
-| GET /api/admin/audit-log (20) | 200 | 44 | 0 | 3 |
-| GET /api/admin/demo-announcements (password session → 403) | 403 | 2 | 0 | 2 |
+| POST /api/admin/demo-announcements | 201 | 3 | 2 | 3 |
+| PATCH /api/admin/demo-announcements/:id | 200 | 5 | 1 | 4 |
+| DELETE /api/admin/demo-announcements/:id | 204 | 4 | 1 | 3 |
+| GET /api/admin/demo-announcements (password session → 403 reauth) | 403 | 2 | 0 | 2 |
 
 ## How to read it
 
@@ -70,7 +69,6 @@ with far more rows.
     After that, one request reads it from D1 (2 rows) and the copy is renewed.
   - Admin requests always re-read the session and the role from D1 (2 rows), so a removed role or
     a ban takes effect at once.
-  - Admin writes add the audit row (2–3 writes).
 - **Refused requests are almost free:** 401, invalid input (400) and duplicates (409, caught by
   the unique index) read 0 rows.
 - **Not signed in:** the edge cache can also answer public tables (docs/crud.md, Caching) with 0
@@ -84,7 +82,7 @@ with far more rows.
 | Create note + project + 2 tags | 13 | **9** |
 | Add 2 tags to a note | 6 | **4** |
 | Create project / tag | 4 / 3 | **3 / 2** |
-| Create announcement (+ audit row) | 7 | **6** |
+| Create announcement | 7 (with the audit row, since removed) | **6**, now **2** without the audit log |
 
 Reads are unchanged, except deleting a note with tags: 8 → 10 rows. The table rows are now
 stored inside the primary key, so the cascade to the links reads a little differently.

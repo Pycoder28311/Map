@@ -1,6 +1,7 @@
 # Plan: only the necessary endpoints
 
-Status: **built** (phases 1–5). Phase 6, the merge to `main`, waits for a yes.
+Status: **built and merged.** Later, the admin part was made smaller still: Better Auth's admin
+endpoints and the admin audit log were removed (42 requests now; apps/api/README.md, "Admin").
 
 Differences from this plan, found while building:
 - **`/callback/:id` with Google on:** only `/callback/google` answers; any other id is 404 too.

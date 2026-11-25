@@ -73,7 +73,7 @@ function context(c: Context<AppEnv>): { ctx: CrudCtx; done: () => void } {
 }
 
 /**
- * The user the access rules see. role is 'admin' ONLY for an active admin (auth/admin.ts: fresh role,
+ * The user the access rules see. role is 'admin' ONLY for an active admin (isActiveAdmin, packages/shared: fresh role,
  * not banned, passkey sign-in < 12 h ago); any other admin session is treated exactly like a user.
  */
 function crudUser(c: Context<AppEnv>): CrudCtx['user'] {

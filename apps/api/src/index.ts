@@ -8,7 +8,7 @@ import { getAuth } from './auth'
 import { isDisabledAuthPath } from './auth/options'
 import type { Bindings } from './bindings'
 import { getDb } from './db'
-import { adminAudit, authEvent } from './db/schema'
+import { authEvent } from './db/schema'
 import { getConfig } from './lib/config'
 import { servePage } from './lib/serve-page'
 import { errorBody, HttpError } from './lib/errors'
@@ -94,7 +94,6 @@ export type CrudRows = { [K in keyof CrudTables]: JSONParsed<OutOf<CrudTables[K]
 export type CrudOperations = { [K in keyof CrudTables]: OpsOf<CrudTables[K]> }
 
 const SECURITY_LOG_DAYS = 90
-const ADMIN_AUDIT_DAYS = 365
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const isApi = (pathname: string) => pathname === '/api' || pathname.startsWith('/api/')
@@ -104,11 +103,9 @@ export default {
   // JS / CSS / images away from the Worker: they're served directly)
   fetch: (request: Request, env: Bindings, ctx: ExecutionContext) =>
     isApi(new URL(request.url).pathname) ? app.fetch(request, env, ctx) : servePage(request, env),
-  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than 90 days and admin audit
-  // rows older than 1 year (indexed deletes)
+  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than 90 days (indexed delete)
   async scheduled(_controller: ScheduledController, env: Bindings) {
     const db = getDb(env)
     await db.delete(authEvent).where(lt(authEvent.createdAt, new Date(Date.now() - SECURITY_LOG_DAYS * DAY_MS)))
-    await db.delete(adminAudit).where(lt(adminAudit.createdAt, new Date(Date.now() - ADMIN_AUDIT_DAYS * DAY_MS)))
   },
 } satisfies ExportedHandler<Bindings>

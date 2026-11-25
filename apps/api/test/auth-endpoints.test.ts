@@ -9,7 +9,7 @@ import { disabledAuthPaths, isDisabledAuthPath } from '../src/auth/options'
 import { getConfig } from '../src/lib/config'
 import { Client } from './helpers'
 
-/** Used whatever is configured (22) */
+/** Used whatever is configured (17). None of the admin plugin's /admin/* endpoints */
 const ALWAYS = [
   '/sign-up/email',
   '/sign-in/email',
@@ -28,11 +28,6 @@ const ALWAYS = [
   '/change-password',
   '/delete-user',
   '/list-accounts',
-  '/admin/list-users',
-  '/admin/set-role',
-  '/admin/ban-user',
-  '/admin/unban-user',
-  '/admin/revoke-user-sessions',
 ]
 /** Only with email (RESEND_API_KEY + EMAIL_FROM): the password reset (3) */
 const EMAIL = ['/request-password-reset', '/reset-password', '/reset-password/:token']
@@ -40,10 +35,10 @@ const EMAIL = ['/request-password-reset', '/reset-password', '/reset-password/:t
 const GOOGLE = ['/sign-in/social', '/callback/:id', '/error']
 
 const combos = [
-  { name: 'email + Google', email: true, google: true, count: 28 },
-  { name: 'email only', email: true, google: false, count: 25 },
-  { name: 'Google only', email: false, google: true, count: 25 },
-  { name: 'neither', email: false, google: false, count: 22 },
+  { name: 'email + Google', email: true, google: true, count: 23 },
+  { name: 'email only', email: true, google: false, count: 20 },
+  { name: 'Google only', email: false, google: true, count: 20 },
+  { name: 'neither', email: false, google: false, count: 17 },
 ]
 
 type Combo = (typeof combos)[number]

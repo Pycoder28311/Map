@@ -11,7 +11,7 @@ error code per table.
   (`apps/web/src/routes/demo/`)
 
 **Nothing here protects anything.** The server checks every request: signed in, owner, active
-admin, validation, rate limits and the audit log. Browser checks only give quick feedback. The
+admin, validation and rate limits. Browser checks only give quick feedback. The
 auth system (sign-in, passkeys, account, `RequireAuth` / `RequireAdmin`) is separate and is not
 used through this code.
 
@@ -260,7 +260,7 @@ are admin-only.
 | `/demo/notes/:id` | `include: ['project', 'tags']` |
 | `/demo/projects`, `/demo/projects/:id` | rename, the project's notes (`demoNotes.useList({ projectId })`), a quick note that refreshes them (`invalidates`) |
 | `/demo/tags` | add, rename inline, a duplicate name → "This already exists." |
-| `/admin/demo-announcements` | `<CrudTable>` on an admin table: passkey admins only, every change in the audit log |
+| `/admin/demo-announcements` | `<CrudTable>` on an admin table: passkey admins only (others: "Page not found") |
 
 **To delete the demo later** (2 commits, as in [crud.md](crud.md#changing-tables-later)):
 1. Remove:

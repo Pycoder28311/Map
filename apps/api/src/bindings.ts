@@ -8,7 +8,7 @@ export type Bindings = {
   AUTH_STRICT: RateLimit // 5/min per IP + action: sign-in, sign-up, password and email actions
   AUTH_EMAIL: RateLimit // 5/min per email + action: the same actions, against attacks from many IPs
   API_GENERAL: RateLimit // 120/min per IP: everything else under /api
-  ADMIN: RateLimit // 60/min per session: admin routes (/api/admin/*, /api/auth/admin/*)
+  ADMIN: RateLimit // 60/min per session: admin routes (/api/admin/*)
 
   // variables (wrangler.jsonc "vars", or the dashboard's Variables)
   APP_NAME: string

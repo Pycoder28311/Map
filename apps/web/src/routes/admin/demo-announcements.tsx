@@ -1,5 +1,5 @@
 // /admin/demo-announcements — an admin-only CRUD table (served at /api/admin/demo-announcements:
-// active admin with a passkey sign-in, admin rate limit, every change in the audit log).
+// active admin with a passkey sign-in, admin rate limit; anyone else gets 404).
 // Shown behind RequireAdmin; the server checks every request again.
 import { createDemoAnnouncementSchema, updateDemoAnnouncementSchema } from '@backendformat/shared'
 import { useState } from 'react'
@@ -28,7 +28,7 @@ export default function DemoAnnouncementsPage() {
   return (
     <main>
       <p>
-        <Link to="/">Home</Link> · <Link to="/admin">Admin</Link>
+        <Link to="/">Home</Link>
       </p>
       <h1>Announcements (demo)</h1>
       <h2>New announcement</h2>

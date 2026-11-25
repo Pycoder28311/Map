@@ -8,9 +8,12 @@ import { ErrorPage } from './ErrorPage'
 import { Messages } from './Messages'
 
 /**
- * Shows `children` only to an ACTIVE admin (admin role + passkey sign-in from the last 12 hours:
- * lib/admin-status.ts, the server's own rule). Display only: every admin request is checked again
- * on the server.
+ * Wrap every admin page in this. Shows `children` only to an ACTIVE admin (admin role + passkey
+ * sign-in from the last 12 hours: lib/admin-status.ts, the server's own rule):
+ *  - signed out → the sign-in page (then back here);
+ *  - signed in but not an admin → "Page not found", like the API's 404 for /api/admin/*;
+ *  - an admin without a recent passkey sign-in → asks for the passkey.
+ * Display only: every admin request is checked again on the server.
  */
 export function RequireAdmin({ children }: { children: ReactNode }) {
   const { data: session } = useSession()
@@ -18,13 +21,9 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   const location = useLocation()
   if (isPending) return <p>Loading…</p>
   if (!session) return <Navigate to={`/auth/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
-  if (!isAdmin) return <NoAccess />
+  if (!isAdmin) return <ErrorPage status={404} />
   if (!adminActive) return <PasskeyStepUp />
   return <>{children}</>
-}
-
-function NoAccess() {
-  return <ErrorPage status={403} />
 }
 
 /** An admin signed in some other way (or more than 12 hours ago): sign in again with a passkey */

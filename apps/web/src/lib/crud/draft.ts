@@ -152,5 +152,5 @@ export function useDraftUser() {
   )
 }
 
-/** Fields that must never be written to storage (the same pattern the admin audit log hides) */
+/** Fields that must never be written to storage (passwords, secrets, tokens, keys) */
 export const SECRET_FIELD = /pass(word)?|secret|token|key|hash/i

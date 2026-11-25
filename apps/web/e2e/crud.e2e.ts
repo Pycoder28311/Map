@@ -226,10 +226,11 @@ try {
   check((await otherPage.evaluate((id) => fetch(`/api/demo-notes/${id}`).then((r) => r.status), secretId)) === 404, 'other user gets 404')
   await otherPage.goto(`${BASE}/no-such-page`)
   await otherPage.getByRole('heading', { name: 'Page not found' }).waitFor()
-  await otherPage.goto(`${BASE}/admin`)
-  await otherPage.getByRole('heading', { name: 'No access' }).waitFor()
+  await otherPage.goto(`${BASE}/admin/demo-announcements`)
+  await otherPage.getByRole('heading', { name: 'Page not found' }).waitFor()
+  check((await otherPage.evaluate(() => fetch('/api/admin/demo-announcements').then((r) => r.status))) === 404, 'admin API: 404 for a user')
   await other.close()
-  step("another user can't open the note (404 page); unknown address → 404 page; /admin → No access")
+  step("another user can't open the note (404 page); unknown address → 404 page; admin page and API → 404")
   check(noteId.length > 0, 'note id read')
 
   // ── admin table: password admin is asked for a passkey; passkey admin can create ──
@@ -271,13 +272,11 @@ try {
   await page.screenshot({ path: `${OUT}/5-admin-table.png`, fullPage: true })
   step('admin: created and edited an announcement through /api/admin/demo-announcements')
 
-  await page.goto(`${BASE}/admin`)
-  await page.getByText(/create demo-announcements/).first().waitFor()
-  await page.getByText(/update demo-announcements/).first().waitFor()
-  step('both changes are in the audit log')
-  const removed = [...apiPaths].filter((p) => p === '/api/me' || p === '/api/public-config' || p === '/api/health' || /^\/api\/demo-projects\/[^/]+\/notes$/.test(p))
+  const removed = [...apiPaths].filter(
+    (p) => p === '/api/me' || p === '/api/public-config' || p === '/api/health' || p.startsWith('/api/auth/admin/') || p === '/api/admin/audit-log' || /^\/api\/demo-projects\/[^/]+\/notes$/.test(p),
+  )
   check(removed.length === 0, `no request to a removed route: ${removed.join(', ')}`)
-  for (const p of ['/api/me', '/api/public-config', '/api/health', '/api/auth/verify-password', '/api/auth/ok']) {
+  for (const p of ['/api/me', '/api/public-config', '/api/health', '/api/auth/verify-password', '/api/auth/ok', '/api/auth/admin/list-users', '/api/admin/audit-log']) {
     const status = await page.evaluate((path) => fetch(path, { method: path.includes('verify') ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: path.includes('verify') ? '{}' : undefined }).then((r) => r.status), p)
     check(status === 404, `${p} → ${status}`)
   }

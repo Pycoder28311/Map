@@ -323,10 +323,10 @@ describe('admin role', () => {
     })
     expect(role).toBe('admin')
 
-    // other users can't use the admin API
+    // other users can't use the admin API: it doesn't even look like it exists
     const normal = new Client()
     await normal.signUp(uniqueEmail('normal'))
-    expect((await normal.fetch('/api/auth/admin/list-users')).status).toBe(403)
+    expect((await normal.fetch('/api/admin/demo-announcements')).status).toBe(404)
   })
 })
 
