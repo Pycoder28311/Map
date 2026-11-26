@@ -173,7 +173,7 @@ Only what the pages use. Everything else answers the same 404 as an unknown path
 (`src/routes/admin.ts`). Every request there, known path or not, goes through `requireAdmin`
 (`src/middleware/auth.ts`) before anything else:
 
-1. The session and the user's role are read **fresh from D1**, never from the 60-second cookie copy,
+1. The session and the user's role are read **fresh from D1**, never from the 30-second cookie copy,
    so a removed role, a ban or a signed-out session stops admin power on the very next request.
 2. Not signed in, or the role isn't `admin` → **404**, the same answer as a path that doesn't exist.
    Outsiders can't tell admin routes are there.
@@ -210,7 +210,7 @@ found", an admin without a recent passkey sign-in → asked for the passkey. Dis
 - `role`, `banned`, `emailVerified` can't be set by users; admin only after a proven email
 - **Admin power** (`packages/shared/src/admin.ts` → `isActiveAdmin`, used by `/api/admin/*` and CRUD
   admin access; the website shows or hides admin things with the same rule; see "Admin" above):
-  role `admin` read fresh from D1 (not the 60 s cookie copy), not
+  role `admin` read fresh from D1 (not the 30 s cookie copy), not
   banned, not impersonated, session created by a **passkey sign-in with user verification**
   (`session.strongAuth`, never settable by a request), less than 12 hours ago. Otherwise an admin is a user
 - Passkeys: adding one needs a sign-in from the last 10 minutes and the password (Google-only accounts:
