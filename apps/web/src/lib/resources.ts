@@ -11,4 +11,11 @@
 //
 // An admin table (served at /api/admin/<name>) adds { admin: true }:
 //   crudClient<…>('announcements', { admin: true })
-export {}
+import type { CrudOperations, CrudRows } from '@backendformat/api'
+import { crudClient } from './crud'
+
+/** An uploaded file of the signed-in user (url, kind, size, name…) */
+export type StoredFile = CrudRows['files']
+
+/** The signed-in user's uploads: list them and delete one. Uploading: uploadFile (lib/files.ts) or <FileUpload> */
+export const files = crudClient<StoredFile, Record<never, never>, Record<never, never>, CrudOperations['files']>('files')

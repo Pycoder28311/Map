@@ -17,6 +17,8 @@ export const publicConfigSchema = z.object({
   securityLog: z.boolean(),
   /** Sign-up confirms the email with a link before the first sign-in (EMAIL_VERIFICATION) */
   emailVerification: z.boolean(),
+  /** Uploads are on (the FILES bucket is bound): the website may show file pickers */
+  uploads: z.boolean(),
 })
 
 export type PublicConfig = z.infer<typeof publicConfigSchema>

@@ -1,7 +1,7 @@
 import { PUBLIC_CONFIG_ELEMENT_ID, publicConfigSchema, type PublicConfig } from '@backendformat/shared'
 
 /** All optional features off: used only when the page has no (valid) config tag */
-const ALL_OFF: PublicConfig = { appName: 'App', email: false, google: false, turnstileSiteKey: null, securityLog: false, emailVerification: false }
+const ALL_OFF: PublicConfig = { appName: 'App', email: false, google: false, turnstileSiteKey: null, securityLog: false, emailVerification: false, uploads: false }
 
 /**
  * Reads the config the Worker wrote into the page (apps/api/src/lib/public-config.ts; in development

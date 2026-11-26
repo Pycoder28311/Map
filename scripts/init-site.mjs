@@ -1,4 +1,5 @@
 // npm run init-site -- --name my-site [--app-name "My Site"] [--create-db | --database-id <id>]
+//                      [--create-bucket | --bucket <name>]
 //
 // Run once in a fresh copy of this template. It gives the copy its own Cloudflare identity in
 // apps/api/wrangler.jsonc, so it never touches another site's Worker, database or rate limits:
@@ -6,6 +7,8 @@
 //  - D1 database: <name>-db, and its id         (--create-db makes it with wrangler; or paste one)
 //  - rate-limit namespace ids: 4 new random ones (must be unique in the Cloudflare account)
 //  - APP_NAME: the name shown on the pages and in emails
+//  - uploads (optional): --create-bucket makes the R2 bucket <name>-files and binds it as FILES;
+//    --bucket <name> binds an existing one. Without a FILES binding, uploads are off (404)
 // Without --create-db / --database-id the id becomes a placeholder: deploys fail until it is set
 // (never the template's own database). Each option can also be run alone later.
 import { execFileSync } from 'node:child_process'
@@ -32,9 +35,13 @@ const name = option('--name')
 const appName = option('--app-name')
 let databaseId = option('--database-id')
 const createDb = process.argv.includes('--create-db')
-if (!name && !appName && !databaseId && !createDb) {
-  fail('usage: npm run init-site -- --name my-site [--app-name "My Site"] [--create-db | --database-id <id>]')
+const createBucket = process.argv.includes('--create-bucket')
+const bucket = option('--bucket')
+if (!name && !appName && !databaseId && !createDb && !createBucket && !bucket) {
+  fail('usage: npm run init-site -- --name my-site [--app-name "My Site"] [--create-db | --database-id <id>] [--create-bucket | --bucket <name>]')
 }
+if (createBucket && bucket) fail('use --create-bucket or --bucket, not both')
+if (bucket && !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) fail('--bucket: an R2 bucket name (lowercase letters, digits, hyphens)')
 if (name && !/^[a-z0-9](?:[a-z0-9-]{0,52}[a-z0-9])?$/.test(name)) fail('--name: lowercase letters, digits and hyphens (a Worker name)')
 if (databaseId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(databaseId)) fail('--database-id: a D1 id (uuid)')
 if (databaseId && createDb) fail('use --create-db or --database-id, not both')
@@ -76,6 +83,22 @@ if (createDb) {
 if (databaseId) {
   setValue('database_id', databaseId)
   console.log(`✔ database_id ${databaseId}`)
+}
+if (createBucket || bucket) {
+  const bucketName = bucket ?? `${current('name')}-files`
+  if (createBucket) {
+    console.log(`Creating the R2 bucket "${bucketName}" (wrangler may ask you to log in)…`)
+    execFileSync('npx', ['wrangler', 'r2', 'bucket', 'create', bucketName], { cwd: new URL('../apps/api/', import.meta.url), stdio: 'inherit' })
+  }
+  const block = `  // Uploads (src/routes/files.ts): images and documents, stored in R2\n  "r2_buckets": [{ "binding": "FILES", "bucket_name": ${JSON.stringify(bucketName)} }],\n\n`
+  if (/"r2_buckets"\s*:/.test(text)) {
+    text = text.replace(/("binding"\s*:\s*"FILES"\s*,\s*"bucket_name"\s*:\s*)"[^"]*"/, `$1${JSON.stringify(bucketName)}`)
+  } else {
+    const at = text.indexOf('  // Cloudflare\'s rate limiter')
+    if (at === -1) fail('could not find where to add "r2_buckets" in apps/api/wrangler.jsonc')
+    text = text.slice(0, at) + block + text.slice(at)
+  }
+  console.log(`✔ uploads on: R2 bucket "${bucketName}" bound as FILES`)
 }
 writeFileSync(WRANGLER, text)
 

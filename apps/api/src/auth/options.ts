@@ -126,6 +126,8 @@ export type AuthDeps = {
   background: (promise: Promise<unknown>) => void
   /** The per-email rate limit (AUTH_EMAIL): true while `key` is under its limit. Absent in the CLI */
   emailLimit?: (key: string) => Promise<boolean>
+  /** Deletes a user's uploaded files from R2 when the account is deleted (the rows go by cascade) */
+  deleteUserFiles?: (userId: string) => Promise<void>
 }
 
 /** Turnstile (when its keys are set): the website sends the token in the x-captcha-response header */
@@ -162,7 +164,7 @@ function isValidImage(image: unknown): image is string | null {
   return image === null || (typeof image === 'string' && image.length <= IMAGE_MAX && image.startsWith('https://'))
 }
 
-export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
+export function authOptions({ config, db, background, emailLimit, deleteUserFiles }: AuthDeps) {
   const emailOn = config.email !== null
 
   /**
@@ -303,7 +305,13 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
       // Changing the email needs a confirmation email, which this site doesn't send
       changeEmail: { enabled: false },
       // Deleting needs the password (or, for Google-only accounts, a sign-in from the last 10 minutes)
-      deleteUser: { enabled: true },
+      deleteUser: {
+        enabled: true,
+        // the uploaded files' bytes (R2): the database rows go with the account (cascade)
+        beforeDelete: async (u) => {
+          await deleteUserFiles?.(u.id)
+        },
+      },
     },
 
     session: {

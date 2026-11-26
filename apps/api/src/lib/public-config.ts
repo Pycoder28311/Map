@@ -9,7 +9,7 @@ import { getConfig, type AppConfig } from './config'
  * the Vite dev server can run it too.
  */
 export function publicConfig(
-  config: Pick<AppConfig, 'appName' | 'email' | 'google' | 'turnstile' | 'securityLog' | 'emailVerification'>,
+  config: Pick<AppConfig, 'appName' | 'email' | 'google' | 'turnstile' | 'securityLog' | 'emailVerification' | 'uploads'>,
 ): PublicConfig {
   return {
     appName: config.appName,
@@ -18,6 +18,7 @@ export function publicConfig(
     turnstileSiteKey: config.turnstile?.siteKey ?? null,
     securityLog: config.securityLog,
     emailVerification: config.emailVerification,
+    uploads: config.uploads,
   }
 }
 
@@ -26,8 +27,16 @@ export function publicConfig(
  * apps/api/.dev.vars + wrangler.jsonc, through the same checks as the Worker. Bindings aren't read
  * for it, so stand-ins are passed.
  */
-export function publicConfigFromVars(vars: Record<string, string | undefined>): PublicConfig {
+export function publicConfigFromVars(vars: Record<string, string | undefined>, bound: { files?: boolean } = {}): PublicConfig {
   const standIn = {}
-  const env = { ...vars, DB: standIn, AUTH_STRICT: standIn, AUTH_EMAIL: standIn, API_GENERAL: standIn, ADMIN: standIn }
+  const env = {
+    ...vars,
+    DB: standIn,
+    AUTH_STRICT: standIn,
+    AUTH_EMAIL: standIn,
+    API_GENERAL: standIn,
+    ADMIN: standIn,
+    ...(bound.files && { FILES: standIn }),
+  }
   return publicConfig(getConfig(env as unknown as Bindings))
 }

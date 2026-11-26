@@ -21,6 +21,8 @@ export type AppConfig = {
   securityLog: boolean
   /** Sign-up confirms the email with a link before the first sign-in. Off by default: EMAIL_VERIFICATION (needs email) */
   emailVerification: boolean
+  /** Uploads (src/routes/files.ts): on when the FILES bucket is bound in wrangler.jsonc */
+  uploads: boolean
   /** Purging cached CRUD data in every data center. Off until CF_ZONE_ID + CF_PURGE_TOKEN are set */
   purge: { zoneId: string; token: string } | null
 }
@@ -52,6 +54,7 @@ export function getConfig(env: Bindings): AppConfig {
     breachCheck: e.PASSWORD_BREACH_CHECK === 'on',
     securityLog: e.SECURITY_LOG,
     emailVerification: e.EMAIL_VERIFICATION,
+    uploads: env.FILES !== undefined,
     purge: e.CF_ZONE_ID && e.CF_PURGE_TOKEN ? { zoneId: e.CF_ZONE_ID, token: e.CF_PURGE_TOKEN } : null,
   }
   cache.set(env, config)

@@ -1,7 +1,9 @@
 import { betterAuth } from 'better-auth'
 import { waitUntil } from 'cloudflare:workers'
 import type { Bindings } from '../bindings'
+import { eq } from 'drizzle-orm'
 import { getDb } from '../db'
+import { file } from '../db/schema'
 import { getConfig } from '../lib/config'
 import { getEnv } from '../lib/env'
 import { authOptions } from './options'
@@ -13,6 +15,11 @@ const create = (env: Bindings) =>
       db: getDb(env),
       background: waitUntil,
       emailLimit: async (key) => (await env.AUTH_EMAIL.limit({ key })).success,
+      deleteUserFiles: async (userId) => {
+        if (!env.FILES) return
+        const rows = await getDb(env).select({ id: file.id }).from(file).where(eq(file.userId, userId))
+        for (let i = 0; i < rows.length; i += 1000) await env.FILES.delete(rows.slice(i, i + 1000).map((r) => r.id))
+      },
     }),
     secret: getEnv(env).BETTER_AUTH_SECRET,
   })

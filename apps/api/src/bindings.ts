@@ -4,6 +4,7 @@ export type Bindings = {
   // bindings (wrangler.jsonc)
   DB: D1Database
   ASSETS: Fetcher
+  FILES?: R2Bucket // uploads (src/routes/files.ts): optional, off until bound (npm run init-site -- --create-bucket)
   AUTH_STRICT: RateLimit // 5/min per IP + action: sign-in, sign-up, password and email actions
   AUTH_EMAIL: RateLimit // 5/min per email + action: the same actions, against attacks from many IPs
   API_GENERAL: RateLimit // 120/min per IP: everything else under /api

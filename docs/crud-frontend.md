@@ -202,7 +202,7 @@ While a form has unsaved changes, its values are kept in this tab's `sessionStor
 | `<LeaveWarning>` | `form` (already inside `<CrudForm>`) |
 | `<SafeLink>` | `href` · `children?` |
 
-`FieldSpec`: `{ name, label, type?, options?, source?, labelKey?, query?, help?, placeholder?, render? }`.
+`FieldSpec`: `{ name, label, type?, options?, source?, labelKey?, query?, fileKind?, help?, placeholder?, render? }`.
 
 | `type` | Shows |
 |---|---|
@@ -213,6 +213,7 @@ While a form has unsaved changes, its values are kept in this tab's `sessionStor
 | `select` | a dropdown of `options` |
 | `relation` | a `<RelationSelect>` from `source` |
 | `relations` | a `<MultiRelationSelect>` from `source` |
+| `file` | a `<FileUpload>`: uploads at once, keeps the file's address (`fileKind`: `'image'`, `'document'` or `'any'`; validate with `fileUrlSchema`). Needs uploads on (apps/api/README.md, Uploads) |
 
 `render` covers anything else (dates, rich text…). Required marks (`*`), `maxLength` and the most
 tags allowed come from the schema.

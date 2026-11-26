@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { CrudForm as Form, ListSource, ObjectSchema } from '../../lib/crud'
+import type { FileKind } from '@backendformat/shared'
+import { FileUpload } from '../FileUpload'
 import { MultiRelationSelect } from './MultiRelationSelect'
 import { RelationSelect } from './RelationSelect'
 
@@ -19,7 +21,9 @@ export type FieldSpec = {
   /** The schema field */
   name: string
   label: string
-  type?: 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'relation' | 'relations'
+  type?: 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'relation' | 'relations' | 'file'
+  /** For 'file': what may be uploaded (the value is the file's address, see fileUrlSchema) */
+  fileKind?: FileKind | 'any'
   /** For 'select' */
   options?: { value: string; label: string }[]
   /** For 'relation' / 'relations': the other table's crudClient and the field to show */
@@ -122,6 +126,10 @@ function Field({ form, spec }: { form: Form<ObjectSchema>; spec: FieldSpec }) {
         value={value === undefined || value === null ? '' : String(value)}
         onChange={(e) => set(e.target.value === '' ? undefined : Number(e.target.value))}
       />
+    )
+  } else if (type === 'file') {
+    control = (
+      <FileUpload id={id} value={value as string | null | undefined} onChange={(url) => set(url ?? undefined)} kind={spec.fileKind} describedBy={describedBy} />
     )
   } else if (type === 'checkbox') {
     control = <input {...common} type="checkbox" checked={!!value} onChange={(e) => set(e.target.checked)} />

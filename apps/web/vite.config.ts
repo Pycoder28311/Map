@@ -35,8 +35,12 @@ function publicConfigInPage(): Plugin {
     transformIndexHtml(html) {
       const wrangler = readFileSync(new URL('wrangler.jsonc', API_DIR), 'utf8')
       const APP_NAME = wrangler.match(/"APP_NAME"\s*:\s*"([^"]*)"/)?.[1]
+      // the switches in wrangler.jsonc "vars" (true / false), and whether the uploads bucket is bound
+      const flag = (name: string) => wrangler.match(new RegExp(`"${name}"\\s*:\\s*(true|false)`))?.[1]
+      const files = /"binding"\s*:\s*"FILES"/.test(wrangler)
       try {
-        const tag = publicConfigTag(publicConfigFromVars({ APP_NAME, ...devVars() }))
+        const fromWrangler = { APP_NAME, SECURITY_LOG: flag('SECURITY_LOG'), EMAIL_VERIFICATION: flag('EMAIL_VERIFICATION') }
+        const tag = publicConfigTag(publicConfigFromVars({ ...fromWrangler, ...devVars() }, { files }))
         return html.replace('</head>', `  ${tag}\n  </head>`)
       } catch (err) {
         // the same error wrangler dev gives: fix apps/api/.dev.vars (see .dev.vars.example)

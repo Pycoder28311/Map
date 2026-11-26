@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { createdAt, id, ownerId, table } from '../lib/crud/table'
 import { user } from './auth-schema'
 
 // Better Auth's tables (user, session, account, verification) — generated, don't edit by hand
@@ -39,4 +40,25 @@ export const authEvent = sqliteTable(
     index('auth_event_user_id_created_at_idx').on(t.userId, t.createdAt, t.id), // the account page's list
     index('auth_event_created_at_idx').on(t.createdAt), // the daily cleanup
   ],
+)
+
+/**
+ * Uploaded files (src/routes/files.ts). The bytes live in R2 under the row's id; this row says who
+ * uploaded it, so they can list and delete their files and the per-user limit can be counted.
+ * The id is a random UUID: the file's public address (/api/files/<id>) can't be guessed.
+ */
+export const file = table(
+  'file',
+  {
+    id: id(),
+    userId: ownerId(),
+    /** 'image' or 'document' (site.uploads; the type is read from the file's first bytes) */
+    kind: text('kind', { enum: ['image', 'document'] }).notNull(),
+    contentType: text('content_type').notNull(),
+    size: integer('size').notNull(),
+    /** The name it had on the uploader's computer (shown in lists; never used as a path) */
+    name: text('name').notNull(),
+    createdAt: createdAt(),
+  },
+  { owner: 'userId', lists: [{ sort: 'createdAt' }] },
 )

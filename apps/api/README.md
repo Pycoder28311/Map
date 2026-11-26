@@ -61,6 +61,31 @@ Workers → your Worker → Logs, filter `event = "refused"`, group by `kind` or
 dashboard values on every deploy; secrets are always kept. Use the **runtime** Variables and Secrets,
 not the Build variables.
 
+## Uploads (images and documents)
+
+Off until an R2 bucket is bound as `FILES`: `npm run init-site -- --create-bucket` (makes
+`<name>-files` and adds it to `wrangler.jsonc`), or `--bucket <name>` for one you have. Without it,
+every `/api/files` path is 404 and the website hides its file pickers.
+
+| Request | Who | D1 | R2 |
+|---|---|---|---|
+| `POST /api/files` (form field `file`) | signed in | ≤ `maxFilesPerUser` reads (the count), 2 writes | 1 write |
+| `GET /api/files/:id` | anyone with the address | **0** | 1 read (0 when Cloudflare's cache has it) |
+| `GET /api/files` | signed in: own files | P + 1 reads | – |
+| `DELETE /api/files/:id` | the owner | 3 reads, 1 write | 1 delete |
+
+- **Types** come from the file's first bytes (`packages/shared/src/files.ts`): JPEG, PNG, WebP, GIF
+  images and PDF documents. Never SVG or Office files. Names and claimed types are ignored.
+- **Limits** in `packages/shared/src/site.ts` → `uploads`: size per kind, files per user, cache time.
+- **Served safely**: their own type only, `nosniff`, a sandbox CSP, documents as a download, and
+  other websites can't embed them (`Cross-Origin-Resource-Policy`). Addresses are random UUIDs:
+  public to whoever has the link, impossible to guess.
+- **Using a file in a table**: the column holds the address; validate it with `fileUrlSchema`
+  (shared). In a form: a field with `type: 'file'` (docs/crud-frontend.md) or `<FileUpload>`.
+- **Deleting**: the owner deletes (bytes, row and this data center's cached copy; every data center's
+  with `CF_ZONE_ID`). Deleting the account deletes all its files. A file a table no longer uses
+  stays until its owner deletes it.
+
 ## Sending emails (any feature)
 
 `src/lib/email.ts`, with the texts in `src/emails.ts`:
@@ -109,6 +134,7 @@ src/
 │   └── rate-limit.ts      per IP, per email, per session, admin, general
 ├── routes/
 │   ├── me.ts              GET /api/me/events (the security log; 404 while it is off)
+│   ├── files.ts           /api/files: uploads (R2), off until FILES is bound
 │   └── admin.ts           /api/admin/* (requireAdmin once, then the admin tables)
 ├── lib/crud/              the reusable CRUD system (docs/crud.md)
 ├── resources/             one defineResource() per table (index.ts lists them); admin.ts = admin tables

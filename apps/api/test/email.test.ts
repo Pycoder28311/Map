@@ -28,6 +28,7 @@ const config: AppConfig = {
   breachCheck: false,
   securityLog: true,
   emailVerification: false,
+  uploads: false,
   purge: null,
 }
 

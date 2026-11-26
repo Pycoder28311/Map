@@ -36,6 +36,8 @@ export default defineConfig(async () => {
             TEST_MIGRATIONS: migrations,
             TEST_FIXTURE_MIGRATIONS: fixtureMigrations,
           },
+          // uploads ON in tests (a local bucket); the deploy default is off (no FILES in wrangler.jsonc)
+          r2Buckets: ['FILES'],
         },
       }),
     ],

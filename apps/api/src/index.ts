@@ -20,6 +20,8 @@ import { checkEnv } from './middleware/env'
 import { rateLimit } from './middleware/rate-limit'
 import type { OpsOf, OutOf } from './lib/crud'
 import { adminRoutes } from './routes/admin'
+import { fileRoutes } from './routes/files'
+import type { files } from './resources/files'
 import { me } from './routes/me'
 
 // Every API route lives under /api. The pages (/, /auth/…, any other path except the built files)
@@ -78,6 +80,8 @@ app.notFound(() => notFound())
 // Chained so the route types are kept in AppType for the typed client in apps/web
 const routes = app
   .route('/me', me)
+  // Uploads (R2): off until the FILES bucket is bound (routes/files.ts)
+  .route('/files', fileRoutes())
   // CRUD tables (docs/crud.md), one line each: .route('/notes', crudRoutes(notes))
   // Admin only (active admin: passkey sign-in < 12 h ago), see routes/admin.ts
   .route('/admin', adminRoutes())
@@ -89,7 +93,9 @@ export type AppType = typeof routes
  *   notes: typeof notes
  * apps/web's registry (src/lib/resources.ts) reads row types and operations from here.
  */
-type CrudTables = Record<never, never>
+type CrudTables = {
+  files: typeof files
+}
 
 /** Rows as the API sends them (JSON: dates as strings). apps/web reads its row types from here */
 export type CrudRows = { [K in keyof CrudTables]: JSONParsed<OutOf<CrudTables[K]>> }

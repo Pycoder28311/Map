@@ -26,6 +26,7 @@ const config: AppConfig = {
   breachCheck: false,
   securityLog: false,
   emailVerification: true,
+  uploads: false,
   purge: null,
 }
 const auth = betterAuth({
