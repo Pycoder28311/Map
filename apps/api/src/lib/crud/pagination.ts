@@ -1,9 +1,10 @@
+import { site } from '@backendformat/shared'
 import { asc, desc, sql, type SQL } from 'drizzle-orm'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { badRequest } from './errors'
 
-export const DEFAULT_PAGE_SIZE = 20
-export const MAX_PAGE_SIZE = 100
+export const DEFAULT_PAGE_SIZE: number = site.crud.pageSize
+export const MAX_PAGE_SIZE: number = site.crud.maxPageSize
 
 export type Page<T> = { items: T[]; nextCursor: string | null }
 export type SortDirection = 'asc' | 'desc'

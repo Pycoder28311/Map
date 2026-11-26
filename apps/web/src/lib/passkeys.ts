@@ -1,5 +1,5 @@
-import { startRegistration, WebAuthnError } from '@simplewebauthn/browser'
-import { authClient } from './auth-client'
+import { startAuthentication, startRegistration, WebAuthnError } from '@simplewebauthn/browser'
+import { authClient, captchaHeaders } from './auth-client'
 import type { Result } from './use-action'
 
 type ApiError = NonNullable<Result['error']>
@@ -49,8 +49,25 @@ export async function removePasskey({ id, password }: { id: string; password?: s
   return { error: (res.error as ApiError | null) ?? null }
 }
 
-/** Signs in with a passkey (the device shows its own account picker) */
-export async function signInWithPasskey(): Promise<Result> {
-  const res = await authClient.signIn.passkey()
-  return { error: (res?.error as ApiError | null | undefined) ?? null }
+/**
+ * Signs in with a passkey (the device shows its own account picker). The same two steps as Better
+ * Auth's client, plus the Turnstile token on the first one: asking for a challenge stores it in D1,
+ * so the server only does it for visitors who solved Turnstile (when its keys are set).
+ */
+export async function signInWithPasskey(captchaToken: string | null): Promise<Result> {
+  const options = await authClient.$fetch<Parameters<typeof startAuthentication>[0]['optionsJSON']>(
+    '/passkey/generate-authenticate-options',
+    { method: 'GET', ...captchaHeaders(captchaToken) },
+  )
+  if (options.error || !options.data) return { error: options.error as ApiError }
+  let response: Awaited<ReturnType<typeof startAuthentication>>
+  try {
+    response = await startAuthentication({ optionsJSON: options.data })
+  } catch (e) {
+    return deviceError(e)
+  }
+  const { clientExtensionResults: _ignored, ...body } = response
+  const res = await authClient.$fetch('/passkey/verify-authentication', { method: 'POST', body: { response: body } })
+  authClient.$store.notify('$sessionSignal') // the session changed: useSession() reloads it
+  return { error: (res.error as ApiError | null) ?? null }
 }

@@ -1,11 +1,14 @@
-import type { ReactNode } from 'react'
+import { site } from '@backendformat/shared'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { useAdminStatus } from '../lib/admin-status'
+import { appConfig } from '../lib/app-config'
 import { useSession } from '../lib/auth-client'
 import { signInWithPasskey } from '../lib/passkeys'
 import { useAction } from '../lib/use-action'
 import { ErrorPage } from './ErrorPage'
 import { Messages } from './Messages'
+import { Turnstile } from './Turnstile'
 
 /**
  * Wrap every admin page in this. Shows `children` only to an ACTIVE admin (admin role + passkey
@@ -30,17 +33,22 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
 function PasskeyStepUp() {
   const { refetch } = useSession()
   const a = useAction()
+  const [token, setToken] = useState<string | null>(null)
+  const [resetKey, setResetKey] = useState(0)
+  const onToken = useCallback((t: string | null) => setToken(t), [])
   async function onPasskey() {
-    const err = await a.run(signInWithPasskey)
+    const err = await a.run(() => signInWithPasskey(token))
+    setResetKey((k) => k + 1) // a Turnstile token works once
     if (err) return
     await refetch() // the passkey sign-in made a new session: adminActive comes from it
   }
   return (
     <main>
       <h1>Admin</h1>
-      <p>Admin tools need a passkey sign-in from the last 12 hours.</p>
+      <p>Admin tools need a passkey sign-in from the last {site.admin.passkeySessionHours} hours.</p>
+      <Turnstile siteKey={appConfig.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
       <p>
-        <button type="button" onClick={onPasskey} disabled={a.busy}>
+        <button type="button" onClick={onPasskey} disabled={a.busy || (!!appConfig.turnstileSiteKey && !token)}>
           Sign in with your passkey
         </button>
       </p>

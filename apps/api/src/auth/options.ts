@@ -1,6 +1,6 @@
 // The ONE Better Auth configuration. Used by the Worker (auth/index.ts) and by the CLI that generates
 // the auth tables (better-auth.config.ts), so the database and the code can never drift apart.
-import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from '@backendformat/shared'
+import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN, site } from '@backendformat/shared'
 import { passkey } from '@better-auth/passkey'
 import type { BetterAuthOptions } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
@@ -14,16 +14,11 @@ import type { AppConfig } from '../lib/config'
 import { sendEmail, type Email } from '../lib/email'
 import { logAuthEvent, signInMethod } from './events'
 
-/**
- * How long a signed copy of the session is trusted without reading D1. Higher = fewer reads; but a
- * revoked session (sign-out elsewhere, "sign out other devices", password reset, deleted account),
- * a ban or a role change can take this long to apply to a copied cookie. 1 minute keeps that window
- * short; the cost is at most one session read (2 indexed rows) per active user per minute.
- */
-const SESSION_COOKIE_CACHE_SECONDS = 60
+/** How long a signed copy of the session is trusted without reading D1 (site.ts explains the trade-off) */
+const SESSION_COOKIE_CACHE_SECONDS = site.session.cookieCacheSeconds
 
-/** Sensitive actions need a sign-in from the last 10 minutes (Better Auth's "fresh" session) */
-const SESSION_FRESH_SECONDS = 10 * 60
+/** Sensitive actions need a recent sign-in (Better Auth's "fresh" session) */
+const SESSION_FRESH_SECONDS = site.session.freshMinutes * 60
 
 /**
  * Better Auth's admin plugin endpoints (user management for admins). None is part of the template:
@@ -127,6 +122,15 @@ export type AuthDeps = {
   /** The per-email rate limit (AUTH_EMAIL): true while `key` is under its limit. Absent in the CLI */
   emailLimit?: (key: string) => Promise<boolean>
 }
+
+/** Turnstile (when its keys are set): the website sends the token in the x-captcha-response header */
+export const CAPTCHA_PATHS = [
+  '/sign-up/email',
+  '/sign-in/email',
+  '/request-password-reset',
+  '/passkey/generate-authenticate-options', // stores a challenge (3 writes) for an anonymous visitor
+  '/sign-in/social', // stores Google's sign-in state (3 writes) for an anonymous visitor
+] as const
 
 /** Actions that name an account by email: 5/min per email, against many-IP attacks */
 const EMAIL_LIMITED_PATHS = new Set(['/sign-in/email', '/sign-up/email', '/request-password-reset'])
@@ -239,7 +243,7 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
       requireEmailVerification: false,
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,
-      resetPasswordTokenExpiresIn: 60 * 60,
+      resetPasswordTokenExpiresIn: site.account.resetLinkMinutes * 60,
       revokeSessionsOnPasswordReset: true, // a reset signs out every device
       ...(emailOn && {
         sendResetPassword: async ({ user, url }) => send({ to: user.email, ...resetPasswordEmail(config, url) }),
@@ -282,8 +286,8 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
     },
 
     session: {
-      expiresIn: 7 * 24 * 60 * 60,
-      updateAge: 24 * 60 * 60, // extended at most once a day (fewer writes)
+      expiresIn: site.session.days * 24 * 60 * 60,
+      updateAge: site.session.refreshHours * 60 * 60, // extended at most this often (fewer writes)
       freshAge: SESSION_FRESH_SECONDS, // sensitive actions need a sign-in from the last 10 minutes
       cookieCache: { enabled: true, maxAge: SESSION_COOKIE_CACHE_SECONDS },
       additionalFields: {
@@ -428,13 +432,15 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
       }),
       // rejects passwords found in known data leaks (only 5 characters of the SHA-1 hash leave the Worker)
       haveIBeenPwned({ enabled: config.breachCheck }),
-      // Cloudflare Turnstile on the actions bots abuse (only when its keys are set)
+      // Cloudflare Turnstile on the actions bots abuse (only when its keys are set): everything that
+      // checks a password, sends an email, or writes to D1 before anyone is signed in (the passkey
+      // challenge, Google's sign-in state)
       ...(config.turnstile
         ? [
             captcha({
               provider: 'cloudflare-turnstile',
               secretKey: config.turnstile.secretKey,
-              endpoints: ['/sign-up/email', '/sign-in/email', '/request-password-reset'],
+              endpoints: [...CAPTCHA_PATHS],
             }),
           ]
         : []),

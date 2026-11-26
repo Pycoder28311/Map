@@ -1,6 +1,7 @@
 import { getCookie } from 'hono/cookie'
 import { createMiddleware } from 'hono/factory'
 import { errorBody } from '../lib/errors'
+import { logRefusal } from '../lib/refusals'
 import type { AppEnv } from './auth'
 
 /** Actions that check a password, send an email or change credentials: AUTH_STRICT (5/min per IP) */
@@ -49,11 +50,13 @@ const SESSION_COOKIES = ['__Secure-better-auth.session_token', 'better-auth.sess
 /** Bodies of the strict actions are tiny; anything bigger is refused, never skipped */
 const MAX_BODY_BYTES = 10_000
 
-const tooMany = () =>
-  Response.json(errorBody('TOO_MANY_REQUESTS', 'Too many attempts. Please wait a minute and try again.'), {
+const tooMany = (req: Request, limit: string) => {
+  logRefusal(req, 'rate_limited', 429, { limit })
+  return Response.json(errorBody('TOO_MANY_REQUESTS', 'Too many attempts. Please wait a minute and try again.'), {
     status: 429,
     headers: { 'Retry-After': '60' },
   })
+}
 
 /**
  * Checks the body of a strict action: JSON and small. The site always sends JSON, so any other format
@@ -106,24 +109,24 @@ export const rateLimit = createMiddleware<AppEnv>(async (c, next) => {
   const strict = c.req.method === 'POST' && STRICT_PATHS.has(path)
 
   if (!strict) {
-    if (!(await c.env.API_GENERAL.limit({ key: ip })).success) return tooMany()
+    if (!(await c.env.API_GENERAL.limit({ key: ip })).success) return tooMany(c.req.raw, 'API_GENERAL')
     if (c.req.method === 'GET' && STRICT_GET_PATHS.has(path)) {
-      if (!(await c.env.AUTH_STRICT.limit({ key: `${ip}:${path}` })).success) return tooMany()
+      if (!(await c.env.AUTH_STRICT.limit({ key: `${ip}:${path}` })).success) return tooMany(c.req.raw, 'AUTH_STRICT')
     }
     if (isAdminPath(path)) {
       const token = sessionToken(c)
-      if (!(await c.env.ADMIN.limit({ key: token ? `session:${token}` : ip })).success) return tooMany()
+      if (!(await c.env.ADMIN.limit({ key: token ? `session:${token}` : ip })).success) return tooMany(c.req.raw, 'ADMIN')
     }
     return next()
   }
-  if (!(await c.env.AUTH_STRICT.limit({ key: `${ip}:${path}` })).success) return tooMany()
+  if (!(await c.env.AUTH_STRICT.limit({ key: `${ip}:${path}` })).success) return tooMany(c.req.raw, 'AUTH_STRICT')
 
   // JSON only and small: Better Auth then always sees the email the per-email limit counts
   const body = await readStrictBody(c.req.raw)
   if (body instanceof Response) return body
   if (SESSION_PATHS.has(path)) {
     const token = sessionToken(c)
-    if (token && !(await c.env.AUTH_EMAIL.limit({ key: `session:${token}:${path}` })).success) return tooMany()
+    if (token && !(await c.env.AUTH_EMAIL.limit({ key: `session:${token}:${path}` })).success) return tooMany(c.req.raw, 'AUTH_EMAIL (session)')
   }
   await next()
 })

@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory'
 import { getAuth, type SessionData, type SessionUser } from '../auth'
 import type { Bindings } from '../bindings'
 import { HttpError, notFound, unauthorized } from '../lib/errors'
+import { logRefusal } from '../lib/refusals'
 
 /** Base environment of every route: user/session are null when nobody is signed in */
 export type AppEnv = {
@@ -18,9 +19,9 @@ export type AuthedEnv = {
 }
 
 /**
- * The session of a request. Normally the signed 60-second cookie copy (no D1 read). When that copy
+ * The session of a request. Normally the signed cookie copy (no D1 read; site.session.cookieCacheSeconds). When that copy
  * says "admin", the session and user are read again from D1 (1 indexed read), so a removed role, a
- * ban or a revoked session stops admin power at once, not up to a minute later. Normal users: no change.
+ * ban or a revoked session stops admin power at once, not when the copy expires. Normal users: no change.
  */
 export async function loadSession(c: Context<AppEnv>) {
   const auth = getAuth(c.env)
@@ -64,8 +65,14 @@ export const adminReauthRequired = () =>
  */
 export const requireAdmin = createMiddleware<AuthedEnv>(async (c, next) => {
   const data = await loadSession(c as unknown as Context<AppEnv>)
-  if (!data || data.user.role !== 'admin') throw notFound()
-  if (!isActiveAdmin(data.user, data.session)) throw adminReauthRequired()
+  if (!data || data.user.role !== 'admin') {
+    logRefusal(c.req.raw, 'admin_denied', 404, { signedIn: data ? 1 : 0 })
+    throw notFound()
+  }
+  if (!isActiveAdmin(data.user, data.session)) {
+    logRefusal(c.req.raw, 'admin_reauth', 403)
+    throw adminReauthRequired()
+  }
   c.set('user', data.user)
   c.set('session', data.session)
   await next()

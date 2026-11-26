@@ -164,7 +164,7 @@ describe('admins and passkeys', () => {
     expect((await passkeySignIn(strong, device)).status).toBe(200)
     expect((await adminGet(strong)).status).toBe(200)
 
-    // demoted while the 60-second cookie copy still says "admin": refused on the very next request,
+    // demoted while the cookie copy still says "admin": refused on the very next request,
     // with the same 404 as any non-admin
     await env.DB.prepare("UPDATE user SET role = 'user' WHERE id = ?").bind(u.userId).run()
     expect((await adminGet(strong)).status).toBe(404)

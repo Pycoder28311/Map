@@ -21,7 +21,7 @@ type Row = { id: string }
 const rows: string[] = []
 const json = async <T,>(res: Response) => (await res.clone().json()) as T
 
-/** Measures one request; `cold` = the 60 s session cookie copy has expired (the session is read from D1) */
+/** Measures one request; `cold` = the session cookie copy has expired (the session is read from D1) */
 async function measure(c: Client, label: string, path: string, init: Parameters<Client['fetch']>[1] = {}, cold = false) {
   if (cold) for (const k of [...c.cookies.keys()]) if (k.includes('session_data')) c.cookies.delete(k)
   costs = []
@@ -50,7 +50,7 @@ describe('rows read / written per request (example tables)', () => {
     for (let i = 0; i < 5; i++) tags.push((await json<Row>(await u.fetch('/api/tags', send('POST', { name: `t${i}` })))).id)
     for (let i = 0; i < 30; i++) await u.fetch('/api/notes', send('POST', { title: `note ${i}`, projectId: projects[i % 3], tagIds: [tags[i % 5]] }))
 
-    rows.push('| **Signed-in user** (session from the 60 s cookie copy) | | | | |')
+    rows.push('| **Signed-in user** (session from the cookie copy) | | | | |')
     await measure(u, 'GET /api/notes (first page, 20)', '/api/notes')
     const page = await measure(u, 'GET /api/notes?include=project,tags', '/api/notes?include=project,tags')
     const cursor = (await json<{ nextCursor: string }>(page.res)).nextCursor
@@ -85,7 +85,7 @@ describe('rows read / written per request (example tables)', () => {
     await measure(u, 'POST /api/tags (duplicate → 409)', '/api/tags', send('POST', { name: 'new tag' }))
     await measure(u, 'GET /api/auth/get-session (every page)', '/api/auth/get-session')
 
-    rows.push('| **Signed-in user, cookie copy expired** (every 60 s) | | | | |')
+    rows.push('| **Signed-in user, cookie copy expired** (every 30 s) | | | | |')
     await measure(u, 'GET /api/notes (first page, 20)', '/api/notes', {}, true)
     await measure(u, 'POST /api/notes (title only)', '/api/notes', send('POST', { title: 'cold' }), true)
 

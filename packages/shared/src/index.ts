@@ -3,4 +3,5 @@
 export * from './admin'
 export * from './auth'
 export * from './public-config'
+export * from './site'
 export * from './url'

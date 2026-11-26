@@ -1,9 +1,10 @@
 // Account rules used by BOTH the API (apps/api/src/auth/options.ts) and the React forms
 import { z } from 'zod'
+import { site } from './site'
 
-export const PASSWORD_MIN = 10
-export const PASSWORD_MAX = 128
-export const NAME_MAX = 60
+export const PASSWORD_MIN = site.account.passwordMin
+export const PASSWORD_MAX = site.account.passwordMax
+export const NAME_MAX = site.account.nameMax
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email'))
 export const passwordSchema = z

@@ -1,6 +1,7 @@
 import { createMiddleware } from 'hono/factory'
 import { getConfig } from '../lib/config'
 import { HttpError } from '../lib/errors'
+import { logRefusal } from '../lib/refusals'
 import type { AppEnv } from './auth'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
@@ -17,6 +18,7 @@ export const csrfProtection = createMiddleware<AppEnv>(async (c, next) => {
   const origin = c.req.header('origin')
   const fetchSite = c.req.header('sec-fetch-site')
   if ((origin && origin !== getConfig(c.env).origin) || fetchSite === 'cross-site') {
+    logRefusal(c.req.raw, 'forbidden_origin', 403)
     throw new HttpError(403, 'FORBIDDEN_ORIGIN', 'Request blocked: untrusted origin.')
   }
   await next()

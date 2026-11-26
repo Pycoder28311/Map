@@ -1,3 +1,4 @@
+import { site } from '@backendformat/shared'
 import { lt } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
@@ -10,6 +11,7 @@ import type { Bindings } from './bindings'
 import { getDb } from './db'
 import { authEvent } from './db/schema'
 import { getConfig } from './lib/config'
+import { logRefusal } from './lib/refusals'
 import { servePage } from './lib/serve-page'
 import { errorBody, HttpError } from './lib/errors'
 import type { AppEnv } from './middleware/auth'
@@ -51,7 +53,14 @@ app.use(
 )
 
 // Better Auth: sign-up, sign-in, sessions, passwords, Google, passkeys (GET/POST /api/auth/*)
-app.on(['GET', 'POST'], '/auth/*', (c) => getAuth(c.env).handler(c.req.raw))
+app.on(['GET', 'POST'], '/auth/*', async (c) => {
+  const res = await getAuth(c.env).handler(c.req.raw)
+  // the attack trail (lib/refusals.ts): wrong passwords, failed Turnstile or passkey, per-email limit
+  if (res.status === 401 || res.status === 403 || res.status === 429) {
+    logRefusal(c.req.raw, res.status === 429 ? 'rate_limited' : 'auth_refused', res.status)
+  }
+  return res
+})
 
 app.onError((err, c) => {
   if (err instanceof HttpError) return err.getResponse()
@@ -88,7 +97,7 @@ export type CrudRows = { [K in keyof CrudTables]: JSONParsed<OutOf<CrudTables[K]
 /** Each table's operations ('list' | 'get' | …): apps/web's crudClient gives hooks only for these */
 export type CrudOperations = { [K in keyof CrudTables]: OpsOf<CrudTables[K]> }
 
-const SECURITY_LOG_DAYS = 90
+const SECURITY_LOG_DAYS = site.securityLog.keepDays
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const isApi = (pathname: string) => pathname === '/api' || pathname.startsWith('/api/')

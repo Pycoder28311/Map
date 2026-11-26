@@ -4,6 +4,7 @@
 // - `staleTime` only limits how long changes made by OTHERS take to appear;
 // - `{ optimistic: true }` on update/remove changes the screen before the answer (undone on error).
 // Display and convenience only: the server checks every request (docs/crud-frontend.md).
+import { site } from '@backendformat/shared'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { queryClient as appQueryClient } from '../query'
@@ -29,7 +30,7 @@ export type ListResult<T> = {
   refetch: () => unknown
 }
 
-export const DEFAULT_STALE_TIME = 30_000
+export const DEFAULT_STALE_TIME = site.crud.staleSeconds * 1000
 const NAME = /^[a-z0-9-]+$/
 
 type Freshness = { staleTime?: number; enabled?: boolean }

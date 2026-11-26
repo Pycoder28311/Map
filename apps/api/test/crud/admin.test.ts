@@ -45,7 +45,7 @@ describe('admin power in CRUD needs a passkey session', () => {
     expect((await strong.fetch(`/api/posts/${post.id}`, { method: 'DELETE' })).status).toBe(204)
   })
 
-  it('an admin demoted inside the 60-second cookie window loses access on the next request', async () => {
+  it('an admin demoted inside the cookie-copy window loses access on the next request', async () => {
     const admin = await newAdmin()
     expect((await admin.fetch('/api/audit')).status).toBe(200)
     await env.DB.prepare("UPDATE user SET role = 'user' WHERE id = ?").bind(admin.userId).run()

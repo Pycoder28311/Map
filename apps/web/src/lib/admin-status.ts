@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { useSession } from './auth-client'
 
 /**
- * Sessions the server answered ADMIN_REAUTH_REQUIRED for. The site's session copy can be up to 60 s
+ * Sessions the server answered ADMIN_REAUTH_REQUIRED for. The site's session copy can be up to site.session.cookieCacheSeconds
  * old (and the 12 hours may end while a page is open), so when the server says "no", it wins: that
  * session is shown as not active until a new sign-in (a passkey sign-in makes a new session).
  */

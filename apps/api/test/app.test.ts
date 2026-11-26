@@ -1,6 +1,8 @@
+import { site } from '@backendformat/shared'
 import { createExecutionContext, createScheduledController, env } from 'cloudflare:test'
 import { describe, expect, it, vi } from 'vitest'
 import worker from '../src/index'
+import { safePath } from '../src/lib/refusals'
 import { BASE, Client, eventually, newIp, STRONG_PASSWORD } from './helpers'
 
 const uniqueEmail = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}@example.com`
@@ -384,10 +386,11 @@ describe('revoked sessions stop working within 1 minute', () => {
     expect((await owner.fetch('/api/me/events')).status).toBe(200) // the owner's new session is untouched
   })
 
-  it('the signed session copy in the cookie lasts 60 seconds', async () => {
+  it('the signed session copy in the cookie lasts site.session.cookieCacheSeconds (30)', async () => {
     const res = await new Client().signUp(uniqueEmail('cache'))
     const data = res.headers.getSetCookie().find((c) => c.startsWith('better-auth.session_data='))
-    expect(data).toMatch(/Max-Age=60(;|$)/i)
+    expect(site.session.cookieCacheSeconds).toBe(30)
+    expect(data).toMatch(new RegExp(`Max-Age=${site.session.cookieCacheSeconds}(;|$)`, 'i'))
   })
 })
 
@@ -424,4 +427,37 @@ describe('password guessing with a stolen session cookie', () => {
 
 it('base URL used by the tests matches the config', () => {
   expect(env.BETTER_AUTH_URL).toBe(BASE)
+})
+
+describe('attack trail (lib/refusals.ts): one log line per refused request, no personal data', () => {
+  const lines = (spy: { mock: { calls: unknown[][] } }) =>
+    spy.mock.calls
+      .map((args) => String(args[0]))
+      .filter((s) => s.startsWith('{"event":"refused"'))
+      .map((s) => JSON.parse(s) as Record<string, unknown>)
+
+  it('logs a change from another website, a wrong password and an admin probe — never the email', async () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const c = new Client()
+      const email = uniqueEmail('trail')
+      await c.signUp(email)
+      await c.post('/api/auth/sign-out', {}, { origin: 'https://evil.example' })
+      await new Client().post('/api/auth/sign-in/email', { email, password: 'wrong-password-123' })
+      await c.fetch('/api/admin/anything')
+      const got = lines(spy)
+      expect(got.map((l) => l.kind)).toEqual(expect.arrayContaining(['forbidden_origin', 'auth_refused', 'admin_denied']))
+      expect(got.find((l) => l.kind === 'auth_refused')).toMatchObject({ status: 401, path: '/api/auth/sign-in/email', method: 'POST' })
+      const all = JSON.stringify(spy.mock.calls)
+      expect(all).not.toContain(email)
+      expect(all).not.toContain('wrong-password-123')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('cuts secrets out of paths', () => {
+    expect(safePath('/api/auth/reset-password/abc123secret')).toBe('/api/auth/reset-password/:token')
+    expect(safePath('/api/notes/1')).toBe('/api/notes/1')
+  })
 })

@@ -56,6 +56,11 @@ const context = await browser.newContext({ viewport: { width: 1000, height: 900 
 const page = await context.newPage()
 try {
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
+  // the Content-Security-Policy (public/_headers, no 'unsafe-inline'): nothing on the pages may break it
+  const cspViolations: string[] = []
+  page.on('console', (m) => {
+    if (/Content Security Policy|Content-Security-Policy/i.test(m.text())) cspViolations.push(m.text())
+  })
   const apiPaths = new Set<string>() // every /api path the site called
   page.on('request', (r) => {
     const u = new URL(r.url())
@@ -123,6 +128,8 @@ try {
     check((await status(page, p)) === 404, `${p} → 404`)
   }
   step(`removed routes answer 404 (${used} different /api paths used)`)
+  check(cspViolations.length === 0, `no Content-Security-Policy violation: ${cspViolations.join(' | ')}`)
+  step('no Content-Security-Policy violation on any page')
   console.log('\nALL PASSED')
 } catch (err) {
   await page.screenshot({ path: `${OUT}/failure.png`, fullPage: true }).catch(() => {})

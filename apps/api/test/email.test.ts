@@ -88,6 +88,17 @@ describe('Turnstile', () => {
   })
 })
 
+describe('Turnstile on passkey sign-in', () => {
+  it('a passkey challenge (stored in D1) is only given to a visitor with a solved Turnstile', async () => {
+    const c = client()
+    expect((await c.fetch('/api/auth/passkey/generate-authenticate-options')).status).toBe(400)
+    turnstileAnswer = false
+    expect((await c.fetch('/api/auth/passkey/generate-authenticate-options', { headers: captcha })).status).toBeGreaterThanOrEqual(400)
+    turnstileAnswer = true
+    expect((await c.fetch('/api/auth/passkey/generate-authenticate-options', { headers: captcha })).status).toBe(200)
+  })
+})
+
 describe('sign-up and sign-in send no email', () => {
   it('sign-up signs in right away, with no confirmation email', async () => {
     const c = client()

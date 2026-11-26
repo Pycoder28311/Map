@@ -39,19 +39,23 @@ export default function SignIn() {
     if (!err) return done()
   }
 
+  // One Turnstile widget for all three ways in; a token works once, so it is renewed after each try
   async function onPasskey() {
-    const err = await a.run(signInWithPasskey)
+    const err = await a.run(() => signInWithPasskey(token))
+    setResetKey((k) => k + 1)
     if (!err) return done()
   }
 
-  function onGoogle() {
-    a.run(() =>
+  async function onGoogle() {
+    await a.run(() =>
       signIn.social({
         provider: 'google',
         callbackURL: next,
         errorCallbackURL: `/auth/sign-in?next=${encodeURIComponent(next)}`,
+        fetchOptions: captchaHeaders(token),
       }),
     )
+    setResetKey((k) => k + 1)
   }
 
   return (
@@ -61,15 +65,17 @@ export default function SignIn() {
       </p>
       <h1>Sign in</h1>
       <Messages error={urlError} />
+      {/* the bot check, shared by the passkey, Google and password sign-in below */}
+      <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
 
       <p>
-        <button type="button" onClick={onPasskey} disabled={a.busy}>
+        <button type="button" onClick={onPasskey} disabled={a.busy || waitingForCaptcha}>
           Sign in with a passkey
         </button>
       </p>
       {config.google && (
         <p>
-          <button type="button" onClick={onGoogle} disabled={a.busy}>
+          <button type="button" onClick={onGoogle} disabled={a.busy || waitingForCaptcha}>
             Continue with Google
           </button>
         </p>
@@ -86,7 +92,6 @@ export default function SignIn() {
             Password <input name="password" type="password" autoComplete="current-password" required />
           </label>
         </p>
-        <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
         <p>
           <button type="submit" disabled={a.busy || waitingForCaptcha}>
             Sign in
