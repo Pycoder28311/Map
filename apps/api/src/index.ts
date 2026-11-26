@@ -1,5 +1,5 @@
 import { site } from '@backendformat/shared'
-import { lt } from 'drizzle-orm'
+import { and, eq, lt, notExists, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
@@ -9,7 +9,7 @@ import { getAuth } from './auth'
 import { isDisabledAuthPath } from './auth/options'
 import type { Bindings } from './bindings'
 import { getDb } from './db'
-import { authEvent } from './db/schema'
+import { authEvent, session, user } from './db/schema'
 import { getConfig } from './lib/config'
 import { logRefusal } from './lib/refusals'
 import { servePage } from './lib/serve-page'
@@ -107,11 +107,29 @@ export default {
   // JS / CSS / images away from the Worker: they're served directly)
   fetch: (request: Request, env: Bindings, ctx: ExecutionContext) =>
     isApi(new URL(request.url).pathname) ? app.fetch(request, env, ctx) : servePage(request, env),
-  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than 90 days (indexed delete).
-  // Nothing to do while the security log is off (SECURITY_LOG)
+  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than site.securityLog.keepDays
+  // (SECURITY_LOG, indexed delete) and accounts whose confirmation link was never opened (EMAIL_VERIFICATION)
   async scheduled(_controller: ScheduledController, env: Bindings) {
-    if (!getConfig(env).securityLog) return
+    const config = getConfig(env)
     const db = getDb(env)
-    await db.delete(authEvent).where(lt(authEvent.createdAt, new Date(Date.now() - SECURITY_LOG_DAYS * DAY_MS)))
+    if (config.securityLog) {
+      await db.delete(authEvent).where(lt(authEvent.createdAt, new Date(Date.now() - SECURITY_LOG_DAYS * DAY_MS)))
+    }
+    // EMAIL_VERIFICATION: accounts whose link was never opened (sign-ups by bots, typos). Only accounts
+    // that never had a session: one made before the switch was turned on and ever used is never deleted.
+    // Reads every row of the user table once a day (no index for it: an index would cost a write
+    // on every sign-up instead). Their passwords and links go with them (foreign keys: cascade)
+    const days = site.account.deleteUnverifiedAfterDays
+    if (config.emailVerification && days > 0) {
+      await db
+        .delete(user)
+        .where(
+          and(
+            eq(user.emailVerified, false),
+            lt(user.createdAt, new Date(Date.now() - days * DAY_MS)),
+            notExists(db.select({ one: sql`1` }).from(session).where(eq(session.userId, user.id))),
+          ),
+        )
+    }
   },
 } satisfies ExportedHandler<Bindings>

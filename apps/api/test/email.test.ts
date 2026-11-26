@@ -27,6 +27,7 @@ const config: AppConfig = {
   adminEmails: ['chief@example.com'],
   breachCheck: false,
   securityLog: true,
+  emailVerification: false,
   purge: null,
 }
 

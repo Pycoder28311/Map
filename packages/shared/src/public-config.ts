@@ -15,6 +15,8 @@ export const publicConfigSchema = z.object({
   turnstileSiteKey: z.string().min(1).nullable(),
   /** The account's security log is on (SECURITY_LOG): the account page shows it */
   securityLog: z.boolean(),
+  /** Sign-up confirms the email with a link before the first sign-in (EMAIL_VERIFICATION) */
+  emailVerification: z.boolean(),
 })
 
 export type PublicConfig = z.infer<typeof publicConfigSchema>

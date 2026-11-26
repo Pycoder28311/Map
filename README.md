@@ -108,6 +108,23 @@ use a local Workers runtime and a throw-away D1, so they cost 0 Cloudflare reads
 takes about 2 minutes longer. Variables and secrets are listed in
 [apps/api/README.md](apps/api/README.md#variables-and-secrets-cloudflare--worker--settings--variables-and-secrets).
 
+## Backups and restoring the database
+
+D1 keeps its own history (**Time Travel**): the database can go back to any minute of the last
+30 days. Nothing to set up, and it costs nothing until it is used.
+
+| When | Command (in `apps/api`) |
+|---|---|
+| See the bookmark for a moment, e.g. before a change | `npx wrangler d1 time-travel info DB --timestamp=2026-11-26T10:00:00Z` |
+| Go back to that moment (**everything after it is lost**) | `npx wrangler d1 time-travel restore DB --timestamp=2026-11-26T10:00:00Z` |
+| A copy on your computer, before a risky migration | `npx wrangler d1 export DB --remote --output=backup.sql` |
+| Load such a copy into a NEW database | `npx wrangler d1 execute <new-db> --remote --file=backup.sql` |
+
+Before a migration that deletes or renames anything, run the export and note the time. If
+something goes wrong, restore to that time, fix the migration, and deploy again. A restore puts
+back the data but not the code: deploy the matching code too. Keep `backup.sql` private (it holds
+every account) and out of git.
+
 ## Checks
 
 Nothing runs these on its own. When you want them:

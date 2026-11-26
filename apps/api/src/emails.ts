@@ -25,6 +25,12 @@ function layout(appName: string, lines: string[], action?: { label: string; url:
   </div></body></html>`
 }
 
+export const verifyEmailEmail = ({ appName }: AppConfig, url: string): Content => ({
+  subject: `Confirm your email for ${appName}`,
+  text: `Open this link to confirm your email and sign in:\n\n${url}\n\nIf you didn't create an account, you can ignore this email.`,
+  html: layout(appName, ['Confirm your email to finish creating your account.'], { label: 'Confirm my email', url }, "If you didn't create an account, you can ignore this email."),
+})
+
 export const resetPasswordEmail = ({ appName }: AppConfig, url: string): Content => ({
   subject: `Reset your ${appName} password`,
   text: `Open this link to choose a new password (valid for 1 hour):\n\n${url}\n\nIf you didn't ask for this, you can ignore this email. Your password stays the same.`,

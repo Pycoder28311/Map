@@ -1,14 +1,18 @@
-import { PASSWORD_MAX, PASSWORD_MIN, signUpSchema } from '@backendformat/shared'
+import { PASSWORD_MAX, PASSWORD_MIN, signUpSchema, site } from '@backendformat/shared'
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Messages } from '../../components/Messages'
+import { ResendVerification } from '../../components/ResendVerification'
 import { Turnstile } from '../../components/Turnstile'
 import { appConfig as config } from '../../lib/app-config'
 import { captchaHeaders, signIn, signUp, useSession } from '../../lib/auth-client'
 import { safeNext } from '../../lib/next'
 import { useAction } from '../../lib/use-action'
 
-/** /auth/sign-up — creates the account and signs in right away (no confirmation email) */
+/**
+ * /auth/sign-up — creates the account. EMAIL_VERIFICATION off: signs in right away. On: emails a
+ * confirmation link and shows "check your email" (the link signs in).
+ */
 export default function SignUp() {
   const { refetch } = useSession()
   const [params] = useSearchParams()
@@ -18,7 +22,9 @@ export default function SignUp() {
   const [token, setToken] = useState<string | null>(null)
   const [resetKey, setResetKey] = useState(0)
   const onToken = useCallback((t: string | null) => setToken(t), [])
-
+  const renew = useCallback(() => setResetKey((k) => k + 1), []) // a Turnstile token works once
+  /** EMAIL_VERIFICATION on: the address the link was sent to */
+  const [sentTo, setSentTo] = useState<string | null>(null)
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -26,11 +32,33 @@ export default function SignUp() {
     const parsed = signUpSchema.safeParse({ name: form.get('name'), email: form.get('email'), password: form.get('password') })
     if (!parsed.success) return a.setError(parsed.error.issues[0]!.message)
     if (form.get('password') !== form.get('confirm')) return a.setError('The passwords do not match')
-    const err = await a.run(() => signUp.email({ ...parsed.data, fetchOptions: captchaHeaders(token) }))
-    setResetKey((k) => k + 1)
+    const err = await a.run(() => signUp.email({ ...parsed.data, callbackURL: next, fetchOptions: captchaHeaders(token) }))
+    renew()
     if (err) return
+    if (config.emailVerification) return setSentTo(parsed.data.email) // signed in by the emailed link
     await refetch() // reload the session, or the next page would still see "signed out"
     navigate(next, { replace: true })
+  }
+
+  if (sentTo) {
+    return (
+      <main>
+        <h1>Check your email</h1>
+        <p>
+          We sent a link to <b>{sentTo}</b>. Open it to confirm your email and sign in. It works for{' '}
+          {site.account.verifyLinkHours} hours.
+        </p>
+        <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
+        <ResendVerification email={sentTo} next={next} captchaToken={token} onUsed={renew} />
+      </main>
+    )
+  }
+
+  async function onGoogle() {
+    await a.run(() =>
+      signIn.social({ provider: 'google', callbackURL: next, errorCallbackURL: '/auth/sign-in', fetchOptions: captchaHeaders(token) }),
+    )
+    renew()
   }
 
   return (
@@ -39,18 +67,12 @@ export default function SignUp() {
         <Link to="/">Home</Link>
       </p>
       <h1>Create account</h1>
+      {/* the bot check, shared by Google and the form below */}
+      <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
 
       {config.google && (
         <p>
-          <button
-            type="button"
-            disabled={a.busy}
-            onClick={() =>
-              a.run(() =>
-                signIn.social({ provider: 'google', callbackURL: next, errorCallbackURL: '/auth/sign-in' }),
-              )
-            }
-          >
+          <button type="button" disabled={a.busy || (!!config.turnstileSiteKey && !token)} onClick={onGoogle}>
             Continue with Google
           </button>
         </p>
@@ -85,7 +107,6 @@ export default function SignUp() {
             Repeat password <input name="confirm" type="password" autoComplete="new-password" required />
           </label>
         </p>
-        <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
         <p>
           <button type="submit" disabled={a.busy || (!!config.turnstileSiteKey && !token)}>
             Create account

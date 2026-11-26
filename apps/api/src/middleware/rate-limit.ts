@@ -9,6 +9,7 @@ const STRICT_PATHS = new Set([
   '/api/auth/sign-in/email',
   '/api/auth/sign-up/email',
   '/api/auth/request-password-reset',
+  '/api/auth/send-verification-email',
   '/api/auth/reset-password',
   '/api/auth/change-password',
   '/api/auth/delete-user',

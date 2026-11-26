@@ -8,13 +8,16 @@ import { getConfig, type AppConfig } from './config'
  * also drops any field not in the shared schema. Never add a secret here. Pure: no Worker APIs, so
  * the Vite dev server can run it too.
  */
-export function publicConfig(config: Pick<AppConfig, 'appName' | 'email' | 'google' | 'turnstile' | 'securityLog'>): PublicConfig {
+export function publicConfig(
+  config: Pick<AppConfig, 'appName' | 'email' | 'google' | 'turnstile' | 'securityLog' | 'emailVerification'>,
+): PublicConfig {
   return {
     appName: config.appName,
     email: config.email !== null,
     google: config.google !== null,
     turnstileSiteKey: config.turnstile?.siteKey ?? null,
     securityLog: config.securityLog,
+    emailVerification: config.emailVerification,
   }
 }
 

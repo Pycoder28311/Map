@@ -31,14 +31,17 @@ const ALWAYS = [
 ]
 /** Only with email (RESEND_API_KEY + EMAIL_FROM): the password reset (3) */
 const EMAIL = ['/request-password-reset', '/reset-password', '/reset-password/:token']
+/** Only with EMAIL_VERIFICATION on (needs email): the confirmation link and "send it again" (2) */
+const VERIFICATION = ['/send-verification-email', '/verify-email']
 /** Only with Google (GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET) (3) */
 const GOOGLE = ['/sign-in/social', '/callback/:id', '/error']
 
 const combos = [
-  { name: 'email + Google', email: true, google: true, count: 23 },
-  { name: 'email only', email: true, google: false, count: 20 },
-  { name: 'Google only', email: false, google: true, count: 20 },
-  { name: 'neither', email: false, google: false, count: 17 },
+  { name: 'email + Google', email: true, google: true, verification: false, count: 23 },
+  { name: 'email + Google + email verification', email: true, google: true, verification: true, count: 25 },
+  { name: 'email only', email: true, google: false, verification: false, count: 20 },
+  { name: 'Google only', email: false, google: true, verification: false, count: 20 },
+  { name: 'neither', email: false, google: false, verification: false, count: 17 },
 ]
 
 type Combo = (typeof combos)[number]
@@ -47,6 +50,7 @@ const envFor = (c: Combo) =>
     ...env,
     ...(c.email && { RESEND_API_KEY: 're_test', EMAIL_FROM: 'Test <no-reply@example.com>' }),
     ...(c.google && { GOOGLE_CLIENT_ID: 'test-client-id', GOOGLE_CLIENT_SECRET: 'test-client-secret' }),
+    ...(c.verification && { EMAIL_VERIFICATION: 'true' }),
   }) as typeof env
 
 /** A real request path for an endpoint path (variable parts filled in) */
@@ -63,7 +67,12 @@ describe('Better Auth endpoints: only the used ones answer', () => {
   for (const combo of combos) {
     const e = envFor(combo)
     const config = getConfig(e)
-    const expected = [...ALWAYS, ...(combo.email ? EMAIL : []), ...(combo.google ? GOOGLE : [])].sort()
+    const expected = [
+      ...ALWAYS,
+      ...(combo.email ? EMAIL : []),
+      ...(combo.verification ? VERIFICATION : []),
+      ...(combo.google ? GOOGLE : []),
+    ].sort()
 
     it(`${combo.name}: exactly ${combo.count} endpoints reachable`, () => {
       const reachable = endpointsOf(e)

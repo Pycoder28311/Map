@@ -9,7 +9,7 @@ import { admin, captcha, haveIBeenPwned } from 'better-auth/plugins'
 import { and, eq } from 'drizzle-orm'
 import type { Db } from '../db'
 import * as schema from '../db/schema'
-import { resetPasswordEmail } from '../emails'
+import { resetPasswordEmail, verifyEmailEmail } from '../emails'
 import type { AppConfig } from '../lib/config'
 import { sendEmail, type Email } from '../lib/email'
 import { logAuthEvent, signInMethod } from './events'
@@ -49,10 +49,7 @@ const ADMIN_PLUGIN_PATHS = [
  * used endpoints in test/auth-endpoints.test.ts, so an upgrade that adds an endpoint fails that test.
  */
 const NEVER_USED_PATHS = [
-  // The ONLY email this site sends is the password-reset link: no confirmation links, no codes
-  '/send-verification-email',
-  '/verify-email',
-  '/change-email', // needs a confirmation email
+  '/change-email', // changing the email isn't offered
   '/delete-user/callback', // deleting is confirmed with the password instead of an email
   '/update-session', // nothing in a session is the client's to change (strongAuth must never be)
   '/verify-password', // a "right password?" check: only helps guessing
@@ -73,12 +70,20 @@ const NEVER_USED_PATHS = [
 /** Need email (RESEND_API_KEY + EMAIL_FROM). Plus /reset-password/:token (isDisabledAuthPath) */
 const EMAIL_PATHS = ['/request-password-reset', '/reset-password']
 
+/** Need EMAIL_VERIFICATION on: the confirmation link, and sending it again */
+const VERIFICATION_PATHS = ['/send-verification-email', '/verify-email']
+
 /** Need Google (GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET). Plus /callback/:id (isDisabledAuthPath) */
 const GOOGLE_PATHS = ['/sign-in/social', '/error']
 
 /** The exact paths (after /api/auth) switched off for this configuration */
 export function disabledAuthPaths(config: AppConfig): string[] {
-  return [...NEVER_USED_PATHS, ...(config.email ? [] : EMAIL_PATHS), ...(config.google ? [] : GOOGLE_PATHS)]
+  return [
+    ...NEVER_USED_PATHS,
+    ...(config.email ? [] : EMAIL_PATHS),
+    ...(config.emailVerification ? [] : VERIFICATION_PATHS),
+    ...(config.google ? [] : GOOGLE_PATHS),
+  ]
 }
 
 const disabledSets = new WeakMap<AppConfig, Set<string>>()
@@ -130,10 +135,11 @@ export const CAPTCHA_PATHS = [
   '/request-password-reset',
   '/passkey/generate-authenticate-options', // stores a challenge (3 writes) for an anonymous visitor
   '/sign-in/social', // stores Google's sign-in state (3 writes) for an anonymous visitor
+  '/send-verification-email', // sends an email (EMAIL_VERIFICATION on)
 ] as const
 
 /** Actions that name an account by email: 5/min per email, against many-IP attacks */
-const EMAIL_LIMITED_PATHS = new Set(['/sign-in/email', '/sign-up/email', '/request-password-reset'])
+const EMAIL_LIMITED_PATHS = new Set(['/sign-in/email', '/sign-up/email', '/request-password-reset', '/send-verification-email'])
 
 /** A user's name as stored: trimmed, 1–60 characters */
 function checkedName(name: string) {
@@ -239,8 +245,9 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
 
     emailAndPassword: {
       enabled: true,
-      // Sign-up signs in right away: no confirmation email (see NEVER_USED_PATHS)
-      requireEmailVerification: false,
+      // EMAIL_VERIFICATION off (default): sign-up signs in right away. On: the account signs in only
+      // after the emailed link is opened, and sign-up answers the same whether the email exists or not
+      requireEmailVerification: config.emailVerification,
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,
       resetPasswordTokenExpiresIn: site.account.resetLinkMinutes * 60,
@@ -258,6 +265,20 @@ export function authOptions({ config, db, background, emailLimit }: AuthDeps) {
         }
       },
     },
+
+    ...(config.emailVerification && {
+      emailVerification: {
+        sendOnSignUp: true,
+        // not on every refused sign-in (an attacker could flood the inbox): the page offers "send again"
+        sendOnSignIn: false,
+        autoSignInAfterVerification: true, // the link signs in: no password typed again
+        expiresIn: site.account.verifyLinkHours * 60 * 60,
+        // the link is a signed token, not stored in D1 (0 writes until it is opened)
+        sendVerificationEmail: async ({ user, url }) => send({ to: user.email, ...verifyEmailEmail(config, url) }),
+        afterEmailVerification: async (user, request) =>
+          log({ userId: user.id, type: 'email_verified', detail: 'link', ...requestInfo(request) }),
+      },
+    }),
 
     ...(config.google && {
       socialProviders: {

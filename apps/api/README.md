@@ -10,15 +10,17 @@ development and deploy commands.
 | Feature | On when |
 |---|---|
 | Email + password (10–128 chars, leaked passwords rejected). Sign-up signs in right away | always |
-| Password reset by email — **the only email the site sends** | `RESEND_API_KEY` + `EMAIL_FROM` are set |
+| Email confirmation: sign-up emails a link, the account signs in only after opening it | `EMAIL_VERIFICATION: true` (needs email) |
+| Password reset by email | `RESEND_API_KEY` + `EMAIL_FROM` are set |
 | Google sign-in | `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set |
-| Turnstile bot check (sign-up, sign-in, reset) | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set |
+| Turnstile bot check (sign-up, every sign-in, reset, "send the link again") | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set (required on a public site) |
 | Passkeys (Face ID, fingerprint, device PIN, security keys) | always (bound to the domain of `BETTER_AUTH_URL`) |
-| Admin role | a user whose email is in `ADMIN_EMAILS` and **proven**: signed in with Google, or opened a password-reset link once |
+| Admin role | a user whose email is in `ADMIN_EMAILS` and **proven**: signed in with Google, opened a password-reset link, or (EMAIL_VERIFICATION) the confirmation link |
 | Admin **power** (admin pages and API) | the admin signed in **with a passkey** less than 12 hours ago (`packages/shared/src/admin.ts`) |
 
-Sign-up and sign-in never send email: no confirmation link and no sign-in code. Changing the email
-address is not offered (it would need a confirmation email); deleting the account needs the password.
+Sign-in never sends email (no sign-in codes). Sign-up sends one only with `EMAIL_VERIFICATION` on.
+Changing the email address is not offered; deleting the account needs the password.
+Session lengths, link lifetimes and other limits: `packages/shared/src/site.ts`.
 
 Optional features switch on by setting their values — no code change. Half of a pair is an error
 (the API answers "server misconfigured" and logs which name is missing, never its value).
@@ -38,12 +40,22 @@ Optional features switch on by setting their values — no code change. Half of 
 | `CF_ZONE_ID` | Text | for CRUD cache purge | your domain → Overview → Zone ID (only with a custom domain) |
 | `CF_PURGE_TOKEN` | Secret | for CRUD cache purge | My Profile → API Tokens → custom token: *Zone → Cache Purge → Purge* |
 
-`APP_NAME` (shown in emails) and **`SECURITY_LOG`** live in `wrangler.jsonc`:
+`APP_NAME` (shown in emails), **`SECURITY_LOG`** and **`EMAIL_VERIFICATION`** live in `wrangler.jsonc`:
 
 | `SECURITY_LOG` | Effect |
 |---|---|
 | `false` (default) | Nothing is written to or read from the security log; `GET /api/me/events` answers 404; the account page hides "Security activity"; the daily cleanup does nothing |
 | `true` | Sign-ups, sign-ins, failed sign-ins, password changes / resets and passkey changes are logged (4 D1 writes each) and shown on the account page; kept 90 days |
+
+| `EMAIL_VERIFICATION` | Effect |
+|---|---|
+| `false` (default) | Sign-up signs in right away; `send-verification-email` and `verify-email` answer 404 |
+| `true` (needs `RESEND_API_KEY` + `EMAIL_FROM`, or the Worker refuses to start) | Sign-up emails a link (6 writes, no session yet); opening it confirms the email and signs in (≈5 writes). Sign-in before that: "confirm your email first", with "send the link again" (Turnstile, 5/min per email). Sign-up answers the same whether the email exists or not. Daily: accounts never confirmed and never used are deleted after 7 days (`site.ts`) |
+
+**Attack trail.** Every refused request that may be an attack (rate limits, changes sent from other
+websites, admin probes, wrong passwords, failed Turnstile) writes one JSON line to Workers Logs
+(`src/lib/refusals.ts`): no D1, and never emails, passwords, tokens or query strings. Cloudflare →
+Workers → your Worker → Logs, filter `event = "refused"`, group by `kind` or `ip`.
 
  `"keep_vars": true` there keeps the
 dashboard values on every deploy; secrets are always kept. Use the **runtime** Variables and Secrets,
@@ -53,7 +65,7 @@ not the Build variables.
 
 ```
 src/
-├── index.ts               middleware order, routes, daily security-log cleanup (cron)
+├── index.ts               middleware order, routes, daily cleanup (cron: security log, unconfirmed accounts)
 ├── bindings.ts            types of every binding / variable / secret
 ├── auth/
 │   ├── options.ts         THE Better Auth configuration (also used by better-auth.config.ts)
@@ -66,6 +78,7 @@ src/
 │   ├── public-config.ts   publicConfig(): the ONLY settings the pages may know (no secrets)
 │   ├── serve-page.ts      the pages: index.html + the config tag (HTMLRewriter)
 │   ├── email.ts           Resend over fetch
+│   ├── refusals.ts        the attack trail: one log line per refused request (no D1)
 │   └── errors.ts          { code, message } errors (same shape as Better Auth)
 ├── middleware/
 │   ├── env.ts             checkEnv: misconfigured deploy → clean 500

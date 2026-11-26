@@ -37,7 +37,8 @@
     { "name": "ADMIN", "namespace_id": "2004", "simple": { "limit": 60, "period": 60 } }
   ],
 
-  // Daily at 03:17 UTC: deletes security-log rows older than 90 days (src/index.ts → scheduled)
+  // Daily at 03:17 UTC: old security-log rows, never-confirmed accounts (src/index.ts → scheduled).
+  // Does nothing while SECURITY_LOG and EMAIL_VERIFICATION are off
   "triggers": { "crons": ["17 3 * * *"] },
 
   // Variables set in the dashboard (BETTER_AUTH_URL, EMAIL_FROM, ADMIN_EMAILS, TURNSTILE_SITE_KEY)
@@ -49,7 +50,11 @@
     // The account's security log (sign-ins, failed sign-ins, password and passkey changes), shown
     // on the account page and kept 90 days. Off: nothing is written or read, and GET /api/me/events
     // answers 404. true = on (4 D1 writes per logged event)
-    "SECURITY_LOG": false
+    "SECURITY_LOG": false,
+    // Sign-up sends a confirmation link, and the account can sign in only after it is opened: nobody
+    // can register someone else's email, and sign-up no longer reveals which emails have an account.
+    // Needs email (RESEND_API_KEY + EMAIL_FROM). true = on (≈ 1 more write per sign-up, 1 email)
+    "EMAIL_VERIFICATION": false
   },
 
   "observability": {

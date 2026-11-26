@@ -2,6 +2,7 @@ import { signInSchema } from '@backendformat/shared'
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Messages } from '../../components/Messages'
+import { ResendVerification } from '../../components/ResendVerification'
 import { Turnstile } from '../../components/Turnstile'
 import { appConfig as config } from '../../lib/app-config'
 import { captchaHeaders, signIn, useSession } from '../../lib/auth-client'
@@ -20,6 +21,9 @@ export default function SignIn() {
   const [resetKey, setResetKey] = useState(0)
   const onToken = useCallback((t: string | null) => setToken(t), [])
   const urlError = urlErrorMessage(params.get('error'))
+  /** EMAIL_VERIFICATION on: an account that hasn't opened its confirmation link yet */
+  const [unverified, setUnverified] = useState<string | null>(null)
+  const renew = useCallback(() => setResetKey((k) => k + 1), [])
 
   const waitingForCaptcha = !!config.turnstileSiteKey && !token
 
@@ -35,7 +39,8 @@ export default function SignIn() {
     const parsed = signInSchema.safeParse({ email: form.get('email'), password: form.get('password') })
     if (!parsed.success) return a.setError(parsed.error.issues[0]!.message)
     const err = await a.run(() => signIn.email({ ...parsed.data, fetchOptions: captchaHeaders(token) }))
-    setResetKey((k) => k + 1) // a Turnstile token works once
+    renew() // a Turnstile token works once
+    setUnverified(err?.code === 'EMAIL_NOT_VERIFIED' ? parsed.data.email : null)
     if (!err) return done()
   }
 
@@ -100,6 +105,7 @@ export default function SignIn() {
       </form>
 
       <Messages error={a.error} info={a.info} />
+      {unverified && <ResendVerification email={unverified} next={next} captchaToken={token} onUsed={renew} />}
 
       <p>
         No account? <Link to={`/auth/sign-up?next=${encodeURIComponent(next)}`}>Create one</Link>

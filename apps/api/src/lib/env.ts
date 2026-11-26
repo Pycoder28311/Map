@@ -49,6 +49,7 @@ const envSchema = z
     ADMIN_EMAILS: z.string().default(''),
     PASSWORD_BREACH_CHECK: z.preprocess(emptyAsUndefined, z.enum(['on', 'off']).default('on')),
     SECURITY_LOG: flag,
+    EMAIL_VERIFICATION: flag,
     DB: binding,
     AUTH_STRICT: binding,
     AUTH_EMAIL: binding,
@@ -60,6 +61,10 @@ const envSchema = z
       const hasA = env[a as keyof typeof env] !== undefined
       const hasB = env[b as keyof typeof env] !== undefined
       if (hasA !== hasB) ctx.addIssue({ code: 'custom', path: [hasA ? b : a], message: `${a} and ${b} must be set together` })
+    }
+    // Confirmation links are emails: the switch needs email set up
+    if (env.EMAIL_VERIFICATION && (env.RESEND_API_KEY === undefined || env.EMAIL_FROM === undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['EMAIL_VERIFICATION'], message: 'needs RESEND_API_KEY and EMAIL_FROM' })
     }
     // A public site must have the Turnstile bot check: without it, many-IP attacks on sign-in and
     // sign-up only meet per-IP limits. Local development (http://localhost) may run without it.

@@ -25,5 +25,6 @@ export const captchaHeaders = (token: string | null) =>
 export function errorMessage(error: { code?: string; message?: string; status?: number } | null | undefined) {
   if (!error) return null
   if (error.status === 429 || error.code === 'TOO_MANY_REQUESTS') return 'Too many attempts. Please wait a minute and try again.'
+  if (error.code === 'EMAIL_NOT_VERIFIED') return 'Confirm your email first: open the link we sent you.'
   return error.message || 'Something went wrong. Please try again.'
 }

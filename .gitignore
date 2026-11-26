@@ -30,3 +30,4 @@ npm-debug.log*
 .DS_Store
 *.sw?
 apps/web/e2e/out/
+backup*.sql
