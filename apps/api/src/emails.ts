@@ -1,8 +1,10 @@
 // PROJECT file: the texts of the emails this app sends. Edit the wording freely.
-// Every email has an HTML version and a plain-text fallback.
+// Every email has an HTML version and a plain-text fallback. Add your own with messageEmail(), or a
+// function like the ones below; send them with emailUser / emailAdmins (lib/email.ts).
 import type { AppConfig } from './lib/config'
+import type { EmailContent } from './lib/email'
 
-type Content = { subject: string; text: string; html: string }
+type Content = EmailContent
 
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!)
@@ -36,3 +38,16 @@ export const resetPasswordEmail = ({ appName }: AppConfig, url: string): Content
   text: `Open this link to choose a new password (valid for 1 hour):\n\n${url}\n\nIf you didn't ask for this, you can ignore this email. Your password stays the same.`,
   html: layout(appName, ['Someone asked to reset your password. The link is valid for 1 hour.'], { label: 'Choose a new password', url }, "If you didn't ask for this, you can ignore this email. Your password stays the same."),
 })
+
+/**
+ * A plain message for any feature: a subject, a few lines and an optional button. Every value is
+ * escaped, so text that came from users (names, titles) can't add HTML or links of its own.
+ * `action.url` must be a page of this site: build it from config.baseURL, never from user input.
+ */
+export function messageEmail(
+  { appName }: AppConfig,
+  { subject, lines, action, footer }: { subject: string; lines: string[]; action?: { label: string; url: string }; footer?: string },
+): Content {
+  const text = [...lines, ...(action ? ['', `${action.label}: ${action.url}`] : []), ...(footer ? ['', footer] : [])].join('\n')
+  return { subject, text, html: layout(appName, lines.map(escape), action, footer) }
+}

@@ -61,6 +61,28 @@ Workers → your Worker → Logs, filter `event = "refused"`, group by `kind` or
 dashboard values on every deploy; secrets are always kept. Use the **runtime** Variables and Secrets,
 not the Build variables.
 
+## Sending emails (any feature)
+
+`src/lib/email.ts`, with the texts in `src/emails.ts`:
+
+```ts
+import { emailAdmins, emailUser } from '../lib/email'
+import { messageEmail } from '../emails'
+import { getConfig } from '../lib/config'
+
+// e.g. in a CRUD hook (ctx has env + waitUntil): runs after the response, failures are only logged
+afterCreate: (ctx, row) => {
+  const content = messageEmail(getConfig(ctx.env), { subject: 'Order received', lines: [`Order ${row.id} is in.`] })
+  emailUser(ctx, row.userId, content) // the user's own address, only once proven (1 D1 read)
+  emailAdmins(ctx, content) // every ADMIN_EMAILS address (no read)
+}
+```
+
+They send nothing without email set up. `emailUser` never mails an unproven address (someone may
+have typed a stranger's email at sign-up), and nothing ever mails an address from a request body,
+so the site can't be used to send spam. `messageEmail` escapes every value; button links must be
+built from `config.baseURL`.
+
 ## Files
 
 ```
@@ -77,7 +99,7 @@ src/
 │   ├── config.ts          settings + which optional features are on
 │   ├── public-config.ts   publicConfig(): the ONLY settings the pages may know (no secrets)
 │   ├── serve-page.ts      the pages: index.html + the config tag (HTMLRewriter)
-│   ├── email.ts           Resend over fetch
+│   ├── email.ts           sendEmail (Resend over fetch), emailUser, emailAdmins
 │   ├── refusals.ts        the attack trail: one log line per refused request (no D1)
 │   └── errors.ts          { code, message } errors (same shape as Better Auth)
 ├── middleware/
