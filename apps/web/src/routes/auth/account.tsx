@@ -1,4 +1,4 @@
-import { nameSchema, passwordSchema } from '@backendformat/shared'
+import { NAME_MAX, nameSchema, passwordSchema } from '@backendformat/shared'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { parseResponse } from 'hono/client'
 import type { FormEvent } from 'react'
@@ -10,6 +10,7 @@ import { api } from '../../lib/api'
 import { authClient, errorMessage, signOut, useSession } from '../../lib/auth-client'
 import { addPasskey, removePasskey } from '../../lib/passkeys'
 import { useAction } from '../../lib/use-action'
+import { texts } from '../../lib/texts'
 
 /** /auth/account — signed-in users only (wrapped in RequireAuth) */
 export default function Account() {
@@ -24,22 +25,24 @@ export default function Account() {
       return data
     },
   })
-  if (!session || !accounts.data) return <p>Loading…</p>
+  if (!session || !accounts.data) return <p>{texts.common.loading}</p>
   const { user } = session
   const hasPassword = accounts.data.some((acc) => acc.providerId === 'credential')
-  const methods = accounts.data.map((acc) => (acc.providerId === 'credential' ? 'password' : acc.providerId)).join(', ')
+  const methods = accounts.data.map((acc) => (acc.providerId === 'credential' ? texts.account.methodPassword : acc.providerId)).join(', ')
 
   return (
     <main>
       <p>
-        <Link to="/">Home</Link>
+        <Link to="/">{texts.common.home}</Link>
       </p>
-      <h1>Your account</h1>
+      <h1>{texts.account.title}</h1>
       <p>
-        Signed in as <b>{user.email}</b>
-        {user.role === 'admin' && (adminActive ? ' (admin)' : ' (admin: sign in with your passkey to use admin pages)')}
+        {texts.account.signedInAs} <b>{user.email}</b>
+        {user.role === 'admin' && (adminActive ? texts.account.admin : texts.account.adminNeedsPasskey)}
       </p>
-      <p>Sign-in methods: {methods}</p>
+      <p>
+        {texts.account.methods} {methods}
+      </p>
 
       <Profile name={user.name} />
       <Passkeys
@@ -61,17 +64,17 @@ function Profile({ name }: { name: string }) {
     e.preventDefault()
     const parsed = nameSchema.safeParse(new FormData(e.currentTarget).get('name'))
     if (!parsed.success) return a.setError(parsed.error.issues[0]!.message)
-    await a.run(() => authClient.updateUser({ name: parsed.data }), 'Saved.')
+    await a.run(() => authClient.updateUser({ name: parsed.data }), texts.common.saved)
   }
   return (
     <section>
-      <h2>Profile</h2>
+      <h2>{texts.account.profile}</h2>
       <form onSubmit={onSubmit}>
         <label>
-          Name <input name="name" defaultValue={name} maxLength={60} required />
+          {texts.common.name} <input name="name" defaultValue={name} maxLength={NAME_MAX} required />
         </label>{' '}
         <button type="submit" disabled={a.busy}>
-          Save
+          {texts.common.save}
         </button>
       </form>
       <Messages error={a.error} info={a.info} />
@@ -94,31 +97,31 @@ function ChangePassword() {
           newPassword: parsed.data,
           revokeOtherSessions: form.get('signOutOthers') === 'on',
         }),
-      'Password changed.',
+      texts.account.passwordChanged,
     )
     if (!err) formEl.reset()
   }
   return (
     <section>
-      <h2>Password</h2>
+      <h2>{texts.account.passwordTitle}</h2>
       <form onSubmit={onSubmit}>
         <p>
           <label>
-            Current password <input name="currentPassword" type="password" autoComplete="current-password" required />
+            {texts.account.currentPassword} <input name="currentPassword" type="password" autoComplete="current-password" required />
           </label>
         </p>
         <p>
           <label>
-            New password <input name="newPassword" type="password" autoComplete="new-password" required />
+            {texts.account.newPassword} <input name="newPassword" type="password" autoComplete="new-password" required />
           </label>
         </p>
         <p>
           <label>
-            <input type="checkbox" name="signOutOthers" defaultChecked /> Sign out my other devices
+            <input type="checkbox" name="signOutOthers" defaultChecked /> {texts.account.signOutOthers}
           </label>
         </p>
         <button type="submit" disabled={a.busy}>
-          Change password
+          {texts.account.changePassword}
         </button>
       </form>
       <Messages error={a.error} info={a.info} />
@@ -141,19 +144,19 @@ function Devices({ currentToken }: { currentToken: string }) {
 
   return (
     <section>
-      <h2>Signed-in devices</h2>
-      {sessions.isPending && <p>Loading…</p>}
+      <h2>{texts.account.devices}</h2>
+      {sessions.isPending && <p>{texts.common.loading}</p>}
       <ul>
         {sessions.data?.map((s) => (
           <li key={s.id}>
-            {s.userAgent ?? 'Unknown device'} — {s.ipAddress ?? '?'} — since {new Date(s.createdAt).toLocaleString()}
+            {s.userAgent ?? texts.account.unknownDevice} — {s.ipAddress ?? '?'} — {texts.account.since} {new Date(s.createdAt).toLocaleString()}
             {s.token === currentToken ? (
-              ' (this device)'
+              texts.account.thisDevice
             ) : (
               <>
                 {' '}
                 <button type="button" onClick={() => a.run(() => authClient.revokeSession({ token: s.token })).then(refresh)}>
-                  Sign out
+                  {texts.common.signOut}
                 </button>
               </>
             )}
@@ -163,9 +166,9 @@ function Devices({ currentToken }: { currentToken: string }) {
       <button
         type="button"
         disabled={a.busy}
-        onClick={() => a.run(() => authClient.revokeOtherSessions(), 'Other devices signed out.').then(refresh)}
+        onClick={() => a.run(() => authClient.revokeOtherSessions(), texts.account.othersSignedOut).then(refresh)}
       >
-        Sign out all other devices
+        {texts.account.signOutAllOthers}
       </button>
       <Messages error={a.error} info={a.info} />
     </section>
@@ -193,7 +196,7 @@ function Passkeys({ hasPassword, passkeySession, isAdmin }: { hasPassword: boole
     const form = new FormData(formEl)
     const name = String(form.get('name') ?? '').trim().slice(0, 60) || undefined
     const password = askPassword ? String(form.get('password') ?? '') : undefined
-    const err = await a.run(() => addPasskey({ name, password }), 'Passkey added.')
+    const err = await a.run(() => addPasskey({ name, password }), texts.account.passkeyAdded)
     if (!err) formEl.reset()
     await refresh()
   }
@@ -201,66 +204,56 @@ function Passkeys({ hasPassword, passkeySession, isAdmin }: { hasPassword: boole
   async function onRemove(id: string) {
     let password: string | undefined
     if (askPassword) {
-      password = window.prompt('Enter your password to remove this passkey') ?? undefined
+      password = window.prompt(texts.account.passwordToRemovePasskey) ?? undefined
       if (!password) return
-    } else if (!window.confirm('Remove this passkey?')) return
-    await a.run(() => removePasskey({ id, password }), 'Passkey removed.')
+    } else if (!window.confirm(texts.account.confirmRemovePasskey)) return
+    await a.run(() => removePasskey({ id, password }), texts.account.passkeyRemoved)
     await refresh()
   }
 
   return (
     <section>
-      <h2>Passkeys</h2>
+      <h2>{texts.account.passkeys}</h2>
       <p>
-        Sign in with Face ID, a fingerprint or your device PIN instead of a password.
-        {isAdmin && ' Admin tools need a passkey sign-in. Add at least two (for example your phone and your computer).'}
+        {texts.account.passkeysIntro}
+        {isAdmin && texts.account.passkeysAdmin}
       </p>
-      {passkeys.isPending && <p>Loading…</p>}
+      {passkeys.isPending && <p>{texts.common.loading}</p>}
       <ul>
         {passkeys.data?.map((p) => (
           <li key={p.id}>
-            {p.name || 'Passkey'} — added {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '?'}
-            {p.backedUp ? ' (synced)' : ''}{' '}
+            {p.name || texts.account.passkeyDefaultName} — {texts.account.added} {p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '?'}
+            {p.backedUp ? texts.account.synced : ''}{' '}
             <button type="button" disabled={a.busy} onClick={() => onRemove(p.id)}>
-              Remove
+              {texts.common.remove}
             </button>
           </li>
         ))}
       </ul>
-      {passkeys.data?.length === 0 && <p>No passkeys yet.</p>}
+      {passkeys.data?.length === 0 && <p>{texts.account.noPasskeys}</p>}
       <form onSubmit={onAdd}>
         <p>
           <label>
-            Name (optional) <input name="name" maxLength={60} placeholder="e.g. My phone" />
+            {texts.account.passkeyName} <input name="name" maxLength={60} placeholder={texts.account.passkeyNamePlaceholder} />
           </label>
         </p>
         {askPassword && (
           <p>
             <label>
-              Password <input name="password" type="password" autoComplete="current-password" required />
+              {texts.common.password} <input name="password" type="password" autoComplete="current-password" required />
             </label>
           </p>
         )}
         <button type="submit" disabled={a.busy}>
-          Add a passkey
+          {texts.account.addPasskey}
         </button>
       </form>
-      {!hasPassword && !passkeySession && <p>Adding or removing a passkey needs a sign-in from the last 10 minutes.</p>}
+      {!hasPassword && !passkeySession && <p>{texts.account.passkeyNeedsRecentSignIn}</p>}
       <Messages error={a.error} info={a.info} />
     </section>
   )
 }
 
-const EVENT_LABELS: Record<string, string> = {
-  sign_up: 'Account created',
-  sign_in: 'Signed in',
-  sign_in_failed: 'Failed sign-in attempt',
-  password_changed: 'Password changed',
-  password_reset: 'Password reset',
-  email_verified: 'Email confirmed',
-  passkey_added: 'Passkey added',
-  passkey_removed: 'Passkey removed',
-}
 
 function SecurityLog() {
   const events = useInfiniteQuery({
@@ -273,20 +266,20 @@ function SecurityLog() {
   const items = events.data?.pages.flatMap((p) => p.items) ?? []
   return (
     <section>
-      <h2>Security activity (last 90 days)</h2>
-      {events.isPending && <p>Loading…</p>}
+      <h2>{texts.account.securityLog}</h2>
+      {events.isPending && <p>{texts.common.loading}</p>}
       <ul>
         {items.map((e) => (
           <li key={e.id}>
-            {EVENT_LABELS[e.type] ?? e.type}
+            {texts.account.events[e.type] ?? e.type}
             {e.detail && ` (${e.detail})`} — {new Date(e.createdAt).toLocaleString()} — {e.ip ?? '?'} —{' '}
-            {e.userAgent ?? 'unknown device'}
+            {e.userAgent ?? texts.account.unknownDevice}
           </li>
         ))}
       </ul>
       {events.hasNextPage && (
         <button type="button" disabled={events.isFetchingNextPage} onClick={() => events.fetchNextPage()}>
-          Load more
+          {texts.common.loadMore}
         </button>
       )}
     </section>
@@ -299,31 +292,31 @@ function SignOutAndDelete({ hasPassword }: { hasPassword: boolean }) {
   async function onDelete(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const password = hasPassword ? String(new FormData(e.currentTarget).get('password')) : undefined
-    if (!window.confirm('Delete your account and all its data? This cannot be undone.')) return
+    if (!window.confirm(texts.account.confirmDelete)) return
     const err = await a.run(() => authClient.deleteUser({ ...(password ? { password } : {}), callbackURL: '/' }))
     if (!err) navigate('/', { replace: true })
   }
   return (
     <section>
-      <h2>Sign out or delete</h2>
+      <h2>{texts.account.signOutOrDelete}</h2>
       <p>
         <button type="button" onClick={() => signOut().then(() => navigate('/', { replace: true }))}>
-          Sign out
+          {texts.common.signOut}
         </button>
       </p>
       <form onSubmit={onDelete}>
         {hasPassword ? (
           <p>
             <label>
-              Password (to delete your account){' '}
+              {texts.account.passwordToDelete}{' '}
               <input name="password" type="password" autoComplete="current-password" required />
             </label>
           </p>
         ) : (
-          <p>For safety, deleting needs a sign-in from the last 10 minutes. If it fails, sign out and in again.</p>
+          <p>{texts.account.deleteNeedsRecentSignIn}</p>
         )}
         <button type="submit" disabled={a.busy}>
-          Delete my account
+          {texts.account.deleteAccount}
         </button>
       </form>
       <Messages error={a.error} info={a.info} />

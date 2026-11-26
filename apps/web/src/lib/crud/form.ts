@@ -6,6 +6,7 @@ import { fingerprint, readDraft, removeDraft, SECRET_FIELD, useDraftUser, writeD
 import { crudErrorMessage, fieldErrors, useCrudErrorHandler } from './errors'
 import { useLeaveWarning } from './leave'
 import { isApiError } from './request'
+import { texts } from '../texts'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any zod object schema
 export type ObjectSchema = z.ZodObject<any>
@@ -230,7 +231,7 @@ export function useCrudForm<S extends ObjectSchema, R = unknown>(schema: S, opts
     }
     const payload = (editing ? changes : check.data) as Output<S>
     if (editing && Object.keys(payload).length === 0) {
-      setInfo('No changes.')
+      setInfo(texts.forms.noChanges)
       return
     }
     busyRef.current = true

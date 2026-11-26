@@ -1,6 +1,7 @@
 import type { ListSource } from '../../lib/crud'
 import { CrudError } from './CrudError'
 import { LoadMore } from './LoadMore'
+import { texts } from '../../lib/texts'
 
 type Props<T extends { id: string }> = {
   /** The other table's crudClient, e.g. tags */
@@ -32,10 +33,10 @@ export function MultiRelationSelect<T extends { id: string }>({ client, value = 
     else next.delete(rowId)
     onChange([...next])
   }
-  if (list.isPending) return <p aria-busy="true">Loading…</p>
+  if (list.isPending) return <p aria-busy="true">{texts.common.loading}</p>
   return (
     <div aria-describedby={aria['aria-describedby']} onBlur={onBlur}>
-      {list.rows.length === 0 && <p>Nothing to choose yet.</p>}
+      {list.rows.length === 0 && <p>{texts.common.nothingToChoose}</p>}
       {list.rows.map((row, i) => {
         const checked = selected.has(row.id)
         return (
@@ -57,7 +58,7 @@ export function MultiRelationSelect<T extends { id: string }>({ client, value = 
         </p>
       )}
       <CrudError error={list.error} />
-      <LoadMore list={list} label="Show more choices" />
+      <LoadMore list={list} label={texts.common.showMoreChoices} />
     </div>
   )
 }

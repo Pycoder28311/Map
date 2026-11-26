@@ -1,6 +1,7 @@
 import { passkeyClient } from '@better-auth/passkey/client'
 import { adminClient, inferAdditionalFields } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
+import { texts } from './texts'
 
 // Talks to /api/auth/* on the same origin (Vite proxies it in dev, the Worker serves it in production).
 // Only the CLIENT part of Better Auth runs in the browser — never import apps/api's auth config here
@@ -24,7 +25,7 @@ export const captchaHeaders = (token: string | null) =>
 /** A readable message for an error from Better Auth or the API ({ code, message }) */
 export function errorMessage(error: { code?: string; message?: string; status?: number } | null | undefined) {
   if (!error) return null
-  if (error.status === 429 || error.code === 'TOO_MANY_REQUESTS') return 'Too many attempts. Please wait a minute and try again.'
-  if (error.code === 'EMAIL_NOT_VERIFIED') return 'Confirm your email first: open the link we sent you.'
-  return error.message || 'Something went wrong. Please try again.'
+  if (error.status === 429) return texts.errors.byCode.TOO_MANY_REQUESTS!
+  // the text for its code (lib/texts.ts); the server's English message only for a code not listed
+  return (error.code && texts.errors.byCode[error.code]) || error.message || texts.errors.generic
 }

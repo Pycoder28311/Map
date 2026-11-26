@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Messages } from '../../components/Messages'
 import { authClient } from '../../lib/auth-client'
 import { useAction } from '../../lib/use-action'
+import { texts } from '../../lib/texts'
 
 /** /auth/reset-password — opened from the reset email: ?token=… (or ?error=INVALID_TOKEN) */
 export default function ResetPassword() {
@@ -15,10 +16,10 @@ export default function ResetPassword() {
   if (!token || params.get('error'))
     return (
       <main>
-        <h1>Reset password</h1>
-        <p>This link is invalid or has expired.</p>
+        <h1>{texts.resetPassword.title}</h1>
+        <p>{texts.resetPassword.invalidLink}</p>
         <p>
-          <Link to="/auth/forgot-password">Get a new link</Link>
+          <Link to="/auth/forgot-password">{texts.resetPassword.getNewLink}</Link>
         </p>
       </main>
     )
@@ -28,36 +29,36 @@ export default function ResetPassword() {
     const form = new FormData(e.currentTarget)
     const parsed = passwordSchema.safeParse(form.get('password'))
     if (!parsed.success) return a.setError(parsed.error.issues[0]!.message)
-    if (form.get('password') !== form.get('confirm')) return a.setError('The passwords do not match')
+    if (form.get('password') !== form.get('confirm')) return a.setError(texts.signUp.passwordsDiffer)
     const err = await a.run(() => authClient.resetPassword({ newPassword: parsed.data, token: token! }))
     if (!err) setDone(true)
   }
 
   return (
     <main>
-      <h1>Choose a new password</h1>
+      <h1>{texts.resetPassword.newTitle}</h1>
       {done ? (
         <>
-          <p>Your password was changed and every device was signed out.</p>
+          <p>{texts.resetPassword.done}</p>
           <p>
-            <Link to="/auth/sign-in">Sign in</Link>
+            <Link to="/auth/sign-in">{texts.common.signIn}</Link>
           </p>
         </>
       ) : (
         <form onSubmit={onSubmit}>
           <p>
             <label>
-              New password <input name="password" type="password" autoComplete="new-password" required />
+              {texts.resetPassword.newPassword} <input name="password" type="password" autoComplete="new-password" required />
             </label>
           </p>
           <p>
             <label>
-              Repeat new password <input name="confirm" type="password" autoComplete="new-password" required />
+              {texts.resetPassword.repeatNewPassword} <input name="confirm" type="password" autoComplete="new-password" required />
             </label>
           </p>
           <p>
             <button type="submit" disabled={a.busy}>
-              Save new password
+              {texts.resetPassword.submit}
             </button>
           </p>
         </form>

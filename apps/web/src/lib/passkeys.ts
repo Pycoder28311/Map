@@ -1,17 +1,18 @@
 import { startAuthentication, startRegistration, WebAuthnError } from '@simplewebauthn/browser'
 import { authClient, captchaHeaders } from './auth-client'
 import type { Result } from './use-action'
+import { texts } from './texts'
 
 type ApiError = NonNullable<Result['error']>
 
 /** Cancelled / unsupported prompts as the same { code, message } errors the API returns */
 function deviceError(e: unknown): Result {
   if (e instanceof WebAuthnError) {
-    if (e.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') return fail('This device already has a passkey for this account.')
-    if (e.code === 'ERROR_CEREMONY_ABORTED') return fail('Cancelled.')
+    if (e.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') return fail(texts.passkeyDevice.alreadyRegistered)
+    if (e.code === 'ERROR_CEREMONY_ABORTED') return fail(texts.passkeyDevice.cancelled)
   }
-  if (e instanceof Error && e.name === 'NotAllowedError') return fail('Cancelled or timed out.')
-  return fail('This device or browser could not create a passkey.')
+  if (e instanceof Error && e.name === 'NotAllowedError') return fail(texts.passkeyDevice.cancelledOrTimedOut)
+  return fail(texts.passkeyDevice.unsupported)
 }
 const fail = (message: string): Result => ({ error: { message } as ApiError })
 

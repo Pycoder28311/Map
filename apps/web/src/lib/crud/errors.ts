@@ -6,22 +6,11 @@ import { markAdminReauthRequired } from '../admin-status'
 import { useSession } from '../auth-client'
 import { safeNext } from '../next'
 import { isApiError } from './request'
+import { texts } from '../texts'
 
-const GENERIC = 'Something went wrong. Please try again.'
-
-const MESSAGES: Record<string, string> = {
-  NETWORK_ERROR: 'Network error. Check your connection and try again.',
-  UNAUTHORIZED: 'Please sign in again.',
-  FORBIDDEN: "You can't do this.",
-  ADMIN_REAUTH_REQUIRED: 'Sign in again with a passkey to continue.',
-  NOT_FOUND: "This item doesn't exist any more.",
-  ALREADY_EXISTS: 'This already exists.',
-  HAS_RELATED_ITEMS: 'This has related items. Remove them first.',
-  INVALID_REFERENCE: "A linked item doesn't exist any more.",
-  PAYLOAD_TOO_LARGE: 'This is too large.',
-  TOO_MANY_REQUESTS: 'Too many requests. Try again in a moment.',
-  FORBIDDEN_ORIGIN: 'Request blocked. Reload the page and try again.',
-}
+const GENERIC = texts.errors.generic
+/** The texts by error code: lib/texts.ts */
+const MESSAGES = texts.errors.byCode
 
 /** A readable message for any error from the CRUD hooks ('' for none) */
 export function crudErrorMessage(err: unknown): string {

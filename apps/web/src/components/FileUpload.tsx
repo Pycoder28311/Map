@@ -2,6 +2,7 @@ import { FILE_ACCEPT, type FileKind } from '@backendformat/shared'
 import { useId, useState, type ChangeEvent } from 'react'
 import { appConfig } from '../lib/app-config'
 import { uploadFile } from '../lib/files'
+import { texts } from '../lib/texts'
 
 /**
  * A file picker that uploads right away and gives back the file's address (`/api/files/<id>`): the
@@ -25,7 +26,7 @@ export function FileUpload({
   const fallbackId = useId()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  if (!appConfig.uploads) return <span>Uploads are off on this site.</span>
+  if (!appConfig.uploads) return <span>{texts.files.off}</span>
 
   async function onPick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -35,7 +36,7 @@ export function FileUpload({
     setError(null)
     const { data, error: err } = await uploadFile(file, kind)
     setBusy(false)
-    if (err) return setError(err.message ?? 'The upload failed.')
+    if (err) return setError(err.message ?? texts.files.failed)
     onChange(data!.url)
   }
 
@@ -46,13 +47,13 @@ export function FileUpload({
         <span>
           {kind === 'document' ? (
             <a href={value} rel="noopener">
-              Download the file
+              {texts.files.download}
             </a>
           ) : (
             <img src={value} alt="" width={160} />
           )}{' '}
           <button type="button" onClick={() => onChange(null)} disabled={busy}>
-            Remove
+            {texts.common.remove}
           </button>
           <br />
         </span>
@@ -66,7 +67,7 @@ export function FileUpload({
         aria-busy={busy}
         aria-describedby={[describedBy, error ? errorId : null].filter(Boolean).join(' ') || undefined}
       />
-      {busy && <span role="status"> Uploading…</span>}
+      {busy && <span role="status">{texts.files.uploading}</span>}
       {error && (
         <span id={errorId} role="alert">
           {' '}

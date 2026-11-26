@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useCrudErrorHandler } from '../../lib/crud'
 import { CrudError } from './CrudError'
+import { texts } from '../../lib/texts'
 
 type Props = {
   /** From useRemove() */
@@ -13,7 +14,7 @@ type Props = {
 }
 
 /** A Delete button that asks first. Explains refusals such as HAS_RELATED_ITEMS */
-export function ConfirmDelete({ remove, id, label, onDone, buttonLabel = 'Delete' }: Props) {
+export function ConfirmDelete({ remove, id, label, onDone, buttonLabel = texts.common.delete }: Props) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -44,13 +45,13 @@ export function ConfirmDelete({ remove, id, label, onDone, buttonLabel = 'Delete
     )
   }
   return (
-    <span role="group" aria-label={`Delete ${label}?`}>
-      Delete “{label}”?{' '}
+    <span role="group" aria-label={texts.common.deleteQuestion(label)}>
+      {texts.common.deleteQuestion(label)}{' '}
       <button type="button" onClick={confirm} disabled={busy} aria-busy={busy}>
-        {busy ? 'Deleting…' : 'Yes, delete'}
+        {busy ? texts.common.deleting : texts.common.confirmDelete}
       </button>{' '}
       <button type="button" onClick={() => setAsking(false)} disabled={busy}>
-        Cancel
+        {texts.common.cancel}
       </button>
       <CrudError error={error} />
     </span>

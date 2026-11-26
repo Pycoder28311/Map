@@ -2,6 +2,7 @@ import { appConfig } from '../lib/app-config'
 import { authClient, captchaHeaders } from '../lib/auth-client'
 import { useAction } from '../lib/use-action'
 import { Messages } from './Messages'
+import { texts } from '../lib/texts'
 
 /**
  * EMAIL_VERIFICATION on: "send the confirmation link again" for an account whose email isn't
@@ -22,7 +23,7 @@ export function ResendVerification({
   async function onResend() {
     await a.run(
       () => authClient.sendVerificationEmail({ email, callbackURL: next, fetchOptions: captchaHeaders(captchaToken) }),
-      'Sent. Check your inbox (and the spam folder).',
+      texts.verifyEmail.sent,
     )
     onUsed()
   }
@@ -30,7 +31,7 @@ export function ResendVerification({
     <>
       <p>
         <button type="button" onClick={onResend} disabled={a.busy || (!!appConfig.turnstileSiteKey && !captchaToken)}>
-          Send the link again
+          {texts.verifyEmail.sendAgain}
         </button>
       </p>
       <Messages error={a.error} info={a.info} />

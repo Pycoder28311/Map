@@ -1,6 +1,7 @@
 import type { ListSource } from '../../lib/crud'
 import { CrudError } from './CrudError'
 import { LoadMore } from './LoadMore'
+import { texts } from '../../lib/texts'
 
 type Props<T extends { id: string }> = {
   /** The other table's crudClient, e.g. projects */
@@ -41,7 +42,7 @@ export function RelationSelect<T extends { id: string }>({ client, value, onChan
         onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
       >
         {(allowNone || !value) && <option value="">{allowNone ? noneLabel : '— Choose —'}</option>}
-        {value && !known && <option value={value}>{list.isPending ? 'Loading…' : '(current)'}</option>}
+        {value && !known && <option value={value}>{list.isPending ? texts.common.loading : texts.common.current}</option>}
         {list.rows.map((row) => (
           <option key={row.id} value={row.id}>
             {String(row[labelKey] ?? row.id)}
@@ -49,7 +50,7 @@ export function RelationSelect<T extends { id: string }>({ client, value, onChan
         ))}
       </select>
       <CrudError error={list.error} />
-      <LoadMore list={list} label="Show more choices" />
+      <LoadMore list={list} label={texts.common.showMoreChoices} />
     </>
   )
 }

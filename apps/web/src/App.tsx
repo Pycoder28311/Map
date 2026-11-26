@@ -3,6 +3,7 @@ import { Messages } from './components/Messages'
 import { appConfig } from './lib/app-config'
 import { signOut, useSession } from './lib/auth-client'
 import { urlErrorMessage } from './lib/use-action'
+import { texts } from './lib/texts'
 
 /** Homepage: who is signed in, or a sign-in button */
 export default function App() {
@@ -12,7 +13,7 @@ export default function App() {
   // a failed link (e.g. an expired one) comes back here with ?error=…
   const urlError = urlErrorMessage(params.get('error'))
 
-  if (isPending) return <p>Loading…</p>
+  if (isPending) return <p>{texts.common.loading}</p>
 
   return (
     <main>
@@ -21,21 +22,21 @@ export default function App() {
       {session ? (
         <>
           <p>
-            You are logged in as <b>{session.user.email}</b>
+            {texts.home.loggedInAs} <b>{session.user.email}</b>
           </p>
           <p>
-            <Link to="/auth/account">Your account</Link>
+            <Link to="/auth/account">{texts.home.yourAccount}</Link>
           </p>
           <p>
             <button type="button" onClick={() => signOut()}>
-              Sign out
+              {texts.common.signOut}
             </button>
           </p>
         </>
       ) : (
         <p>
           <button type="button" onClick={() => navigate('/auth/sign-in')}>
-            Sign in
+            {texts.common.signIn}
           </button>
         </p>
       )}

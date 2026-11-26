@@ -9,6 +9,7 @@ import { captchaHeaders, signIn, useSession } from '../../lib/auth-client'
 import { safeNext } from '../../lib/next'
 import { signInWithPasskey } from '../../lib/passkeys'
 import { urlErrorMessage, useAction } from '../../lib/use-action'
+import { texts } from '../../lib/texts'
 
 /** /auth/sign-in — passkey, password, and Google when configured. Signing in never sends an email */
 export default function SignIn() {
@@ -66,22 +67,22 @@ export default function SignIn() {
   return (
     <main>
       <p>
-        <Link to="/">Home</Link>
+        <Link to="/">{texts.common.home}</Link>
       </p>
-      <h1>Sign in</h1>
+      <h1>{texts.signIn.title}</h1>
       <Messages error={urlError} />
       {/* the bot check, shared by the passkey, Google and password sign-in below */}
       <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
 
       <p>
         <button type="button" onClick={onPasskey} disabled={a.busy || waitingForCaptcha}>
-          Sign in with a passkey
+          {texts.signIn.withPasskey}
         </button>
       </p>
       {config.google && (
         <p>
           <button type="button" onClick={onGoogle} disabled={a.busy || waitingForCaptcha}>
-            Continue with Google
+            {texts.signIn.withGoogle}
           </button>
         </p>
       )}
@@ -89,17 +90,17 @@ export default function SignIn() {
       <form onSubmit={onPassword}>
         <p>
           <label>
-            Email <input name="email" type="email" autoComplete="email" required />
+            {texts.common.email} <input name="email" type="email" autoComplete="email" required />
           </label>
         </p>
         <p>
           <label>
-            Password <input name="password" type="password" autoComplete="current-password" required />
+            {texts.common.password} <input name="password" type="password" autoComplete="current-password" required />
           </label>
         </p>
         <p>
           <button type="submit" disabled={a.busy || waitingForCaptcha}>
-            Sign in
+            {texts.signIn.submit}
           </button>
         </p>
       </form>
@@ -108,11 +109,11 @@ export default function SignIn() {
       {unverified && <ResendVerification email={unverified} next={next} captchaToken={token} onUsed={renew} />}
 
       <p>
-        No account? <Link to={`/auth/sign-up?next=${encodeURIComponent(next)}`}>Create one</Link>
+        {texts.signIn.noAccount} <Link to={`/auth/sign-up?next=${encodeURIComponent(next)}`}>{texts.signIn.createOne}</Link>
       </p>
       {config.email && (
         <p>
-          <Link to="/auth/forgot-password">Forgot your password?</Link>
+          <Link to="/auth/forgot-password">{texts.signIn.forgotPassword}</Link>
         </p>
       )}
     </main>

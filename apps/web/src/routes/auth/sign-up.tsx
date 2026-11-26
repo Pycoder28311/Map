@@ -1,4 +1,4 @@
-import { PASSWORD_MAX, PASSWORD_MIN, signUpSchema, site } from '@backendformat/shared'
+import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN, signUpSchema } from '@backendformat/shared'
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Messages } from '../../components/Messages'
@@ -8,6 +8,7 @@ import { appConfig as config } from '../../lib/app-config'
 import { captchaHeaders, signIn, signUp, useSession } from '../../lib/auth-client'
 import { safeNext } from '../../lib/next'
 import { useAction } from '../../lib/use-action'
+import { texts } from '../../lib/texts'
 
 /**
  * /auth/sign-up — creates the account. EMAIL_VERIFICATION off: signs in right away. On: emails a
@@ -31,7 +32,7 @@ export default function SignUp() {
     const form = new FormData(e.currentTarget)
     const parsed = signUpSchema.safeParse({ name: form.get('name'), email: form.get('email'), password: form.get('password') })
     if (!parsed.success) return a.setError(parsed.error.issues[0]!.message)
-    if (form.get('password') !== form.get('confirm')) return a.setError('The passwords do not match')
+    if (form.get('password') !== form.get('confirm')) return a.setError(texts.signUp.passwordsDiffer)
     const err = await a.run(() => signUp.email({ ...parsed.data, callbackURL: next, fetchOptions: captchaHeaders(token) }))
     renew()
     if (err) return
@@ -43,10 +44,9 @@ export default function SignUp() {
   if (sentTo) {
     return (
       <main>
-        <h1>Check your email</h1>
+        <h1>{texts.verifyEmail.checkTitle}</h1>
         <p>
-          We sent a link to <b>{sentTo}</b>. Open it to confirm your email and sign in. It works for{' '}
-          {site.account.verifyLinkHours} hours.
+          {texts.verifyEmail.sentTo} <b>{sentTo}</b>. {texts.verifyEmail.openIt}
         </p>
         <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
         <ResendVerification email={sentTo} next={next} captchaToken={token} onUsed={renew} />
@@ -64,16 +64,16 @@ export default function SignUp() {
   return (
     <main>
       <p>
-        <Link to="/">Home</Link>
+        <Link to="/">{texts.common.home}</Link>
       </p>
-      <h1>Create account</h1>
+      <h1>{texts.signUp.title}</h1>
       {/* the bot check, shared by Google and the form below */}
       <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
 
       {config.google && (
         <p>
           <button type="button" disabled={a.busy || (!!config.turnstileSiteKey && !token)} onClick={onGoogle}>
-            Continue with Google
+            {texts.signIn.withGoogle}
           </button>
         </p>
       )}
@@ -81,17 +81,17 @@ export default function SignUp() {
       <form onSubmit={onSubmit}>
         <p>
           <label>
-            Name <input name="name" autoComplete="name" required maxLength={60} />
+            {texts.common.name} <input name="name" autoComplete="name" required maxLength={NAME_MAX} />
           </label>
         </p>
         <p>
           <label>
-            Email <input name="email" type="email" autoComplete="email" required />
+            {texts.common.email} <input name="email" type="email" autoComplete="email" required />
           </label>
         </p>
         <p>
           <label>
-            Password ({PASSWORD_MIN}+ characters){' '}
+            {texts.signUp.passwordHint}{' '}
             <input
               name="password"
               type="password"
@@ -104,19 +104,19 @@ export default function SignUp() {
         </p>
         <p>
           <label>
-            Repeat password <input name="confirm" type="password" autoComplete="new-password" required />
+            {texts.signUp.repeatPassword} <input name="confirm" type="password" autoComplete="new-password" required />
           </label>
         </p>
         <p>
           <button type="submit" disabled={a.busy || (!!config.turnstileSiteKey && !token)}>
-            Create account
+            {texts.signUp.submit}
           </button>
         </p>
       </form>
 
       <Messages error={a.error} info={a.info} />
       <p>
-        Have an account? <Link to={`/auth/sign-in?next=${encodeURIComponent(next)}`}>Sign in</Link>
+        {texts.signUp.haveAccount} <Link to={`/auth/sign-in?next=${encodeURIComponent(next)}`}>{texts.common.signIn}</Link>
       </p>
     </main>
   )

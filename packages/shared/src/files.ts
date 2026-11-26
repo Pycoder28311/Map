@@ -2,6 +2,7 @@
 // and by the website (quick feedback before uploading). Limits: site.uploads in ./site.ts.
 import { z } from 'zod'
 import { site } from './site'
+import { messages } from './messages'
 
 export type FileKind = 'image' | 'document'
 
@@ -57,7 +58,7 @@ export const FILE_URL_PATTERN = /^\/api\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]
  * A table column that points to an uploaded file (e.g. a product's photo): only an address of this
  * site's file store, never any other link.
  */
-export const fileUrlSchema = z.string().regex(FILE_URL_PATTERN, 'Upload a file')
+export const fileUrlSchema = z.string().regex(FILE_URL_PATTERN, messages.uploadFile)
 
 /** What POST /api/files answers, and each item of GET /api/files */
 export type UploadedFile = {

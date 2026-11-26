@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { errorPageContent } from '../lib/error-page'
 import { safeNext } from '../lib/next'
+import { texts } from '../lib/texts'
 
 type Props = {
   /** HTTP status the page is about: 404 not found, 403 no access, 401 sign in, 0 offline, 500… */
@@ -29,28 +30,28 @@ export function ErrorPage({ status = 500, title, message, children, inline = fal
     <>
       <Heading>{title ?? content.title}</Heading>
       <p>{message ?? content.message}</p>
-      {status > 0 && <p aria-hidden="true">Error {status}</p>}
+      {status > 0 && <p aria-hidden="true">{texts.common.errorCode(status)}</p>}
       <p>
         {content.signIn && (
           <>
-            <Link to={`/auth/sign-in?next=${encodeURIComponent(here)}`}>Sign in</Link>{' '}
+            <Link to={`/auth/sign-in?next=${encodeURIComponent(here)}`}>{texts.common.signIn}</Link>{' '}
           </>
         )}
         {content.retry && (
           <>
             <button type="button" onClick={() => window.location.reload()}>
-              Try again
+              {texts.common.tryAgain}
             </button>{' '}
           </>
         )}
         {window.history.length > 1 && (
           <>
             <button type="button" onClick={() => navigate(-1)}>
-              Go back
+              {texts.common.goBack}
             </button>{' '}
           </>
         )}
-        <Link to="/">Home</Link>
+        <Link to="/">{texts.common.home}</Link>
       </p>
       {children}
     </>

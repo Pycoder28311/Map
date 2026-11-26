@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { texts } from '../lib/texts'
 
 type TurnstileApi = {
   render: (el: HTMLElement, opts: { sitekey: string; callback: (token: string) => void; 'expired-callback': () => void }) => string
@@ -18,7 +19,7 @@ const loadScript = () =>
     s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
     s.async = true
     s.onload = () => resolve()
-    s.onerror = () => reject(new Error('Could not load the bot check'))
+    s.onerror = () => reject(new Error(texts.botCheck.loadFailed))
     document.head.appendChild(s)
   }))
 

@@ -1,4 +1,3 @@
-import { site } from '@backendformat/shared'
 import { useCallback, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { useAdminStatus } from '../lib/admin-status'
@@ -9,6 +8,7 @@ import { useAction } from '../lib/use-action'
 import { ErrorPage } from './ErrorPage'
 import { Messages } from './Messages'
 import { Turnstile } from './Turnstile'
+import { texts } from '../lib/texts'
 
 /**
  * Wrap every admin page in this. Shows `children` only to an ACTIVE admin (admin role + passkey
@@ -22,7 +22,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   const { data: session } = useSession()
   const { isPending, isAdmin, adminActive } = useAdminStatus()
   const location = useLocation()
-  if (isPending) return <p>Loading…</p>
+  if (isPending) return <p>{texts.common.loading}</p>
   if (!session) return <Navigate to={`/auth/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   if (!isAdmin) return <ErrorPage status={404} />
   if (!adminActive) return <PasskeyStepUp />
@@ -44,16 +44,17 @@ function PasskeyStepUp() {
   }
   return (
     <main>
-      <h1>Admin</h1>
-      <p>Admin tools need a passkey sign-in from the last {site.admin.passkeySessionHours} hours.</p>
+      <h1>{texts.admin.title}</h1>
+      <p>{texts.admin.needsPasskey}</p>
       <Turnstile siteKey={appConfig.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
       <p>
         <button type="button" onClick={onPasskey} disabled={a.busy || (!!appConfig.turnstileSiteKey && !token)}>
-          Sign in with your passkey
+          {texts.admin.signInWithPasskey}
         </button>
       </p>
       <p>
-        No passkey yet? Add one on <Link to="/auth/account">your account page</Link>, then sign in with it.
+        {texts.admin.noPasskeyYet} <Link to="/auth/account">{texts.admin.accountPage}</Link>
+        {texts.admin.thenSignIn}
       </p>
       <Messages error={a.error} info={a.info} />
     </main>

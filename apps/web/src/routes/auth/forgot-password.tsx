@@ -6,6 +6,7 @@ import { Turnstile } from '../../components/Turnstile'
 import { appConfig as config } from '../../lib/app-config'
 import { authClient, captchaHeaders } from '../../lib/auth-client'
 import { useAction } from '../../lib/use-action'
+import { texts } from '../../lib/texts'
 
 /** /auth/forgot-password — emails a reset link (only when email is configured) */
 export default function ForgotPassword() {
@@ -18,10 +19,10 @@ export default function ForgotPassword() {
   if (!config.email)
     return (
       <main>
-        <h1>Reset password</h1>
-        <p>Password reset isn't available yet.</p>
+        <h1>{texts.forgotPassword.title}</h1>
+        <p>{texts.forgotPassword.unavailable}</p>
         <p>
-          <Link to="/auth/sign-in">Back to sign in</Link>
+          <Link to="/auth/sign-in">{texts.common.backToSignIn}</Link>
         </p>
       </main>
     )
@@ -44,30 +45,30 @@ export default function ForgotPassword() {
   return (
     <main>
       <p>
-        <Link to="/">Home</Link>
+        <Link to="/">{texts.common.home}</Link>
       </p>
-      <h1>Reset password</h1>
+      <h1>{texts.forgotPassword.title}</h1>
       {sent ? (
         // The same answer whether or not the account exists, so nobody can test which emails are registered
-        <p>If an account exists for this email, we sent it a link to choose a new password. It is valid for 1 hour.</p>
+        <p>{texts.forgotPassword.sent}</p>
       ) : (
         <form onSubmit={onSubmit}>
           <p>
             <label>
-              Email <input name="email" type="email" autoComplete="email" required />
+              {texts.common.email} <input name="email" type="email" autoComplete="email" required />
             </label>
           </p>
           <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
           <p>
             <button type="submit" disabled={a.busy || (!!config.turnstileSiteKey && !token)}>
-              Send reset link
+              {texts.forgotPassword.submit}
             </button>
           </p>
         </form>
       )}
       <Messages error={a.error} />
       <p>
-        <Link to="/auth/sign-in">Back to sign in</Link>
+        <Link to="/auth/sign-in">{texts.common.backToSignIn}</Link>
       </p>
     </main>
   )

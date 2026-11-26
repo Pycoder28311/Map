@@ -4,6 +4,7 @@ import type { FileKind } from '@backendformat/shared'
 import { FileUpload } from '../FileUpload'
 import { MultiRelationSelect } from './MultiRelationSelect'
 import { RelationSelect } from './RelationSelect'
+import { texts } from '../../lib/texts'
 
 /** What a custom field (`render`) receives */
 export type FieldRenderProps = {
@@ -49,15 +50,15 @@ type Props<S extends ObjectSchema> = {
  * A form from field specs + useCrudForm. Required and max length come from the shared zod schema.
  * Errors sit under their field (aria-invalid, aria-describedby); the first one gets the focus.
  */
-export function CrudForm<S extends ObjectSchema>({ form, fields, submitLabel = 'Save', onCancel }: Props<S>) {
+export function CrudForm<S extends ObjectSchema>({ form, fields, submitLabel = texts.common.save, onCancel }: Props<S>) {
   return (
     <form noValidate onSubmit={form.submit} aria-busy={form.busy}>
       <LeaveWarning form={form} />
       {form.restored && (
         <p role="status">
-          Your unsaved changes were restored.{' '}
+          {texts.forms.restored}{' '}
           <button type="button" onClick={form.discardDraft}>
-            Discard
+            {texts.forms.discard}
           </button>
         </p>
       )}
@@ -68,11 +69,11 @@ export function CrudForm<S extends ObjectSchema>({ form, fields, submitLabel = '
       {form.info && <p role="status">{form.info}</p>}
       <p>
         <button type="submit" disabled={form.busy} aria-busy={form.busy}>
-          {form.busy ? 'Saving…' : submitLabel}
+          {form.busy ? texts.common.saving : submitLabel}
         </button>{' '}
         {onCancel && (
           <button type="button" onClick={() => form.cancel(onCancel)} disabled={form.busy}>
-            Cancel
+            {texts.common.cancel}
           </button>
         )}
       </p>
@@ -89,13 +90,13 @@ export function LeaveWarning<S extends ObjectSchema>({ form }: { form: Form<S> }
   if (!form.leave.asking) return null
   return (
     <div role="alertdialog" aria-labelledby={form.fieldId('leave-title')}>
-      <p id={form.fieldId('leave-title')}>You have unsaved changes. Leave this page?</p>
+      <p id={form.fieldId('leave-title')}>{texts.forms.leaveQuestion}</p>
       <p>
         <button type="button" onClick={form.leave.leave}>
-          Leave
+          {texts.forms.leave}
         </button>{' '}
         <button type="button" ref={stayRef} onClick={form.leave.stay}>
-          Stay
+          {texts.forms.stay}
         </button>
       </p>
     </div>

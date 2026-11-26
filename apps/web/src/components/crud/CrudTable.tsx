@@ -3,6 +3,7 @@ import type { ListResult } from '../../lib/crud'
 import { formatCell } from '../../lib/crud/format'
 import { CrudError } from './CrudError'
 import { LoadMore } from './LoadMore'
+import { texts } from '../../lib/texts'
 
 export type CrudColumn<T> = {
   /** The row field shown (also the React key of the column) */
@@ -24,8 +25,8 @@ type Props<T extends { id: string }> = {
 }
 
 /** Rows as a table, with loading, error, empty and "Load more" (e.g. admin pages) */
-export function CrudTable<T extends { id: string }>({ list, columns, rowActions, onRowClick, empty = 'Nothing here yet.', caption }: Props<T>) {
-  if (list.isPending) return <p aria-busy="true">Loading…</p>
+export function CrudTable<T extends { id: string }>({ list, columns, rowActions, onRowClick, empty = texts.common.nothingYet, caption }: Props<T>) {
+  if (list.isPending) return <p aria-busy="true">{texts.common.loading}</p>
   if (list.isError && list.rows.length === 0) return <CrudError error={list.error} />
   if (list.rows.length === 0) return <p>{empty}</p>
   const onKey = (row: T) => (e: KeyboardEvent) => {
@@ -42,7 +43,7 @@ export function CrudTable<T extends { id: string }>({ list, columns, rowActions,
                 {c.label}
               </th>
             ))}
-            {rowActions && <th scope="col">Actions</th>}
+            {rowActions && <th scope="col">{texts.common.actions}</th>}
           </tr>
         </thead>
         <tbody>

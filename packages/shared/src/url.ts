@@ -2,6 +2,7 @@
 // (refuses anything else when saving) and the forms (error under the field). Pages check again
 // when showing one (apps/web/src/lib/safe-url.ts → <SafeLink>).
 import { z } from 'zod'
+import { messages } from './messages'
 
 export const URL_MAX = 2000
 
@@ -27,5 +28,5 @@ export function isSafeUrl(raw: string): boolean {
 export const safeUrlSchema = z
   .string()
   .trim()
-  .max(URL_MAX, `At most ${URL_MAX} characters`)
-  .refine(isSafeUrl, 'Enter a web address starting with https://')
+  .max(URL_MAX, messages.maxChars(URL_MAX))
+  .refine(isSafeUrl, messages.enterWebAddress)

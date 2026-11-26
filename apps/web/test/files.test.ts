@@ -1,6 +1,7 @@
 import { site } from '@backendformat/shared'
 import { describe, expect, it, vi } from 'vitest'
 import { uploadFile } from '../src/lib/files'
+import { texts } from '../src/lib/texts'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
 const PDF = new TextEncoder().encode('%PDF-1.7\n')
@@ -28,7 +29,10 @@ describe('uploadFile (lib/files.ts)', () => {
     expect(init.method).toBe('POST')
     expect((init.body as FormData).get('file')).toBeInstanceOf(File)
 
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 'TOO_MANY_FILES', message: 'Delete some first.' }, { status: 409 })))
-    expect((await uploadFile(new File([PNG], 'x.png'))).error).toMatchObject({ code: 'TOO_MANY_FILES', message: 'Delete some first.' })
+    // an API error is shown by its code, with the text from lib/texts.ts (the server's message is the fallback)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 'TOO_MANY_FILES', message: 'server text' }, { status: 409 })))
+    expect((await uploadFile(new File([PNG], 'x.png'))).error).toMatchObject({ code: 'TOO_MANY_FILES', message: texts.errors.byCode.TOO_MANY_FILES })
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 'SOMETHING_NEW', message: 'server text' }, { status: 400 })))
+    expect((await uploadFile(new File([PNG], 'x.png'))).error).toMatchObject({ message: 'server text' })
   })
 })

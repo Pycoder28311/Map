@@ -3,6 +3,7 @@
 export * from './admin'
 export * from './auth'
 export * from './files'
+export * from './messages'
 export * from './public-config'
 export * from './site'
 export * from './url'

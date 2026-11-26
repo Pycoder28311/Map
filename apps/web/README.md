@@ -2,6 +2,7 @@
 
 React site (Vite, React Router, TanStack Query). Plain HTML pages with no styling. See the root README.
 
+- **`src/lib/texts.ts` — every text the site shows**, in one place (change the wording or the language there). Error messages come from it by the API's `code`. Form-rule messages: `packages/shared/src/messages.ts`
 - `src/App.tsx` — homepage: signed-in email, or a Sign in button
 - `src/routes/auth/` — sign-in, sign-up, forgot-password, reset-password, account
 - `src/lib/auth-client.ts` — Better Auth React client (`useSession`, `signIn`, `signUp`, `signOut`)
@@ -19,7 +20,8 @@ React site (Vite, React Router, TanStack Query). Plain HTML pages with no stylin
   ([docs/crud-frontend.md](../../docs/crud-frontend.md))
 - `src/lib/crud/draft.ts`, `leave.ts` — form drafts (`draftKey`) and "unsaved changes" warning (`warnOnLeave`)
 - `src/lib/safe-url.ts`, `src/components/SafeLink.tsx` — links from data: only http/https, checked again when shown
-- `src/lib/resources.ts` — one `crudClient()` line per table (empty: an example in the comment)
+- `src/lib/resources.ts` — one `crudClient()` line per table (an example in the comment; `files`: your uploads)
+- `src/lib/files.ts`, `src/components/FileUpload.tsx` — uploads (on when the API has the FILES bucket)
 - `src/main.tsx` — the routes: add your pages there (`RequireAuth` / `RequireAdmin` around them)
 - `src/components/ClearCacheOnUserChange.tsx` — empties the React cache when the user changes
 - **Error pages** — one generic page for every status, texts in `src/lib/error-page.ts`:

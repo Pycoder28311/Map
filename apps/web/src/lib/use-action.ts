@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { errorMessage } from './auth-client'
+import { texts } from './texts'
 
 type ApiError = { code?: string; message?: string; status?: number } | null
 export type Result = { error: ApiError }
@@ -21,7 +22,7 @@ export function useAction() {
       else if (success) setInfo(success)
       return error
     } catch {
-      setError('Network error. Please try again.')
+      setError(texts.errors.network)
       return { message: 'network' }
     } finally {
       setBusy(false)
@@ -34,10 +35,6 @@ export function useAction() {
 export function urlErrorMessage(code: string | null) {
   if (!code) return null
   const c = code.toLowerCase()
-  if (c === 'account_not_linked')
-    return 'An account with this email already exists. Sign in with your password first; Google can only be linked to a confirmed email.'
-  if (c === 'invalid_token' || c === 'token_expired') return 'This link is invalid or has expired.'
-  if (c === 'access_denied') return 'Google sign-in was cancelled.'
-  if (c === 'banned' || c.includes('banned')) return 'This account has been suspended.'
-  return 'Something went wrong. Please try again.'
+  const inAddress = texts.errors.inAddress
+  return inAddress[c] ?? (c.includes('banned') ? inAddress.banned! : texts.errors.generic)
 }
