@@ -6,8 +6,13 @@
     "apps/*",
     "packages/*"
   ],
+  "template": {
+    "repository": "https://github.com/Pycoder28311/BackendFormat.git",
+    "branch": "main"
+  },
   "scripts": {
     "init-site": "node scripts/init-site.mjs",
+    "update-template": "node scripts/update-template.mjs",
     "dev:web": "npm run dev -w apps/web",
     "dev:api": "npm run dev -w apps/api",
     "build": "node scripts/build.mjs",

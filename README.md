@@ -45,7 +45,14 @@ unknown path.
 
 ## Start a new site
 
-1. Copy this repository (GitHub → Use this template, or clone it and push to a new repository).
+1. Copy this repository by cloning it, so the copy shares its history and can take its fixes later
+   ([Template updates](#template-updates)):
+   ```bash
+   git clone https://github.com/Pycoder28311/BackendFormat.git my-site && cd my-site
+   git remote rename origin template      # the template stays reachable as "template"
+   git remote add origin <your new, empty repository>
+   git push -u origin main
+   ```
 2. `npm install`
 3. Give the copy its own Cloudflare names, so it never shares the template's Worker, database or
    rate-limit counters:
@@ -65,6 +72,26 @@ unknown path.
    translate the values there), the emails in `apps/api/src/emails.ts`. Uploads:
    `npm run init-site -- --create-bucket`.
 7. Add your tables with the `add-table` skill, or by hand: [docs/crud.md](docs/crud.md).
+
+## Template updates
+
+Fixes and new features of this template reach a site with one command, a normal git merge:
+
+```bash
+npm run update-template -- --check   # what is new in the template
+npm run update-template              # merge it (your changes stay), npm install if needed
+npm run check                        # then test, and push
+```
+
+The template's address is in the root `package.json` (`"template"`). A site made with GitHub's
+"Use this template" has its own history: connect it once with
+`npm run update-template -- --connect <template commit you started from>`.
+
+To keep updates painless, change the template's shared code (`lib/crud`, `auth/`, `middleware/`,
+`lib/` in both apps) only when it is a fix every site wants, and then fix it in the template too.
+Site-specific choices live in files made for them: `site.ts`, `texts.ts`, `messages.ts`, `emails.ts`,
+`wrangler.jsonc`, `schema.ts`, `resources/`, your routes and pages. If the template changes one of
+them too, git asks you to resolve the conflict.
 
 ## First-time setup
 
