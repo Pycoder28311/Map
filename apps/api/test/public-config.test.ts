@@ -47,7 +47,7 @@ async function configIn(res: Response) {
 describe('public config in the page', () => {
   it('every page (/, /auth/sign-in, any SPA path) carries it, with the values of this deploy', async () => {
     for (const path of ['/', '/auth/sign-in', '/notes/123']) {
-      expect(await configIn(await get(path))).toEqual({ appName: 'BackendFormat', email: false, google: false, turnstileSiteKey: null, securityLog: true, emailVerification: false, uploads: true })
+      expect(await configIn(await get(path))).toEqual({ appName: 'BackendFormat', email: false, google: false, turnstileSiteKey: null, securityLog: true, emailVerification: false, uploads: true, filesUrl: 'http://localhost:8787/api/files' })
     }
     const on = await get('/', {
       RESEND_API_KEY: 're_x',
@@ -58,7 +58,7 @@ describe('public config in the page', () => {
       TURNSTILE_SECRET_KEY: 'turnstile-secret-value',
     })
     const html = await on.clone().text()
-    expect(await configIn(on)).toEqual({ appName: 'BackendFormat', email: true, google: true, turnstileSiteKey: 'site-key', securityLog: true, emailVerification: false, uploads: true })
+    expect(await configIn(on)).toEqual({ appName: 'BackendFormat', email: true, google: true, turnstileSiteKey: 'site-key', securityLog: true, emailVerification: false, uploads: true, filesUrl: 'http://localhost:8787/api/files' })
     // never a secret: only the public site key and on/off flags
     for (const secret of ['re_x', 'google-secret-value', 'turnstile-secret-value', 'gid', env.BETTER_AUTH_SECRET]) {
       expect(html).not.toContain(secret)
@@ -85,7 +85,7 @@ describe('public config in the page', () => {
   })
 
   it('a value can never close the tag or open a comment', () => {
-    const tag = publicConfigTag({ appName: '</script><script>alert(1)</script><!--&', email: false, google: false, turnstileSiteKey: null, securityLog: false, emailVerification: false, uploads: false })
+    const tag = publicConfigTag({ appName: '</script><script>alert(1)</script><!--&', email: false, google: false, turnstileSiteKey: null, securityLog: false, emailVerification: false, uploads: false, filesUrl: null })
     expect(tag.match(/</g)).toHaveLength(2) // only the tag's own opening and closing
     const json = tag.slice(tag.indexOf('>') + 1, tag.lastIndexOf('<'))
     expect(JSON.parse(json).appName).toBe('</script><script>alert(1)</script><!--&')
@@ -105,6 +105,7 @@ describe('public config in the page', () => {
       securityLog: false, // not set → off
       emailVerification: false,
       uploads: false,
+      filesUrl: null,
     })
     expect(() => publicConfigFromVars({ APP_NAME: 'Dev', BETTER_AUTH_URL: 'http://localhost:5173', BETTER_AUTH_SECRET: 'x'.repeat(32), GOOGLE_CLIENT_ID: 'half' })).toThrow()
   })

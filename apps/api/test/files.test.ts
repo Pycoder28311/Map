@@ -31,7 +31,9 @@ function upload(c: Client, bytes: Uint8Array, name: string, type = 'application/
   form.append('file', new File([bytes], name, { type }))
   return c.fetch('/api/files', { method: 'POST', body: form })
 }
-type Uploaded = { id: string; url: string; kind: string; contentType: string; size: number; name: string }
+type Uploaded = { id: string; key: string; url: string; kind: string; contentType: string; size: number; name: string }
+/** The path part of a file's address (tests send requests to the local Worker) */
+const path = (f: Uploaded) => new URL(f.url).pathname
 
 describe('uploads', () => {
   it('an image: stored, then served to anyone with safe headers and no D1 read', async () => {
@@ -39,23 +41,24 @@ describe('uploads', () => {
     const res = await upload(c, PNG, 'C:\\photos\\me<1>.png', 'image/png')
     expect(res.status).toBe(201)
     const f = (await res.json()) as Uploaded
-    expect(f).toMatchObject({ kind: 'image', contentType: 'image/png', size: PNG.length, name: 'me1.png', url: `/api/files/${f.id}` })
+    expect(f).toMatchObject({ kind: 'image', contentType: 'image/png', size: PNG.length, name: 'me1.png', key: `${f.id}.png` })
+    expect(f.url).toBe(`http://localhost:8787/api/files/${f.id}.png`) // no FILES_PUBLIC_URL: through the Worker
 
-    const got = await new Client().fetch(f.url) // signed out
+    const got = await new Client().fetch(path(f)) // signed out
     expect(got.status).toBe(200)
     expect(new Uint8Array(await got.arrayBuffer())).toEqual(PNG)
     expect(got.headers.get('content-type')).toBe('image/png')
     expect(got.headers.get('x-content-type-options')).toBe('nosniff')
     expect(got.headers.get('content-security-policy')).toContain('sandbox')
-    expect(got.headers.get('cache-control')).toContain(`max-age=${site.uploads.cacheSeconds}`)
+    expect(got.headers.get('cache-control')).toContain(`max-age=${site.cache.filesSeconds}`)
     expect(got.headers.get('content-disposition')).toBe('inline')
   })
 
   it('the type comes from the bytes, never from the name: a PDF named .png is a document, downloaded', async () => {
     const c = await user()
     const f = (await (await upload(c, PDF, 'not-really.png', 'image/png')).json()) as Uploaded
-    expect(f).toMatchObject({ kind: 'document', contentType: 'application/pdf' })
-    const got = await new Client().fetch(f.url)
+    expect(f).toMatchObject({ kind: 'document', contentType: 'application/pdf', key: `${f.id}.pdf` })
+    const got = await new Client().fetch(path(f))
     expect(got.headers.get('content-type')).toBe('application/pdf')
     expect(got.headers.get('content-disposition')).toMatch(/^attachment/)
   })
@@ -80,13 +83,13 @@ describe('uploads', () => {
     const f = (await (await upload(owner, PNG, 'mine.png')).json()) as Uploaded
     const list = (await (await owner.fetch('/api/files')).json()) as { items: Uploaded[] }
     expect(list.items.map((i) => i.id)).toContain(f.id)
-    expect(list.items[0]!.url).toBe(`/api/files/${list.items[0]!.id}`)
+    expect(list.items.find((i) => i.id === f.id)).toMatchObject({ key: f.key, url: f.url })
     expect(((await (await other.fetch('/api/files')).json()) as { items: Uploaded[] }).items).toEqual([])
 
-    expect((await other.fetch(f.url, { method: 'DELETE' })).status).toBe(404)
-    expect((await owner.fetch(f.url, { method: 'DELETE' })).status).toBe(204)
-    expect(await env.FILES!.get(f.id)).toBeNull()
-    expect((await new Client().fetch(f.url)).status).toBe(404)
+    expect((await other.fetch(`/api/files/${f.id}`, { method: 'DELETE' })).status).toBe(404)
+    expect((await owner.fetch(`/api/files/${f.id}`, { method: 'DELETE' })).status).toBe(204)
+    expect(await env.FILES!.get(f.key)).toBeNull()
+    expect((await new Client().fetch(path(f))).status).toBe(404)
   })
 
   it(`at most site.uploads.maxFilesPerUser (${site.uploads.maxFilesPerUser}) files per user`, async () => {
@@ -102,9 +105,9 @@ describe('uploads', () => {
   it("deleting the account deletes the user's files from R2", async () => {
     const c = await user('leaving')
     const f = (await (await upload(c, PNG, 'x.png')).json()) as Uploaded
-    expect(await env.FILES!.head(f.id)).not.toBeNull()
+    expect(await env.FILES!.head(f.key)).not.toBeNull()
     expect((await c.post('/api/auth/delete-user', { password: STRONG_PASSWORD })).status).toBe(200)
-    expect(await env.FILES!.head(f.id)).toBeNull()
+    expect(await env.FILES!.head(f.key)).toBeNull()
     expect(await env.DB.prepare('SELECT 1 FROM file WHERE id = ?').bind(f.id).first()).toBeNull()
   })
 
@@ -113,7 +116,22 @@ describe('uploads', () => {
     const c = await user('off', off)
     expect((await upload(c, PNG, 'x.png')).status).toBe(404)
     expect((await c.fetch('/api/files')).status).toBe(404)
-    expect((await c.fetch(`/api/files/${crypto.randomUUID()}`)).status).toBe(404)
+    expect((await c.fetch(`/api/files/${crypto.randomUUID()}.png`)).status).toBe(404)
+  })
+
+  it('with FILES_PUBLIC_URL: addresses on the bucket\'s domain (CDN), headers stored with the file, pages may show its images', async () => {
+    const cdn = { ...env, FILES_PUBLIC_URL: 'https://files.example.com/' } as typeof env
+    const c = await user('cdn', cdn)
+    const f = (await (await upload(c, PNG, 'x.png')).json()) as Uploaded
+    expect(f.url).toBe(`https://files.example.com/${f.id}.png`)
+    // what R2 sends from its custom domain: the headers stored with the object
+    const obj = await env.FILES!.head(f.key)
+    expect(obj?.httpMetadata).toMatchObject({ contentType: 'image/png', contentDisposition: 'inline', cacheControl: `public, max-age=${site.cache.filesSeconds}, immutable` })
+    const pdf = (await (await upload(c, PDF, 'y.pdf')).json()) as Uploaded
+    expect((await env.FILES!.head(pdf.key))?.httpMetadata?.contentDisposition).toMatch(/^attachment/)
+    // the page's Content-Security-Policy allows images from that domain
+    const page = await new Client(undefined, handlerFor(cdn)).fetch('/')
+    expect(page.headers.get('content-security-policy')).toMatch(/img-src [^;]*https:\/\/files\.example\.com/)
   })
 
   it('cleans file names', () => {

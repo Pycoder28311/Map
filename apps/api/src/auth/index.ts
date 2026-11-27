@@ -1,3 +1,4 @@
+import { fileKey } from '@backendformat/shared'
 import { betterAuth } from 'better-auth'
 import { waitUntil } from 'cloudflare:workers'
 import type { Bindings } from '../bindings'
@@ -17,8 +18,9 @@ const create = (env: Bindings) =>
       emailLimit: async (key) => (await env.AUTH_EMAIL.limit({ key })).success,
       deleteUserFiles: async (userId) => {
         if (!env.FILES) return
-        const rows = await getDb(env).select({ id: file.id }).from(file).where(eq(file.userId, userId))
-        for (let i = 0; i < rows.length; i += 1000) await env.FILES.delete(rows.slice(i, i + 1000).map((r) => r.id))
+        const rows = await getDb(env).select({ id: file.id, contentType: file.contentType }).from(file).where(eq(file.userId, userId))
+        const keys = rows.map((r) => fileKey(r.id, r.contentType))
+        for (let i = 0; i < keys.length; i += 1000) await env.FILES.delete(keys.slice(i, i + 1000))
       },
     }),
     secret: getEnv(env).BETTER_AUTH_SECRET,

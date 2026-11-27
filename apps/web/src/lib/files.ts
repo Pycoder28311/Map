@@ -9,7 +9,7 @@ const fail = (message: string, code?: string) => ({ data: null, error: { message
 
 /**
  * Uploads one file. `kind` limits what is accepted ('any' = image or document). Returns the stored
- * file (its `url` is what a table saves, see fileUrlSchema) or an error with a readable message.
+ * file (its `key` is what a table saves, see fileKeySchema; `url` is only for showing it) or an error with a readable message.
  */
 export async function uploadFile(file: File, kind: FileKind | 'any' = 'any'): Promise<{ data: UploadedFile | null; error: ApiError | null }> {
   const type = detectFileType(new Uint8Array(await file.slice(0, FILE_HEADER_BYTES).arrayBuffer()))

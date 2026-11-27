@@ -29,6 +29,7 @@ const config: AppConfig = {
   securityLog: true,
   emailVerification: false,
   uploads: false,
+  filesUrl: null,
   purge: null,
 }
 

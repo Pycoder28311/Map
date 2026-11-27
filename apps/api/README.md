@@ -37,6 +37,7 @@ Optional features switch on by setting their values — no code change. Half of 
 | `TURNSTILE_SITE_KEY` | Text | for Turnstile | Cloudflare → Turnstile → add widget (domain = your site) |
 | `TURNSTILE_SECRET_KEY` | Secret | for Turnstile | same widget |
 | `ADMIN_EMAILS` | Text | no | Comma-separated emails that become admin once proven (Google, or a reset link) |
+| `FILES_PUBLIC_URL` | Text | for uploads by the CDN | The upload bucket's custom domain, e.g. `https://files.example.com` (see Uploads) |
 | `CF_ZONE_ID` | Text | for CRUD cache purge | your domain → Overview → Zone ID (only with a custom domain) |
 | `CF_PURGE_TOKEN` | Secret | for CRUD cache purge | My Profile → API Tokens → custom token: *Zone → Cache Purge → Purge* |
 
@@ -70,18 +71,30 @@ every `/api/files` path is 404 and the website hides its file pickers.
 | Request | Who | D1 | R2 |
 |---|---|---|---|
 | `POST /api/files` (form field `file`) | signed in | ≤ `maxFilesPerUser` reads (the count), 2 writes | 1 write |
-| `GET /api/files/:id` | anyone with the address | **0** | 1 read (0 when Cloudflare's cache has it) |
+| the file itself (its `url`) | anyone with the address | **0** | with `FILES_PUBLIC_URL`: from the CDN (the first time per data center, 1 read); without: `GET /api/files/:key` through the Worker, 1 read (0 when the Cache API has it) |
 | `GET /api/files` | signed in: own files | P + 1 reads | – |
 | `DELETE /api/files/:id` | the owner | 3 reads, 1 write | 1 delete |
 
 - **Types** come from the file's first bytes (`packages/shared/src/files.ts`): JPEG, PNG, WebP, GIF
   images and PDF documents. Never SVG or Office files. Names and claimed types are ignored.
-- **Limits** in `packages/shared/src/site.ts` → `uploads`: size per kind, files per user, cache time.
-- **Served safely**: their own type only, `nosniff`, a sandbox CSP, documents as a download, and
-  other websites can't embed them (`Cross-Origin-Resource-Policy`). Addresses are random UUIDs:
-  public to whoever has the link, impossible to guess.
-- **Using a file in a table**: the column holds the address; validate it with `fileUrlSchema`
-  (shared). In a form: a field with `type: 'file'` (docs/crud-frontend.md) or `<FileUpload>`.
+- **Limits** in `packages/shared/src/site.ts` → `uploads` (size per kind, files per user) and
+  `cache.filesSeconds` (how long the browser and the CDN keep a file: 1 year).
+- **Served by the CDN (recommended, needs your own domain on Cloudflare).** Cloudflare → R2 → the
+  bucket → Settings → Custom Domains → connect e.g. `files.example.com` (or `npx wrangler r2 bucket
+  domain add <bucket> --domain files.example.com --zone-id <zone id>`), then set the variable
+  `FILES_PUBLIC_URL=https://files.example.com`. Files are then served straight from R2 by
+  Cloudflare's CDN: the Worker never runs, and the browser keeps them a year. Their keys end with
+  the type (`.jpg`, `.pdf`…), which Cloudflare's CDN caches by default; the pages' CSP allows that
+  domain's images. Optional, in that domain's dashboard: Hotlink Protection (other websites can't
+  embed your files) and a Transform Rule adding `X-Content-Type-Options: nosniff`.
+- **Without it** (e.g. on `*.workers.dev`): `GET /api/files/:key` through the Worker, with the
+  Cache API, `nosniff`, a sandbox CSP and `Cross-Origin-Resource-Policy: same-origin`.
+- **Served safely either way**: their own type only (stored with the file), documents as a
+  download. Keys are random UUIDs: public to whoever has the link, impossible to guess.
+- **Using a file in a table**: the column holds the file's **key** (validate it with
+  `fileKeySchema`, shared); the website builds the address with `fileUrl(appConfig.filesUrl, key)`,
+  so moving the files to another domain changes no data. In a form: a field with `type: 'file'`
+  (docs/crud-frontend.md) or `<FileUpload>`.
 - **Deleting**: the owner deletes (bytes, row and this data center's cached copy; every data center's
   with `CF_ZONE_ID`). Deleting the account deletes all its files. A file a table no longer uses
   stays until its owner deletes it.

@@ -1,5 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { site } from '@backendformat/shared'
 import { z } from 'zod'
 import { defineResource } from '../../src/lib/crud'
 import { routes } from '../fixtures/app'
@@ -117,6 +118,16 @@ describe('private data is never cached', () => {
     expect(() =>
       defineResource({ name: 'z', table: post, access: 'public-owner', operations: ['list'], create: s, update: s, columns: { id: post.id }, cache: { maxAge: 0 } }),
     ).toThrow(/maxAge/)
+    expect(() =>
+      defineResource({ name: 'w', table: note, access: 'owner', operations: ['list'], create: s, update: s, columns: { id: note.id }, cache: true }),
+    ).toThrow(/only for public tables/)
+  })
+
+  it('cache: true = site.cache.edgeSeconds at Cloudflare, nothing in the browser', () => {
+    const s = z.object({ title: z.string() }).strict()
+    const res = defineResource({ name: 'v', table: post, access: 'public-owner', operations: ['list'], create: s, update: s, columns: { id: post.id }, cache: true })
+    expect(res.cache).toEqual({ maxAge: site.cache.edgeSeconds, browserMaxAge: 0 })
+    expect(site.cache.edgeSeconds).toBe(3600)
   })
 })
 

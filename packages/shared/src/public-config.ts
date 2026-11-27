@@ -19,6 +19,8 @@ export const publicConfigSchema = z.object({
   emailVerification: z.boolean(),
   /** Uploads are on (the FILES bucket is bound): the website may show file pickers */
   uploads: z.boolean(),
+  /** Where uploaded files are served (fileUrl(filesUrl, key)), or null while uploads are off */
+  filesUrl: z.string().min(1).nullable(),
 })
 
 export type PublicConfig = z.infer<typeof publicConfigSchema>

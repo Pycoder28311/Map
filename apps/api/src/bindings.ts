@@ -20,6 +20,7 @@ export type Bindings = {
   SECURITY_LOG?: boolean | string // true: the account's security log (auth_event) is written and shown. Default false
   EMAIL_VERIFICATION?: boolean | string // true: sign-up confirms the email with a link first (needs email). Default false
   CRUD_STATS?: string // "on" logs rows read/written per CRUD request (local development only)
+  FILES_PUBLIC_URL?: string // the FILES bucket's custom domain, e.g. https://files.example.com: uploads served by the CDN
   CF_ZONE_ID?: string // the domain's Zone ID: lets cached CRUD data be purged everywhere after a change
 
   // secrets (dashboard → Variables and Secrets → type Secret; .dev.vars locally)

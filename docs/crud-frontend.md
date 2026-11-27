@@ -56,7 +56,7 @@ const form = useCrudForm(createThingSchema, { defaults: { name: '' }, onSubmit: 
 | `name` | The resource name, e.g. `'notes'` (`a-z 0-9 -`, checked at startup) |
 | `options.admin` | `true` → `/api/admin/<name>` |
 | `options.invalidates` | Other tables whose cached lists and rows refresh after a change here |
-| `options.staleTime` | How long data counts as fresh (default 30 s). Only limits how fast changes by **others** appear |
+| `options.staleTime` | How long data counts as fresh (default `site.cache.staleSeconds`, 5 min): inside it, no request. Only limits how fast changes made **elsewhere** appear |
 
 | Type | From |
 |---|---|
@@ -213,7 +213,7 @@ While a form has unsaved changes, its values are kept in this tab's `sessionStor
 | `select` | a dropdown of `options` |
 | `relation` | a `<RelationSelect>` from `source` |
 | `relations` | a `<MultiRelationSelect>` from `source` |
-| `file` | a `<FileUpload>`: uploads at once, keeps the file's address (`fileKind`: `'image'`, `'document'` or `'any'`; validate with `fileUrlSchema`). Needs uploads on (apps/api/README.md, Uploads) |
+| `file` | a `<FileUpload>`: uploads at once, keeps the file's key (`fileKind`: `'image'`, `'document'` or `'any'`; validate with `fileKeySchema`). Needs uploads on (apps/api/README.md, Uploads) |
 
 `render` covers anything else (dates, rich text…). Required marks (`*`), `maxLength` and the most
 tags allowed come from the schema.

@@ -32,5 +32,11 @@ export async function servePage(request: Request, env: Bindings): Promise<Respon
   out.headers.delete('etag')
   out.headers.delete('last-modified')
   out.headers.set('cache-control', 'no-cache')
+  // uploads on their own domain (FILES_PUBLIC_URL): the pages may show those images
+  const files = getConfig(env).filesUrl
+  const csp = out.headers.get('content-security-policy')
+  if (csp && files?.startsWith('https://')) {
+    out.headers.set('content-security-policy', csp.replace(/img-src ([^;]*)/, `img-src $1 ${new URL(files).origin}`))
+  }
   return out
 }

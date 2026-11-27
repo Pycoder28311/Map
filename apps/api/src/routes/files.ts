@@ -1,15 +1,20 @@
 // Uploads (Cloudflare R2), for images and documents. On only when the FILES bucket is bound in
 // wrangler.jsonc (`npm run init-site -- --create-bucket`); otherwise every /api/files path is 404.
 //
-//   POST   /api/files      signed in; multipart form with the file in "file" → 201 UploadedFile
-//   GET    /api/files/:id  anyone: the file itself (public by its unguessable address)
-//   GET    /api/files      signed in: your files (CRUD list)  ·  DELETE /api/files/:id: delete one
+//   POST   /api/files       signed in; multipart form with the file in "file" → 201 UploadedFile
+//   GET    /api/files/:key  anyone: the file itself (public by its unguessable key, e.g. <uuid>.jpg)
+//   GET    /api/files       signed in: your files (CRUD list)  ·  DELETE /api/files/:id: delete one
+//
+// Where files are served: with FILES_PUBLIC_URL (a custom domain on the bucket, e.g.
+// https://files.example.com) straight from R2 by Cloudflare's CDN — the Worker never runs and the
+// browser keeps them a year. Without it (e.g. on workers.dev): GET /api/files/:key, through the
+// Worker with the Cache API. The headers below are stored WITH each file, so both ways send them.
 //
 // Safety: the type comes from the file's first bytes (packages/shared/src/files.ts), never from its
 // name or what the browser says; sizes and the per-user count come from site.uploads; files are
 // served with a Content-Type of their own type only, nosniff, a sandbox CSP, and documents as a
 // download, so an uploaded file can never run as a page of this site.
-import { detectFileType, FILE_HEADER_BYTES, maxFileBytes, site } from '@backendformat/shared'
+import { detectFileType, FILE_HEADER_BYTES, FILE_KEY_PATTERN, fileKey, maxFileBytes, site } from '@backendformat/shared'
 import { count, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
@@ -19,9 +24,8 @@ import { crudRoutes } from '../lib/crud'
 import { HttpError, notFound, unauthorized } from '../lib/errors'
 import { logRefusal } from '../lib/refusals'
 import { loadSession, type AppEnv } from '../middleware/auth'
-import { fileUrl, files } from '../resources/files'
+import { files, urlOf } from '../resources/files'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** The form around the file (boundary, field name, file name) is small */
 const FORM_OVERHEAD = 16 * 1024
 const largest = Math.max(site.uploads.imageMaxBytes, site.uploads.documentMaxBytes)
@@ -39,7 +43,18 @@ export function cleanFileName(name: string) {
 }
 
 /** The one edge-cache key per file (no headers: cookies never matter) */
-const cacheKey = (req: Request, id: string) => new Request(new URL(fileUrl(id), req.url).toString())
+const cacheKey = (req: Request, key: string) => new Request(new URL(`/api/files/${key}`, req.url).toString())
+
+/** The headers stored with a file in R2 (sent by the CDN from the bucket's domain, and by the Worker) */
+function storedHeaders(contentType: string, key: string): R2HTTPMetadata {
+  return {
+    contentType,
+    // the address never shows other bytes: a new upload gets a new key
+    cacheControl: `public, max-age=${site.cache.filesSeconds}, immutable`,
+    // images open in the browser; documents are downloaded, never opened as a page of this site
+    contentDisposition: contentType.startsWith('image/') ? 'inline' : `attachment; filename="${key}"`,
+  }
+}
 
 export function fileRoutes() {
   const app = new Hono<AppEnv>()
@@ -82,8 +97,10 @@ export function fileRoutes() {
           if (n >= max) refuse(c.req.raw, 409, 'TOO_MANY_FILES', `You can keep at most ${max} files. Delete some first.`)
         }
 
+        const id = crypto.randomUUID()
+        const key = fileKey(id, type.contentType)
         const row = {
-          id: crypto.randomUUID(),
+          id,
           userId: user.id,
           kind: type.kind,
           contentType: type.contentType,
@@ -91,44 +108,37 @@ export function fileRoutes() {
           name: cleanFileName(f.name),
           createdAt: new Date(),
         }
-        await env.FILES!.put(row.id, await f.arrayBuffer(), { httpMetadata: { contentType: type.contentType } })
+        await env.FILES!.put(key, await f.arrayBuffer(), { httpMetadata: storedHeaders(type.contentType, key) })
         try {
           await db.insert(file).values(row)
         } catch (err) {
-          await env.FILES!.delete(row.id) // no row → no file
+          await env.FILES!.delete(key) // no row → no file
           throw err
         }
         const { userId: _owner, ...out } = row
-        return c.json({ ...out, createdAt: row.createdAt.toISOString(), url: fileUrl(row.id) }, 201)
+        return c.json({ ...out, createdAt: row.createdAt.toISOString(), key, url: urlOf(env, key) }, 201)
       },
     )
 
-    // the file itself: no D1 read (the address is the R2 key); Cloudflare's edge cache in front
-    .get('/:id{[0-9a-f-]{36}}', async (c) => {
-      const id = c.req.param('id')
-      if (!UUID.test(id)) throw notFound()
-      const key = cacheKey(c.req.raw, id)
-      const hit = await caches.default.match(key)
+    // the file itself through the Worker (used without FILES_PUBLIC_URL): no D1 read (the address
+    // is the R2 key), the Cache API in front
+    .get('/:key{[0-9a-f-]{36}\\.[a-z]{3,4}}', async (c) => {
+      const key = c.req.param('key')
+      if (!FILE_KEY_PATTERN.test(key)) throw notFound()
+      const cached = cacheKey(c.req.raw, key)
+      const hit = await caches.default.match(cached)
       if (hit) return hit
-      const obj = await c.env.FILES!.get(id)
+      const obj = await c.env.FILES!.get(key)
       if (!obj) throw notFound()
-      const type = obj.httpMetadata?.contentType ?? 'application/octet-stream'
-      const headers = new Headers({
-        'Content-Type': type,
-        'Content-Length': String(obj.size),
-        ETag: obj.httpEtag,
-        // the address never shows other bytes: a new upload gets a new address
-        'Cache-Control': `public, max-age=${site.uploads.cacheSeconds}, immutable`,
-        'X-Content-Type-Options': 'nosniff',
-        // even if a browser tried to treat it as a page: no scripts, no requests, no forms
-        'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
-        // other websites can't embed this site's files (they would use its bandwidth)
-        'Cross-Origin-Resource-Policy': 'same-origin',
-        // images open in the browser; documents are downloaded, never opened as a page of this site
-        'Content-Disposition': type.startsWith('image/') ? 'inline' : `attachment; filename="${id}.pdf"`,
-      })
+      const headers = new Headers({ 'Content-Length': String(obj.size), ETag: obj.httpEtag })
+      obj.writeHttpMetadata(headers) // Content-Type, Cache-Control, Content-Disposition (storedHeaders)
+      headers.set('X-Content-Type-Options', 'nosniff')
+      // even if a browser tried to treat it as a page: no scripts, no requests, no forms
+      headers.set('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
+      // other websites can't embed this site's files (they would use its bandwidth)
+      headers.set('Cross-Origin-Resource-Policy', 'same-origin')
       const res = new Response(obj.body, { headers })
-      c.executionCtx.waitUntil(caches.default.put(key, res.clone()))
+      c.executionCtx.waitUntil(caches.default.put(cached, res.clone()))
       return res
     })
 

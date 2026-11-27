@@ -23,7 +23,7 @@ export type FieldSpec = {
   name: string
   label: string
   type?: 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'relation' | 'relations' | 'file'
-  /** For 'file': what may be uploaded (the value is the file's address, see fileUrlSchema) */
+  /** For 'file': what may be uploaded (the value is the file's key, see fileKeySchema) */
   fileKind?: FileKind | 'any'
   /** For 'select' */
   options?: { value: string; label: string }[]
@@ -130,7 +130,7 @@ function Field({ form, spec }: { form: Form<ObjectSchema>; spec: FieldSpec }) {
     )
   } else if (type === 'file') {
     control = (
-      <FileUpload id={id} value={value as string | null | undefined} onChange={(url) => set(url ?? undefined)} kind={spec.fileKind} describedBy={describedBy} />
+      <FileUpload id={id} value={value as string | null | undefined} onChange={(key) => set(key ?? undefined)} kind={spec.fileKind} describedBy={describedBy} />
     )
   } else if (type === 'checkbox') {
     control = <input {...common} type="checkbox" checked={!!value} onChange={(e) => set(e.target.checked)} />

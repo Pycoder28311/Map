@@ -1,12 +1,13 @@
-import { FILE_ACCEPT, type FileKind } from '@backendformat/shared'
+import { FILE_ACCEPT, fileUrl, type FileKind } from '@backendformat/shared'
 import { useId, useState, type ChangeEvent } from 'react'
 import { appConfig } from '../lib/app-config'
 import { uploadFile } from '../lib/files'
 import { texts } from '../lib/texts'
 
 /**
- * A file picker that uploads right away and gives back the file's address (`/api/files/<id>`): the
- * value a table column keeps (fileUrlSchema). Images show a preview; documents a link.
+ * A file picker that uploads right away and gives back the file's KEY (e.g. "<uuid>.jpg"): the value
+ * a table column keeps (fileKeySchema). Its address is built here (fileUrl), so it follows wherever
+ * the files are served. Images show a preview; documents a link.
  * Nothing is shown while uploads are off (no FILES bucket). Clearing the value doesn't delete the
  * uploaded file: the user's files can be listed and deleted (GET / DELETE /api/files).
  */
@@ -17,8 +18,9 @@ export function FileUpload({
   id,
   describedBy,
 }: {
+  /** The file's key */
   value: string | null | undefined
-  onChange: (url: string | null) => void
+  onChange: (key: string | null) => void
   kind?: FileKind | 'any'
   id?: string
   describedBy?: string
@@ -37,7 +39,7 @@ export function FileUpload({
     const { data, error: err } = await uploadFile(file, kind)
     setBusy(false)
     if (err) return setError(err.message ?? texts.files.failed)
-    onChange(data!.url)
+    onChange(data!.key)
   }
 
   const errorId = `${id ?? fallbackId}-upload-error`
@@ -46,11 +48,11 @@ export function FileUpload({
       {value && (
         <span>
           {kind === 'document' ? (
-            <a href={value} rel="noopener">
+            <a href={fileUrl(appConfig.filesUrl!, value)} rel="noopener">
               {texts.files.download}
             </a>
           ) : (
-            <img src={value} alt="" width={160} />
+            <img src={fileUrl(appConfig.filesUrl!, value)} alt="" width={160} />
           )}{' '}
           <button type="button" onClick={() => onChange(null)} disabled={busy}>
             {texts.common.remove}

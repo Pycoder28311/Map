@@ -1,5 +1,6 @@
 // defineResource(): the ONE config a table fills in. Everything else (routes, queries, security)
 // is shared code that reads this config.
+import { site } from '@backendformat/shared'
 import type { MiddlewareHandler } from 'hono'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
@@ -140,11 +141,13 @@ export type ResourceConfig<
   serialize?: (row: RowOf<Cols> & Record<string, unknown>, ctx: CrudCtx) => Out
   pageSize?: { default?: number; max?: number }
   /**
-   * Cloudflare edge cache (Cache API) for this table — ONLY for public tables that are read a lot and
+   * Cloudflare's cache (Cache API) for this table — ONLY for public tables that are read a lot and
    * change rarely. One copy serves every visitor; changes purge it (see lib/crud/cache.ts).
-   * Leave it out (the default) and nothing is cached.
+   * `true` = site.cache.edgeSeconds (1 hour), or { maxAge, browserMaxAge } to choose.
+   * Leave it out (the default) and nothing is cached on the server: private tables stay in the
+   * website's memory only (docs/caching.md).
    */
-  cache?: CacheOptions
+  cache?: true | CacheOptions
 }
 
 export type CacheOptions = {
@@ -162,7 +165,9 @@ export type Resource<
   Rels extends Record<string, Relation> = Record<string, Relation>,
   Out = unknown,
   Ops extends readonly Operation[] = readonly Operation[],
-> = ResourceConfig<T, C, U, Cols, Rels, Out, Ops> & {
+> = Omit<ResourceConfig<T, C, U, Cols, Rels, Out, Ops>, 'cache'> & {
+  /** The cache settings, resolved (`true` → site.cache.edgeSeconds) */
+  cache?: CacheOptions
   /** Resolved facts about the table, checked once */
   meta: ResourceMeta
 }
@@ -276,7 +281,7 @@ export function defineResource<
     // one cached copy is shown to EVERY visitor: only data everyone may see the same way
     if (config.access !== 'public-read' && config.access !== 'public-owner')
       fail(`cache is only for public tables (public-read / public-owner), not "${config.access}"`)
-    const { maxAge, browserMaxAge = 0 } = config.cache
+    const { maxAge, browserMaxAge = 0 } = config.cache === true ? { maxAge: site.cache.edgeSeconds } : config.cache
     if (!Number.isInteger(maxAge) || maxAge < 1 || maxAge > 86400) fail('cache.maxAge must be 1–86400 seconds')
     if (!Number.isInteger(browserMaxAge) || browserMaxAge < 0 || browserMaxAge > maxAge)
       fail('cache.browserMaxAge must be 0–maxAge seconds')
@@ -307,7 +312,8 @@ export function defineResource<
     defaultPageSize: Math.min(config.pageSize?.default ?? DEFAULT_PAGE_SIZE, max),
     maxPageSize: max,
   }
-  return { ...config, meta }
+  const cache = config.cache === true ? { maxAge: site.cache.edgeSeconds, browserMaxAge: 0 } : config.cache
+  return { ...config, cache, meta }
 }
 
 const checkedRelations = new WeakSet<object>()

@@ -45,6 +45,11 @@ const envSchema = z
     TURNSTILE_SITE_KEY: optionalText,
     TURNSTILE_SECRET_KEY: optionalText,
     CF_ZONE_ID: optionalText,
+    /** Uploads served by Cloudflare's CDN straight from R2 (a custom domain on the bucket), e.g. https://files.example.com */
+    FILES_PUBLIC_URL: z.preprocess(
+      emptyAsUndefined,
+      z.url({ protocol: /^https$/ }).transform((url) => url.replace(/\/+$/, '')).optional(),
+    ),
     CF_PURGE_TOKEN: optionalText,
     ADMIN_EMAILS: z.string().default(''),
     PASSWORD_BREACH_CHECK: z.preprocess(emptyAsUndefined, z.enum(['on', 'off']).default('on')),

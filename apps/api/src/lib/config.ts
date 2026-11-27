@@ -23,6 +23,11 @@ export type AppConfig = {
   emailVerification: boolean
   /** Uploads (src/routes/files.ts): on when the FILES bucket is bound in wrangler.jsonc */
   uploads: boolean
+  /**
+   * Where uploaded files are served (null while uploads are off): FILES_PUBLIC_URL (the bucket's own
+   * domain: Cloudflare's CDN, no Worker) or this site's /api/files (the Worker, with the Cache API)
+   */
+  filesUrl: string | null
   /** Purging cached CRUD data in every data center. Off until CF_ZONE_ID + CF_PURGE_TOKEN are set */
   purge: { zoneId: string; token: string } | null
 }
@@ -55,6 +60,7 @@ export function getConfig(env: Bindings): AppConfig {
     securityLog: e.SECURITY_LOG,
     emailVerification: e.EMAIL_VERIFICATION,
     uploads: env.FILES !== undefined,
+    filesUrl: env.FILES === undefined ? null : (e.FILES_PUBLIC_URL ?? `${e.BETTER_AUTH_URL}/api/files`),
     purge: e.CF_ZONE_ID && e.CF_PURGE_TOKEN ? { zoneId: e.CF_ZONE_ID, token: e.CF_PURGE_TOKEN } : null,
   }
   cache.set(env, config)

@@ -51,18 +51,37 @@ export const FILE_ACCEPT: Record<FileKind | 'any', string> = {
   any: SIGNATURES.map((s) => s.contentType).join(','),
 }
 
-/** A file's public address, as the API returns it in `url`: /api/files/<uuid> */
-export const FILE_URL_PATTERN = /^\/api\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+/**
+ * A stored file's key: "<random uuid>.<ext>", e.g. "6f1c…e2.jpg". It is the file's name in R2 and the
+ * last part of its address; the extension lets Cloudflare's CDN cache it by default.
+ */
+export const FILE_KEY_PATTERN = new RegExp(
+  `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(${SIGNATURES.map((s) => s.ext).join('|')})$`,
+)
 
 /**
- * A table column that points to an uploaded file (e.g. a product's photo): only an address of this
- * site's file store, never any other link.
+ * A table column that points to an uploaded file (e.g. a product's photo): its KEY, never a link.
+ * The address is built when shown (fileUrl on the website), so moving the files to another domain
+ * changes no data.
  */
-export const fileUrlSchema = z.string().regex(FILE_URL_PATTERN, messages.uploadFile)
+export const fileKeySchema = z.string().regex(FILE_KEY_PATTERN, messages.uploadFile)
+
+/** The key of a stored file from its id and type */
+export function fileKey(id: string, contentType: string): string {
+  const sig = SIGNATURES.find((s) => s.contentType === contentType)
+  if (!sig) throw new Error(`fileKey: unknown type ${contentType}`)
+  return `${id}.${sig.ext}`
+}
+
+/** A file's address: `filesUrl` (the public config's, e.g. https://files.example.com or /api/files) + key */
+export const fileUrl = (filesUrl: string, key: string) => `${filesUrl}/${key}`
 
 /** What POST /api/files answers, and each item of GET /api/files */
 export type UploadedFile = {
   id: string
+  /** What a table column keeps (fileKeySchema) */
+  key: string
+  /** Its address now: show it, never store it */
   url: string
   kind: FileKind
   contentType: string

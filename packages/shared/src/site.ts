@@ -46,8 +46,24 @@ export const site = {
     pageSize: 20,
     /** The most rows a list request may ask for */
     maxPageSize: 100,
-    /** The website re-asks for data others may have changed after this many seconds */
-    staleSeconds: 30,
+  },
+  /**
+   * Caching: where each kind of data is kept so fewer requests reach the server (docs/caching.md).
+   *  - sign-in data and private data: only the website's memory (React cache)
+   *  - public data that changes rarely: also Cloudflare's cache (tables with `cache: true`)
+   *  - static files and uploads: Cloudflare's CDN and the browser
+   */
+  cache: {
+    /**
+     * React cache: data counts as fresh this long; inside it, pages show it with no request. Your own
+     * changes show at once anyway; this only limits how soon changes made ELSEWHERE (other users,
+     * your other devices) appear without a reload.
+     */
+    staleSeconds: 5 * 60,
+    /** Cloudflare's cache for public tables with `cache: true`: a change purges it at once (docs/caching.md) */
+    edgeSeconds: 60 * 60,
+    /** Uploaded files, in the browser and Cloudflare's CDN (they never change: a new upload gets a new address) */
+    filesSeconds: 365 * 24 * 60 * 60,
   },
   uploads: {
     /** Largest image, in bytes */
@@ -56,7 +72,5 @@ export const site = {
     documentMaxBytes: 10 * 1024 * 1024,
     /** Most files one user may have stored (0 = no limit) */
     maxFilesPerUser: 200,
-    /** Browsers may keep a file this long (files never change: a new upload gets a new address) */
-    cacheSeconds: 365 * 24 * 60 * 60,
   },
 } as const

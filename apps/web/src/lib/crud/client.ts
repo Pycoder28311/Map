@@ -30,7 +30,7 @@ export type ListResult<T> = {
   refetch: () => unknown
 }
 
-export const DEFAULT_STALE_TIME = site.crud.staleSeconds * 1000
+export const DEFAULT_STALE_TIME = site.cache.staleSeconds * 1000
 const NAME = /^[a-z0-9-]+$/
 
 type Freshness = { staleTime?: number; enabled?: boolean }
