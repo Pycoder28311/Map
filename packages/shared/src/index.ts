@@ -2,6 +2,7 @@
 // Keep it free of browser-only or Worker-only APIs.
 export * from './admin'
 export * from './auth'
+export * from './caching'
 export * from './files'
 export * from './messages'
 export * from './public-config'

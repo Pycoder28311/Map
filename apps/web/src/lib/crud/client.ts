@@ -4,7 +4,7 @@
 // - `staleTime` only limits how long changes made by OTHERS take to appear;
 // - `{ optimistic: true }` on update/remove changes the screen before the answer (undone on error).
 // Display and convenience only: the server checks every request (docs/crud-frontend.md).
-import { site } from '@backendformat/shared'
+import { cacheOf, site } from '@backendformat/shared'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { queryClient as appQueryClient } from '../query'
@@ -90,7 +90,8 @@ export function crudClient<
   const base: CrudBase = options.admin ? 'admin' : 'api'
   const url = options.admin ? `/api/admin/${name}` : `/api/${name}`
   const rowUrl = (id: string) => `${url}/${encodeURIComponent(id)}`
-  const staleTime = options.staleTime ?? DEFAULT_STALE_TIME
+  // packages/shared/src/caching.ts: 'react' (5 min), 'edge' (also Cloudflare) or 'live' (always asks)
+  const staleTime = options.staleTime ?? cacheOf(name).staleMs
   type Inc = keyof Includes & string
   type WithInc<K extends Inc> = Row & Pick<Includes, K>
 

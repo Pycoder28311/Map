@@ -1,6 +1,6 @@
 // defineResource(): the ONE config a table fills in. Everything else (routes, queries, security)
 // is shared code that reads this config.
-import { site } from '@backendformat/shared'
+import { cacheOf, site } from '@backendformat/shared'
 import type { MiddlewareHandler } from 'hono'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
@@ -143,9 +143,8 @@ export type ResourceConfig<
   /**
    * Cloudflare's cache (Cache API) for this table — ONLY for public tables that are read a lot and
    * change rarely. One copy serves every visitor; changes purge it (see lib/crud/cache.ts).
-   * `true` = site.cache.edgeSeconds (1 hour), or { maxAge, browserMaxAge } to choose.
-   * Leave it out (the default) and nothing is cached on the server: private tables stay in the
-   * website's memory only (docs/caching.md).
+   * Set it in packages/shared/src/caching.ts (tableCache: 'edge'), which the website reads too.
+   * Here only to override that file: `true` = site.cache.edgeSeconds, or { maxAge, browserMaxAge }.
    */
   cache?: true | CacheOptions
 }
@@ -277,6 +276,11 @@ export function defineResource<
   }
   for (const name of config.includable ?? []) if (!relations[name]) fail(`includable "${name}" is not a relation`)
 
+  // packages/shared/src/caching.ts decides, unless this definition sets `cache` itself
+  if (config.cache === undefined) {
+    const edge = cacheOf(config.name).edge
+    if (edge) config = { ...config, cache: edge }
+  }
   if (config.cache) {
     // one cached copy is shown to EVERY visitor: only data everyone may see the same way
     if (config.access !== 'public-read' && config.access !== 'public-owner')

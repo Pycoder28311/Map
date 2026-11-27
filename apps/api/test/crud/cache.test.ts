@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { site } from '@backendformat/shared'
+import { site, tableCache } from '@backendformat/shared'
+import { resources } from '../../src/resources'
 import { z } from 'zod'
 import { defineResource } from '../../src/lib/crud'
 import { routes } from '../fixtures/app'
@@ -121,6 +122,30 @@ describe('private data is never cached', () => {
     expect(() =>
       defineResource({ name: 'w', table: note, access: 'owner', operations: ['list'], create: s, update: s, columns: { id: note.id }, cache: true }),
     ).toThrow(/only for public tables/)
+  })
+
+  it('packages/shared/src/caching.ts decides per table: edge only for public tables', () => {
+    const s = z.object({ title: z.string() }).strict()
+    tableCache['tc-public'] = 'edge'
+    tableCache['tc-tuned'] = { mode: 'edge', edgeSeconds: 600, browserSeconds: 30 }
+    tableCache['tc-private'] = 'edge'
+    tableCache['tc-react'] = 'react'
+    try {
+      const def = (name: string, access: 'public-owner' | 'owner') =>
+        defineResource({ name, table: access === 'owner' ? note : post, access, operations: ['list'], create: s, update: s, columns: { id: access === 'owner' ? note.id : post.id } })
+      expect(def('tc-public', 'public-owner').cache).toEqual({ maxAge: site.cache.edgeSeconds, browserMaxAge: 0 })
+      expect(def('tc-tuned', 'public-owner').cache).toEqual({ maxAge: 600, browserMaxAge: 30 })
+      expect(def('tc-react', 'public-owner').cache).toBeUndefined()
+      expect(def('tc-unlisted', 'public-owner').cache).toBeUndefined() // default: 'react'
+      expect(() => def('tc-private', 'owner')).toThrow(/only for public tables/)
+    } finally {
+      for (const k of ['tc-public', 'tc-tuned', 'tc-private', 'tc-react']) delete tableCache[k]
+    }
+  })
+
+  it('every table named in caching.ts exists (a typo would silently cache nothing)', () => {
+    const names = new Set(resources.map((r) => r.name))
+    for (const name of Object.keys(tableCache)) expect(names, `caching.ts: "${name}"`).toContain(name)
   })
 
   it('cache: true = site.cache.edgeSeconds at Cloudflare, nothing in the browser', () => {

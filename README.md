@@ -67,7 +67,8 @@ unknown path.
    characters, e.g. `openssl rand -base64 32`) and the two Turnstile keys (required on a public
    site). Optional: Google, email (Resend), `ADMIN_EMAILS`. The full list:
    [apps/api/README.md](apps/api/README.md#variables-and-secrets-cloudflare--worker--settings--variables-and-secrets).
-6. Your site's choices: `packages/shared/src/site.ts` (session lengths, limits, uploads), the
+6. Your site's choices: `packages/shared/src/site.ts` (session lengths, limits, uploads, cache times),
+   `packages/shared/src/caching.ts` (per table: React cache or also Cloudflare's), the
    texts in `apps/web/src/lib/texts.ts` and `packages/shared/src/messages.ts` (another language:
    translate the values there), the emails in `apps/api/src/emails.ts`. Uploads:
    `npm run init-site -- --create-bucket`.

@@ -226,8 +226,9 @@ One cache for each kind of data (the times are in `packages/shared/src/site.ts` 
 | Data | Cache | Kept | How |
 |---|---|---|---|
 | Sign-in data (session, account page) | **React** (this tab's memory) | fresh 5 min | automatic; emptied when the user changes |
-| Private tables (`owner`, `admin`) | **React** | fresh 5 min | automatic (every table) |
-| Public tables that change rarely | **Cloudflare (Cache API)** + React | 1 hour at Cloudflare, purged on every change | `cache: true` on the table |
+| Private tables (`owner`, `admin`) | **React** | fresh 5 min | the default: `'react'` |
+| Public tables that change rarely | **Cloudflare (Cache API)** + React | 1 hour at Cloudflare, purged on every change | `'edge'` |
+| Data that must always be current | **React**, asked again on every page | 0 | `'live'` |
 | Site files (JS, CSS, images) | **CDN + browser** | 1 year (names change every build) | automatic (`apps/web/public/_headers`) |
 | Uploaded files | **CDN + browser** | 1 year (a new upload gets a new key) | `FILES_PUBLIC_URL` (apps/api/README.md, Uploads) |
 
@@ -236,17 +237,21 @@ once (each change refreshes what it touched); the 5 minutes only delay changes m
 (other users, your other devices) until a reload. Every CRUD answer without `cache` is sent with
 `Cache-Control: no-store`: browsers and Cloudflare never keep private or database data.
 
-### Edge cache for a public table — one line
+### Choosing per table — one line in `packages/shared/src/caching.ts`
 
 ```ts
-export const articles = defineResource({
-  name: 'articles',
-  access: 'public-read',            // only public-read / public-owner may cache (else startup error)
-  // …
-  cache: true,                      // ← ON: Cloudflare keeps copies site.cache.edgeSeconds (1 hour). Delete the line: OFF
-  // cache: { maxAge: 300, browserMaxAge: 30 }  // or choose: 5 min at Cloudflare + 30 s in the visitor's browser
-})
+export const tableCache: Record<string, TableCache> = {
+  articles: 'edge',     // public, changes rarely: Cloudflare 1 hour + React 5 min
+  orders: 'react',      // private (the default: listing it is optional)
+  stock: 'live',        // always current
+  news: { mode: 'edge', edgeSeconds: 600, browserSeconds: 30, staleSeconds: 60 }, // fine-tuned
+}
 ```
+
+The API (Cloudflare's cache) and the website (React's cache) both read this file, so switching a
+table is one edit and a deploy. `'edge'` on a table that isn't `public-read` / `public-owner` stops
+the API at startup, and a test fails for a name that isn't a table. (`cache` in `defineResource`
+still overrides the file for one table.)
 
 - **Cached addresses** (stable, so a change knows exactly what to purge): `GET /api/articles/:id`
   with no parameters, and the **first page** of each list without filters (`/api/articles`,

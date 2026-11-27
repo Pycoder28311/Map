@@ -18,8 +18,8 @@ Read `docs/crud.md` first; it is the source of truth. Follow it exactly.
 - Relation targets are written `(): AnyResource => other`.
 - `operations` is required: list ONLY the routes the pages use (`list`, `get`, `create`, `update`,
   `remove`). The others don't exist (404). One parent's rows = the filtered list, not a route.
-- Edge cache (`cache: { maxAge }`) only for public tables read a lot and changed rarely — never for
-  private data or for things that change all the time (comments, chat). See "Caching" in docs/crud.md.
+- Caching per table in `packages/shared/src/caching.ts` ('edge' only for public tables read a lot
+  and changed rarely — never for private data or things that change all the time). docs/crud.md, Caching.
 
 ## Adding a table
 1. Table with `table()` + `lists` in `apps/api/src/db/schema.ts` (import `table`, `id`, `ownerId`, … from
@@ -30,11 +30,14 @@ Read `docs/crud.md` first; it is the source of truth. Follow it exactly.
 4. `.route('/<name>', crudRoutes(<resource>))` in the `routes` chain of `apps/api/src/index.ts`
    (import `crudRoutes` from `./lib/crud`; admin tables: `src/resources/admin.ts` instead), and the
    table in `CrudTables` there (it starts as `Record<never, never>`: make it an object type).
-5. Frontend: one `crudClient<CrudRows['<name>'], Create, Update, CrudOperations['<name>'], …>` line
+5. Caching: ask the user (unless obvious) and add the table to `packages/shared/src/caching.ts`:
+   `'edge'` for public tables read a lot and changed rarely, `'live'` for data that must always be
+   current, nothing (= `'react'`) for private tables and the rest.
+6. Frontend: one `crudClient<CrudRows['<name>'], Create, Update, CrudOperations['<name>'], …>` line
    in `apps/web/src/lib/resources.ts` (docs/crud-frontend.md).
-6. `npm run db:generate -w apps/api` — review the SQL (no table rebuilds of referenced tables without telling the user).
-7. `npm run typecheck`, `npm run check:indexes -w apps/api`, `npm test`, `npm run build`.
-8. Tell the user what the migration does before they push it to `main`.
+7. `npm run db:generate -w apps/api` — review the SQL (no table rebuilds of referenced tables without telling the user).
+8. `npm run typecheck`, `npm run check:indexes -w apps/api`, `npm test`, `npm run build`.
+9. Tell the user what the migration does before they push it to `main`.
 
 ## Removing a field / table or renaming in the database
 Two commits: first stop using it everywhere (zod, `columns`, `lists`, hooks, React, relations),

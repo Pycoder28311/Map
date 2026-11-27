@@ -50,7 +50,7 @@ export const site = {
   /**
    * Caching: where each kind of data is kept so fewer requests reach the server (docs/caching.md).
    *  - sign-in data and private data: only the website's memory (React cache)
-   *  - public data that changes rarely: also Cloudflare's cache (tables with `cache: true`)
+   *  - public data that changes rarely: also Cloudflare's cache ('edge' in ./caching.ts, per table)
    *  - static files and uploads: Cloudflare's CDN and the browser
    */
   cache: {
