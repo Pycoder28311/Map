@@ -16,15 +16,15 @@ import Modal from '../../components/ui/overlays/Modal'
 import type { Entry } from '../../lib/resource/reorder'
 import CardFace from './cards/cardFaces'
 import { ON_HOVER } from './cards/cardStyles'
-import { BOOK_FRAME, BOOK_H, BOOK_INNER, BOOK_W } from './cards/book'
+import { BOOK_H, BOOK_INNER, BOOK_W } from './cards/book'
 import MapPreview from './cards/MapPreview'
 
 /** A map card's zoom and ⋯: the same square, so they line up and their hover backgrounds are the same shape */
 const CARD_BUTTON = 'flex size-8 shrink-0'
-/** A book's ⋯: in its picture's top right corner, right in the corner inside the picture's outline (book.ts BOOK_FRAME) */
+/** A book's ⋯ (its leather tab): in the cover's top right corner, touching the inside of the cover's border line (book.ts BOOK_INNER) */
 const ON_PICTURE = {
-  right: `${((BOOK_W - (BOOK_FRAME.x + BOOK_FRAME.w - 1)) / BOOK_W) * 100}%`,
-  top: `${((BOOK_FRAME.y + 1) / BOOK_H) * 100}%`,
+  right: `${((BOOK_W - BOOK_INNER.right) / BOOK_W) * 100}%`,
+  top: `${((BOOK_INNER.top + 1) / BOOK_H) * 100}%`,
 } as const
 /** A book's Open: at the bottom inside the cover's border (book.ts BOOK_INNER), a pixel of the drawing from its line, centred across the border */
 const ON_COVER = {

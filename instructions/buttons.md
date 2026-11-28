@@ -33,7 +33,7 @@ There are **five styles**, nothing else: no modifiers, no sixth style. Each is d
 | **Primary** | `<Button>` (`variant="primary"`, the default) | every framed button: the Cancel-like frame and panel, bone label in the pixel font, no diamonds |
 | **Secondary** | `variant="secondary"` | bold white pixel text only; hovered (or chosen) the frame comes **out of the screen**: Primary's frame with a plain panel, lifted, a black edge under it; pressed, it goes back in. The **Sort by** buttons |
 | **Underline** | `variant="underline"` | quiet actions: toolbars, menu rows, tabs and chips not chosen, Show more, Try again |
-| **Leather** | `variant="leather"` | a book card's Open: leather with a yellow-gold edge, corners rounded in two pixel steps. The card's ⋯ (and any icon beside it) sits on one tab of the same leather (`LeatherGroup`), and its menu is the same leather (`TreeMenu skin="leather"`): all three drawn by the one Leather block in `buttons.css` |
+| **Leather** | `variant="leather"` | a book card's Open: leather with a one-pixel yellow-gold edge, corners rounded in two pixel steps (its menu a darker leather). The card's ⋯ (and any icon beside it) sits on one tab of the same leather (`LeatherGroup`), and its menu is the same leather (`TreeMenu skin="leather"`): all three drawn by the one Leather block in `buttons.css` |
 | **Link** | `<LinkButton>` | small text that lightens when hovered (the columns' "Show all") |
 
 Primary has three **tones** (`tone`, only on primary):

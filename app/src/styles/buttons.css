@@ -408,8 +408,8 @@
     --_ul-w: 100%;
   }
 
-  /* C4. LEATHER: a tab of light brown leather. A fine pixel grain, the top half lighter, a gold edge two of its pixels thick
-     (a yellow-gold outline, a lit line along its top, a shaded one along its bottom) with its corners rounded in two pixel steps;
+  /* C4. LEATHER: a tab of light brown leather. A fine pixel grain, the top half lighter, a yellow-gold edge one of its pixels
+     thick with its corners rounded in two pixel steps (the edge is drawn in a 2-pixel border so the corner's inner step fits);
      the words cream in the pixel font with a dark shadow. Hovered: a little lighter; pressed: it sinks a pixel.
      The same leather (colour, edge, corners) is used, defined only here, by:
        .ui-leather-group  icon buttons that sit together on a leather tab (a book card's ⋯, and any icon beside it)
@@ -431,10 +431,16 @@
     --_leather-grain: var(--leather-grain) 0 0 / calc(var(--leather-px) * 12) calc(var(--leather-px) * 8) repeat;
     color: var(--btn-text);
     background: var(--_leather-grain), var(--_bg);
-    /* the edge: a 5 x 5 drawing, its corners kept, its middle stretched, two pixels thick; the corners outside its steps are cut off */
+    /* the edge: a 5 x 5 drawing, its corners kept, its middle stretched: a one-pixel gold line, the corner's step pixel inside it; the
+       corners outside the steps are cut off */
     border: calc(var(--_p) * 2) solid transparent;
-    border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%23e0b04a' d='M2 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1z'/><path fill='%23f3d27a' d='M2 1h1v1h-1z'/><path fill='%237f4a2a' d='M2 3h1v1h-1z'/><path fill='rgba(255,226,180,0.35)' d='M1 2h1v1h-1zM3 2h1v1h-1z'/></svg>") 2 / calc(var(--_p) * 2) stretch;
+    border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%23e0b04a' d='M2 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1z'/></svg>") 2 / calc(var(--_p) * 2) stretch;
     clip-path: polygon(calc(var(--_p) * 2) 0, calc(100% - var(--_p) * 2) 0, calc(100% - var(--_p) * 2) var(--_p), calc(100% - var(--_p)) var(--_p), calc(100% - var(--_p)) calc(var(--_p) * 2), 100% calc(var(--_p) * 2), 100% calc(100% - var(--_p) * 2), calc(100% - var(--_p)) calc(100% - var(--_p) * 2), calc(100% - var(--_p)) calc(100% - var(--_p)), calc(100% - var(--_p) * 2) calc(100% - var(--_p)), calc(100% - var(--_p) * 2) 100%, calc(var(--_p) * 2) 100%, calc(var(--_p) * 2) calc(100% - var(--_p)), var(--_p) calc(100% - var(--_p)), var(--_p) calc(100% - var(--_p) * 2), 0 calc(100% - var(--_p) * 2), 0 calc(var(--_p) * 2), var(--_p) calc(var(--_p) * 2), var(--_p) var(--_p), calc(var(--_p) * 2) var(--_p));
+  }
+
+  /* the menu: a darker leather than the tab it opens from */
+  .ui-leather-panel {
+    --leather: #8a522c;
   }
 
   .ui-btn-leather,
