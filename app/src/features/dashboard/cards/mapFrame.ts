@@ -46,8 +46,6 @@ export const FRAME_PIXEL = 3.75
 const PLANK = 4
 /** How far the planks' ends stick out past the ones they cross (pixels) */
 const OVERHANG = 2
-/** Where the top plank's middle is (pixels from the top): where a folder card's name sign is centred */
-export const TOP_PLANK_MIDDLE = OVERHANG + PLANK / 2
 /** Where the bottom plank's middle is (pixels from the top): where a map card's name sign is centred */
 export const BOTTOM_PLANK_MIDDLE = FRAME_SIZE - OVERHANG - PLANK / 2
 /** How far in from the card's edge the frame reaches (pixels): the overhang and a plank */
@@ -215,39 +213,3 @@ export function paperMarks(seed: string): Rect[] {
   return rects
 }
 
-// ── A folder's crate: the same frame round dark boards (cardFaces.tsx) ───────────────────────────────────────────────────────────
-const CRATE = {
-  /** the boards: their two tones, their grain, and the dark seam between two boards */
-  wood: '#4a2c17',
-  woodAlt: '#432814',
-  grainDark: '#341e0e',
-  grainLight: '#5b3820',
-  seam: '#170d06',
-} as const
-/** How tall a board is (pixels), its seam included */
-const BOARD = 7
-
-/**
- * A folder's back: dark boards across the frame's opening (a crate's bottom), each with its own grain streaks along it and a dark seam
- * under it; the frame (FRAME_PIXELS) goes over it. Each folder has its own grain (its id is the seed)
- */
-export function crateBackPixels(seed: string): Rect[] {
-  const next = seededRandom(`${seed}:crate`)
-  const from = FRAME_BORDER
-  const to = LAST - FRAME_BORDER
-  const colours = new Map<string, string>()
-  for (let y = from; y <= to; y++) {
-    const row = y - from
-    const board = Math.floor(row / BOARD)
-    const seam = row % BOARD === BOARD - 1
-    const base = board % 2 ? CRATE.woodAlt : CRATE.wood
-    let x = from
-    while (x <= to) {
-      const roll = next()
-      const colour = seam ? CRATE.seam : roll < 0.12 ? CRATE.grainDark : roll < 0.2 ? CRATE.grainLight : base
-      const length = colour === base ? 4 + Math.floor(next() * 10) : 2 + Math.floor(next() * 5)
-      for (let i = 0; i < length && x <= to; i++, x++) colours.set(`${x},${y}`, colour)
-    }
-  }
-  return runs((x, y) => colours.get(`${x},${y}`) ?? null)
-}

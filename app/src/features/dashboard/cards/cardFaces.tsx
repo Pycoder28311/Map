@@ -7,7 +7,8 @@ import { CARD_SIZE, cardOf } from './cardStyles'
 import { BOOK, BOOK_FRAME, BOOK_SIZE, BOOK_TITLE, bookAt } from './book'
 import BookArt from './BookArt'
 import PixelRects from './PixelRects'
-import { BOTTOM_PLANK_MIDDLE, crateBackPixels, FRAME_BORDER, FRAME_PIXELS, FRAME_SIZE, MAP_INSET, paperMarks, paperPixels, TOP_PLANK_MIDDLE } from './mapFrame'
+import { BOTTOM_PLANK_MIDDLE, FRAME_PIXELS, FRAME_SIZE, MAP_INSET, paperMarks, paperPixels } from './mapFrame'
+import { FOLDER, FOLDER_SIZE, FOLDER_TAB, FOLDER_TRAY, folderPixels } from './folderArt'
 import FolderFace from './FolderFace'
 import MapPreview from './MapPreview'
 import WoodSign from './WoodSign'
@@ -49,7 +50,7 @@ type Props = {
  * The look of a Dashboard card, by its resource's `ui.card`: `plain`, like a comment: a square paper card, its title and date on top, its preview quoted below
  * behind a thin bar, fading out where it's cut; `image`, a picture on top (a placeholder made from its id: the list has no images), its
  * its title, on the cover of a square pixel-art leather book (book.ts: the picture in a one-pixel outline on it, the title under it, the name on the frame's edge, the pages and a ribbon below); `map`, its preview printed on pixel-art old paper in a thin pixel-art wooden frame filling the card (mapFrame.ts), its title in a narrower box hanging below it, centred on its bottom edge; `folder`,
- * a wooden crate (the map's frame round dark boards), its name on a sign on its top plank and its first four items as paper tiles on the boards. Only what is inside the box: the real card (ResourceCard) adds drag, menu and zoom, a draft (DraftCard) blurs it.
+ * a simple wooden file folder (folderArt.ts), its name on its tab and its first four items as paper tiles in its tray. Only what is inside the box: the real card (ResourceCard) adds drag, menu and zoom, a draft (DraftCard) blurs it.
  * The element of the title carries `data-card-title`, where a draft's title input lands when it is created. What a draft blurs is marked `data-card-body`
  * (the content, never the box with the border), and `data-card-bleed` too when it fills its box to the edge (it is scaled up a little while blurred, so its blurred edge is out of sight).
  */
@@ -119,17 +120,25 @@ export default function CardFace({ resource, item, title, contents, dropping, pe
   }
 
   if (look === 'folder') {
-    const opening = { position: 'absolute', inset: `${((FRAME_BORDER + 1) / FRAME_SIZE) * 100}%` } as const
+    const pct = (v: number) => `${(v / FOLDER_SIZE) * 100}%`
+    const t = FOLDER_TRAY
     return (
-      // A wooden crate, like a map card's frame (mapFrame.ts): the same four planks round dark boards (crateBackPixels), its items as tiles on
-      // the boards, its name on a little wooden sign on the top plank, at its left (the ⋯ sits at the right, inside)
+      // A wooden file folder (folderArt.ts): its name written on its tab, its items as paper tiles in the darker tray of its body
       <div {...box} className={`group/card relative shrink-0 snap-start ${CARD_SIZE} ${className}`}>
-        <PixelRects rects={crateBackPixels(String(item.id))} width={FRAME_SIZE} height={FRAME_SIZE} />
-        <div className="flex flex-col gap-2 p-2 pt-3" style={opening}>
+        <PixelRects rects={folderPixels(String(item.id))} width={FOLDER_SIZE} height={FOLDER_SIZE} className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
+        <div
+          data-card-title-box
+          className="absolute flex min-w-0 items-center gap-1.5 px-2"
+          style={{ left: pct(1), top: pct(1), width: pct(FOLDER_TAB.w - 2), height: pct(FOLDER_TAB.h - 2), color: FOLDER.ink }}
+        >
+          <Icon aria-hidden className="size-3.5 shrink-0" />
+          <span data-card-title className="min-w-0 truncate font-(family-name:--font-pixel) text-[15px] leading-none font-medium" style={{ textShadow: '0 2.5px 0 #000' }}>
+            {title}
+          </span>
+        </div>
+        <div className="absolute flex flex-col gap-2 p-1.5" style={{ left: pct(t.x + 1), top: pct(t.y + 1), width: pct(t.w - 2), height: pct(t.h - 2) }}>
           <FolderFace contents={contents ?? []} dropping={dropping} pending={pending} readOnly={readOnly} />
         </div>
-        <PixelRects rects={FRAME_PIXELS} width={FRAME_SIZE} height={FRAME_SIZE} className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
-        <WoodSign title={title} icon={Icon} className="absolute left-[9%] max-w-[74%] -translate-y-1/2" style={{ top: `${(TOP_PLANK_MIDDLE / FRAME_SIZE) * 100}%` }} />
         {marks}
       </div>
     )

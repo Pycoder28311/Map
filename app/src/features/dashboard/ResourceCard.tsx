@@ -19,9 +19,15 @@ import { ON_HOVER } from './cards/cardStyles'
 import { BOOK_H, BOOK_INNER, BOOK_W } from './cards/book'
 import MapPreview from './cards/MapPreview'
 import { FRAME_BORDER, FRAME_SIZE } from './cards/mapFrame'
+import { FOLDER_SIZE, FOLDER_TRAY } from './cards/folderArt'
 
-/** A map's and a folder's buttons: inside their frame's top right corner, touching its planks (mapFrame.ts FRAME_BORDER) */
+/** A map's buttons: inside its frame's top right corner, touching its planks (mapFrame.ts FRAME_BORDER) */
 const IN_FRAME = { right: `${(FRAME_BORDER / FRAME_SIZE) * 100}%`, top: `${(FRAME_BORDER / FRAME_SIZE) * 100}%` } as const
+/** A folder's: inside its tray's top right corner, touching its rim (folderArt.ts FOLDER_TRAY) */
+const IN_TRAY = {
+  right: `${((FOLDER_SIZE - (FOLDER_TRAY.x + FOLDER_TRAY.w - 1)) / FOLDER_SIZE) * 100}%`,
+  top: `${((FOLDER_TRAY.y + 1) / FOLDER_SIZE) * 100}%`,
+} as const
 /** A book's ⋯ (its leather tab): in the cover's top right corner, touching the inside of the cover's border line (book.ts BOOK_INNER) */
 const ON_PICTURE = {
   right: `${((BOOK_W - BOOK_INNER.right) / BOOK_W) * 100}%`,
@@ -95,13 +101,13 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
   const card = { ref, ...listeners, ...dragAttributes, 'data-card-id': id, 'data-card-kind': resource.panelType, onClick: onOpen }
   // Its buttons (the ⋯, a map's zoom, a folder's +) on one leather tab, the book's Open's leather (LeatherGroup), its menus in the same
   // leather: the same on every card. Their own buttons: a click on them doesn't open the card. A book's sits in its cover's top right
-  // corner (and lifts with the book on hover), half see-through until the pointer is on it; a map's and a folder's inside their frame's
-  // top right corner, a note's in its corner, those only on hover
+  // corner (and lifts with the book on hover), half see-through until the pointer is on it; a map's inside its frame's top right corner, a
+  // folder's inside its tray's, a note's in its corner, those only on hover
   const more = (
     <div
       onClick={(e) => e.stopPropagation()}
       className={`absolute z-10 flex ${look === 'image' ? 'opacity-50 transition-[translate,opacity] duration-200 ease-out group-hover/card:-translate-y-[3px] hover:opacity-100 has-[:popover-open]:opacity-100 motion-reduce:transition-none' : look === 'map' || look === 'folder' ? ON_HOVER : `end-2 top-2 ${ON_HOVER}`}`}
-      style={look === 'image' ? ON_PICTURE : look === 'map' || look === 'folder' ? IN_FRAME : undefined}
+      style={look === 'image' ? ON_PICTURE : look === 'map' ? IN_FRAME : look === 'folder' ? IN_TRAY : undefined}
     >
       <LeatherGroup>
         {look === 'map' && <IconButton icon={LuMaximize2} label={`Zoom ${title}`} onClick={() => setZoomed(true)} />}
