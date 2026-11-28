@@ -18,9 +18,10 @@ import CardFace from './cards/cardFaces'
 import { ON_HOVER } from './cards/cardStyles'
 import { BOOK_H, BOOK_INNER, BOOK_W } from './cards/book'
 import MapPreview from './cards/MapPreview'
+import { FRAME_BORDER, FRAME_SIZE } from './cards/mapFrame'
 
-/** A map card's zoom and ⋯: the same square, so they line up and their hover backgrounds are the same shape */
-const CARD_BUTTON = 'flex size-8 shrink-0'
+/** A map's and a folder's buttons: inside their frame's top right corner, touching its planks (mapFrame.ts FRAME_BORDER) */
+const IN_FRAME = { right: `${(FRAME_BORDER / FRAME_SIZE) * 100}%`, top: `${(FRAME_BORDER / FRAME_SIZE) * 100}%` } as const
 /** A book's ⋯ (its leather tab): in the cover's top right corner, touching the inside of the cover's border line (book.ts BOOK_INNER) */
 const ON_PICTURE = {
   right: `${((BOOK_W - BOOK_INNER.right) / BOOK_W) * 100}%`,
@@ -92,38 +93,21 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
     setDropRef(element)
   }
   const card = { ref, ...listeners, ...dragAttributes, 'data-card-id': id, 'data-card-kind': resource.panelType, onClick: onOpen }
+  // Its buttons (the ⋯, a map's zoom, a folder's +) on one leather tab, the book's Open's leather (LeatherGroup), its menus in the same
+  // leather: the same on every card. Their own buttons: a click on them doesn't open the card. A book's sits in its cover's top right
+  // corner (and lifts with the book on hover), half see-through until the pointer is on it; a map's and a folder's inside their frame's
+  // top right corner, a note's in its corner, those only on hover
   const more = (
-    // Its own button: clicking it doesn't open the card
-    // A book's sits in its picture's top right corner (and lifts with the book on hover); the others' in the card's
     <div
       onClick={(e) => e.stopPropagation()}
-      // (a book's always shows, half see-through until the pointer is on it; the others' only on hover)
-      className={`absolute flex ${look === 'image' ? 'opacity-50 transition-[translate,opacity] duration-200 ease-out group-hover/card:-translate-y-[3px] hover:opacity-100 has-[:popover-open]:opacity-100 motion-reduce:transition-none' : `end-2 top-2 ${ON_HOVER}`}`}
-      style={look === 'image' ? ON_PICTURE : undefined}
+      className={`absolute z-10 flex ${look === 'image' ? 'opacity-50 transition-[translate,opacity] duration-200 ease-out group-hover/card:-translate-y-[3px] hover:opacity-100 has-[:popover-open]:opacity-100 motion-reduce:transition-none' : look === 'map' || look === 'folder' ? ON_HOVER : `end-2 top-2 ${ON_HOVER}`}`}
+      style={look === 'image' ? ON_PICTURE : look === 'map' || look === 'folder' ? IN_FRAME : undefined}
     >
-      {look === 'map' && (
-        <span className={CARD_BUTTON}>
-          <IconButton icon={LuMaximize2} label={`Zoom ${title}`} onClick={() => setZoomed(true)} className="size-full! min-h-0!" />
-        </span>
-      )}
-      {look === 'image' ? (
-        // a book's: its icons (the ⋯, and a + when it has one) on one leather tab, the Open's leather; its menu in the same leather
-        <LeatherGroup>
-          {addMenu && addMenu.length > 0 && <IconMenu label={`Add to ${title}`} icon={LuPlus} groups={addMenu} />}
-          <TreeMenu label={`More: ${title}`} groups={menu} fill skin="leather" />
-        </LeatherGroup>
-      ) : (
-        <>
-          {addMenu && addMenu.length > 0 && <IconMenu label={`Add to ${title}`} icon={LuPlus} groups={addMenu} />}
-          {look === 'map' ? (
-            <span className={CARD_BUTTON}>
-              <TreeMenu label={`More: ${title}`} groups={menu} fill />
-            </span>
-          ) : (
-            <TreeMenu label={`More: ${title}`} groups={menu} />
-          )}
-        </>
-      )}
+      <LeatherGroup>
+        {look === 'map' && <IconButton icon={LuMaximize2} label={`Zoom ${title}`} onClick={() => setZoomed(true)} />}
+        {addMenu && addMenu.length > 0 && <IconMenu label={`Add to ${title}`} icon={LuPlus} groups={addMenu} />}
+        <TreeMenu label={`More: ${title}`} groups={menu} fill skin="leather" />
+      </LeatherGroup>
     </div>
   )
   // A book's Open: a leather button (the leather variant) on its cover, centred at its bottom (opens it, as a click on the card does)

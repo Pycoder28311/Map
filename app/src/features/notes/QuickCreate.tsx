@@ -295,8 +295,8 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
           <RichTextToolbar
             editor={editor}
             only={['bold', 'italic', 'size']}
-            // tall (parchment): its buttons in brown ink, darker when hovered, their brackets the border's leather
-            className={tall ? '[&_button]:[--btn-bracket-color:#7a5a36] [&_button]:[--btn-hover-text:#2e2118] [&_button]:[--btn-text:#5e4a33]' : ''}
+            // tall (dark brown): its buttons in pale ink, lighter when hovered, their brackets a warm brown
+            className={tall ? '[&_button]:[--btn-bracket-color:#8a6a46] [&_button]:[--btn-hover-text:#fff4e0] [&_button]:[--btn-text:#c2ae8f]' : ''}
           />
         </div>
 

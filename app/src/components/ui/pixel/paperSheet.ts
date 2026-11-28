@@ -3,16 +3,17 @@
 
 /** Muted, aged parchment: its paper, its leather-brown border, dark ink for words, faded ink for placeholders and labels, its ruled lines */
 export const PARCHMENT = {
-  bg: '#bcae90',
-  border: '#5e4a33',
-  fg: '#2e2118',
-  subtle: '#4e3f2e',
-  muted: '#5e4a33',
-  line: '#9c8c6e',
+  // dark brown leather-paper (the Dashboard's "Take a note…", like the article's text box), its words a pale cream
+  bg: '#2b1d14',
+  border: '#120b07',
+  fg: '#eadcc2',
+  subtle: '#a8957a',
+  muted: '#c2ae8f',
+  line: '#5a4533',
   /** the folded corner's back */
-  fold: '#8f8064',
+  fold: '#1d130d',
   /** the darker aged edge inside its border */
-  edge: 'inset 0 0 22px rgb(94 70 44 / 0.4)',
+  edge: 'inset 0 0 22px rgb(0 0 0 / 0.5)',
 } as const
 
 type Sheet = {
@@ -62,10 +63,10 @@ export function dogEar(px: number, fold: number) {
 
 /** Age on the sheet: a few faint brown stains near its edges and corners, over its colour */
 export const PAPER_STAINS = [
-  'radial-gradient(ellipse 90px 40px at 6% 92%, rgb(110 80 45 / 0.22), transparent 70%)',
-  'radial-gradient(ellipse 70px 30px at 38% 4%, rgb(110 80 45 / 0.14), transparent 70%)',
-  'radial-gradient(ellipse 120px 45px at 82% 100%, rgb(110 80 45 / 0.18), transparent 70%)',
-  'radial-gradient(circle 26px at 97% 55%, rgb(110 80 45 / 0.16), transparent 70%)',
+  'radial-gradient(ellipse 90px 40px at 6% 92%, rgb(8 4 2 / 0.22), transparent 70%)',
+  'radial-gradient(ellipse 70px 30px at 38% 4%, rgb(8 4 2 / 0.14), transparent 70%)',
+  'radial-gradient(ellipse 120px 45px at 82% 100%, rgb(8 4 2 / 0.18), transparent 70%)',
+  'radial-gradient(circle 26px at 97% 55%, rgb(8 4 2 / 0.16), transparent 70%)',
 ].join(', ')
 
 /** A border a pixel wide all round a clipped shape (four hard drop shadows follow what is clipped): for the clipped sheet's wrapper */

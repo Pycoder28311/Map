@@ -467,30 +467,53 @@
     transform: translateY(1px);
   }
 
-  /* a group: its icon buttons side by side, as tall as an Open, each a square; the one under the pointer (or open) a little lighter */
+  /* a group: its icon buttons side by side, as tall as an Open, each a square that reaches the gold line (over the edge's inner,
+     see-through pixel); the one under the pointer a little lighter. (A menu's popover can be a child: it is left alone) */
   .ui-leather-group {
     display: inline-flex;
     align-items: stretch;
     height: calc(var(--_p) * 8);
   }
 
-  .ui-leather-group>* {
+  .ui-leather-slot {
+    position: relative;
     display: flex;
-    aspect-ratio: 1;
-    height: 100%;
+    width: calc(var(--_p) * 6);
+    margin-block: calc(var(--_p) * -1);
   }
 
-  .ui-leather-group :is(button, [role='button']) {
-    color: var(--btn-text);
+  .ui-leather-slot:first-child {
+    margin-inline-start: calc(var(--_p) * -1);
+  }
+
+  .ui-leather-slot:last-child {
+    margin-inline-end: calc(var(--_p) * -1);
+  }
+
+  /* the button fills its slot, whatever its own classes say (a menu's trigger brings its own size, padding and margins) */
+  .ui-leather-slot :is(button, [role='button']):not([role='menuitem'], [popover] *) {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    /* the leather's cream (the button's own text colour is its own look's) */
+    color: inherit !important;
     background: transparent;
+    border-radius: 0 !important;
+    opacity: 1;
   }
 
-  .ui-leather-group :is(button, [role='button']):hover {
-    color: var(--btn-hover-text);
+  .ui-leather-slot :is(button, [role='button']):not([role='menuitem'], [popover] *):hover {
+    color: #fff8e8 !important;
     background: rgb(255 240 210 / 0.16);
   }
 
-  .ui-leather-group svg {
+  .ui-leather-slot>:not([popover]) svg,
+  .ui-leather-slot>button svg {
     width: 1rem;
     height: 1rem;
   }

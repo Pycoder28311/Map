@@ -11,17 +11,18 @@ function Tile({ entry, icon = 'size-5', text = 'text-[10px]', className = '' }: 
   const { resource, item } = entry
   const Icon = resource.ui.icon
   const title = resource.ui.row.title(item)
-  const name = <span className={`block w-full truncate px-1 text-center leading-tight text-fg ${text}`}>{title}</span>
+  // (a tile is a slip of the maps' old paper on the crate's boards: dark ink on it)
+  const name = <span className={`block w-full truncate px-1 text-center leading-tight text-[#2a1a0e] ${text}`}>{title}</span>
   return (
-    <div data-tile-key={`${resource.name}:${item.id}`} title={title} className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-(--btn-radius) bg-surface ${className}`}>
+    <div data-tile-key={`${resource.name}:${item.id}`} title={title} className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden bg-[#c6b38c] shadow-[0_3px_0_rgb(0_0_0/0.45)] ${className}`}>
       {resource.ui.card === 'map' ? (
         <>
           <MapPreview id={String(item.id)} className="min-h-0 w-full flex-1" />
-          <span className="w-full bg-surface py-0.5">{name}</span>
+          <span className="w-full bg-[#c6b38c] py-0.5">{name}</span>
         </>
       ) : (
         <>
-          <Icon aria-hidden className={`${icon} shrink-0 text-fg-muted`} />
+          <Icon aria-hidden className={`${icon} shrink-0 text-[#5a4026]`} />
           {name}
         </>
       )}
@@ -97,7 +98,7 @@ export default function FolderFace({ contents, dropping = false, pending = false
   return (
     <>
       {readOnly && n === 0 && (
-        <div data-card-body className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 text-center text-small text-fg-subtle">
+        <div data-card-body className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 text-center text-small text-[#d4c4a0]/80">
           <LuFolderOpen aria-hidden className="size-8" />
           Open to see what is inside
         </div>
@@ -105,8 +106,8 @@ export default function FolderFace({ contents, dropping = false, pending = false
       {!readOnly && (n === 0 || dropping) && (
         <div
           data-card-body
-          className={`flex min-h-0 flex-1 flex-col items-center justify-center gap-1 rounded-(--btn-radius) border-2 border-dashed text-center text-small transition-colors ${
-            dropping ? 'border-drop bg-drop/10 text-fg' : 'border-line-strong text-fg-subtle'
+          className={`flex min-h-0 flex-1 flex-col items-center justify-center gap-1 border-2 border-dashed text-center text-small transition-colors ${
+            dropping ? 'border-drop bg-drop/10 text-fg' : 'border-[#c6b38c]/45 text-[#d4c4a0]/80'
           }`}
         >
           <LuImagePlus aria-hidden className="size-6" />
