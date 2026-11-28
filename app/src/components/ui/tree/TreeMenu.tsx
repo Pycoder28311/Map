@@ -6,6 +6,7 @@ import {
   BLOOM,
   ITEM_CONTENT,
   BACKDROP,
+  LEATHER_BACKDROP,
   SEPARATOR_IN,
   TRIGGER_BAR,
   TRIGGER_BARS,
@@ -28,6 +29,10 @@ import type { TreeIconBg, TreeIconShow, TreeMenuGroup, TreeMenuItem } from './ty
 const MENU =
   'inset-auto m-0 overflow-visible min-w-(--menu-min-w) rounded-(--menu-radius) border-(length:--menu-border) border-transparent ' +
   'bg-transparent p-(--menu-p) text-fg'
+
+// The same, in leather (skin="leather"): its words cream, its padding clear of the leather's edge (styles/buttons.css .ui-leather-menu)
+const LEATHER_MENU =
+  'ui-leather-menu inset-auto m-0 overflow-visible min-w-(--menu-min-w) border-(length:--menu-border) border-transparent bg-transparent p-(--menu-p)'
 
 // Fixed height: the dots animation computes where each item is from it
 export const ITEM =
@@ -70,6 +75,8 @@ type Props = {
   under?: () => Element | null
   /** No dots animation: the menu is a plain card that shows and hides at once, and the trigger's ⋯ stays a ⋯ */
   plain?: boolean
+  /** The menu's look: the app's card (default), or leather (a book card's ⋯: the same leather, gold edge and corners as its Open) */
+  skin?: 'card' | 'leather'
 }
 
 /**
@@ -79,7 +86,7 @@ type Props = {
  * the trigger, moved left by the menu's corner radius (--menu-radius). Closes on a pick, a click outside, Esc, scrolling
  * or resizing (it would no longer sit under its trigger).
  */
-export default function TreeMenu({ label, show = 'always', bg, effects, groups, anchor, fill = false, under, plain = false }: Props) {
+export default function TreeMenu({ label, show = 'always', bg, effects, groups, anchor, fill = false, under, plain = false, skin = 'card' }: Props) {
   const id = useId()
   const count = groups.reduce((n, group) => n + group.length, 0)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -129,8 +136,8 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
         {plain ? <LuEllipsis aria-hidden className={fill ? 'size-5' : 'size-(--btn-icon-size)'} /> : <TriggerIcon className={iconEffectClass(effects)} big={fill} />}
       </button>
 
-      <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} className={plain ? `${SUBMENU} origin-top-left animate-dropdown-in motion-reduce:animate-none` : MENU}>
-        {!plain && <span aria-hidden className={BACKDROP} />}
+      <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} className={plain ? `${SUBMENU} origin-top-left animate-dropdown-in motion-reduce:animate-none` : skin === 'leather' ? LEATHER_MENU : MENU}>
+        {!plain && <span aria-hidden className={skin === 'leather' ? LEATHER_BACKDROP : BACKDROP} />}
         <div className={LIST}>
           {groups.map((group, g) => {
             // Index of the group's first item among all items

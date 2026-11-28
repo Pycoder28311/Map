@@ -56,6 +56,11 @@ export const TRIGGER_WHILE_OPEN =
  * arrives, one item tall, then grows down with the items as they appear, ending at the menu's full
  * size (its border sits on the menu's border box: -inset by its width).
  */
+/** The backdrop in leather (TreeMenu skin="leather": a book card's ⋯): the same place and growth, the leather's look (styles/buttons.css C4) */
+export const LEATHER_BACKDROP =
+  'ui-leather-panel pointer-events-none absolute -z-1 -top-(--menu-border) -inset-x-(--menu-border) h-[calc(100%+2*var(--menu-border))] ' +
+  'animate-menu-backdrop motion-reduce:animate-none'
+
 export const BACKDROP =
   'pointer-events-none absolute -z-1 -top-(--menu-border) -inset-x-(--menu-border) h-[calc(100%+2*var(--menu-border))] ' +
   'rounded-(--menu-radius) border-(length:--menu-border) border-line bg-surface shadow-lg ' +

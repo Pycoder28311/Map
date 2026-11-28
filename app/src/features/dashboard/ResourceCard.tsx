@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { LuGlobe, LuMaximize2, LuPlus } from 'react-icons/lu'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
+import LeatherGroup from '../../components/ui/buttons/LeatherGroup'
 import Modal from '../../components/ui/overlays/Modal'
 import type { Entry } from '../../lib/resource/reorder'
 import CardFace from './cards/cardFaces'
@@ -105,14 +106,23 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
           <IconButton icon={LuMaximize2} label={`Zoom ${title}`} onClick={() => setZoomed(true)} className="size-full! min-h-0!" />
         </span>
       )}
-      {addMenu && addMenu.length > 0 && <IconMenu label={`Add to ${title}`} icon={LuPlus} groups={addMenu} />}
-      {look === 'map' || look === 'image' ? (
-        // a book's: a dark square on its picture, edged in the brass of its corners
-        <span className={`${CARD_BUTTON} ${look === 'image' ? 'bg-[#4a3a2e] text-[#e6dbc4] shadow-[inset_0_0_0_2px_#a17b2f]' : ''}`}>
-          <TreeMenu label={`More: ${title}`} groups={menu} fill />
-        </span>
+      {look === 'image' ? (
+        // a book's: its icons (the ⋯, and a + when it has one) on one leather tab, the Open's leather; its menu in the same leather
+        <LeatherGroup>
+          {addMenu && addMenu.length > 0 && <IconMenu label={`Add to ${title}`} icon={LuPlus} groups={addMenu} />}
+          <TreeMenu label={`More: ${title}`} groups={menu} fill skin="leather" />
+        </LeatherGroup>
       ) : (
-        <TreeMenu label={`More: ${title}`} groups={menu} />
+        <>
+          {addMenu && addMenu.length > 0 && <IconMenu label={`Add to ${title}`} icon={LuPlus} groups={addMenu} />}
+          {look === 'map' ? (
+            <span className={CARD_BUTTON}>
+              <TreeMenu label={`More: ${title}`} groups={menu} fill />
+            </span>
+          ) : (
+            <TreeMenu label={`More: ${title}`} groups={menu} />
+          )}
+        </>
       )}
     </div>
   )
