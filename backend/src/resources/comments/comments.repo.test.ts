@@ -1,11 +1,12 @@
-import { commentInput, commentUpdate, DATA, type Comment } from '@map/shared'
+import { commentInput, commentUpdate, DATA, rightsApply, type Comment } from '@map/shared'
 import { describe, expect, it } from 'vitest'
 import * as schema from '../../db/schema'
 import type { Ctx } from '../../lib/crud'
 import { HttpError } from '../../lib/errors'
 import { ownedRepo } from '../../lib/ownedRepo'
 import { give, newUser, sqlite } from '../../lib/ownedRepo.suite'
-import { commentsRepo as repo } from './comments.repo'
+import { applyRights } from '../rights/rights.repo'
+import { commentsRepo as repo, listMyComments } from './comments.repo'
 
 const articles = ownedRepo(schema.articles, DATA.articles)
 
@@ -169,5 +170,42 @@ describe('comments', () => {
     for (let n = 0; n < 10; n++) await post(owner, article, `c${n}`)
     expect(await status(post(owner, article, 'one more'))).toBe(429)
     expect(await status(post(owner, 999999, 'nowhere'))).toBe(429)
+  })
+})
+
+describe('my comments (the profile\'s Comments tab)', () => {
+  const mine = async (ctx: Ctx, q?: string, limit = 20, cursor: string | null = null) => listMyComments(ctx, { limit, cursor }, q)
+
+  it('newest first with their article, a page at a time; searched by text and title; only articles I can still read', async () => {
+    const owner = person('Owner')
+    const me = person('Me')
+    const shared = await newArticle(owner)
+    await articles.update(owner, shared, DATA.articles.update.parse({ title: 'The Salt Road' }) as never)
+    await give(owner, 'articles', shared, me, 'reader')
+    const own = await newArticle(me)
+    await post(me, shared, 'First   words\non two lines')
+    await post(owner, shared, 'Not mine')
+    await post(me, own, 'On my own article')
+    const long = await post(me, own, 'x'.repeat(1000))
+
+    const page = await mine(me)
+    expect(page.items.map((c) => c.excerpt)).toEqual([expect.stringMatching(/^x+…$/), 'On my own article', 'First words on two lines'])
+    expect(page.items[0]).toEqual({ id: long.id, articleId: own, articleTitle: 'A', excerpt: expect.any(String), createdAt: expect.any(String) })
+    expect(page.items[0].excerpt.length).toBe(160)
+    expect(page.items[2].articleTitle).toBe('The Salt Road')
+    expect((await mine(me, 'salt road')).items.map((c) => c.excerpt)).toEqual(['First words on two lines'])
+    expect((await mine(me, 'OWN ARTICLE')).items).toHaveLength(1)
+
+    const first = await mine(me, undefined, 2)
+    expect(first.items).toHaveLength(2)
+    const rest = await mine(me, undefined, 2, first.nextCursor)
+    expect(rest).toEqual({ items: [expect.objectContaining({ excerpt: 'First words on two lines' })], nextCursor: null })
+
+    // My right taken away: that article's comments leave the list (they stay below it)
+    sqlite.prepare("DELETE FROM object_rights WHERE object_type = 'articles' AND object_id = ?").run(shared)
+    expect((await mine(me)).items).toHaveLength(2)
+    // Public again: back
+    await applyRights(owner, rightsApply.parse({ objectType: 'articles', objectId: shared, visibility: 'public' }))
+    expect((await mine(me)).items).toHaveLength(3)
   })
 })

@@ -1,10 +1,11 @@
-import { COMMENT_DEPTH, type Comment, type CommentFilter, type CommentUpdate, type ItemAccess, type Role } from '@map/shared'
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
+import { COMMENT_DEPTH, MY_COMMENT_EXCERPT, type Comment, type CommentFilter, type CommentUpdate, type ItemAccess, type MyComment, type Page, type Role } from '@map/shared'
+import { and, asc, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { articles, comments, objectRights, user } from '../../db/schema'
 import { accessFrom, accessOf } from '../../lib/access'
 import { userId, type Ctx, type Repo } from '../../lib/crud'
 import { forbidden, HttpError, notFound } from '../../lib/errors'
-import { afterCursor, beforeCursor, fetchLimit, toPage } from '../../lib/pagination'
+import { afterCursor, beforeCursor, fetchLimit, toPage, type PageParams } from '../../lib/pagination'
+import { contains } from '../../lib/search'
 
 type Row = typeof comments.$inferSelect
 type AuthorRow = { name: string | null; image: string | null }
@@ -171,4 +172,46 @@ export const commentsRepo: Repo<CommentCreate, CommentUpdate, Comment, CommentFi
     ])
     return gone.length > 0
   },
+}
+
+/** A comment's first words for a list: its text on one line, cut at MY_COMMENT_EXCERPT characters */
+function excerptOf(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim()
+  return line.length > MY_COMMENT_EXCERPT ? `${line.slice(0, MY_COMMENT_EXCERPT - 1).trimEnd()}…` : line
+}
+
+/**
+ * The comments I wrote (the profile's Comments tab, docs/plans/42), newest first, a page at a time, each with its article's title: only on
+ * articles I may still read and not in the Trash. `q` searches their text and the article's title. One query, through comments_user_idx
+ */
+export async function listMyComments(ctx: Ctx, page: PageParams, q?: string): Promise<Page<MyComment>> {
+  const me = userId(ctx)
+  const rows = await ctx.db
+    .select({
+      id: comments.id,
+      articleId: comments.articleId,
+      articleTitle: articles.title,
+      // Only the first words leave the database
+      text: sql<string>`substr(${comments.content}, 1, ${MY_COMMENT_EXCERPT * 2})`,
+      createdAt: comments.createdAt,
+    })
+    .from(comments)
+    .innerJoin(articles, eq(articles.id, comments.articleId))
+    .leftJoin(objectRights, and(eq(objectRights.objectType, 'articles'), eq(objectRights.objectId, articles.id), eq(objectRights.userId, me)))
+    .where(
+      and(
+        eq(comments.userId, me),
+        eq(articles.archived, false),
+        or(eq(articles.userId, me), eq(articles.visibility, 'public'), isNotNull(objectRights.id)),
+        q ? or(contains(comments.content, q), contains(articles.title, q)) : undefined,
+        beforeCursor(comments.id, page),
+      ),
+    )
+    .orderBy(desc(comments.id))
+    .limit(fetchLimit(page)!)
+  const result = toPage(rows, page, (r) => r.id)
+  return {
+    items: result.items.map((r) => ({ id: r.id, articleId: r.articleId, articleTitle: (r.articleTitle as string) ?? '', excerpt: excerptOf(r.text ?? ''), createdAt: r.createdAt.toISOString() })),
+    nextCursor: result.nextCursor,
+  }
 }

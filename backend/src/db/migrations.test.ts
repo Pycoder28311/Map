@@ -321,3 +321,51 @@ describe('0019: Explore indexes', () => {
     }
   })
 })
+
+describe('0020: likes and my comments', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON') // as D1
+  for (const file of files.filter((f) => f < '0020')) run(db, file)
+  const tablesBefore = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as { name: string }[]).map((r) => r.name)
+  run(db, files.find((f) => f.startsWith('0020'))!)
+  const now = Math.floor(Date.now() / 1000)
+  for (const id of ['owner', 'fan']) db.prepare('INSERT INTO user (id, name, email, email_verified, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)').run(id, id, `${id}@x.test`, now, now)
+  for (const table of ['articles', 'maps', 'projects', 'folders']) db.prepare(`INSERT INTO ${table} (user_id, title, created_at, updated_at) VALUES ('owner', 't', ?, ?)`).run(now, now)
+  const like = db.prepare('INSERT INTO likes (user_id, object_type, object_id, created_at) VALUES (?, ?, ?, ?)')
+  const count = (where = '1') => (db.prepare(`SELECT count(*) AS n FROM likes WHERE ${where}`).all()[0] as { n: number }).n
+  const plan = (query: string) => (db.prepare(`EXPLAIN QUERY PLAN ${query}`).all() as { detail: string }[]).map((p) => p.detail).join(' | ')
+
+  it('only adds the likes table (and indexes)', () => {
+    const after = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as { name: string }[]).map((r) => r.name)
+    expect(after.filter((t) => !tablesBefore.includes(t))).toEqual(['likes'])
+  })
+
+  it('a like once per person and object; only the likable tables', () => {
+    like.run('fan', 'articles', 1, now)
+    expect(() => like.run('fan', 'articles', 1, now)).toThrow()
+    expect(() => like.run('fan', 'notes', 1, now)).toThrow()
+    like.run('owner', 'articles', 1, now)
+    expect(count()).toBe(2)
+  })
+
+  it('reads my likes, an object\'s count and my comments through their indexes, with no sort', () => {
+    const mine = plan("SELECT id FROM likes WHERE user_id = 'fan' AND id < 100 ORDER BY id DESC LIMIT 4")
+    expect(mine).toContain('likes_user_idx')
+    expect(mine).not.toContain('TEMP B-TREE')
+    expect(plan("SELECT count(*) FROM likes WHERE object_type = 'maps' AND object_id = 1")).toContain('likes_object_idx')
+    const comments = plan("SELECT id FROM comments WHERE user_id = 'fan' ORDER BY id DESC LIMIT 21")
+    expect(comments).toContain('comments_user_idx')
+    expect(comments).not.toContain('TEMP B-TREE')
+  })
+
+  it('an object takes its likes with it (each table its own type); an account takes its likes and its rows\' likes', () => {
+    for (const table of ['maps', 'projects', 'folders']) like.run('fan', table, 1, now)
+    db.prepare('DELETE FROM maps WHERE id = 1').run()
+    expect(count("object_type = 'maps'")).toBe(0)
+    expect(count()).toBe(4)
+    db.prepare("DELETE FROM user WHERE id = 'fan'").run()
+    expect(count()).toBe(1)
+    db.prepare("DELETE FROM user WHERE id = 'owner'").run()
+    expect(count()).toBe(0)
+  })
+})

@@ -133,6 +133,9 @@ describe('shared with me', () => {
     expect(rest.items.map((i) => i.title)).toEqual(['First'])
     expect(rest.nextCursor).toBeNull()
     expect((await listShared(owner, { limit: 5, cursor: null })).items).toEqual([])
+    // A search of the titles (case does not matter; % is itself)
+    expect((await listShared(me, { limit: 5, cursor: null }, { q: 'fold' })).items.map((i) => i.title)).toEqual(['Folder'])
+    expect((await listShared(me, { limit: 5, cursor: null }, { q: '%' })).items).toEqual([])
     // One table's rows only
     expect((await listShared(me, { limit: 5, cursor: null }, { objectType: 'folders' })).items.map((i) => i.title)).toEqual(['Folder'])
   })

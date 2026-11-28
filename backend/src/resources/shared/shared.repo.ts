@@ -6,6 +6,7 @@ import { objectRights, user } from '../../db/schema'
 import { userId, type Ctx } from '../../lib/crud'
 import type { OwnedTable } from '../../lib/ownedTable'
 import { beforeCursor, fetchLimit, toPage, type PageParams } from '../../lib/pagination'
+import { contains } from '../../lib/search'
 
 /** Each shareable table under its own name in the query, joined on the rights that point at it */
 const joined = SHAREABLE.map((name) => ({ name, table: alias(schema[name] as unknown as OwnedTable, `shared_${name}`) as unknown as OwnedTable }))
@@ -19,7 +20,8 @@ const firstOf = (key: 'title' | 'archived' | 'userId') =>
 /**
  * "Shared with me" (docs/plans/34): the rows other people gave the caller a right on, newest first, a page at a time. One query: the
  * rights through their index (user_id, id), each joined with its row (its title, and whether it is in its owner's Trash) and the
- * owner's name. Rows in the Trash, or gone, are left out. `objectType`: one table's rows only (the articles I am on, docs/plans/40)
+ * owner's name. Rows in the Trash, or gone, are left out. `objectType`: one table's rows only (the articles I am on, docs/plans/40); `q`:
+ * the titles that contain it (the profile's Shared tab, docs/plans/42)
  */
 export async function listShared(ctx: Ctx, page: PageParams, filter: SharedFilter = {}): Promise<Page<SharedItem>> {
   const base = ctx.db
@@ -39,7 +41,7 @@ export async function listShared(ctx: Ctx, page: PageParams, filter: SharedFilte
   )
   const rows = await withRows
     .leftJoin(user, eq(user.id, firstOf('userId')))
-    .where(and(eq(objectRights.userId, userId(ctx)), filter.objectType ? eq(objectRights.objectType, filter.objectType) : undefined, eq(firstOf('archived'), 0), beforeCursor(objectRights.id, page)))
+    .where(and(eq(objectRights.userId, userId(ctx)), filter.objectType ? eq(objectRights.objectType, filter.objectType) : undefined, eq(firstOf('archived'), 0), filter.q ? contains(firstOf('title'), filter.q) : undefined, beforeCursor(objectRights.id, page)))
     .orderBy(desc(objectRights.id))
     .limit(fetchLimit(page)!)
   const result = toPage(rows, page, (r) => r.id)

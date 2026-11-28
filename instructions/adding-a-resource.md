@@ -28,6 +28,7 @@ Map/
     ├── resources/<name>/     PROJECT: what is not plain CRUD: images (uploads), messages and object-rights (crudRoutes with
     │                         their own repo + an extra route), shared (Shared with me), users (lookup by email), follows and
     │                         invitations (crudRoutes with their own repo + a count route; instructions/invitations.md)
+    │                         likes, objects (the cards of saved objects) and usage (the profile page; instructions/profile.md)
     ├── db/schema.ts          PROJECT: one ownedTable() line per table, plus images and auth
     ├── auth.ts, emails.ts    PROJECT: sign-in methods and email texts
     └── index.ts              PROJECT: mounts every table under /api/<path> (a loop) and the other routers

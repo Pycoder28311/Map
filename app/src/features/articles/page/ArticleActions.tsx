@@ -6,6 +6,8 @@ import type { TreeMenuGroup } from '../../../components/ui/tree/types'
 import ShareOptions from '../../share/ShareOptions'
 import PrivacyPanel from '../../sharing/PrivacyPanel'
 import type { useSharing } from '../../sharing/sharing'
+import { parsePanelKey } from '@map/shared'
+import LikeButton from '../../likes/LikeButton'
 import SaveButton from '../save/SaveButton'
 
 type Props = {
@@ -31,15 +33,17 @@ type Props = {
   itemMenu: TreeMenuGroup[]
 }
 
-/** At the right end of the title's line: Import from Notes, Save (not the owner's), Share (a public article), and the ⋯ menu */
+/** At the right end of the title's line: Import from Notes, Like and Save (not the owner's), Share (a public article), and the ⋯ menu */
 export default function ArticleActions({ name, panelKey, isPublic, isOwner, sharing, onSharing, privacy, saved, onSaved, onInfo, onFind, itemMenu }: Props) {
+  const article = parsePanelKey(panelKey)
   return (
     <div className="relative flex items-center justify-end gap-3">
       {/* Not made yet: it will put the text of a note in the article */}
       <Button variant="underline" size="md" disabled title="Add text from a note (soon)">
         Import from Notes
       </Button>
-      {/* The owner's Private / Public is in the ⋯ menu; the others have Save here */}
+      {/* The owner's Private / Public is in the ⋯ menu; the others have Like (docs/plans/42) and Save here */}
+      {!isOwner && article && <LikeButton objectType={article.type} objectId={article.id} />}
       {!isOwner && <SaveButton panelKey={panelKey} />}
       {/* Only a public article can be shared */}
       {isPublic && (

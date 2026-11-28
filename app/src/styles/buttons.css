@@ -141,8 +141,9 @@
     outline-offset: var(--px);
   }
 
-  /* the current page (NavButton) and a chosen button (aria-pressed) keep the hover look */
-  .ui-btn:is([aria-current='page'], [aria-pressed='true'], .ui-btn-selected) {
+  /* the current page (NavButton), the section in view (aria-current="location": the profile's section bar) and a chosen button (aria-pressed)
+     keep the hover look */
+  .ui-btn:is([aria-current='page'], [aria-current='location'], [aria-pressed='true'], .ui-btn-selected) {
     --_text: var(--btn-hover-text, var(--btn-text));
     --_bg: var(--btn-hover-bg, var(--btn-bg));
   }
@@ -357,7 +358,7 @@
     transition: opacity 0.12s steps(2), filter 0.12s steps(2);
   }
 
-  .ui-btn-secondary:is(:hover:not(:disabled), :focus-visible, [aria-current='page'], [aria-pressed='true'], .ui-btn-selected) {
+  .ui-btn-secondary:is(:hover:not(:disabled), :focus-visible, [aria-current='page'], [aria-current='location'], [aria-pressed='true'], .ui-btn-selected) {
     --_shown: 1;
     --_lift: var(--vpx);
     --_drop: calc(var(--vpx) * 2);

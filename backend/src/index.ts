@@ -20,6 +20,9 @@ import invitationsRoutes from './resources/invitations/invitations.routes'
 import rightsRoutes from './resources/rights/rights.routes'
 import sharedRoutes from './resources/shared/shared.routes'
 import usersRoutes from './resources/users/users.routes'
+import likesRoutes from './resources/likes/likes.routes'
+import objectsRoutes from './resources/objects/objects.routes'
+import usageRoutes from './resources/usage/usage.routes'
 import { imagesBase } from './resources/images/images.repo'
 import { DATA, FILE_VERSION_HEADER, TABLE_NAMES, type TableName } from '@map/shared'
 import * as schema from './db/schema'
@@ -90,6 +93,10 @@ const routes = app
   .route('/api/invitations', invitationsRoutes)
   // Everyone's public objects (docs/plans/41)
   .route('/api/explore', exploreRoutes)
+  // The profile page (docs/plans/42): likes, the cards of saved objects, and what I use of my plan
+  .route('/api/likes', likesRoutes)
+  .route('/api/objects', objectsRoutes)
+  .route('/api/usage', usageRoutes)
 
 // Serves R2 files through the Worker for LOCAL development only (production uses the IMAGES_URL domain).
 // The bucket is shared with other apps, so only keys inside this app's IMAGES_FOLDER are served.

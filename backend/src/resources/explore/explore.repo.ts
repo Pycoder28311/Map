@@ -6,6 +6,7 @@ import { userId, type Ctx, type Repo } from '../../lib/crud'
 import { HttpError } from '../../lib/errors'
 import type { OwnedTable } from '../../lib/ownedTable'
 import type { PageParams } from '../../lib/pagination'
+import { likePattern as pattern } from '../../lib/search'
 
 /** Where a page ends: the last item's date (seconds), table and id, newest first in that order */
 type Cursor = { at: number; type: ExplorableName; id: number }
@@ -23,20 +24,19 @@ function decodeExploreCursor(text: string): Cursor {
   throw badCursor()
 }
 
-/** A search as a LIKE pattern: "contains", with % _ and \ typed matched as themselves (SQLite's LIKE ignores ASCII case) */
-const pattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-
 const tableOf = (name: ExplorableName) => schema[name] as unknown as OwnedTable
 
 /**
  * One table's part of the list: its public rows not in the Trash (through its explore index, in its order), after the cursor, matching the
  * search, at most `limit`, each with its owner's name and picture
  */
-function part(name: ExplorableName, filter: ExploreFilter, after: Cursor | null, limit: number): SQL {
+function part(name: ExplorableName, filter: ExploreFilter, after: Cursor | null, limit: number, me: string): SQL {
   const t = tableOf(name)
   const hasPreview = 'preview' in t
   const preview = hasPreview ? sql`${t.preview}` : sql`''`
   const q = filter.q ? pattern(filter.q) : null
+  // The caller's own only (the profile's Public tab, docs/plans/42)
+  const mine = filter.mine ? sql` AND ${t.userId} = ${me}` : sql``
   const search = q ? (hasPreview ? sql` AND (${t.title} LIKE ${q} ESCAPE '\\' OR ${t.preview} LIKE ${q} ESCAPE '\\')` : sql` AND ${t.title} LIKE ${q} ESCAPE '\\'`) : sql``
   // After the cursor in (date desc, table desc, id desc): the table is fixed in a part, so it decides how a row of the same date compares
   let cursor = sql``
@@ -48,7 +48,7 @@ function part(name: ExplorableName, filter: ExploreFilter, after: Cursor | null,
   return sql`SELECT * FROM (SELECT ${name} AS type, ${t.id} AS id, ${t.title} AS title, ${preview} AS preview, ${t.createdAt} AS created_at,
     ${user.id} AS owner_id, ${user.name} AS owner_name, ${user.image} AS owner_image
     FROM ${t} JOIN ${user} ON ${user.id} = ${t.userId}
-    WHERE ${t.visibility} = 'public' AND ${t.archived} = 0${search}${cursor}
+    WHERE ${t.visibility} = 'public' AND ${t.archived} = 0${mine}${search}${cursor}
     ORDER BY ${t.createdAt} DESC, ${t.id} DESC LIMIT ${limit})`
 }
 
@@ -56,7 +56,8 @@ type Row = { type: ExplorableName; id: number; title: string; preview: string; c
 
 /**
  * Explore (docs/plans/41), through crudRoutes, list only: everyone's public objects (articles, maps, projects, folders) not in the Trash,
- * newest first, a page at a time; `q` searches their titles (and the first words of articles and projects), `type` keeps one table. One
+ * newest first, a page at a time; `q` searches their titles (and the first words of articles and projects), `type` keeps one table, `mine`
+ * the caller's own (docs/plans/42). One
  * query: each table's part through its own index, joined (UNION ALL), ordered and cut to the page
  */
 export const exploreRepo: Repo<never, never, ExploreItem, ExploreFilter, ExploreItem> = {
@@ -66,7 +67,7 @@ export const exploreRepo: Repo<never, never, ExploreItem, ExploreFilter, Explore
     const after = page?.cursor ? decodeExploreCursor(page.cursor) : null
     const tables = filter.type ? [filter.type] : [...EXPLORABLE]
     const union = sql.join(
-      tables.map((name) => part(name, filter, after, limit)),
+      tables.map((name) => part(name, filter, after, limit, me)),
       sql` UNION ALL `,
     )
     const rows = (await ctx.db

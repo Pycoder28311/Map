@@ -1,0 +1,79 @@
+/* The profile page's sections (docs/plans/42, components/ui/ProfilePanel.tsx). A gray panel (the article page's side panels' gray, --surface)
+   lifted off the page: behind it, a darker plate offset right and down, with a gap of the page's colour between the two. Both are shadows of
+   the panel itself (the gap first, so it covers the plate's inner part; the plate's one-pixel edge last, so it shows on the dark page), so
+   nothing else is drawn and nothing goes under the page.
+   --lift-offset: how far right and down the plate is; --lift-gap: the gap; --lift-plate and --lift-plate-edge: the plate's colours */
+.ui-lifted {
+  --lift-offset: 6px;
+  --lift-gap: 3px;
+  --lift-face: var(--surface);
+  --lift-plate: color-mix(in srgb, var(--surface) 72%, black);
+  --lift-plate-edge: var(--line-strong);
+  position: relative;
+  background: var(--lift-face);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-xs, 2px);
+  box-shadow:
+    0 0 0 var(--lift-gap) var(--surface-muted),
+    var(--lift-offset) var(--lift-offset) 0 var(--lift-gap) var(--lift-plate),
+    var(--lift-offset) var(--lift-offset) 0 calc(var(--lift-gap) + 1px) var(--lift-plate-edge);
+}
+
+/* The title: a tab on the panel's top-left corner, half above its top edge (like the folder card's tab), in the pixel font */
+.ui-lifted-tab {
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  transform: translateY(-50%);
+  padding: 0.125rem 0.875rem;
+  background: var(--lift-face, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--corner-xs, 2px) var(--corner-xs, 2px) 0 0;
+  font-family: var(--font-pixel);
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+/* The section bar (features/profile/SectionBar.tsx): stuck to the top of the page once the banner has scrolled away */
+.ui-section-bar[data-stuck='true'] {
+  background: color-mix(in srgb, var(--surface-muted) 92%, transparent);
+  box-shadow: 0 6px 12px -8px rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(6px);
+}
+
+/* A usage bar (features/profile/BillingSection.tsx): amber over 80 %, red at the limit */
+.ui-usage-bar {
+  height: 0.5rem;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.ui-usage-bar > span {
+  display: block;
+  height: 100%;
+  background: #4fae8a;
+  transition: width 400ms ease-out;
+}
+.ui-usage-bar[data-level='warn'] > span {
+  background: #d49a2a;
+}
+.ui-usage-bar[data-level='full'] > span {
+  background: var(--danger);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-usage-bar > span {
+    transition: none;
+  }
+}
+
+/* The objects section's search field opens from its 🔍 at the right, growing to the left */
+@keyframes ui-grow-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import LikeButton from '../likes/LikeButton'
 import { LuCamera, LuGitBranch, LuLayers, LuPencil, LuSearch, LuX } from 'react-icons/lu'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
@@ -237,6 +238,12 @@ export default function MapTitleBar({ mapId, save, form, editorWidth, panel, onP
           <span className={`pointer-events-auto flex h-11 shrink-0 items-center self-center px-3 text-small text-fg-muted ${PIECE}`}>
             {access === 'reader' ? 'Read only' : 'Author'}
           </span>
+        )}
+        {/* A visitor's Like (docs/plans/42) */}
+        {!starter && !owner && object && (
+          <div className={`pointer-events-auto flex h-11 shrink-0 items-center self-center p-1 ${PIECE}`}>
+            <LikeButton objectType="maps" objectId={Number(object.id)} />
+          </div>
         )}
       </div>
       {(error || save?.error) && (

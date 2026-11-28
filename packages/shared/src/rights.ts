@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { entityId, queryId, type Author } from './common'
 import { SHAREABLE } from './data.config'
+import { searchText } from './explore'
 
 /** What an allowed person can do: only read the row, or edit it too (editing needs reading) */
 export type Role = 'reader' | 'editor'
@@ -46,8 +47,8 @@ export type Collaborator = { id: number | null; user: Author; role: ItemAccess }
 /** A row's sharing, as its owner sees it (after an Apply) */
 export type Sharing = { visibility: Visibility; rights: Right[] }
 
-/** GET /api/shared?objectType=: "Shared with me", all of it or one table's rows (the articles I am on) */
-export const sharedFilter = z.object({ objectType: z.enum(SHAREABLE).optional() })
+/** GET /api/shared?objectType=&q=: "Shared with me", all of it or one table's rows (the articles I am on); `q` searches the titles */
+export const sharedFilter = z.object({ objectType: z.enum(SHAREABLE).optional(), q: searchText })
 export type SharedFilter = z.infer<typeof sharedFilter>
 
 /** A row shared with the caller ("Shared with me") */

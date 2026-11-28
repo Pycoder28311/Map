@@ -12,9 +12,10 @@ const MIN_PASSWORD = 8
 
 /**
  * Changes the password (current one, the new one twice). An account made with Google has no password yet: then it offers an email
- * with a link to set one (the reset-password page, which works while signed in)
+ * with a link to set one (the reset-password page, which works while signed in). `onCancel`: a Cancel beside Save (the profile's
+ * Account section, which shows the form on Change password)
  */
-export default function PasswordForm({ email }: { email: string }) {
+export default function PasswordForm({ email, onCancel }: { email: string; onCancel?: () => void }) {
   // null while loading; false: no email + password sign-in on this account
   const [hasPassword, setHasPassword] = useState<boolean | null>(null)
 
@@ -30,10 +31,10 @@ export default function PasswordForm({ email }: { email: string }) {
   }, [])
 
   if (hasPassword === null) return <p className="text-body text-fg-subtle">Loading...</p>
-  return hasPassword ? <ChangePassword /> : <SetPasswordByEmail email={email} />
+  return hasPassword ? <ChangePassword onCancel={onCancel} /> : <SetPasswordByEmail email={email} />
 }
 
-function ChangePassword() {
+function ChangePassword({ onCancel }: { onCancel?: () => void }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -102,8 +103,13 @@ function ChangePassword() {
             <LuCheck aria-hidden className="size-4" /> Password changed
           </span>
         )}
+        {onCancel && (
+          <Button tone="gray" onClick={onCancel} disabled={saving}>
+            Cancel
+          </Button>
+        )}
         <Button type="submit" disabled={saving || !ready}>
-          {saving ? 'Changing...' : 'Change password'}
+          {saving ? 'Changing...' : onCancel ? 'Save' : 'Change password'}
         </Button>
       </div>
     </form>

@@ -1,4 +1,4 @@
-import { DATA, INVITABLE, INVITATION_STATUSES, INVITATION_TYPES, SHAREABLE } from '@map/shared'
+import { DATA, INVITABLE, INVITATION_STATUSES, INVITATION_TYPES, LIKABLE, SHAREABLE } from '@map/shared'
 import { sql } from 'drizzle-orm'
 import { check, index, integer, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { createdAt, id, owner, ownedTable, updatedAt } from '../lib/ownedTable'
@@ -200,7 +200,33 @@ export const comments = sqliteTable(
   (t) => [
     // An article's top comments (parent_id IS NULL, newest first) and a comment's replies (parent_id = ?, oldest first)
     index('comments_article_idx').on(t.articleId, t.parentId, t.id),
+    // The comments I wrote, newest first (the profile's Comments tab, docs/plans/42)
+    index('comments_user_idx').on(t.userId, t.id),
     check('comments_depth', sql`${t.depth} BETWEEN 1 AND 5`),
     check('comments_not_empty', sql`trim(${t.content}) <> ''`),
+  ],
+)
+
+/* ─────────────── Likes (docs/plans/42): who likes which object (an article, map, project or folder) they may read ─────────────── */
+
+export const likes = sqliteTable(
+  'likes',
+  {
+    id: id(),
+    userId: owner(),
+    // The config name of the object's table and its id. No foreign key can point at four tables: a trigger on each deletes the object's
+    // likes with it (migration 0020). A like of an object made private stays (it is only left out of the lists while it can't be read)
+    objectType: text('object_type').notNull(),
+    objectId: integer('object_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Once per person and object; also the Like button's "do I like it"
+    uniqueIndex('likes_user_object_uq').on(t.userId, t.objectType, t.objectId),
+    // My likes, newest first (the Liked tab)
+    index('likes_user_idx').on(t.userId, t.id),
+    // An object's count, and the triggers' cleanup
+    index('likes_object_idx').on(t.objectType, t.objectId),
+    check('likes_type', sql`${t.objectType} IN (${sqlList(LIKABLE)})`),
   ],
 )

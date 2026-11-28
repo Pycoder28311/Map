@@ -99,6 +99,16 @@ describe('explore', () => {
     expect(new Set(seen)).toEqual(new Set(made))
   })
 
+  it('mine: only the caller\'s own public objects (the profile\'s Public tab)', async () => {
+    const olga = newUser()
+    const me = newUser()
+    await make(olga, 'articles', 'T5 hers')
+    await make(me, 'maps', 'T5 my map')
+    await make(me, 'folders', 'T5 my private', {}, false)
+    expect(await titles(me, { mine: 'true' }, 'T5')).toEqual(['T5 my map'])
+    expect((await titles(me, { mine: 'false' }, 'T5')).sort()).toEqual(['T5 hers', 'T5 my map'])
+  })
+
   it('a made-up cursor is a 400; it is list only', async () => {
     const me = newUser()
     await expect(explore(me, {}, 5, 'nonsense')).rejects.toBeInstanceOf(HttpError)
