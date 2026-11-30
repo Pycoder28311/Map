@@ -1,9 +1,10 @@
 import { createMiddleware } from 'hono/factory'
+import type { Bindings } from '../bindings'
 import { EnvError, getEnv } from '../lib/env'
 import { errorBody } from '../lib/errors'
 
-/** First middleware: a misconfigured deploy fails loudly here instead of mid-request */
-export const checkEnv = createMiddleware<{ Bindings: CloudflareBindings }>(async (c, next) => {
+/** First middleware: a misconfigured deploy fails clearly here instead of halfway through a request */
+export const checkEnv = createMiddleware<{ Bindings: Bindings }>(async (c, next) => {
   try {
     getEnv(c.env)
   } catch (err) {

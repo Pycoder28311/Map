@@ -1,3 +1,4 @@
+import type { Bindings } from './bindings'
 // PROJECT file: which sign-in methods this app offers. Settings come from lib/config + lib/env.
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
@@ -9,7 +10,7 @@ import { getConfig } from './lib/config'
 import { sendEmail } from './lib/email'
 import { getEnv } from './lib/env'
 
-const buildAuth = (env: CloudflareBindings) => {
+const buildAuth = (env: Bindings) => {
     const e = getEnv(env)
     const config = getConfig(env)
 
@@ -78,7 +79,7 @@ export type SessionData = Auth['$Infer']['Session']['session']
 const cache = new WeakMap<object, Auth>()
 
 /** The Better Auth instance, built once per isolate (same caching as getEnv/getConfig) */
-export function createAuth(env: CloudflareBindings): Auth {
+export function createAuth(env: Bindings): Auth {
     let auth = cache.get(env)
     if (!auth) {
         auth = buildAuth(env)

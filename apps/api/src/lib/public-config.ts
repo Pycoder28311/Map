@@ -37,6 +37,12 @@ export function publicConfigFromVars(vars: Record<string, string | undefined>, b
     AUTH_EMAIL: standIn,
     API_GENERAL: standIn,
     ADMIN: standIn,
+    // Map's own bindings
+    BUCKET: standIn,
+    BOARDS: standIn,
+    USER_LOOKUP: standIn,
+    COMMENTS: standIn,
+    SOCIAL_WRITES: standIn,
     ...(bound.files && { FILES: standIn }),
   }
   return publicConfig(getConfig(env as unknown as Bindings))

@@ -10,6 +10,11 @@ export const ERROR_CODES = [
   'TOO_MANY_REQUESTS',
   'SERVER_MISCONFIGURED',
   'INTERNAL',
+  // the API core (docs/plans/45, BackendFormat's middleware)
+  'BAD_REQUEST', // a sign-in or password action whose JSON can't be read (400)
+  'PAYLOAD_TOO_LARGE', // a sign-in or password action's body over 10 KB (413)
+  'UNSUPPORTED_MEDIA_TYPE', // a sign-in or password action not sent as JSON (415)
+  'MAINTENANCE', // the site is read-only for a moment (MAINTENANCE = "read-only", 503)
   // uploads
   'NO_FILES',
   'TOO_MANY_FILES',

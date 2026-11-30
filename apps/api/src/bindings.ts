@@ -10,6 +10,13 @@ export type Bindings = {
   API_GENERAL: RateLimit // 120/min per IP: everything else under /api
   ADMIN: RateLimit // 60/min per session: admin routes (/api/admin/*)
 
+  // ── Map's own bindings ──────────────────────────────────────────────────────────
+  BUCKET: R2Bucket // images, shared with GrowMe: Map's files live under IMAGES_FOLDER (docs/plans/50 moves them to FILES)
+  BOARDS: R2Bucket // each map's board file (docs/plans/38). PRIVATE
+  USER_LOOKUP: RateLimit // 20/min per user: the privacy panel's people search (GET /api/users/lookup)
+  COMMENTS: RateLimit // 10/min per user: new comments below an article
+  SOCIAL_WRITES: RateLimit // 30/min per user: new follows and invitations
+
   // variables (wrangler.jsonc "vars", or the dashboard's Variables)
   APP_NAME: string
   BETTER_AUTH_URL: string // dashboard only (kept by `wrangler deploy --keep-vars`)
@@ -22,6 +29,13 @@ export type Bindings = {
   CRUD_STATS?: string // "on" logs rows read/written per CRUD request (local development only)
   FILES_PUBLIC_URL?: string // the FILES bucket's custom domain, e.g. https://files.example.com: uploads served by the CDN
   CF_ZONE_ID?: string // the domain's Zone ID: lets cached CRUD data be purged everywhere after a change
+
+  // ── Map's own variables ─────────────────────────────────────────────────────────
+  WEB_ORIGINS?: string // other origins allowed to call the API (CORS + CSRF): the desktop app, local development
+  APP_SCHEME?: string // the app's URL scheme for Better Auth redirects; empty = none
+  IMAGES_URL: string // the images bucket's public domain
+  IMAGES_FOLDER?: string // Map's folder in the shared images bucket
+  MAINTENANCE?: string // "read-only": every change under /api answers 503 (docs/plans/54's switch-over); empty = off
 
   // secrets (dashboard → Variables and Secrets → type Secret; .dev.vars locally)
   BETTER_AUTH_SECRET: string

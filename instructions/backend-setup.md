@@ -56,6 +56,10 @@ changes per environment is listed here; the code contains no domains.
 | `IMAGES_FOLDER` | var | `map` | `map` |
 | `EMAIL_FROM` | var | `onboarding@resend.dev` (address only; the name is `APP_NAME`; see §5) | same |
 | `APP_SCHEME` | var | empty (set when desktop deep links exist) | empty |
+| `APP_NAME` | var | `Map` (emails, the public config; docs/plans/45) | from `wrangler.jsonc` |
+| `EMAIL_VERIFICATION` | var | `true` (Map always confirms the email first) | from `wrangler.jsonc` |
+| `SECURITY_LOG` | var | `false` until docs/plans/46 | from `wrangler.jsonc` |
+| `MAINTENANCE` | var, **dashboard only** | empty; `read-only` makes every change under `/api` answer 503 (docs/plans/54). Never put it in `wrangler.jsonc`: deploys would write it back | empty |
 | `BETTER_AUTH_SECRET` | secret | `.secrets.production.json` | its own value (`openssl rand -base64 32`) |
 | `RESEND_API_KEY` | secret | `.secrets.production.json` | a Resend key |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | secrets, optional | `.secrets.production.json` | optional; Google is off without both |

@@ -1,3 +1,4 @@
+import type { Bindings } from '../../bindings'
 import { DATA, invitationInput, invitationsFilter, type InvitationInput } from '@map/shared'
 import { describe, expect, it } from 'vitest'
 import * as schema from '../../db/schema'
@@ -14,7 +15,7 @@ import { invitationsRepo, pendingCount } from './invitations.repo'
 function newUser(name?: string, allowed = 1000): Ctx {
   const ctx = baseUser(name)
   let left = allowed
-  return { ...ctx, env: { SOCIAL_WRITES: { limit: async () => ({ success: left-- > 0 }) } } as unknown as CloudflareBindings }
+  return { ...ctx, env: { SOCIAL_WRITES: { limit: async () => ({ success: left-- > 0 }) } } as unknown as Bindings }
 }
 
 const articles = ownedRepo(schema.articles, DATA.articles)

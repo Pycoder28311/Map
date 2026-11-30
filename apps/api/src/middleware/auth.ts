@@ -1,3 +1,4 @@
+import type { Bindings } from '../bindings'
 import type { Context } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { createAuth, type SessionData, type SessionUser } from '../auth'
@@ -5,13 +6,13 @@ import { forbidden, unauthorized } from '../lib/errors'
 
 /** Base environment of every route: user/session are null when nobody is signed in */
 export type AppEnv = {
-    Bindings: CloudflareBindings
+    Bindings: Bindings
     Variables: { user: SessionUser | null; session: SessionData | null }
 }
 
 /** Environment after requireAuth: user/session are guaranteed */
 export type AuthedEnv = {
-    Bindings: CloudflareBindings
+    Bindings: Bindings
     Variables: { user: SessionUser; session: SessionData }
 }
 

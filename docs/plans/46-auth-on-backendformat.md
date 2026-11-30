@@ -43,6 +43,10 @@ that BF doesn't: **6-digit email codes** (sign-in only), **bearer tokens** for t
 
 ## 3 — Open items
 
+0. **From plan 45 (A5, A7):** BF's `scheduled` cron comes here; and before BF's two env rules are switched on, check that the live
+   `BETTER_AUTH_SECRET` has 32+ characters (`openssl rand -base64 32` gives 44; if shorter, set a new one: everyone is signed out
+   once) and that the Turnstile keys are set. Then `lib/env.ts` takes BF's `min(32)` and the Turnstile requirement.
+
 1. **Email sender (43 open item 3):** a verified domain in Resend before `EMAIL_VERIFICATION` is on in production; otherwise
    nobody new can confirm an account and no code reaches anyone.
 2. **Desktop + Turnstile + passkeys:** the desktop's webview origin (`tauri://localhost` / `tauri.localhost`) may not be accepted by

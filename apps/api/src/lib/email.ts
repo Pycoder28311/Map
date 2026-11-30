@@ -1,8 +1,9 @@
+import type { Bindings } from '../bindings'
 import { getConfig } from './config'
 
 /** Sends an email through Resend's HTTP API (no SDK needed on Workers). Sender: "<APP_NAME> <EMAIL_FROM>" */
 export async function sendEmail(
-    env: CloudflareBindings,
+    env: Bindings,
     { to, subject, text }: { to: string; subject: string; text: string },
 ) {
     const from = `${getConfig(env).appName} <${env.EMAIL_FROM}>`

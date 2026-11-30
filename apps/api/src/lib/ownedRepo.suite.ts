@@ -1,3 +1,4 @@
+import type { Bindings } from '../bindings'
 // The tests every user-owned table must pass (ownedRepo.test.ts runs them for each table of the data config). A table with
 // overrides runs them too: `describeOwnedRepo('notes', ownedRepo(schema.notes, DATA.notes, { … }))`.
 import { comparePositions, DATA, positionBetween, previewOf, TABLE_NAMES, type Table, type TableName } from '@map/shared'
@@ -60,7 +61,7 @@ export function newUser(name?: string): Ctx {
   const id = `user-${++users}`
   const now = Math.floor(Date.now() / 1000)
   sqlite.prepare('INSERT INTO user (id, name, email, email_verified, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)').run(id, name ?? id, `${id}@x.test`, now, now)
-  return { db, env: {} as CloudflareBindings, user: { id, name: name ?? id, image: null } } as unknown as Ctx
+  return { db, env: {} as Bindings, user: { id, name: name ?? id, image: null } } as unknown as Ctx
 }
 
 /** Gives `to` a right on a row of `owner`'s (as the privacy panel would) */

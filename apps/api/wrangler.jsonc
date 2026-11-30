@@ -5,14 +5,16 @@
 	"name": "map",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-10-01",
-	// The website (apps/web/dist) is served by this Worker; only /api/* and /images/* run the code first
+	// One Worker serves the whole site (build the website first: npm run build at the root):
+	//  - /api/*: the Hono app (src/index.ts); /images/*: the local-development image route
+	//  - the pages: the Worker adds the public config to index.html (src/lib/serve-page.ts)
+	//  - the built files (/assets/*, and every file of apps/web/public): served directly, the Worker doesn't run.
+	//    Add any new file of apps/web/public here too, or it goes through the Worker (still works)
 	"assets": {
 		"directory": "../web/dist",
+		"binding": "ASSETS",
 		"not_found_handling": "single-page-application",
-		"run_worker_first": [
-			"/api/*",
-			"/images/*"
-		]
+		"run_worker_first": ["/*", "!/assets/*", "!/favicon.svg", "!/icons.svg"]
 	},
 	"d1_databases": [
 		{
@@ -46,11 +48,29 @@
 				"period": 60
 			}
 		},
+		// Per email (and per session on password actions): sign-in, sign-up and password actions from many IPs
+		{
+			"name": "AUTH_EMAIL",
+			"namespace_id": "3002",
+			"simple": {
+				"limit": 5,
+				"period": 60
+			}
+		},
 		{
 			"name": "API_GENERAL",
 			"namespace_id": "3003",
 			"simple": {
 				"limit": 120,
+				"period": 60
+			}
+		},
+		// Admin routes (/api/admin/*), per session. Map has no admins yet (docs/plans/43 B10)
+		{
+			"name": "ADMIN",
+			"namespace_id": "3004",
+			"simple": {
+				"limit": 60,
 				"period": 60
 			}
 		},
@@ -86,12 +106,21 @@
 	"observability": {
 		"enabled": true
 	},
+	// Variables set in the dashboard (e.g. MAINTENANCE during docs/plans/54's switch-over) survive deploys
+	"keep_vars": true,
 	"vars": {
+		"APP_NAME": "Map",
 		"APP_SCHEME": "",
 		"WEB_ORIGINS": "https://map.kopotitore.workers.dev,http://localhost:5173,http://127.0.0.1:5173,tauri://localhost,http://tauri.localhost",
 		"BETTER_AUTH_URL": "https://map.kopotitore.workers.dev",
 		"IMAGES_URL": "https://images.testingggg.lol",
 		"IMAGES_FOLDER": "map",
-		"EMAIL_FROM": "onboarding@resend.dev"
+		"EMAIL_FROM": "onboarding@resend.dev",
+		// Sign-up confirms the email first. Map has always required it (src/auth.ts); this says so to the public config
+		"EMAIL_VERIFICATION": true,
+		// The account's security log: off until docs/plans/46 (its table comes with that plan)
+		"SECURITY_LOG": false
+		// MAINTENANCE (docs/plans/54): "read-only" makes every change under /api answer 503. Set it ONLY in the dashboard
+		// (Worker → Settings → Variables), never here: a value here would be written back by every deploy
 	}
 }

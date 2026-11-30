@@ -14,6 +14,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
   },
   "dependencies": {
+    "@backendformat/shared": "*",
     "@hono/zod-validator": "^0.9.1",
     "@map/shared": "*",
     "better-auth": "^1.7.7",

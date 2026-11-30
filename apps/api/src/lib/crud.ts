@@ -1,3 +1,4 @@
+import type { Bindings } from '../bindings'
 import { pageQuery, type Page } from '@map/shared'
 import { eq, type SQL } from 'drizzle-orm'
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
@@ -21,7 +22,7 @@ import { parseOrThrow, validate } from './validate'
 export type Access = 'owner' | 'public-owner' | 'public-admin' | 'admin'
 
 /** Everything a data function needs: the database, the bindings and who is asking (null = anonymous) */
-export type Ctx = { db: Db; env: CloudflareBindings; user: SessionUser | null }
+export type Ctx = { db: Db; env: Bindings; user: SessionUser | null }
 
 /** The signed-in user's id; throws 401 when anonymous (use it in every owner filter) */
 export function userId(ctx: Ctx): string {
@@ -68,7 +69,7 @@ const guards: Record<Access, { read: MiddlewareHandler<AppEnv>; write: Middlewar
 }
 
 /** The Ctx of a request (works in crudRoutes and in hand-written routers) */
-export const toCtx = (c: { env: CloudflareBindings; var: { user: SessionUser | null } }): Ctx => ({
+export const toCtx = (c: { env: Bindings; var: { user: SessionUser | null } }): Ctx => ({
   db: getDb(c.env),
   env: c.env,
   user: c.var.user,

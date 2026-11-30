@@ -6,6 +6,8 @@ added on top: the desktop app's CORS and origins, Map's rate limits, a read-only
 mounted unchanged under the new core.
 **Depends on:** 44. **Blocks:** 46, 48–54.
 **Not in this plan:** auth (46), tables and routes (49, 50).
+**Status:** done (§3 lists what was done differently from §0–§2, and why). Constraint from the user: Map's tables, links between
+them, fields and screens don't change; only the format becomes BackendFormat's.
 
 ## 0 — Decisions
 
@@ -44,3 +46,30 @@ mounted unchanged under the new core.
   blocks a `PATCH` and lets a `GET` and sign-in through.
 - Local: the website, the desktop app (`npm run tauri dev`), a map save, an image upload.
 - After merge: the live site behaves as before; response headers now include BF's security headers.
+
+## 3 — As built
+
+| # | Plan said | Done | Why |
+|---|---|---|---|
+| A1 | P1: a new `DESKTOP_ORIGINS` var, CORS only for it | **`WEB_ORIGINS` kept** as the list of other trusted origins (desktop app + local development), for CORS, CSRF and Better Auth | the local website calls the live API from `127.0.0.1:5173`: a desktop-only list would block it. No behaviour change |
+| A2 | P2: CSRF also accepts the desktop | BF's check (Origin, then `Sec-Fetch-Site: cross-site`) with `WEB_ORIGINS` trusted too | a cross-site request with no Origin is now refused (new, stricter); trusted ones pass as before |
+| A3 | P5: BF's error codes, frontend follows | **Map's codes kept** (`VALIDATION_FAILED`, `INTERNAL`, `details`…); BF's `HttpError` form (an `HTTPException` with `getResponse`) adopted; 4 codes added: `BAD_REQUEST`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `MAINTENANCE` | the screens read the codes and `details`: **no frontend change at all** |
+| A4 | P6: replace `setRichTextImageBase` | **kept** | its value comes from `IMAGES_URL`, the same for every request of a deploy, so requests can't see each other's; plan 50 replaces it with the files address |
+| A5 | §1.1: `scheduled` (cron) | **moved to 46** | it deletes security-log rows and unconfirmed accounts: both need 46's tables and auth |
+| A6 | §2: BF's own tests (`app.test.ts`, …) | **Map-style tests instead**: `apps/api/src/core.test.ts` (18 tests, the Worker's real `fetch` with stand-in bindings) | BF's tests run in the Workers test runner against BF's own auth (46); they come back with it |
+| A7 | — | `BETTER_AUTH_SECRET` keeps "any non-empty value"; Turnstile stays optional | BF requires 32+ characters and Turnstile on a public site: either would stop the live site today. **Both move to 46**, after the secret's length is checked and the Turnstile keys exist |
+| A8 | — | Email (`RESEND_API_KEY` + `EMAIL_FROM`) stays **required** | Map always sends confirmation, reset and code emails |
+| A9 | — | `MAINTENANCE` is **dashboard-only** (not in `wrangler.jsonc`), with `keep_vars: true` | a value in the file would be written back by every deploy, opening the site mid-switch-over |
+| A10 | — | The types: `src/bindings.ts` (BF's `Bindings` + Map's) replaces the generated `CloudflareBindings` in every file | BF's form |
+
+**What changes for users:** nothing visible. On the wire: API answers carry BF's security headers; pages are served
+through the Worker (`cache-control: no-cache`, the CSP of `_headers` kept) with an `app-config` tag nothing reads yet; IPv6
+clients are rate-limited per /64; sign-in and password actions must be JSON under 10 KB (the app already sends that);
+`change-password` and `delete-user` also count 5/min per session; rate-limit counters for `AUTH_EMAIL` (3002) and `ADMIN` (3004)
+exist.
+
+**Checks run:** typecheck, lint, build; all tests (the one failure is `buttons.test.ts`, failing the same way on `main`, see 44);
+`core.test.ts` 18/18; a local Worker with migrations 0000–0019: a page carries the config tag and keeps its CSP, built files
+are served directly, `/api/public-config` answers, sign-up → (confirmed in the local D1) → sign-in → create / list / edit /
+delete a project answer the same JSON as before, a validation error keeps its `details`, the desktop origin gets CORS and its
+`set-auth-token`. Not run: the desktop app itself.

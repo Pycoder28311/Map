@@ -1,3 +1,4 @@
+import type { Bindings } from '../../bindings'
 import { commentInput, commentUpdate, DATA, type Comment } from '@map/shared'
 import { describe, expect, it } from 'vitest'
 import * as schema from '../../db/schema'
@@ -13,7 +14,7 @@ const articles = ownedRepo(schema.articles, DATA.articles)
 function person(name?: string, allowed = 1000): Ctx {
   const ctx = newUser(name)
   let left = allowed
-  return { ...ctx, env: { COMMENTS: { limit: async () => ({ success: left-- > 0 }) } } as unknown as CloudflareBindings }
+  return { ...ctx, env: { COMMENTS: { limit: async () => ({ success: left-- > 0 }) } } as unknown as Bindings }
 }
 const newArticle = async (owner: Ctx) => (await articles.create(owner, DATA.articles.input.parse({ title: 'A' }) as never)).id as number
 const post = (ctx: Ctx, articleId: number, content: string, parentId?: number) => repo.create(ctx, commentInput.parse({ articleId, content, parentId }))

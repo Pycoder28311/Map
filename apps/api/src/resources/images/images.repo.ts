@@ -1,3 +1,4 @@
+import type { Bindings } from '../../bindings'
 import type { ImageRef } from '@map/shared'
 import { inArray } from 'drizzle-orm'
 import { images } from '../../db/schema'
@@ -7,16 +8,16 @@ import { HttpError } from '../../lib/errors'
 import { ownsAll } from '../../lib/relations'
 
 /** Public URL for a stored image key */
-export const imageUrl = (env: CloudflareBindings, key: string) => `${env.IMAGES_URL}/${key}`
+export const imageUrl = (env: Bindings, key: string) => `${env.IMAGES_URL}/${key}`
 
 /** The start of every stored image's public address (the images API makes keys "<folder>/img/<uuid>.<ext>") */
-export const imagesBase = (env: CloudflareBindings) => {
+export const imagesBase = (env: Bindings) => {
   const { imagesFolder } = getConfig(env)
   return `${env.IMAGES_URL}/${imagesFolder ? `${imagesFolder}/` : ''}img/`
 }
 
 /** Linked images (loaded with `with: { images: { with: { image: true } } }`) as clients receive them */
-export const toImageRefs = (env: CloudflareBindings, links: { image: { id: number; key: string } }[]): ImageRef[] =>
+export const toImageRefs = (env: Bindings, links: { image: { id: number; key: string } }[]): ImageRef[] =>
   links.map(({ image }) => ({ id: image.id, url: imageUrl(env, image.key) }))
 
 /**
