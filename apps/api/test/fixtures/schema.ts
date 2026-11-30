@@ -1,0 +1,87 @@
+// TEST-ONLY example tables for the CRUD system. They exist only in the throw-away test database:
+// they are not in src/db/schema.ts and their migrations live in test/fixtures/drizzle, which no
+// deploy ever applies.
+import { integer, text } from 'drizzle-orm/sqlite-core'
+import { createdAt, id, junction, ownerId, ref, table, updatedAt } from '../../src/lib/crud/table'
+
+/** owner-only; one-to-many parent of notes; invoices block its deletion (restrict) */
+export const project = table(
+  'project',
+  { id: id(), userId: ownerId(), name: text('name').notNull(), createdAt: createdAt() },
+  { owner: 'userId', lists: [{ sort: 'createdAt' }, { sort: 'name' }], unique: [['userId', 'name']] },
+)
+
+/** owner-only; belongs to a project (optional); many-to-many tags; one-to-one settings */
+export const note = table(
+  'note',
+  {
+    id: id(),
+    userId: ownerId(),
+    projectId: ref('project_id', () => project.id, 'set null'),
+    title: text('title').notNull(),
+    body: text('body').notNull().default(''),
+    pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+    secret: text('secret'), // never returned (not in the resource's columns)
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  {
+    owner: 'userId',
+    lists: [{ sort: 'createdAt' }, { sort: 'title' }, { filter: ['projectId'], sort: 'createdAt' }, { filter: ['pinned'], sort: 'createdAt' }],
+  },
+)
+
+export const tag = table(
+  'tag',
+  { id: id(), userId: ownerId(), name: text('name').notNull(), createdAt: createdAt() },
+  { owner: 'userId', lists: [{ sort: 'name' }], unique: [['userId', 'name']] },
+)
+
+export const noteTag = junction('note_tag', ['noteId', 'note_id', () => note.id], ['tagId', 'tag_id', () => tag.id])
+
+/** one-to-one with note (unique noteId) */
+export const noteSettings = table(
+  'note_settings',
+  {
+    id: id(),
+    userId: ownerId(),
+    noteId: ref('note_id', () => note.id, 'cascade'),
+    color: text('color').notNull().default('none'),
+    createdAt: createdAt(),
+  },
+  { owner: 'userId', lists: [{ sort: 'createdAt' }], unique: [['noteId']] },
+)
+
+/** owner-only; a project can't be deleted while it has invoices */
+export const invoice = table(
+  'invoice',
+  {
+    id: id(),
+    userId: ownerId(),
+    projectId: ref('project_id', () => project.id, 'restrict', { notNull: true }),
+    amount: integer('amount').notNull(),
+    createdAt: createdAt(),
+  },
+  { owner: 'userId', lists: [{ filter: ['projectId'], sort: 'createdAt' }] },
+)
+
+/** public-owner: everyone reads, owners change their own (admins any) */
+export const post = table(
+  'post',
+  { id: id(), userId: ownerId(), title: text('title').notNull(), createdAt: createdAt() },
+  { owner: 'userId', listScope: 'all', lists: [{ sort: 'createdAt' }] },
+)
+
+/** public-read: everyone reads, only admins write */
+export const category = table(
+  'category',
+  { id: id(), name: text('name').notNull(), createdAt: createdAt() },
+  { lists: [{ sort: 'name' }], unique: [['name']] },
+)
+
+/** admin-only */
+export const auditEntry = table(
+  'audit_entry',
+  { id: id(), message: text('message').notNull(), createdAt: createdAt() },
+  { lists: [{ sort: 'createdAt' }] },
+)

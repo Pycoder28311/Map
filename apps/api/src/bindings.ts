@@ -1,0 +1,33 @@
+// Everything the Worker receives: bindings from wrangler.jsonc, plain variables and secrets.
+// Values are validated once by lib/env.ts — read them through getEnv()/getConfig(), not directly.
+export type Bindings = {
+  // bindings (wrangler.jsonc)
+  DB: D1Database
+  ASSETS: Fetcher
+  FILES?: R2Bucket // uploads (src/routes/files.ts): optional, off until bound (npm run init-site -- --create-bucket)
+  AUTH_STRICT: RateLimit // 5/min per IP + action: sign-in, sign-up, password and email actions
+  AUTH_EMAIL: RateLimit // 5/min per email + action: the same actions, against attacks from many IPs
+  API_GENERAL: RateLimit // 120/min per IP: everything else under /api
+  ADMIN: RateLimit // 60/min per session: admin routes (/api/admin/*)
+
+  // variables (wrangler.jsonc "vars", or the dashboard's Variables)
+  APP_NAME: string
+  BETTER_AUTH_URL: string // dashboard only (kept by `wrangler deploy --keep-vars`)
+  EMAIL_FROM?: string
+  ADMIN_EMAILS?: string
+  TURNSTILE_SITE_KEY?: string
+  PASSWORD_BREACH_CHECK?: string // "off" disables the Have I Been Pwned check (local tests only)
+  SECURITY_LOG?: boolean | string // true: the account's security log (auth_event) is written and shown. Default false
+  EMAIL_VERIFICATION?: boolean | string // true: sign-up confirms the email with a link first (needs email). Default false
+  CRUD_STATS?: string // "on" logs rows read/written per CRUD request (local development only)
+  FILES_PUBLIC_URL?: string // the FILES bucket's custom domain, e.g. https://files.example.com: uploads served by the CDN
+  CF_ZONE_ID?: string // the domain's Zone ID: lets cached CRUD data be purged everywhere after a change
+
+  // secrets (dashboard → Variables and Secrets → type Secret; .dev.vars locally)
+  BETTER_AUTH_SECRET: string
+  RESEND_API_KEY?: string
+  GOOGLE_CLIENT_ID?: string
+  GOOGLE_CLIENT_SECRET?: string
+  TURNSTILE_SECRET_KEY?: string
+  CF_PURGE_TOKEN?: string // Cloudflare API token with only the "Cache Purge" permission
+}

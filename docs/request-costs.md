@@ -1,0 +1,110 @@
+# D1 reads and writes per request
+
+Measured by `apps/api/test/request-costs.test.ts` (part of `npm test`, which prints this table)
+with the test-only example tables (`apps/api/test/fixtures/`) behind the same middleware, Better
+Auth and admin router as the real app. Each number covers the whole request: the session check,
+access rules, the query, relations, and background writes. The counts are D1's own
+`rows_read` / `rows_written`, the numbers Cloudflare bills. Rate limits, the edge cache and
+everything in the browser cost no D1 rows. Your own tables cost the same for the same shape
+(number of indexes, relations).
+
+The example tables:
+- **notes**: owner's rows; 4 lists (by date, by title, by project, by pinned) + the project link's
+  index = 5 indexes; a project (belongs-to) and tags (many-to-many)
+- **projects** (2 lists), **tags** (1 list, name unique per user), **audit** (admin only, 1 list)
+
+Test data: this user has 30 notes, 3 projects and 5 tags (each note in a project with 1 tag), and
+another user has 20 notes. Because every list has its own index, the numbers stay the same with
+far more rows.
+
+| Request | Status | Rows read | Rows written | Queries |
+| **Signed-in user** (session from the cookie copy) | | | | |
+| GET /api/notes (first page, 20) | 200 | 21 | 0 | 1 |
+| GET /api/notes?include=project,tags | 200 | 106 | 0 | 3 |
+| GET /api/notes?cursor=… (next page) | 200 | 12 | 0 | 1 |
+| GET /api/notes?projectId=… (filter) | 200 | 11 | 0 | 1 |
+| GET /api/notes?pinned=false (filter) | 200 | 21 | 0 | 1 |
+| GET /api/notes?sort=title | 200 | 21 | 0 | 1 |
+| POST /api/notes (title only) | 201 | 1 | 6 | 1 |
+| POST /api/notes (+ project, 2 tags) | 201 | 6 | 10 | 4 |
+| GET /api/notes/:id | 200 | 1 | 0 | 1 |
+| GET /api/notes/:id?include=project,tags | 200 | 1 | 0 | 2 |
+| PATCH /api/notes/:id (nothing changed) | 200 | 1 | 0 | 1 |
+| PATCH /api/notes/:id (pinned) | 200 | 3 | 2 | 2 |
+| PATCH /api/notes/:id (title) | 200 | 3 | 2 | 2 |
+| PATCH /api/notes/:id (2 tags added) | 200 | 5 | 4 | 4 |
+| DELETE /api/notes/:id (with 2 tag links) | 204 | 10 | 3 | 1 |
+| GET /api/notes/:id (not found / not yours) | 404 | 0 | 0 | 1 |
+| POST /api/notes (invalid: refused by the rules) | 400 | 0 | 0 | 0 |
+| GET /api/projects | 200 | 3 | 0 | 1 |
+| GET /api/projects/:id | 200 | 1 | 0 | 1 |
+| POST /api/projects | 201 | 1 | 3 | 1 |
+| PATCH /api/projects/:id (rename) | 200 | 3 | 2 | 2 |
+| DELETE /api/projects/:id (no notes) | 204 | 3 | 1 | 1 |
+| GET /api/tags | 200 | 5 | 0 | 1 |
+| POST /api/tags | 201 | 1 | 2 | 1 |
+| POST /api/tags (duplicate → 409) | 409 | 0 | 0 | 0 |
+| GET /api/auth/get-session (every page) | 200 | 0 | 0 | 0 |
+| **Signed-in user, cookie copy expired** (every 30 s) | | | | |
+| GET /api/notes (first page, 20) | 200 | 23 | 0 | 3 |
+| POST /api/notes (title only) | 201 | 3 | 6 | 3 |
+| **Not signed in** | | | | |
+| GET /api/notes (→ 401) | 401 | 0 | 0 | 0 |
+| **Admin** (passkey session; the session and role are always re-read from D1) | | | | |
+| GET /api/admin/audit (20) | 200 | 23 | 0 | 3 |
+| POST /api/admin/audit | 201 | 3 | 2 | 3 |
+| PATCH /api/admin/audit/:id | 200 | 5 | 1 | 4 |
+| DELETE /api/admin/audit/:id | 204 | 4 | 1 | 3 |
+| GET /api/admin/audit (password session → 403 reauth) | 403 | 2 | 0 | 2 |
+
+## How to read it
+
+- **Rows read** count index rows and table rows SQLite visited. A list page of 20 reads 21: the
+  20 rows plus 1 that only says whether there is a next page.
+- **Rows written** count the row plus every index it is in. A new note writes 6: the row and its
+  5 indexes. Every list a table declares adds one index, which adds a write to every create
+  and delete.
+  - CRUD tables are `WITHOUT ROWID`, so there is no separate primary-key index to write.
+  - A list that starts with the link to a parent of the same user (`ownerFromFilter`) also serves
+    that link: one index (and one write) less.
+  - A tag link writes 2: the link (in key order) and its `tag_id` index.
+- **"Nothing changed" costs 0 writes.** Updates write only the fields and links that changed, and
+  only rewrite the indexes those fields are in.
+- **The session:**
+  - For 30 seconds (`site.session.cookieCacheSeconds`) after it is read, the session comes from a signed cookie copy and costs 0 rows.
+    After that, one request reads it from D1 (2 rows) and the copy is renewed.
+  - Admin requests always re-read the session and the role from D1 (2 rows), so a removed role or
+    a ban takes effect at once.
+- **Refused requests are almost free:** 401, invalid input (400) and duplicates (409, caught by
+  the unique index) read 0 rows.
+- **Not signed in:** the edge cache can also answer public tables (docs/crud.md, Caching) with 0
+  rows.
+
+## Uploads (when the FILES bucket is bound)
+
+| Request | D1 read | D1 written | R2 |
+|---|---|---|---|
+| `POST /api/files` | the user's file count (≤ `site.uploads.maxFilesPerUser`) + the session | 2 (row + its index) | 1 write |
+| `GET /api/files/:id` | **0** | 0 | 1 read, 0 when Cloudflare's cache has it |
+| `GET /api/files` (your files) | P + 1 | 0 | – |
+| `DELETE /api/files/:id` | 3 | 1 | 1 delete |
+
+## Sign-in requests (Better Auth)
+
+With the security log off (the default). Writes count the row and its indexes.
+
+| Request | Rows read | Rows written | What is written |
+|---|---|---|---|
+| `sign-up/email` | 4–5 | 10 | user 3 + password 3 + session 4 |
+| `sign-in/email` | 4–5 | 4 | session 4 |
+| `sign-in/email`, wrong password | 2 | 0 | – |
+| `sign-out` | 6 | 1 | deletes the session |
+| `passkey/verify-registration` (add a passkey) | 14 | 5 | challenge 1 + passkey 4 |
+| `passkey/verify-authentication` (passkey sign-in) | 14 | 6 | challenge, counter, session 4 |
+| `reset-password` (new password) | ≈21–24 | 5–6 | token, every session, new hash |
+| `get-session` (every page) | 0 (2 at most once every 30 s) | 0 | – |
+
+The +1 read on sign-up and sign-in happens only when `ADMIN_EMAILS` isn't empty. With the
+security log on (`SECURITY_LOG: true`), every logged event adds 4 writes. With email confirmation
+on (`EMAIL_VERIFICATION: true`), sign-up writes 6 (no session yet) and opening the link ≈ 5 (the
+email marked confirmed + the session). Refused requests write a line to Workers Logs, never to D1.

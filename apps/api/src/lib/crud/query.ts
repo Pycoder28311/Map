@@ -1,0 +1,99 @@
+import { eq, isNull, type SQL } from 'drizzle-orm'
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
+import type { AnyResource } from './define'
+import { badRequest } from './errors'
+import { decodeCursor, parseLimit, type SortDirection } from './pagination'
+import type { ListSpec } from './table'
+
+export type ListQuery = {
+  limit: number
+  cursor: ReturnType<typeof decodeCursor>
+  list: ListSpec
+  sortColumn: AnySQLiteColumn
+  dir: SortDirection
+  filters: SQL[]
+  include: string[]
+}
+
+const RESERVED = new Set(['limit', 'cursor', 'sort', 'include'])
+
+/** A filter value from the address bar, converted to the column's type (anything else → 400) */
+function filterValue(res: AnyResource, key: string, raw: string): SQL {
+  const col = res.meta.allColumns[key]!
+  if (raw === 'null') {
+    if (col.notNull) throw badRequest(`${key} can't be null`)
+    return isNull(col)
+  }
+  if (raw.length > 200) throw badRequest(`${key} is too long`)
+  switch (col.columnType) {
+    case 'SQLiteText':
+      return eq(col, raw)
+    case 'SQLiteBoolean':
+      if (raw !== 'true' && raw !== 'false') throw badRequest(`${key} must be true or false`)
+      return eq(col, raw === 'true')
+    case 'SQLiteInteger':
+    case 'SQLiteReal':
+    case 'SQLiteNumeric': {
+      if (!/^-?\d+(\.\d+)?$/.test(raw)) throw badRequest(`${key} must be a number`)
+      return eq(col, Number(raw))
+    }
+    case 'SQLiteTimestamp': {
+      if (!/^\d{1,15}$/.test(raw)) throw badRequest(`${key} must be a time in milliseconds`)
+      return eq(col, new Date(Number(raw)))
+    }
+    default:
+      throw badRequest(`${key} can't be used as a filter`)
+  }
+}
+
+/**
+ * Parses a list request. Only the table's declared lists are allowed: the filters given must be
+ * exactly one list's filters and the sort its sort column — so every allowed query has an index.
+ * Unknown parameters are refused (a typo must not silently return a different list).
+ * `forced` filters come from the route (e.g. /projects/:id/notes), not from the user.
+ */
+export function parseListQuery(res: AnyResource, query: Record<string, string>, forced: Record<string, string> = {}): ListQuery {
+  const filterKeys = new Set(res.meta.lists.flatMap((l) => l.filter ?? []))
+  for (const key of Object.keys(query)) {
+    if (!RESERVED.has(key) && !filterKeys.has(key)) throw badRequest(`Unknown parameter "${key}"`)
+  }
+  const given = { ...Object.fromEntries(Object.entries(query).filter(([k]) => filterKeys.has(k))), ...forced }
+  const givenKeys = Object.keys(given).sort().join(',')
+
+  const sortRaw = query.sort ?? ''
+  const dir: SortDirection = sortRaw.startsWith('-') || sortRaw === '' ? 'desc' : 'asc'
+  const sortKey = sortRaw.replace(/^-/, '')
+
+  const candidates = res.meta.lists.filter((l) => [...(l.filter ?? [])].sort().join(',') === givenKeys)
+  const list = sortKey ? candidates.find((l) => l.sort === sortKey) : candidates[0]
+  if (!list) {
+    const allowed = res.meta.lists
+      .map((l) => `${(l.filter ?? []).map((f) => `${f}=…`).join('&') || '(no filter)'} sort=${l.sort}`)
+      .join('; ')
+    throw badRequest(`This list isn't available. Allowed: ${allowed}`)
+  }
+
+  const include = query.include ? [...new Set(query.include.split(','))] : []
+  for (const name of include) {
+    if (!(res.includable ?? []).includes(name)) throw badRequest(`"${name}" can't be included`)
+  }
+
+  return {
+    limit: parseLimit(query.limit, res.meta.maxPageSize, res.meta.defaultPageSize),
+    cursor: decodeCursor(query.cursor),
+    list,
+    sortColumn: res.meta.allColumns[list.sort]!,
+    dir,
+    filters: Object.entries(given).map(([k, v]) => filterValue(res, k, v)),
+    include,
+  }
+}
+
+/** ?include= for a single row */
+export function parseInclude(res: AnyResource, raw: string | undefined): string[] {
+  const include = raw ? [...new Set(raw.split(','))] : []
+  for (const name of include) {
+    if (!(res.includable ?? []).includes(name)) throw badRequest(`"${name}" can't be included`)
+  }
+  return include
+}

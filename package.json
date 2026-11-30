@@ -1,8 +1,32 @@
 {
   "name": "map-workspace",
   "private": true,
+  "type": "module",
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "template": {
+    "repository": "https://github.com/Pycoder28311/BackendFormat.git",
+    "branch": "main"
+  },
+  "scripts": {
+    "init-site": "node scripts/init-site.mjs",
+    "update-template": "node scripts/update-template.mjs",
+    "dev:web": "npm run dev -w apps/web",
+    "dev:api": "npm run dev -w apps/api",
+    "tauri": "npm run tauri -w apps/web --",
+    "build": "node scripts/build.mjs",
+    "build:tested": "node scripts/build.mjs --with-tests",
+    "build:web": "npm run build -w apps/web",
+    "deploy": "npm run build && npm run deploy -w apps/api",
+    "deploy:tested": "npm run build:tested && npm run deploy -w apps/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:generate": "npm run db:generate -w apps/api",
+    "db:migrate:local": "npm run db:migrate:local -w apps/api",
+    "db:migrate:remote": "npm run db:migrate:remote -w apps/api",
+    "test": "npm run test --workspaces --if-present",
+    "check": "npm run typecheck && npm run lint && npm test"
+  }
 }

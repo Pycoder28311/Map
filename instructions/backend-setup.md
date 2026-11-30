@@ -96,8 +96,8 @@ npx wrangler d1 create map-db               # copy the database_id into wrangler
   access, ever. Create it once with `npx wrangler r2 bucket create map-boards`. One file per map (`boards/<uuid>.bin`, the board
   codec's bytes after brotli), read and written only by `GET` / `PUT /api/maps/:id/file`; every save writes a new key and deletes
   the old one, so no lifecycle rule is needed.
-- **Rate limits:** `namespace_id`s are account-wide. Map uses `2001`–`2004` (`2004`: `COMMENTS`); GrowMe uses
-  `1001`/`1002`.
+- **Rate limits:** `namespace_id`s are account-wide. Map uses `3001`–`3007` (docs/plans/44; `3002` and `3004` kept
+  for plans 45–46); GrowMe uses `1001`/`1002`, the BackendFormat template `2001`–`2004`. Never reuse another Worker's id.
 - **Logs:** `observability` is on: Workers Logs show `cpuTimeMs` per request.
 - **compatibility_date** must not be newer than the installed `workerd` supports (`wrangler dev`
   refuses "future" dates).
@@ -156,7 +156,7 @@ Apply new migrations with `--remote` **before** pushing code that uses them.
 | Login | `npx wrangler logout`, `npx wrangler login` with the new account | — |
 | D1 | old account: `npx wrangler d1 export map-db --remote --output map.sql`; new: `d1 create map-db`, `d1 execute map-db --remote --file map.sql` | `wrangler.jsonc` `database_id` |
 | R2 images | copy every object under `map/` to the new bucket **with the same keys** (rclone or Cloudflare's R2 data migration), connect the new image domain | `wrangler.jsonc` `bucket_name`, `IMAGES_URL` |
-| Rate limits | ids are per account: `2001`/`2002` can stay | — |
+| Rate limits | ids are per account: `3001`–`3007` can stay | — |
 | Secrets | `npm run secrets:production --workspace backend` | — |
 | Domains | new `workers.dev` subdomain or a custom domain | `wrangler.jsonc` `vars` (`BETTER_AUTH_URL`, `WEB_ORIGINS`), Google redirect URIs |
 | Builds | connect the repo in the new account (settings in §6) | Cloudflare dashboard |

@@ -5,6 +5,7 @@
 change**: the same Worker, database, buckets and website as today.
 **Depends on:** 43. **Blocks:** 45–54.
 **Not in this plan:** adopting BF's runtime code (45+), any migration, any change to the data.
+**Status:** done (§4 lists what was done differently from §0–§3, and why).
 
 ## 0 — Decisions
 
@@ -72,3 +73,26 @@ as they are; they are not mounted or imported yet.
 - `npm run dev:api` + `npm run dev:web`: sign in, open a note, an article, a map, save the map. `npm run tauri dev` starts.
 - `git log --follow apps/api/src/db/schema.ts` shows its old history; `npm run update-template -- --check` says "up to date".
 - After merge: the live site answers exactly as before (sign in, lists, a map save).
+
+## 4 — As built
+
+| # | Plan said | Done | Why |
+|---|---|---|---|
+| A1 | Step 8: change the Workers Builds settings when this merges | **Nothing to change.** The package names stay `app` and `backend` (and `@map/shared`), so the current commands `npm run build --workspace app` and `npm run deploy --workspace backend` keep working from the repo root | no dashboard step at merge time; one less way to break a deploy. BF's names (`@backendformat/api`, `@backendformat/web`) come in 45/51, with the settings of plan 54 |
+| A2 | P4 / step 6: BF's dependency versions now (`react-router` 8, TypeScript, Vitest) | **Deferred** to the plans that adopt BF's code (react-router 8 + TanStack Query: 51/52; BF's Vitest + Workers test plugin: 45) | nothing of BF's is built yet, so the upgrades would only add risk here |
+| A3 | §3: BF's tests green | **BF's tests are present but not run**: `apps/api/vitest.config.ts` and `apps/web/vitest.config.ts` (BF's) are removed, since they would replace Map's test setup; `test` scripts run `vitest run src` (Map's tests only) | they test BF's own index/auth, which Map doesn't run yet; plan 45 brings them back with `git checkout template/main -- <path>` |
+| A4 | §2: BF files without a Map counterpart come in as they are | yes, and the ones that need packages Map doesn't have yet are **excluded from type checking** (the `exclude` lists in `apps/api/tsconfig.json` and `apps/web/tsconfig.app.json`, generated from the merge's added files) | each plan that adopts a file removes it from the list |
+| A5 | — | BF's `apps/api/drizzle/0000_init.sql` and `0001_files.sql` are **deleted** | wrangler applies every `.sql` file of the folder: they must never run on `map-db` |
+| A6 | Step 5: rate-limit ids | `3001` AUTH_STRICT, `3003` API_GENERAL, `3005` USER_LOOKUP, `3006` COMMENTS, `3007` SOCIAL_WRITES; `3002`/`3004` kept for AUTH_EMAIL/ADMIN (45/46) | counters restart at the deploy (harmless) |
+| A7 | Step 4: the duplicate `map_boards` binding | removed (nothing reads `env.map_boards`) | |
+| A8 | — | Root `README.md` = a Map header + the template's README; `COMMANDS.md`, `instructions/`, comments name the new folders; plans 01–42 keep their historical paths | |
+
+**Checks run:** `npm run typecheck` (all workspaces), `npm run lint` (warnings only, as before), `npm test` (all of Map's tests;
+the one failure, `buttons.test.ts` "no `<button>` outside components/ui/buttons", fails the same way on `main`: `TableTools.tsx`,
+`StyleChips.tsx` and `BigCreateButton.tsx` are byte-for-byte unchanged), `npm run build`, `wrangler deploy --dry-run` (same
+bindings, minus the duplicate), and a local Worker on a throw-away D1 with migrations 0000–0019: the site answers 200, `/api/projects`
+401 signed out, sign-up 200, a cross-site write 403 `FORBIDDEN_ORIGIN`. Not run here: the desktop app (`npm run tauri dev` needs a
+desktop) and signing in against the live API.
+
+**Template link:** `git remote add template https://github.com/Pycoder28311/BackendFormat.git` was used for the merge, but git
+remotes are not pushed: on another clone, `npm run update-template` adds it (from `package.json` → `template`) the first time.

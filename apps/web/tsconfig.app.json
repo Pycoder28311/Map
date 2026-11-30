@@ -22,5 +22,39 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  /* BackendFormat files from the template that the app doesn't use yet (docs/plans/44); plans 51-53 adopt them and remove them here */
+  "exclude": [
+    "src/App.tsx",
+    "src/components/ApiErrorPage.tsx",
+    "src/components/ClearCacheOnUserChange.tsx",
+    "src/components/ErrorPage.tsx",
+    "src/components/FileUpload.tsx",
+    "src/components/Messages.tsx",
+    "src/components/RequireAdmin.tsx",
+    "src/components/RequireAuth.tsx",
+    "src/components/ResendVerification.tsx",
+    "src/components/RouteError.tsx",
+    "src/components/Routing.tsx",
+    "src/components/SafeLink.tsx",
+    "src/components/Turnstile.tsx",
+    "src/components/crud",
+    "src/context/AppProvider.tsx",
+    "src/context/app-context.ts",
+    "src/lib/admin-status.ts",
+    "src/lib/api.ts",
+    "src/lib/app-config.ts",
+    "src/lib/create-context.ts",
+    "src/lib/crud",
+    "src/lib/error-page.ts",
+    "src/lib/files.ts",
+    "src/lib/next.ts",
+    "src/lib/passkeys.ts",
+    "src/lib/query.ts",
+    "src/lib/resources.ts",
+    "src/lib/safe-url.ts",
+    "src/lib/texts.ts",
+    "src/lib/use-action.ts",
+    "src/routes/auth"
+  ]
 }
