@@ -6,6 +6,8 @@ scripts, with Map's own features built on top of it. Map then takes template fix
 made from BackendFormat. Nothing a user has (accounts, sessions, objects, images, maps, rights, comments) is lost.
 **Depends on:** nothing. **Blocks:** 44–54.
 **Not in this plan:** any code change. This plan is the decisions, the inventory, the order of the plans and the safety rules.
+**Status:** done. The inventory (§2, §3) was checked against the code of `main` at `3304765` (Plan 42's commit): every backend file,
+route file, migration with triggers, env variable, rate limit, browser-storage key and id-holding format. Open items (§1) wait on you.
 
 ## 0 — The plans
 
@@ -68,7 +70,12 @@ made from BackendFormat. Nothing a user has (accounts, sessions, objects, images
    codes can't reach real users. A verified sending domain is needed before email verification is switched on.
 4. **(before 48)** Plan 42 (likes, usage, `0020_likes_and_my_comments.sql`) is written but its server part isn't built. Recommended: build
    it **after** 54, in BF style, so it isn't written twice.
-5. **(before 54)** How many users and rows are live (`SELECT count(*)` per table): it sets the window's length and the import method.
+5. **(before 54)** How many users and rows are live: it sets the window's length and the import method. Read-only, costs about
+   one read per row counted; run it in `backend/` (in `apps/api/` after plan 44) and paste the result in the PR or the chat:
+   ```bash
+   npx wrangler d1 execute map-db --remote --command "SELECT 'user', count(*) FROM user UNION ALL SELECT 'session', count(*) FROM session UNION ALL SELECT 'projects', count(*) FROM projects UNION ALL SELECT 'notes', count(*) FROM notes UNION ALL SELECT 'folders', count(*) FROM folders UNION ALL SELECT 'articles', count(*) FROM articles UNION ALL SELECT 'maps', count(*) FROM maps UNION ALL SELECT 'layouts', count(*) FROM layouts UNION ALL SELECT 'images', count(*) FROM images UNION ALL SELECT 'object_rights', count(*) FROM object_rights UNION ALL SELECT 'follows', count(*) FROM follows UNION ALL SELECT 'invitations', count(*) FROM invitations UNION ALL SELECT 'messages', count(*) FROM messages UNION ALL SELECT 'message_replies', count(*) FROM message_replies UNION ALL SELECT 'comments', count(*) FROM comments UNION ALL SELECT 'unverified, never signed in', count(*) FROM user WHERE email_verified = 0 AND id NOT IN (SELECT user_id FROM session)"
+   ```
+   The last line is also the number plan 46 needs (accounts the daily clean-up would delete).
 
 ## 2 — Inventory: every backend part and where it goes
 
@@ -104,7 +111,7 @@ made from BackendFormat. Nothing a user has (accounts, sessions, objects, images
 
 | Where | Example | How |
 |---|---|---|
-| Primary keys of the 12 Map tables | `projects.id = 5` | new UUID per row, `legacy_id` keeps old → new |
+| Primary keys of Map's 13 tables (projects, notes, folders, articles, maps, layouts, images, object_rights, follows, invitations, messages, message_replies, comments) | `projects.id = 5` | new UUID per row, `legacy_id` keeps old → new |
 | Parent of a row | `object_type='folder', object_id=5` | becomes real foreign keys (47 decides) |
 | What a note is attached to | `attached_type='map', attached_id=5` | same |
 | Branches | `maps.branch_of`, `maps.forked_from` | mapped |
@@ -113,10 +120,17 @@ made from BackendFormat. Nothing a user has (accounts, sessions, objects, images
 | Layouts' panes | `panel_a = 'note:5'` | text rewritten |
 | Article HTML links | `#mapl:k=object&…&id=5`, `#mapl:k=msg&id=12` | text rewritten; `link-href.ts` accepts UUIDs |
 | Image addresses in HTML | `https://images.testingggg.lol/map/img/<uuid>.jpg` | rewritten to the new file address |
-| Autolinkers, infobox JSON | object ids inside | rewritten |
-| Map board files in R2 | node refs to articles, projects… | each file decoded, rewritten, written to a new key |
-| Browser storage | Recent, Saved, attached notes, starters, panes | rewritten once by the app through `legacy_id` (51) |
-| URLs, bookmarks, shared links | `/article/5` | redirected through `legacy_id` for 60 days |
+| Autolinkers JSON (`articles.autolinkers`) | each rule's `link` is a `#mapl:` href with an object id | rewritten like the HTML links |
+| Infobox JSON (`articles.infobox`) | `image` items hold an image address (no object id) | address rewritten (B6) |
+| Map board files in R2: a node's `ref` | `ref: { type: 'articles', id: 5 }`, **written as a binary integer** by the codec | **the codec needs a new file version** (3) with a text id; every file decoded, rewritten, re-encoded to a new key |
+| Map board files: a node's sidebar links | `{ to: 'sidebar', id: 'article:5' }` (a panel key, text) | rewritten |
+| Map board files: a node's article text and infobox | HTML with `#mapl:` links and image addresses | rewritten like articles |
+| Map board files: node ids and board links | `{ to: 'board', id: 3 }` | **unchanged**: ids inside one board, not rows |
+| Browser storage | `map:saved`, `map:following`, Recent, starters, `sidebar:pinned`, `workspace:split`, dashboard columns, autosave drafts (panel keys and ids) | rewritten once by the app through `legacy_id` (51) |
+| URLs, bookmarks, shared links | the workspace URL's panel keys (`note:5`), list pages | redirected through `legacy_id` for 60 days |
+
+The board codec lives in the app (`app/src/features/board/boardCodec.ts`, with `types.ts`), so plan 48 first moves it (pure code,
+no React) into `packages/map-shared`, where the migration script and the app both import it.
 
 ## 4 — Safety rules (every plan)
 

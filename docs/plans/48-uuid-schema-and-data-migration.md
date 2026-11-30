@@ -38,8 +38,11 @@ Input: `old.sql` (`wrangler d1 export DB --remote --output=old.sql`, kept off gi
 4. Rewrite text: `#mapl:` object and message links (`link-href.ts` parses and writes them, so the format is never guessed),
    image addresses → the new file address (`fileUrl`), ids inside `autolinkers` and `infobox` JSON. The rich-text sanitizer runs
    on the result: the output must be what the server would have stored.
-5. Board files: for every map with a file, read it from R2, decode with `boardFile.ts`, rewrite object refs, encode, write it
-   under a new key (`boards/<new map id>/<uuid>.bin`). Images: copy `growme-images/map/img/<key>` → `FILES/<fileKey(newId)>`.
+5. Board files: first the board codec (`app/src/features/board/boardCodec.ts` + `types.ts`, pure code) moves to
+   `packages/map-shared`, and gets **file version 3**: a node's `ref.id` becomes a text id (version 2 writes it as a binary integer);
+   it still reads versions 1–2. Then for every map with a file: read it from R2, decode, rewrite `ref` ids, sidebar links
+   (`article:5`), and the links and images in each node's article text and infobox (43 §3), encode as version 3, write it under a
+   new key (`boards/<new map id>/<uuid>.bin`). Node ids and board links (ids inside one board) don't change. Images: copy `growme-images/map/img/<key>` → `FILES/<fileKey(newId)>`.
    (R2 access with an R2 API token you create, read-write on the two buckets only, kept in your shell, never in git.)
 6. Write `v2.sql` in parts small enough for D1 (statement size and bound-value limits: big HTML is written in pieces).
 7. **Report:** rows per table old vs new, references that pointed at nothing (listed, then set to null), links and images not
