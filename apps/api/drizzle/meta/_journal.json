@@ -141,6 +141,13 @@
       "when": 1795854219326,
       "tag": "0019_explore_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796065724078,
+      "tag": "0020_backendformat_auth",
+      "breakpoints": true
     }
   ]
 }

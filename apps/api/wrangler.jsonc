@@ -102,6 +102,8 @@
 			}
 		}
 	],
+	// Daily at 03:17 UTC: old security-log rows, never-confirmed accounts (src/index.ts → scheduled)
+	"triggers": { "crons": ["17 3 * * *"] },
 	// Workers Logs: CPU time per request (cpuTimeMs)
 	"observability": {
 		"enabled": true
@@ -118,8 +120,9 @@
 		"EMAIL_FROM": "onboarding@resend.dev",
 		// Sign-up confirms the email first. Map has always required it (src/auth.ts); this says so to the public config
 		"EMAIL_VERIFICATION": true,
-		// The account's security log: off until docs/plans/46 (its table comes with that plan)
-		"SECURITY_LOG": false
+		// The account's security log (sign-ins, failed sign-ins, password and passkey changes), kept 90 days.
+		// GET /api/me/events shows it (the account page of docs/plans/52). About 4 D1 writes per logged event
+		"SECURITY_LOG": true
 		// MAINTENANCE (docs/plans/54): "read-only" makes every change under /api answer 503. Set it ONLY in the dashboard
 		// (Worker → Settings → Variables), never here: a value here would be written back by every deploy
 	}

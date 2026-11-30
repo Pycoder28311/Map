@@ -58,7 +58,9 @@ changes per environment is listed here; the code contains no domains.
 | `APP_SCHEME` | var | empty (set when desktop deep links exist) | empty |
 | `APP_NAME` | var | `Map` (emails, the public config; docs/plans/45) | from `wrangler.jsonc` |
 | `EMAIL_VERIFICATION` | var | `true` (Map always confirms the email first) | from `wrangler.jsonc` |
-| `SECURITY_LOG` | var | `false` until docs/plans/46 | from `wrangler.jsonc` |
+| `SECURITY_LOG` | var | `true`: sign-ins, password and passkey changes kept 90 days, `GET /api/me/events` (docs/plans/46) | from `wrangler.jsonc` |
+| `PASSWORD_BREACH_CHECK` | var, optional | on (unset): new passwords found in known leaks are refused (Have I Been Pwned; only 5 characters of a hash leave the Worker) | `off` only when your machine can't reach `api.pwnedpasswords.com` |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | var + secret | **not yet**: set them only with docs/plans/52 (the pages must send the Turnstile token first, or sign-in stops) | unset |
 | `MAINTENANCE` | var, **dashboard only** | empty; `read-only` makes every change under `/api` answer 503 (docs/plans/54). Never put it in `wrangler.jsonc`: deploys would write it back | empty |
 | `BETTER_AUTH_SECRET` | secret | `.secrets.production.json` | its own value (`openssl rand -base64 32`) |
 | `RESEND_API_KEY` | secret | `.secrets.production.json` | a Resend key |

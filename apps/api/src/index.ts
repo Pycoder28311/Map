@@ -1,12 +1,17 @@
+import { site } from '@backendformat/shared'
 import { DATA, FILE_VERSION_HEADER, setRichTextImageBase, TABLE_NAMES, type TableName } from '@map/shared'
+import { and, eq, lt, notExists, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
-import { createAuth } from './auth'
+import { getAuth } from './auth'
+import { isDisabledAuthPath } from './auth/options'
 import type { Bindings } from './bindings'
+import { getDb } from './db'
 import * as schema from './db/schema'
+import { authEvent, session, user } from './db/schema'
 import { getConfig } from './lib/config'
 import { crudRoutes } from './lib/crud'
 import { codeForStatus, errorBody, HttpError } from './lib/errors'
@@ -14,6 +19,7 @@ import { ownedRepo, type RepoOverrides } from './lib/ownedRepo'
 import { publicConfig } from './lib/public-config'
 import { logRefusal } from './lib/refusals'
 import { servePage } from './lib/serve-page'
+import { me } from './routes/me'
 import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
 import { checkEnv } from './middleware/env'
@@ -65,6 +71,16 @@ app.use(async (c, next) => {
   await next()
 })
 
+// Better Auth endpoints this site doesn't use answer 404 here, the same as any unknown path, before
+// Better Auth reads anything. auth/options.ts keeps the lists (also given to Better Auth's own
+// disabledPaths); this check also covers the paths with a variable part, which disabledPaths can't
+app.use('/auth/*', async (c, next) => {
+  if (isDisabledAuthPath(getConfig(c.env), c.req.path.slice('/api/auth'.length))) {
+    return c.json(errorBody('NOT_FOUND', 'Route not found'), 404)
+  }
+  await next()
+})
+
 // Every Better Auth body is tiny (an email, a password, a name, an image's address): anything bigger is refused
 // before Better Auth reads it
 const AUTH_MAX_BODY_BYTES = 10_000
@@ -76,9 +92,9 @@ app.use(
   }),
 )
 
-// Better Auth: sign-up, sign-in, sessions, passwords, Google, sign-in codes (GET/POST /api/auth/*)
+// Better Auth: sign-up, sign-in, sessions, passwords, Google, passkeys, sign-in codes (GET/POST /api/auth/*)
 app.on(['GET', 'POST'], '/auth/*', async (c) => {
-  const res = await createAuth(c.env).handler(c.req.raw)
+  const res = await getAuth(c.env).handler(c.req.raw)
   // the attack trail (lib/refusals.ts): wrong passwords, refused codes, rate limits
   if (res.status === 401 || res.status === 403 || res.status === 429) {
     logRefusal(c.req.raw, res.status === 429 ? 'rate_limited' : 'auth_refused', res.status)
@@ -120,6 +136,8 @@ app.notFound((c) => c.json(errorBody('NOT_FOUND', 'Route not found'), 404))
 
 // Chained so the route types are kept in AppType (routes that are not plain CRUD: instructions/adding-a-resource.md)
 const routes = app
+  // The signed-in user's security log: GET /api/me/events (404 while SECURITY_LOG is off)
+  .route('/me', me)
   .route('/images', imagesRoutes)
   // Sharing and an article's messages (docs/plans/34)
   .route('/messages', messagesRoutes)
@@ -154,6 +172,9 @@ devImages.get('/images/*', async (c) => {
   })
 })
 
+const SECURITY_LOG_DAYS = site.securityLog.keepDays
+const DAY_MS = 24 * 60 * 60 * 1000
+
 const isApi = (pathname: string) => pathname === '/api' || pathname.startsWith('/api/')
 
 export default {
@@ -164,5 +185,30 @@ export default {
     if (isApi(pathname)) return app.fetch(request, env, ctx)
     if (pathname.startsWith('/images/')) return devImages.fetch(request, env, ctx)
     return servePage(request, env)
+  },
+  // Daily (wrangler.jsonc "triggers"): drop security-log rows older than site.securityLog.keepDays
+  // (SECURITY_LOG, indexed delete) and accounts whose confirmation link was never opened (EMAIL_VERIFICATION)
+  async scheduled(_controller: ScheduledController, env: Bindings) {
+    const config = getConfig(env)
+    const db = getDb(env)
+    if (config.securityLog) {
+      await db.delete(authEvent).where(lt(authEvent.createdAt, new Date(Date.now() - SECURITY_LOG_DAYS * DAY_MS)))
+    }
+    // EMAIL_VERIFICATION: accounts whose link was never opened (sign-ups by bots, typos). Only accounts
+    // that never had a session: one made before the switch was turned on and ever used is never deleted.
+    // Reads every row of the user table once a day (no index for it: an index would cost a write
+    // on every sign-up instead). Their passwords and links go with them (foreign keys: cascade)
+    const days = site.account.deleteUnverifiedAfterDays
+    if (config.emailVerification && days > 0) {
+      await db
+        .delete(user)
+        .where(
+          and(
+            eq(user.emailVerified, false),
+            lt(user.createdAt, new Date(Date.now() - days * DAY_MS)),
+            notExists(db.select({ one: sql`1` }).from(session).where(eq(session.userId, user.id))),
+          ),
+        )
+    }
   },
 } satisfies ExportedHandler<Bindings>

@@ -5,6 +5,42 @@ import { createdAt, id, owner, ownedTable, updatedAt } from '../lib/ownedTable'
 import { user } from './auth-schema'
 export * from './auth-schema'
 
+/**
+ * Security log: sign-ins, failed sign-ins, password changes… Shown to the user on their account
+ * page and kept 90 days (the daily cleanup in index.ts). Never stores passwords, tokens or codes.
+ */
+export const authEvent = sqliteTable(
+  'auth_event',
+  {
+    id: text('id').primaryKey(),
+    // null when it isn't tied to an account; kept (set null) if the account is deleted
+    userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+    type: text('type', {
+      enum: [
+        'sign_up',
+        'sign_in',
+        'sign_in_failed',
+        'password_changed',
+        'password_reset',
+        'email_verified',
+        'passkey_added',
+        'passkey_removed',
+      ],
+    }).notNull(),
+    /** e.g. the sign-in method: email, email-code, google */
+    detail: text('detail'),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+  },
+  (t) => [
+    index('auth_event_user_id_created_at_idx').on(t.userId, t.createdAt, t.id), // the account page's list
+    index('auth_event_created_at_idx').on(t.createdAt), // the daily cleanup
+  ],
+)
+
 // Every user-owned table, made from its config (shared/src/data.config.ts; columns: lib/ownedTable.ts). A new table in the
 // config needs its line here (drizzle-kit reads these exports), then `npx drizzle-kit generate`.
 export const projects = ownedTable(DATA.projects)

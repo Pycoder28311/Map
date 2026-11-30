@@ -7,22 +7,25 @@
     "cf-typegen": "wrangler types --env-interface CloudflareBindings",
     "typecheck": "tsc --noEmit",
     "secrets:production": "wrangler secret bulk .secrets.production.json",
-    "test": "vitest run src",
+    "test": "vitest run src --config vitest.node.config.ts",
     "backfill:previews": "node scripts/backfill-previews.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "auth:generate": "auth generate --config better-auth.config.ts --output src/db/auth-schema.ts --yes"
   },
   "dependencies": {
     "@backendformat/shared": "*",
+    "@better-auth/passkey": "^1.7.29",
     "@hono/zod-validator": "^0.9.1",
     "@map/shared": "*",
-    "better-auth": "^1.7.7",
+    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.3",
     "hono": "^4.13.12",
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "auth": "^1.7.29",
     "drizzle-kit": "^0.31.11",
     "typescript": "^5.9.3",
     "vitest": "^5.0.5",

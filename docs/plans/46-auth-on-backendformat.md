@@ -6,6 +6,7 @@ that BF doesn't: **6-digit email codes** (sign-in only), **bearer tokens** for t
 (B5). Existing accounts and sessions keep working.
 **Depends on:** 45. **Blocks:** 52, 54.
 **Not in this plan:** the sign-in and account pages (52).
+**Status:** done (§5 lists what was done differently from §0–§4, and why). Map's tables, fields and screens are unchanged.
 
 ## 0 — Decisions
 
@@ -59,3 +60,41 @@ that BF doesn't: **6-digit email codes** (sign-in only), **bearer tokens** for t
   switches on; new tests: email-code sign-in works and can't create an account; bearer token sign-in from a desktop origin.
 - Local: an account made **before** this plan (in a copy of the database) still signs in with its password and with Google.
 - After deploy: an existing session stays signed in.
+
+## 5 — As built
+
+| # | Plan said | Done | Why |
+|---|---|---|---|
+| A1 | P1: email codes and bearer tokens as BackendFormat switches | **Map's additions inside BF's `auth/options.ts`**, each marked `Map:` (the emailOTP and bearer plugins, 7 unused email-code endpoints off, the code endpoints in the captcha and per-email lists) | upstreaming them as switches is plan 47's job; until then the marks show what to move |
+| A2 | P3: same secret, sessions survive | **checked**: a cookie session and a desktop token made by the plan-45 code still sign in on this code (same local D1 after migration 0020) | nobody is signed out by this deploy |
+| A3 | P6: Turnstile on sign-up, sign-in, codes, reset | the four (plus BF's passkey options and Google) are in `CAPTCHA_PATHS`, **active only once the keys are set** | Map's pages don't send a Turnstile token until plan 52: **set the keys only with 52**, or sign-in stops |
+| A4 | §3.0: BF's 32-character secret and required Turnstile in `lib/env.ts` | **still off** | Turnstile: see A3. The secret: once you confirm the live one has 32+ characters (52 switches both on) |
+| A5 | — | Map's behaviour kept where BF differs: passwords **8**+ and names **80** (`site.ts`), a new confirmation link on an unconfirmed sign-in (`sendOnSignIn: true`), the desktop app and local development as trusted origins, Map's email wording and sender ("Map <address>") | the screens expect them |
+| A6 | — | Emails now have an HTML version (BF's layout) besides the text | BF's form; same words |
+| A7 | — | `deleteUserFiles` waits for plan 50 | Map's images are not in BF's `file` table yet; deleting an account never touched them |
+| A8 | — | Better Auth 1.7.7 → 1.7.29 (API and website), `@better-auth/passkey`, the `auth` CLI (`npm run auth:generate`) | BF's versions |
+| A9 | — | BF's `scheduled` daily job (from plan 45) and `GET /api/me/events`; `SECURITY_LOG: true` | B5: BF's full set |
+
+**New for users (no screen changes):** unused auth endpoints answer 404; a new password found in a known leak is refused, and
+**if the leak service can't be reached, setting a password fails** ("Failed to check password", BF's choice: it never lets an
+unchecked password through); a profile image must be an `https://` address (Map's uploads are; **local development's
+`http://localhost` images can't be set as an avatar** while `IMAGES_URL` is http); deleting an account with a password needs the
+password; sign-in, sign-up, reset and codes are also limited per email (5/min); the security log is written; accounts never
+confirmed and never signed in are deleted after 7 days (daily, 03:17 UTC); passkey endpoints exist (no page uses them before 52).
+
+**Database:** `drizzle/0020_backendformat_auth.sql` only adds: tables `auth_event` and `passkey` (with their indexes) and
+`session.strong_auth` (default false). **Apply it to production BEFORE this code deploys** (the new code reads `strong_auth`):
+```bash
+cd apps/api
+npx wrangler d1 export DB --remote --output=backup-before-46.sql   # keep it private, out of git
+npx wrangler d1 migrations apply DB --remote                        # applies 0020 only
+```
+Then merge. Plan 43's count query shows how many accounts the daily job will remove (its last line).
+
+**Checks run:** typecheck, lint, build; all tests (the one failure is the existing `buttons.test.ts`); `src/auth.test.ts`:
+exactly the endpoints Map uses answer (24 without Google, 27 with), switched-off ones 404 before Better Auth, Map's settings
+kept. On a local Worker: the old code's cookie and desktop token still signed in after migration 0020; a switched-off endpoint
+404; a sign-in code sent (200) and a wrong one refused; names 80 ok / 81 refused; an https avatar ok, `javascript:` refused;
+change password to 8 characters ok, 7 refused (with `PASSWORD_BREACH_CHECK=off`: this sandbox can't reach the leak service);
+sign-up, and sign-in refused until confirmed; the security log lists the sign-in; passkey options answer; the daily job removed
+only the unconfirmed, never-signed-in account older than 7 days.

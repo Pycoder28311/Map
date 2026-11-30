@@ -15,16 +15,17 @@
     "jsxImportSource": "hono/jsx"
   },
   // BackendFormat files from the template that this site doesn't use yet (docs/plans/44): each plan that adopts one removes
-  // it from this list (46: auth, 49/50: CRUD, routes and tests)
+  // it from this list (49/50: CRUD, admin and files routes, BF's tests)
   "exclude": [
     "node_modules",
     "drizzle.test.config.ts",
-    "src/auth",
+    "vitest.node.config.ts",
     "src/lib/crud",
     "src/resources/admin.ts",
     "src/resources/files.ts",
     "src/resources/index.ts",
-    "src/routes",
+    "src/routes/admin.ts",
+    "src/routes/files.ts",
     "test"
   ]
 }

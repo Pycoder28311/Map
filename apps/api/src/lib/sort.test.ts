@@ -59,7 +59,7 @@ const rows = Array.from({ length: 70 }, (_, i) => ({
   pinned: rnd(3) === 0,
   position: integerKey(rnd(6) * 10),
 }))
-const insert = (table: string, columns: string[], values: unknown[]) =>
+const insert = (table: string, columns: string[], values: (string | number | null)[]) =>
   sqlite.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`).run(...values)
 for (const r of rows) {
   const base = [r.userId, r.title, r.archived ? 1 : 0]

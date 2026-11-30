@@ -62,7 +62,8 @@ export function getConfig(env: Bindings): AppConfig {
     baseURL: e.BETTER_AUTH_URL,
     origin: url.origin,
     isDev,
-    email: e.RESEND_API_KEY && e.EMAIL_FROM ? { from: e.EMAIL_FROM, apiKey: e.RESEND_API_KEY } : null,
+    // Map: EMAIL_FROM is the address only; emails come from "Map <address>" as they always have
+    email: e.RESEND_API_KEY && e.EMAIL_FROM ? { from: `${e.APP_NAME} <${e.EMAIL_FROM}>`, apiKey: e.RESEND_API_KEY } : null,
     google:
       e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET
         ? { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET }

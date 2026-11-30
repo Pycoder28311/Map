@@ -15,6 +15,8 @@ export const ERROR_CODES = [
   'PAYLOAD_TOO_LARGE', // a sign-in or password action's body over 10 KB (413)
   'UNSUPPORTED_MEDIA_TYPE', // a sign-in or password action not sent as JSON (415)
   'MAINTENANCE', // the site is read-only for a moment (MAINTENANCE = "read-only", 503)
+  // auth (docs/plans/46, BackendFormat's admin gate)
+  'ADMIN_REAUTH_REQUIRED', // an admin without a passkey sign-in in the last 12 hours (403)
   // uploads
   'NO_FILES',
   'TOO_MANY_FILES',

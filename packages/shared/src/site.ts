@@ -27,9 +27,11 @@ export const site = {
     passkeySessionHours: 12,
   },
   account: {
-    passwordMin: 10,
+    // Map: 8, as its sign-up, reset and password forms have always asked (docs/plans/46)
+    passwordMin: 8,
     passwordMax: 128,
-    nameMax: 60,
+    // Map: 80, the profile's name field (features/profile/NameForm.tsx)
+    nameMax: 80,
     /** The password-reset link works for this long */
     resetLinkMinutes: 60,
     /** The email-verification link works for this long (EMAIL_VERIFICATION on) */

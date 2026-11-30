@@ -1,10 +1,7 @@
-import { fileKey } from '@backendformat/shared'
 import { betterAuth } from 'better-auth'
 import { waitUntil } from 'cloudflare:workers'
 import type { Bindings } from '../bindings'
-import { eq } from 'drizzle-orm'
 import { getDb } from '../db'
-import { file } from '../db/schema'
 import { getConfig } from '../lib/config'
 import { getEnv } from '../lib/env'
 import { authOptions } from './options'
@@ -16,12 +13,8 @@ const create = (env: Bindings) =>
       db: getDb(env),
       background: waitUntil,
       emailLimit: async (key) => (await env.AUTH_EMAIL.limit({ key })).success,
-      deleteUserFiles: async (userId) => {
-        if (!env.FILES) return
-        const rows = await getDb(env).select({ id: file.id, contentType: file.contentType }).from(file).where(eq(file.userId, userId))
-        const keys = rows.map((r) => fileKey(r.id, r.contentType))
-        for (let i = 0; i < keys.length; i += 1000) await env.FILES.delete(keys.slice(i, i + 1000))
-      },
+      // Map: uploads are still images in the shared bucket (BUCKET), which account deletion has never touched. BackendFormat's
+      // deleteUserFiles (the FILES bucket's bytes) comes with the files of docs/plans/50
     }),
     secret: getEnv(env).BETTER_AUTH_SECRET,
   })

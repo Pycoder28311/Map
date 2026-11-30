@@ -3,11 +3,10 @@ import { pageQuery, type Page } from '@map/shared'
 import { eq, type SQL } from 'drizzle-orm'
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { Hono, type MiddlewareHandler } from 'hono'
-import { every } from 'hono/combine'
 import { z } from 'zod'
 import type { SessionUser } from '../auth'
 import { getDb, type Db } from '../db'
-import { optionalAuth, requireAuth, requireRole, type AppEnv } from '../middleware/auth'
+import { optionalAuth, requireAdmin, requireAuth, type AppEnv } from '../middleware/auth'
 import { notFound, unauthorized } from './errors'
 import { toPageParams, type PageParams } from './pagination'
 import { parseOrThrow, validate } from './validate'
@@ -58,7 +57,8 @@ export type Repo<TCreate, TUpdate, TOut, TFilter = unknown, TListItem = TOut> = 
 const idParam = z.object({ id: z.coerce.number().int().positive() })
 const noFilter = z.object({})
 
-const adminOnly = every(requireAuth, requireRole('admin')) as MiddlewareHandler<AppEnv>
+// BackendFormat's admin gate: an active admin (passkey sign-in < 12 h); anyone else gets 404. No Map table uses it yet
+const adminOnly = requireAdmin as unknown as MiddlewareHandler<AppEnv>
 const signedIn = requireAuth as unknown as MiddlewareHandler<AppEnv>
 
 const guards: Record<Access, { read: MiddlewareHandler<AppEnv>; write: MiddlewareHandler<AppEnv> }> = {
