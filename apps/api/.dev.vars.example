@@ -11,7 +11,7 @@ WEB_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 IMAGES_URL=http://localhost:8787/images
 # Folder inside the R2 bucket for this app's files (empty = bucket root)
 IMAGES_FOLDER=map
-# Sender address (the sender NAME comes from APP_NAME in packages/shared/src/app.ts).
+# Sender address (the sender NAME comes from APP_NAME in packages/map-shared/src/app.ts).
 # onboarding@resend.dev = Resend test sender: delivers ONLY to your Resend account email
 EMAIL_FROM=onboarding@resend.dev
 # Desktop/mobile deep-link scheme (e.g. "map"); empty until desktop Google sign-in exists

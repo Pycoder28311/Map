@@ -9,8 +9,8 @@ tables, see `adding-a-resource.md`.
 One Worker (`map`) serves both the website and the API on the same domain:
 
 ```
-request ─┬─ /api/*, /images/* → backend/src/index.ts (checkEnv → CORS → CSRF → rate limit → route)
-         └─ everything else   → the website, built into app/dist (SPA fallback)
+request ─┬─ /api/*, /images/* → apps/api/src/index.ts (checkEnv → CORS → CSRF → rate limit → route)
+         └─ everything else   → the website, built into apps/web/dist (SPA fallback)
 ```
 
 The desktop app (Tauri) calls the same API from `tauri://localhost` (Linux/macOS) or
@@ -23,14 +23,14 @@ Copy the **core** into a new project; rewrite the **project** files.
 
 | Core (the same everywhere) | Project (per app) |
 |---|---|
-| `backend/src/lib/*` | `packages/shared/src/app.ts` (`APP_NAME`) |
-| `backend/src/middleware/*` | `backend/src/db/schema.ts`, `db/auth-schema.ts` (generated) |
-| `backend/better-auth.config.ts` (keep in sync with `auth.ts`) | `backend/src/resources/*` |
-| `packages/shared/src/errors.ts`, `pagination.ts`, `common.ts` | `backend/src/auth.ts` (sign-in methods), `emails.ts` (texts) |
-| root `package.json` (workspaces) | `backend/src/index.ts` (mounted resources) |
-| | `backend/wrangler.jsonc`, `.dev.vars.example` (names, IDs, domains) |
+| `apps/api/src/lib/*` | `packages/map-shared/src/app.ts` (`APP_NAME`) |
+| `apps/api/src/middleware/*` | `apps/api/src/db/schema.ts`, `db/auth-schema.ts` (generated) |
+| `apps/api/better-auth.config.ts` (keep in sync with `auth.ts`) | `apps/api/src/resources/*` |
+| `packages/map-shared/src/errors.ts`, `pagination.ts`, `common.ts` | `apps/api/src/auth.ts` (sign-in methods), `emails.ts` (texts) |
+| root `package.json` (workspaces) | `apps/api/src/index.ts` (mounted resources) |
+| | `apps/api/wrangler.jsonc`, `.dev.vars.example` (names, IDs, domains) |
 
-Starting a new project: rename `@map/shared` (in `packages/shared/package.json`, the backend
+Starting a new project: rename `@map/shared` (in `packages/map-shared/package.json`, the backend
 dependency and all imports) and set `APP_NAME`.
 
 ## 1. Install
@@ -45,7 +45,7 @@ packages whose version differs (the backend's TypeScript 5.9 vs the app's 6.0). 
 
 ## 2. Configuration: one place per environment
 
-The app name is not configuration: it is `APP_NAME` in `packages/shared/src/app.ts`. Everything that
+The app name is not configuration: it is `APP_NAME` in `packages/map-shared/src/app.ts`. Everything that
 changes per environment is listed here; the code contains no domains.
 
 | Name | Kind | Production (`wrangler.jsonc` / secret) | Local (`.dev.vars`) |
@@ -62,24 +62,24 @@ changes per environment is listed here; the code contains no domains.
 
 | File | In git | Holds |
 |---|---|---|
-| `backend/wrangler.jsonc` | yes | production domains (`vars`), bindings, IDs |
-| `backend/.dev.vars.example` | yes | every name, placeholders only: the template |
-| `backend/.dev.vars` | **no** | all local values, domains and secrets together |
-| `backend/.secrets.production.json` | **no** | production secrets: `{ "BETTER_AUTH_SECRET": "…", … }` |
+| `apps/api/wrangler.jsonc` | yes | production domains (`vars`), bindings, IDs |
+| `apps/api/.dev.vars.example` | yes | every name, placeholders only: the template |
+| `apps/api/.dev.vars` | **no** | all local values, domains and secrets together |
+| `apps/api/.secrets.production.json` | **no** | production secrets: `{ "BETTER_AUTH_SECRET": "…", … }` |
 
-- **Local:** `cp backend/.dev.vars.example backend/.dev.vars`, fill it in. Values there override
+- **Local:** `cp apps/api/.dev.vars.example apps/api/.dev.vars`, fill it in. Values there override
   `vars`.
-- **Production secrets:** fill `backend/.secrets.production.json`, then
+- **Production secrets:** fill `apps/api/.secrets.production.json`, then
   `npm run secrets:production --workspace backend` (uploads all of them in one request). Keep a copy
   in a password manager; the file can be deleted afterwards.
-- Every variable is checked by `backend/src/lib/env.ts` on the first request. A missing one answers
+- Every variable is checked by `apps/api/src/lib/env.ts` on the first request. A missing one answers
   `500 SERVER_MISCONFIGURED` and logs the variable's **name** (never its value).
 - After changing `wrangler.jsonc` or `.dev.vars`: `npm run cf-typegen --workspace backend`.
 - With `BETTER_AUTH_URL` on localhost the backend treats itself as **development** (`isDev`): the
   local `/images/*` route works only then, and only for keys inside `IMAGES_FOLDER`.
 
 Values that live outside these files: Google OAuth redirect URIs (Google Cloud Console),
-`app/src-tauri/tauri.conf.json` (`devUrl`, `productName`, `identifier`), the Vite and Wrangler default
+`apps/web/src-tauri/tauri.conf.json` (`devUrl`, `productName`, `identifier`), the Vite and Wrangler default
 ports (5173, 8787).
 
 ## 3. Cloudflare resources
@@ -138,9 +138,9 @@ again.
 
 ```
 npm run dev --workspace app              # website, http://localhost:5173, /api proxied to the LIVE Worker
-npm run dev --workspace backend          # optional local API (and app/dist), http://localhost:8787
+npm run dev --workspace backend          # optional local API (and apps/web/dist), http://localhost:8787
 npm run typecheck --workspace backend
-npm run build --workspace app            # the Worker serves app/dist: build before deploying
+npm run build --workspace app            # the Worker serves apps/web/dist: build before deploying
 npm run deploy --workspace backend       # manual deploy
 ```
 

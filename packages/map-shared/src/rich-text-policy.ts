@@ -17,7 +17,7 @@ export function isSafeLink(raw: string | undefined | null): boolean {
   return !href.startsWith('//')
 }
 
-// Images in the text: only ones the app itself stores (backend/src/resources/images). Where they live comes from the
+// Images in the text: only ones the app itself stores (apps/api/src/resources/images). Where they live comes from the
 // server's settings, so the backend sets it once per request (setRichTextImageBase) before any text is validated.
 // Not set: no image is kept.
 let imageBase: string | null = null

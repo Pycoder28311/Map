@@ -1,6 +1,6 @@
 import { request } from './client'
 
-/** One stored picture, as the server answers an upload (backend/src/resources/images/images.routes.ts) */
+/** One stored picture, as the server answers an upload (apps/api/src/resources/images/images.routes.ts) */
 type Stored = { id: number; url: string }
 
 /**

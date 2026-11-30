@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 
-// Tests run from backend/
+// Tests run from apps/api/
 const folder = 'drizzle/'
 const files = readdirSync(folder).filter((f) => f.endsWith('.sql')).sort()
 const run = (db: DatabaseSync, file: string) => {

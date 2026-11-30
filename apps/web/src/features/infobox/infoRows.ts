@@ -1,4 +1,4 @@
-// The edits of an article's Info box rows (packages/shared/src/infobox.ts), each giving new rows. Pure (infoRows.test.ts).
+// The edits of an article's Info box rows (packages/map-shared/src/infobox.ts), each giving new rows. Pure (infoRows.test.ts).
 import type { Infobox, InfoRow, InfoRowKind } from '@map/shared'
 
 const newId = () => crypto.randomUUID()

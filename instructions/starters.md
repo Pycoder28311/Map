@@ -6,13 +6,13 @@ not in the database. Each one becomes a real map or article the first time the u
 ## Where things are
 
 ```
-app/src/features/starters/
+apps/web/src/features/starters/
 ├── starterItems.ts      THE starters: titles, text, Info box rows, pictures; their ids (`starter-map`, `starter-character`, `starter-world`)
 ├── startersStore.ts     which ones this user still has (localStorage, per user and device)
 ├── makeStarter.ts       makes one in the database (pictures uploaded first, then the article; the map and its board file)
 ├── StarterArticle.tsx   a starter article's page: ArticlePage with `onStarterChange`
 └── StarterMap.tsx       the starter map's page: BoardEditor on an empty board kept only in memory
-app/src/assets/starters/ the four pictures (public-domain paintings from Wikimedia Commons)
+apps/web/src/assets/starters/ the four pictures (public-domain paintings from Wikimedia Commons)
 ```
 
 ## How it works
@@ -30,7 +30,7 @@ app/src/assets/starters/ the four pictures (public-domain paintings from Wikimed
   the app's own files, and an article keeps only pictures the app stored (`isSafeImageSrc`), so they are uploaded as the user's first.
   The article is created with everything on the page, and the panel switches to the new article's id.
 - **Map:** the first thing drawn, or a rename, makes the map, saves its board as its file and switches the panel to the new id.
-- **Changing a starter:** edit `STARTERS` in `starterItems.ts`. The Info box rows must be valid rows (`packages/shared/src/infobox.ts`).
+- **Changing a starter:** edit `STARTERS` in `starterItems.ts`. The Info box rows must be valid rows (`packages/map-shared/src/infobox.ts`).
 
 The pictures: *Sir Galahad* (George Frederic Watts) as the character, *Morning in the Riesengebirge* (Caspar David Friedrich), *The
 Titan's Goblet* and *The Course of Empire: The Arcadian or Pastoral State* (Thomas Cole). All are in the public domain.

@@ -1,4 +1,4 @@
-// MOCK DATA: tables that have no table on the server yet, described like the real ones (packages/shared/src/data.config.ts) and kept in
+// MOCK DATA: tables that have no table on the server yet, described like the real ones (packages/map-shared/src/data.config.ts) and kept in
 // memory by createMockApi (lib/api/mockApi.ts). Their resources work like every other; moving one to the server is moving its entry
 // to the data config (and its seed away). Nothing is saved: a reload starts again from the seed.
 import { defineTables } from '@map/shared'

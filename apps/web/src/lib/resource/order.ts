@@ -1,5 +1,5 @@
 // The order a list comes in from the server, as a comparison, so a written item can be put where the server would list it.
-// The same rule as backend/src/lib/sort.ts (pure, order.test.ts): pinned first, then position, then id (ascending when there is a
+// The same rule as apps/api/src/lib/sort.ts (pure, order.test.ts): pinned first, then position, then id (ascending when there is a
 // position, newest first when there is not).
 import { comparePositions } from '@map/shared'
 import type { ListOrder } from './types'

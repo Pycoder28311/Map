@@ -1,5 +1,5 @@
 // An article's autolinkers (docs/plans/35): some phrases and the link they make wherever they are written in the article. Kept in the
-// article's `autolinkers` field (data.config.ts) as JSON; the article page (app/src/features/articles/links/AutolinkPanel.tsx) edits it.
+// article's `autolinkers` field (data.config.ts) as JSON; the article page (apps/web/src/features/articles/links/AutolinkPanel.tsx) edits it.
 // The links in the text keep the rule's id and phrase (`a`, `t`: link-href.ts), so a rule's id here is the `a` of its links.
 import { z } from 'zod'
 import { AUTOLINKABLE, fromHref, LIMITS } from './link-href'

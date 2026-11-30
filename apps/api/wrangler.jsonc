@@ -1,13 +1,13 @@
 // PRODUCTION configuration. Every production domain lives in "vars" below.
-// Local values: backend/.dev.vars (see .dev.vars.example). Secrets: npm run secrets:production.
+// Local values: apps/api/.dev.vars (see .dev.vars.example). Secrets: npm run secrets:production.
 {
-	"$schema": "../node_modules/wrangler/config-schema.json",
+	"$schema": "../../node_modules/wrangler/config-schema.json",
 	"name": "map",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-10-01",
-	// The website (app/dist) is served by this Worker; only /api/* and /images/* run the code first
+	// The website (apps/web/dist) is served by this Worker; only /api/* and /images/* run the code first
 	"assets": {
-		"directory": "../app/dist",
+		"directory": "../web/dist",
 		"not_found_handling": "single-page-application",
 		"run_worker_first": [
 			"/api/*",

@@ -18,8 +18,8 @@ server's `messages` table: its link keeps only its id (docs/plans/34). Privacy (
 ## Where things are
 
 ```
-app/src/features/articles/links/
-├── linkHref.ts          re-exports THE format (packages/shared/src/link-href.ts: ArticleLink ⇄ href, toHref / fromHref; the server reads it too)
+apps/web/src/features/articles/links/
+├── linkHref.ts          re-exports THE format (packages/map-shared/src/link-href.ts: ArticleLink ⇄ href, toHref / fromHref; the server reads it too)
 ├── docLinks.ts          the links of a document, each once (linkRanges, linkAt)
 ├── autolink.ts          autolinkers: occurrences, applyRule, removeRule, rulesFrom
 ├── jumpTargets.ts       sections and marked places; resolveJump
@@ -34,15 +34,15 @@ app/src/features/articles/links/
 ├── AutolinkPanel.tsx    the Autolinker's modal; its form, parts and Import modal in autolinker/ (AutolinkForm · AutolinkParts · ImportModal)
 ├── LinkPreview.tsx      what a link shows of its target (useLinkInfo)                ← URL previews go here
 ├── LinkHoverCard.tsx · MessagePanel.tsx · JumpGutter.tsx · FindBar.tsx
-app/src/features/articles/messages/  messagesStore.ts (messages read on click, kept for the page) · MessageLinkForm.tsx · useLegacyMessages.ts
-app/src/features/sharing/            sharing.ts (the switches' rules, useSharing) · PrivacyButton.tsx · PrivacyPanel.tsx (every shared table)
-app/src/features/people/             mockPeople.ts (people, whom you follow) · PersonCard.tsx
-app/src/styles/articleLinks.css      each kind's look, read from the href
+apps/web/src/features/articles/messages/  messagesStore.ts (messages read on click, kept for the page) · MessageLinkForm.tsx · useLegacyMessages.ts
+apps/web/src/features/sharing/            sharing.ts (the switches' rules, useSharing) · PrivacyButton.tsx · PrivacyPanel.tsx (every shared table)
+apps/web/src/features/people/             mockPeople.ts (people, whom you follow) · PersonCard.tsx
+apps/web/src/styles/articleLinks.css      each kind's look, read from the href
 ```
 
 ## The format
 
-The server's sanitizer (`packages/shared/src/sanitize-html.ts`) keeps an `<a>`'s `href` and drops every other attribute (no `data-*`, no
+The server's sanitizer (`packages/map-shared/src/sanitize-html.ts`) keeps an `<a>`'s `href` and drops every other attribute (no `data-*`, no
 `class`). So a link is `<a href="#mapl:k=<kind>&…">`, URL-encoded:
 
 | Kind | Keys | Click |
@@ -60,7 +60,7 @@ survives `sanitizeRichText` unchanged: a new key or kind needs a case there.
 
 ## Autolinkers (docs/plans/35)
 
-The article's autolinkers are its `autolinkers` field (JSON, `packages/shared/src/autolinkers.ts`): `{ id, phrases, link, by }`, the link as an `#mapl:`
+The article's autolinkers are its `autolinkers` field (JSON, `packages/map-shared/src/autolinkers.ts`): `{ id, phrases, link, by }`, the link as an `#mapl:`
 href without its rule. They come with the article (an editor's and owner's copy; a reader's has none, and lists leave the field out) and are saved
 **with the text in the same request**: the page keeps all the values in one object (`field(name, value)`, `page/useArticleFields.ts`), so a rule and the links it
 made change together. A link in the text still carries its rule's id and phrase (`a`, `t`): they are what "Go there" and the hover card read, and the

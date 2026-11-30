@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { previewOf } from '../../packages/shared/src/plain-text.ts'
+import { previewOf } from '../../../packages/map-shared/src/plain-text.ts'
 
 const [target, ...rest] = process.argv.slice(2)
 // Our own options out, the rest goes to wrangler

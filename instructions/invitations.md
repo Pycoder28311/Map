@@ -17,27 +17,27 @@ The design is in `docs/plans/40-follows-invitations-collaborators.md`.
 ## Where things are
 
 ```
-packages/shared/src/follows.ts, invitations.ts   contract (zod + types); INVITABLE in data.config.ts; ROLE_LABEL in rights.ts
-backend/src/resources/follows/                   /api/follows (crudRoutes) + GET /counts
-backend/src/resources/invitations/               /api/invitations (crudRoutes) + GET /pending-count
-backend/src/resources/invitations/types/         what each kind checks on send and writes on accept
-backend/src/resources/rights/                    the collaborators (/api/object-rights)
-backend/drizzle/0017_*, 0018_*                   the tables, maps made shareable, the cleanup triggers
-app/src/features/follows/                        followStore, FollowButton, PeopleCard (profile page)
-app/src/features/inbox/                          inboxStore, cards per kind; pages/Inbox/InboxPage.tsx (opened from the profile menu)
-app/src/features/sharing/                        useSharing + PrivacyPanel: Invite / Waiting / Collaborators
-app/src/features/collaborators/                  CollaboratorsList (article footer, Leave), MyCollaborations (profile), RoleChoice
+packages/map-shared/src/follows.ts, invitations.ts   contract (zod + types); INVITABLE in data.config.ts; ROLE_LABEL in rights.ts
+apps/api/src/resources/follows/                   /api/follows (crudRoutes) + GET /counts
+apps/api/src/resources/invitations/               /api/invitations (crudRoutes) + GET /pending-count
+apps/api/src/resources/invitations/types/         what each kind checks on send and writes on accept
+apps/api/src/resources/rights/                    the collaborators (/api/object-rights)
+apps/api/drizzle/0017_*, 0018_*                   the tables, maps made shareable, the cleanup triggers
+apps/web/src/features/follows/                        followStore, FollowButton, PeopleCard (profile page)
+apps/web/src/features/inbox/                          inboxStore, cards per kind; pages/Inbox/InboxPage.tsx (opened from the profile menu)
+apps/web/src/features/sharing/                        useSharing + PrivacyPanel: Invite / Waiting / Collaborators
+apps/web/src/features/collaborators/                  CollaboratorsList (article footer, Leave), MyCollaborations (profile), RoleChoice
 ```
 
 ## Adding a kind of invitation
 
-1. `packages/shared/src/invitations.ts`: add the name to `INVITATION_TYPES`, its payload schema to `INVITATION_PAYLOADS`, and its
+1. `packages/map-shared/src/invitations.ts`: add the name to `INVITATION_TYPES`, its payload schema to `INVITATION_PAYLOADS`, and its
    variant to `invitationInput`.
-2. `backend/src/db/schema.ts` builds the CHECK from `INVITATION_TYPES`: `npx drizzle-kit generate` makes the migration (a rebuild of
+2. `apps/api/src/db/schema.ts` builds the CHECK from `INVITATION_TYPES`: `npx drizzle-kit generate` makes the migration (a rebuild of
    `invitations`: keep its triggers, as 0017 does for `object_rights`).
-3. `backend/src/resources/invitations/types/<kind>.ts`: what to check when it is sent and the statement accepting runs; add both to
+3. `apps/api/src/resources/invitations/types/<kind>.ts`: what to check when it is sent and the statement accepting runs; add both to
    `KINDS` in `invitations.repo.ts`. The routes do not change.
-4. `app/src/features/inbox/cards/<Kind>Card.tsx` and its line in `InvitationCard.tsx`.
+4. `apps/web/src/features/inbox/cards/<Kind>Card.tsx` and its line in `InvitationCard.tsx`.
 
 ## Check
 

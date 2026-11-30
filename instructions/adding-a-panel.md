@@ -7,7 +7,7 @@ something a panel. The design is in `docs/plans/03-workspace-panels.md`.
 ## How it fits together 
 
 ```
-app/src/
+apps/web/src/
 ├── panels.ts                      PROJECT: the registry, one entry per kind of panel
 ├── features/workspace/            ENGINE: knows nothing about projects, maps or pages
 │   ├── layout.ts (+ .test.ts)     2×2 grid templates, add/remove/move/swap/keepOnly, URL (pure, tested)
@@ -35,7 +35,7 @@ with a page of its own (e.g. the dashboard) uses that page's URL instead.
 
 ## Make something a panel: 2 steps
 
-### 1. Register the kind of panel once, in `app/src/panels.ts`
+### 1. Register the kind of panel once, in `apps/web/src/panels.ts`
 
 ```ts
 object: {
@@ -59,7 +59,7 @@ object: {
 <OpenAsPanelButton panel={{ type: 'object', id: object.id }} />
 ```
 
-(A table, like the notes or the maps, is registered as a panel by its resource instead: `app/src/resources/registry.ts`
+(A table, like the notes or the maps, is registered as a panel by its resource instead: `apps/web/src/resources/registry.ts`
 → `resourcePanels()` and `resourcePages()`, see `data-config.md`.)
 
 That's all: clicking it opens the panel beside the current page (or alone if they can't be

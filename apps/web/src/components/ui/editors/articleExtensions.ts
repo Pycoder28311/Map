@@ -10,7 +10,7 @@ import { Structures } from './structures'
 
 // What an article's text can do beyond the editor's base set (RichTextEditor): fonts, a background colour, an underline colour and kind,
 // alignment, superscript / subscript, tables, a paragraph look, numbered sources and boxes of blocks (cards, rows, callouts). The server keeps exactly this markup
-// (packages/shared/src/sanitize-html.ts): a new format here needs its rule there too.
+// (packages/map-shared/src/sanitize-html.ts): a new format here needs its rule there too.
 
 /** A style attribute read from and written to the element's inline CSS (`name`: the CSS property) */
 const styleAttribute = (name: string) => ({

@@ -6,8 +6,8 @@ Every button in the app is a Dark Fantasy UI button (`Workspace/Coding/Experimen
 ## Where things are
 
 ```
-app/src/styles/buttons.css            THE look of every button (the same in every theme). Change a button here.
-app/src/components/ui/buttons/
+apps/web/src/styles/buttons.css            THE look of every button (the same in every theme). Change a button here.
+apps/web/src/components/ui/buttons/
 ├── buttonStyles.ts                   LOOK (the text buttons' styles), TONE (primary's colours), ICON_LOOK (icon-only buttons)
 ├── Button.tsx                        <button>
 ├── ButtonLink.tsx                    a link (`to` / `href`) that looks like Button
@@ -19,7 +19,7 @@ app/src/components/ui/buttons/
 ├── ButtonLook.tsx                    looks like Button, isn't one (the Dashboard cards' names, a dragged label)
 ├── ButtonContent.tsx                 (inside Button, ButtonLink, NavButton: icon, label, icon on the right)
 └── buttons.test.ts                   fails when a button is made any other way
-app/src/components/ui/overlays/ExtendMenu.tsx   a primary button that grows into its own menu (Sort by, Add +)
+apps/web/src/components/ui/overlays/ExtendMenu.tsx   a primary button that grows into its own menu (Sort by, Add +)
 ```
 
 ## Which one (buttons with text)

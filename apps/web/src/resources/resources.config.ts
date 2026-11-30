@@ -1,4 +1,4 @@
-// THE UI CONFIG: how each table of the data config (packages/shared/src/data.config.ts) shows up in the app: its names, icon and
+// THE UI CONFIG: how each table of the data config (packages/map-shared/src/data.config.ts) shows up in the app: its names, icon and
 // the screens it is on. Together with the data config it makes the table's resource (createResource.ts), and every generic screen
 // (sidebar, list page, panel, Dashboard, Create, Trash, search, Recent) reads the resources. How to change it: instructions/data-config.md.
 import type { TableName } from '@map/shared'

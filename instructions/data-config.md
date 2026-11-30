@@ -6,9 +6,9 @@ search, Recent) is generic code that reads them. A change to the data structure 
 
 | File | What it says |
 |---|---|
-| `packages/shared/src/data.config.ts` | **Data:** each table's fields, who may access it, list order, list filters, parent link, preview |
-| `app/src/resources/resources.config.ts` | **Screens:** each table's names, icon, panel type, card look, field labels, which screens it is on |
-| `app/src/resources/mock.config.ts` | Tables that have no server table yet (none now: the maps moved to the server, docs/plans/38): same shape as the data config, kept in memory |
+| `packages/map-shared/src/data.config.ts` | **Data:** each table's fields, who may access it, list order, list filters, parent link, preview |
+| `apps/web/src/resources/resources.config.ts` | **Screens:** each table's names, icon, panel type, card look, field labels, which screens it is on |
+| `apps/web/src/resources/mock.config.ts` | Tables that have no server table yet (none now: the maps moved to the server, docs/plans/38): same shape as the data config, kept in memory |
 
 The design is in `docs/plans/26-config-driven-tables.md`. Backend rules that still apply (owner checks, errors, secrets) are in
 `adding-a-resource.md`.
@@ -16,19 +16,19 @@ The design is in `docs/plans/26-config-driven-tables.md`. Backend rules that sti
 ## How it fits together
 
 ```
-packages/shared/src/
+packages/map-shared/src/
 ├── fields.ts         field kinds: field.text(max), field.plainText(max), field.richText(), field.int({min,max}), field.bool(), field.json(schema, start)
 ├── table.ts          defineTables(): names, zod rules (input/update/filter) and types (ItemOf, ListItemOf…) per table; matchesFilter()
 └── data.config.ts    ★ DATA: every table. Types: Item<'notes'>, ListItem<'notes'>, Input<'notes'>, Filter<'notes'>
 
-backend/src/
+apps/api/src/
 ├── lib/ownedTable.ts       a Drizzle table from a config: id, owner, fields, preview, object_type/object_id, dates, archived, order + index
 ├── lib/ownedRepo.ts        list/get/create/update/remove from a config (owner only, order, filters, preview); overrides
 ├── lib/ownedRepo.suite.ts  the tests every table passes (ownedRepo.test.ts runs them for each table)
 ├── db/schema.ts            export const notes = ownedTable(DATA.notes) … one line per table (drizzle-kit reads these)
 └── index.ts                mounts every table at /api/<path> in a loop (GET / · GET /:id · POST / · PATCH /:id · DELETE /:id)
 
-app/src/
+apps/web/src/
 ├── resources/resources.config.ts   ★ RESOURCE_UI: every table's screens (and the mock tables')
 ├── resources/mock.config.ts        MOCK_DATA + MOCK_SEED: tables kept in memory (createMockApi)
 ├── resources/createResource.ts     DATA[name] + RESOURCE_UI[name] → a resource (api, form fields, row names, list order, panel)
@@ -45,7 +45,7 @@ again.
 ## One table in the two files
 
 ```ts
-// packages/shared/src/data.config.ts
+// packages/map-shared/src/data.config.ts
 articles: {
   access: 'owner',                                     // owner | public-owner | public-admin | admin (table.ts)
   order: ORDERED,                                      // { pinned, position }: pinned first, then position, then id
@@ -55,7 +55,7 @@ articles: {
   link: PARENT,                                        // object_type ('project' | 'folder') + object_id: its parent (PARENT names the table of each type)
 },
 
-// app/src/resources/resources.config.ts
+// apps/web/src/resources/resources.config.ts
 articles: {
   panelType: 'article',                                // panel refs and URLs: article:5
   label: 'Article', plural: 'Articles', icon: LuFileText, untitled: 'Untitled article',
@@ -80,8 +80,8 @@ Every table also gets, without listing them: `id`, `user_id` (the owner), `creat
 | `field.bool()` | `integer` 0/1 | boolean | none | `false` |
 | `field.json(schema, start)` | `text NOT NULL` (JSON; Drizzle reads and writes it) | the zod `schema` | none: the table's own page edits it (an article's `infobox`: `shared/src/infobox.ts`) | `start` |
 
-A new kind: add it to `fields.ts` (its zod rule), to `columnOf` in `backend/src/lib/ownedTable.ts` (its column), to `WIDGET_OF` in
-`app/src/resources/createResource.ts` and, if it needs a new widget, to `FIELD_WIDGET_NAMES` (`resources/types.ts`) and
+A new kind: add it to `fields.ts` (its zod rule), to `columnOf` in `apps/api/src/lib/ownedTable.ts` (its column), to `WIDGET_OF` in
+`apps/web/src/resources/createResource.ts` and, if it needs a new widget, to `FIELD_WIDGET_NAMES` (`resources/types.ts`) and
 `FIELD_WIDGETS` (`FieldRenderer.tsx`).
 
 ### Surfaces (where a table shows up)
@@ -106,7 +106,7 @@ Each recipe ends with **Check** (below). Commands run in the folder named.
 
 1. `data.config.ts`: add it to the table's `fields`, e.g. `subtitle: field.text(120)`.
 2. Optional, `resources.config.ts`: `fields: { subtitle: { placeholder: 'Subtitle' } }` (it shows with its kind's widget anyway).
-3. `backend/`: `npx drizzle-kit generate`, read the SQL (one `ALTER TABLE … ADD … DEFAULT …`), apply it (see Database).
+3. `apps/api/`: `npx drizzle-kit generate`, read the SQL (one `ALTER TABLE … ADD … DEFAULT …`), apply it (see Database).
 
 A field added to a table that has rows must have a default: every field kind has one.
 
@@ -131,9 +131,9 @@ gone). 3. Apply it **after** deploying code that no longer sends or reads the fi
 ### Add a table
 
 1. `data.config.ts`: a new entry in `defineTables({ … })`.
-2. `backend/src/db/schema.ts`: `export const <name> = ownedTable(DATA.<name>)` (drizzle-kit only sees exported tables).
+2. `apps/api/src/db/schema.ts`: `export const <name> = ownedTable(DATA.<name>)` (drizzle-kit only sees exported tables).
 3. `resources.config.ts`: its entry in `RESOURCE_UI` (the order there is the sidebar's, the Dashboard's and the Create modal's).
-4. `backend/`: `npx drizzle-kit generate`, read the SQL: it must only create the new table and its index. Apply it, deploy.
+4. `apps/api/`: `npx drizzle-kit generate`, read the SQL: it must only create the new table and its index. Apply it, deploy.
 
 That is all: its routes, tests (the shared suite runs for every table), API calls, lists, form and every screen of its surfaces
 come from the configs. The registry test fails if a table is missing from either file.
@@ -189,8 +189,8 @@ a note stays in its project or folder and is attached to one thing at most.
 
 - **`position` is a string:** a fractional-indexing key (`a0`, `a1`, `a0V`…), compared byte by byte (never `localeCompare`). Lists are
   ordered pinned first, then `position`, then id. Keys of every table compare with each other, so a Dashboard row that mixes tables is
-  sorted with `compareEntries` (`app/src/lib/resource/reorder.ts`).
-- **One place makes keys:** `packages/shared/src/position.ts` (on the `fractional-indexing` library): `positionBetween`, `positionsBetween`,
+  sorted with `compareEntries` (`apps/web/src/lib/resource/reorder.ts`).
+- **One place makes keys:** `packages/map-shared/src/position.ts` (on the `fractional-indexing` library): `positionBetween`, `positionsBetween`,
   `positionAfter`, `positionBefore`, `isPosition`, `comparePositions`, and `positionField` (the contract's rule). Do not make keys anywhere else.
 - **Moving an item writes that row only:** `placement(list, index, moved)` gives the key between the new neighbours (when they have equal
   keys it also gives new keys to the tied run: `fixes`), `moveItem(...)` sends it through the resource's `update` (with the new parent when
@@ -213,7 +213,7 @@ a note stays in its project or folder and is attached to one thing at most.
   unless it falls into its new parent's icon (a move into a project or folder). A surface takes part by marking its elements
   `data-glide="<panelType>:<id>"` and `data-glide-in="sidebar|dashboard"` (sidebar rows, Dashboard cards).
 - **Migration `0008`** turned the integer positions into keys (`a0, a1, …` per user, in the old order) without copying the tables; it is
-  written by hand (drizzle-kit would rebuild every table). Its test runs it on an in-memory SQLite (`backend/src/db/migrations.test.ts`).
+  written by hand (drizzle-kit would rebuild every table). Its test runs it on an in-memory SQLite (`apps/api/src/db/migrations.test.ts`).
 
 ### Saved layouts (the `layouts` table)
 
@@ -221,7 +221,7 @@ a note stays in its project or folder and is attached to one thing at most.
   and its up to four panes as panel keys in `panelA`…`panelD` (`note:5`, `dashboard`, empty = none). Newest first (`order`: neither flag).
   Field options used: `field.text(max, { pattern, default })` and `field.int({ min, max, default })` (`fields.ts`).
 - Its resource shows only in the Trash (`surfaces: { trash: true }`); the sidebar's Layouts section is its own screen
-  (`app/src/features/layouts`). `layoutsStore.ts` turns a row into a `SavedLayout` (`fromRow`) and back (`toFields`), keeps what only this
+  (`apps/web/src/features/layouts`). `layoutsStore.ts` turns a row into a `SavedLayout` (`fromRow`) and back (`toFields`), keeps what only this
   tab knows (the layout last opened, the unsaved changes kept per layout) and makes each change one request through the resource's actions
   (`saveLayout` = create, `updateLayout` = update shown at once and undone on a refusal, `archiveLayout`/`restoreLayout`, `deleteLayout`).
 - Clicking a tile opens its panes through the workspace URL (`/workspace?layout=…&panels=…`): no endpoint of its own; each pane reads
@@ -257,7 +257,7 @@ a note stays in its project or folder and is attached to one thing at most.
 
 ### Something a table does its own way
 
-- **One repo method:** in `backend/src/index.ts`, give that table `ownedRepo(schema.x, DATA.x, { toJson, beforeCreate, beforeUpdate })`.
+- **One repo method:** in `apps/api/src/index.ts`, give that table `ownedRepo(schema.x, DATA.x, { toJson, beforeCreate, beforeUpdate })`.
 - **A route that is not CRUD:** `crudRoutes(…)` returns a Hono router: add `.get('/:id/export', requireAuth, …)` to it, or mount
   a hand-written router like `images` (see `adding-a-resource.md`, "Routes that are not plain CRUD").
 - **Its own panel:** `panel: { load: () => import('…'), fill: true }` in the UI config (the maps' board; the articles' page,
@@ -315,7 +315,7 @@ cd app && npx tsc -b && npx vitest run && npx oxlint src
 ## Rules
 
 - Never accept `userId`, `id`, `createdAt`, `updatedAt` or `preview` from a client: the contract leaves them out (`table.ts`).
-- Do not edit the auth code (`backend/src/auth.ts`, `db/auth-schema.ts`, `middleware/auth.ts`, `app/src/lib/auth-client.ts`,
+- Do not edit the auth code (`apps/api/src/auth.ts`, `db/auth-schema.ts`, `middleware/auth.ts`, `apps/web/src/lib/auth-client.ts`,
   `features/auth/`) for a table change.
 - Do not edit existing migrations; generate a new one.
 - Keep the UI config's order meaningful: it is the order of the sidebar, the Dashboard and the Create modal.

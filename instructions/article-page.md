@@ -6,7 +6,7 @@ article page. The links (the links row, `@`, Autolinker, Private / Public) are i
 ## Where things are
 
 ```
-app/src/features/articles/
+apps/web/src/features/articles/
 ├── ArticlePanel.tsx         the panel (resources.config.ts loads it): not found / a new item / the page once the item is read
 ├── page/                    THE PAGE SHELL (plan 39): state in hooks, one component per part
 │   ├── ArticlePage.tsx      the page's state, putting the parts together
@@ -39,12 +39,12 @@ app/src/features/articles/
 │   └── SectionHandles.tsx   the ⠿ (+ sectionDrag.ts, pure)
 ├── sections/                sectionTypes.ts (THE list of section kinds, its groups, placeSection) · SectionMenu.tsx · useSectionMenu.ts · AddSectionPopover.tsx (the toolbar's and the bottom one)
 └── comments/                THE COMMENTS below the text (plan 37): CommentsSection · CommentCard · CommentModal · commentsStore
-app/src/components/ui/editors/structures.ts   the Word-like structures: places, Tab / Shift+Tab, Enter ends
-app/src/components/ui/editors/blocks.ts       Card, Row / Column, Callout (`<div data-type>`; the server's sanitizer keeps exactly these)
-app/src/components/ui/editors/typeTrigger.ts  a character that opens a menu while typing (`/`, `@`)
-app/src/components/ui/overlays/FloatingAt.tsx a box floating above or below a line of text (the `/` menu, the `@` row)
-app/src/styles/articleBlocks.css              the look of cards, rows and callouts (editor and static text alike)
-app/src/lib/localStore.ts    the mock stores' base: a JSON value on this device that screens watch
+apps/web/src/components/ui/editors/structures.ts   the Word-like structures: places, Tab / Shift+Tab, Enter ends
+apps/web/src/components/ui/editors/blocks.ts       Card, Row / Column, Callout (`<div data-type>`; the server's sanitizer keeps exactly these)
+apps/web/src/components/ui/editors/typeTrigger.ts  a character that opens a menu while typing (`/`, `@`)
+apps/web/src/components/ui/overlays/FloatingAt.tsx a box floating above or below a line of text (the `/` menu, the `@` row)
+apps/web/src/styles/articleBlocks.css              the look of cards, rows and callouts (editor and static text alike)
+apps/web/src/lib/localStore.ts    the mock stores' base: a JSON value on this device that screens watch
 ```
 
 Shared with the whole app (plan 39): `lib/dates.ts` (the date formats), `lib/keepFocus.ts` (`onMouseDown={keepFocus}`: a control that leaves

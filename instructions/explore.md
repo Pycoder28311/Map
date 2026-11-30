@@ -15,14 +15,14 @@ The design is in `docs/plans/41-explore-public-objects.md`.
 ## Where things are
 
 ```
-packages/shared/src/data.config.ts   `explore: true` on the four tables; EXPLORABLE
-packages/shared/src/explore.ts       exploreFilter (q, type), ExploreItem
-backend/src/lib/ownedTable.ts        <table>_explore_idx (visibility, archived, created_at, id) on explorable tables
-backend/drizzle/0019_*               those four indexes (CREATE INDEX only)
-backend/src/resources/explore/       GET /api/explore (crudRoutes, list only): one query, each table through its own index (UNION ALL)
-app/src/features/explore/            useExplore (address ↔ search, paging), ExploreCard (CardFace, readOnly)
-app/src/pages/Explore/ExplorePage.tsx
-app/src/components/layout/sidebar/ExploreLink.tsx
+packages/map-shared/src/data.config.ts   `explore: true` on the four tables; EXPLORABLE
+packages/map-shared/src/explore.ts       exploreFilter (q, type), ExploreItem
+apps/api/src/lib/ownedTable.ts        <table>_explore_idx (visibility, archived, created_at, id) on explorable tables
+apps/api/drizzle/0019_*               those four indexes (CREATE INDEX only)
+apps/api/src/resources/explore/       GET /api/explore (crudRoutes, list only): one query, each table through its own index (UNION ALL)
+apps/web/src/features/explore/            useExplore (address ↔ search, paging), ExploreCard (CardFace, readOnly)
+apps/web/src/pages/Explore/ExplorePage.tsx
+apps/web/src/components/layout/sidebar/ExploreLink.tsx
 ```
 
 ## Making another table explorable

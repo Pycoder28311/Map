@@ -9,8 +9,8 @@ For setting up the backend (new project, new machine, new Cloudflare account), s
 
 ```
 Map/
-├── packages/shared/src/      zod schemas + types shared with the app, APP_NAME (no server code)
-└── backend/src/
+├── packages/map-shared/src/      zod schemas + types shared with the app, APP_NAME (no server code)
+└── apps/api/src/
     ├── lib/                  CORE: the same in every project
     │   ├── crud.ts           crudRoutes(): access modes + filters + pagination + validation + 404s
     │   │                     + toCtx(), ownedOrAdmin(), isAdmin(), hasChanges()
@@ -68,7 +68,7 @@ mandatory (`400` without it).
 **Lighter lists:** `Repo<Create, Update, Out, Filter, ListItem>`. When list rows should carry less than
 `get()` (summaries in lists, everything on `GET /:id`), set `ListItem` to the smaller type.
 
-Every error answers `{ code, message, details? }` with a code from `packages/shared/src/errors.ts`.
+Every error answers `{ code, message, details? }` with a code from `packages/map-shared/src/errors.ts`.
 CSRF protection and rate limiting apply automatically to everything under `/api`.
 
 ## Fields that hold formatted text (HTML)
@@ -76,7 +76,7 @@ CSRF protection and rate limiting apply automatically to everything under `/api`
 Declare the field with `field.richText()` in `data.config.ts`: every route validates its input with the contract, so the text is
 length-limited (`RICH_TEXT_MAX`) and cleaned to the allowed tags, attributes and links (`sanitize-html.ts`) before the repo sees it.
 Show it in the app with `RichTextField` (`editable={false}` to read); never with `dangerouslySetInnerHTML` (lint error). The rules live
-in `rich-text-policy.ts`; the website's CSP is `app/public/_headers`.
+in `rich-text-policy.ts`; the website's CSP is `apps/web/public/_headers`.
 
 Pictures in such a text are `<img>` tags of images uploaded through `/api/images`: the sanitizer keeps only those (their address must
 be a stored image's). Nothing deletes the files when a picture leaves the text or the row is removed, so they stay in R2 and the
@@ -84,7 +84,7 @@ be a stored image's). Nothing deletes the files when a picture leaves the text o
 
 Lists should not send the whole text: `preview: '<field>'` in the table's config adds a `preview` column (plain text, `previewOf`),
 written by `ownedRepo` with the field; lists leave the field out and send the preview. Rows made before the column existed:
-`npm run backfill:previews -- --local|--remote --table <table> --column <field>` (in `backend/`).
+`npm run backfill:previews -- --local|--remote --table <table> --column <field>` (in `apps/api/`).
 
 ## Relationships
 
@@ -176,15 +176,15 @@ for admin actions), throw `HttpError` with a code for errors, and mount it the s
 - **Errors:** throw `HttpError(status, code, message)` with a code from the shared `ERROR_CODES`
   (add new codes there). Unexpected errors are logged and answered as `INTERNAL`.
 - **No domains in code.** URLs come from the environment (`backend-setup.md`); the app name is
-  `APP_NAME` in `packages/shared/src/app.ts`.
+  `APP_NAME` in `packages/map-shared/src/app.ts`.
 - **New variables or bindings:** add them to `wrangler.jsonc` (production), `.dev.vars` and
   `.dev.vars.example` (local) **and** to the schema in `lib/env.ts`, then `npm run cf-typegen` in
-  `backend/`.
+  `apps/api/`.
 - **Migrations:** apply every new migration with both `--local` and `--remote`, and commit `drizzle/`.
 
 ## Checklist (a table through the data config)
 
-- [ ] Entry in `packages/shared/src/data.config.ts`, line in `backend/src/db/schema.ts`, entry in `app/src/resources/resources.config.ts`
+- [ ] Entry in `packages/map-shared/src/data.config.ts`, line in `apps/api/src/db/schema.ts`, entry in `apps/web/src/resources/resources.config.ts`
 - [ ] Migration generated, read (only the new table), applied locally and remotely
 - [ ] Checks pass: `npx tsc --noEmit` + `npx vitest run` in `packages/shared` and `backend`; `npx tsc -b` + `npx vitest run` in `app`
 - [ ] Deployed

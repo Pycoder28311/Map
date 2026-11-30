@@ -27,7 +27,7 @@ import { crudRoutes } from './lib/crud'
 import { ownedRepo, type RepoOverrides } from './lib/ownedRepo'
 
 // Only /api/* and /images/* reach this code (wrangler.jsonc run_worker_first);
-// every other path is the website from app/dist
+// every other path is the website from apps/web/dist
 const app = new Hono<AppEnv>()
 
 // Fails loudly (500 SERVER_MISCONFIGURED) when variables or bindings are missing

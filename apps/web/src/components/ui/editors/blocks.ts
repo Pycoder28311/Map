@@ -1,5 +1,5 @@
 // The article's boxes of blocks (docs/plans/36): a card, a row of columns side by side, and a callout with a tone. Written as
-// `<div data-type="…">`, the only `div`s the server keeps besides the checklist's (packages/shared/src/sanitize-html.ts: a change of the
+// `<div data-type="…">`, the only `div`s the server keeps besides the checklist's (packages/map-shared/src/sanitize-html.ts: a change of the
 // markup here needs its rule there). Their look is styles/articleBlocks.css, read from the same attributes, so the static text looks the same.
 import { mergeAttributes, Node, type Editor } from '@tiptap/core'
 

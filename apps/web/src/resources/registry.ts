@@ -1,5 +1,5 @@
 // Every table the app shows through the generic screens (sidebar, list page, panel, Dashboard, Create, Trash, search, Recent), made
-// from the two configs: packages/shared/src/data.config.ts (data) and resources.config.ts (UI). A new table is added there, not here.
+// from the two configs: packages/map-shared/src/data.config.ts (data) and resources.config.ts (UI). A new table is added there, not here.
 import { DATA, TABLE_NAMES } from '@map/shared'
 import { createElement, lazy } from 'react'
 import type { PanelRegistry } from '../features/workspace/types'
