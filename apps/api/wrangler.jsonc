@@ -54,7 +54,16 @@
     // Sign-up sends a confirmation link, and the account can sign in only after it is opened: nobody
     // can register someone else's email, and sign-up no longer reveals which emails have an account.
     // Needs email (RESEND_API_KEY + EMAIL_FROM). true = on (≈ 1 more write per sign-up, 1 email)
-    "EMAIL_VERIFICATION": false
+    "EMAIL_VERIFICATION": false,
+    // Sign-in with a 6-digit code sent by email (existing accounts only, never a sign-up). Needs email.
+    // true = on (the sign-in page offers it: public config emailCodes)
+    "EMAIL_CODES": false,
+    // A native app (desktop, mobile) keeps its session as a token (Authorization: Bearer) instead of a
+    // cookie. Its origin must be in WEB_ORIGINS. true = on
+    "BEARER_TOKENS": false,
+    // Other origins allowed to call the API (CORS, CSRF, Better Auth), comma-separated, e.g.
+    // "tauri://localhost,http://127.0.0.1:5173". Empty = only this site (no CORS at all)
+    "WEB_ORIGINS": ""
   },
 
   "observability": {

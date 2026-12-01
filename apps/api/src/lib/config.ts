@@ -30,6 +30,12 @@ export type AppConfig = {
   filesUrl: string | null
   /** Purging cached CRUD data in every data center. Off until CF_ZONE_ID + CF_PURGE_TOKEN are set */
   purge: { zoneId: string; token: string } | null
+  /** Other origins allowed to call the API (WEB_ORIGINS): CORS, CSRF and Better Auth trust them. Empty: none */
+  webOrigins: string[]
+  /** Sign-in with a 6-digit code by email (EMAIL_CODES, needs email). Off by default */
+  emailCodes: boolean
+  /** Sessions as bearer tokens for native apps (BEARER_TOKENS). Off by default */
+  bearerTokens: boolean
 }
 
 const cache = new WeakMap<object, AppConfig>()
@@ -62,6 +68,11 @@ export function getConfig(env: Bindings): AppConfig {
     uploads: env.FILES !== undefined,
     filesUrl: env.FILES === undefined ? null : (e.FILES_PUBLIC_URL ?? `${e.BETTER_AUTH_URL}/api/files`),
     purge: e.CF_ZONE_ID && e.CF_PURGE_TOKEN ? { zoneId: e.CF_ZONE_ID, token: e.CF_PURGE_TOKEN } : null,
+    webOrigins: e.WEB_ORIGINS.split(',')
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter((o) => o && o !== url.origin),
+    emailCodes: e.EMAIL_CODES,
+    bearerTokens: e.BEARER_TOKENS,
   }
   cache.set(env, config)
   return config

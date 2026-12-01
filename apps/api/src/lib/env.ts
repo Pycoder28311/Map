@@ -55,6 +55,13 @@ const envSchema = z
     PASSWORD_BREACH_CHECK: z.preprocess(emptyAsUndefined, z.enum(['on', 'off']).default('on')),
     SECURITY_LOG: flag,
     EMAIL_VERIFICATION: flag,
+    EMAIL_CODES: flag,
+    BEARER_TOKENS: flag,
+    /** Other origins allowed to call the API, comma-separated (scheme://host[:port], e.g. tauri://localhost) */
+    WEB_ORIGINS: z
+      .string()
+      .default('')
+      .refine((v) => v.split(',').map((o) => o.trim()).filter(Boolean).every((o) => /^[a-z][a-z0-9+.-]*:\/\/[^\s/,]+\/?$/i.test(o)), 'origins are scheme://host[:port], comma-separated'),
     DB: binding,
     AUTH_STRICT: binding,
     AUTH_EMAIL: binding,
@@ -70,6 +77,10 @@ const envSchema = z
     // Confirmation links are emails: the switch needs email set up
     if (env.EMAIL_VERIFICATION && (env.RESEND_API_KEY === undefined || env.EMAIL_FROM === undefined)) {
       ctx.addIssue({ code: 'custom', path: ['EMAIL_VERIFICATION'], message: 'needs RESEND_API_KEY and EMAIL_FROM' })
+    }
+    // sign-in codes are emails too
+    if (env.EMAIL_CODES && (env.RESEND_API_KEY === undefined || env.EMAIL_FROM === undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['EMAIL_CODES'], message: 'needs RESEND_API_KEY and EMAIL_FROM' })
     }
     // A public site must have the Turnstile bot check: without it, many-IP attacks on sign-in and
     // sign-up only meet per-IP limits. Local development (http://localhost) may run without it.

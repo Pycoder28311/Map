@@ -5,11 +5,11 @@ import { passkey } from '@better-auth/passkey'
 import type { BetterAuthOptions } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api'
-import { admin, captcha, haveIBeenPwned } from 'better-auth/plugins'
+import { admin, bearer, captcha, emailOTP, haveIBeenPwned } from 'better-auth/plugins'
 import { and, eq } from 'drizzle-orm'
 import type { Db } from '../db'
 import * as schema from '../db/schema'
-import { resetPasswordEmail, verifyEmailEmail } from '../emails'
+import { resetPasswordEmail, signInCodeEmail, verifyEmailEmail } from '../emails'
 import type { AppConfig } from '../lib/config'
 import { sendEmail, type Email } from '../lib/email'
 import { logAuthEvent, signInMethod } from './events'
@@ -44,6 +44,20 @@ const ADMIN_PLUGIN_PATHS = [
 ]
 
 /**
+ * EMAIL_CODES adds Better Auth's emailOTP plugin, which brings these too. Only sending a sign-in code
+ * and signing in with it are used: codes never verify an email, reset a password or change an email.
+ */
+const EMAIL_CODE_UNUSED_PATHS = [
+  '/email-otp/change-email',
+  '/email-otp/check-verification-otp',
+  '/email-otp/request-email-change',
+  '/email-otp/request-password-reset',
+  '/email-otp/reset-password',
+  '/email-otp/verify-email',
+  '/forget-password/email-otp',
+]
+
+/**
  * Better Auth endpoints this site never uses. They answer 404 (src/index.ts, before Better Auth, and
  * Better Auth's own disabledPaths). Everything Better Auth defines is either here or in the list of
  * used endpoints in test/auth-endpoints.test.ts, so an upgrade that adds an endpoint fails that test.
@@ -65,6 +79,7 @@ const NEVER_USED_PATHS = [
   // Every endpoint of Better Auth's admin plugin (ADMIN_PLUGIN_PATHS below): the plugin is kept only
   // for the user's role / ban fields and for refusing sign-in to banned users
   ...ADMIN_PLUGIN_PATHS,
+  ...EMAIL_CODE_UNUSED_PATHS,
 ]
 
 /** Need email (RESEND_API_KEY + EMAIL_FROM). Plus /reset-password/:token (isDisabledAuthPath) */
@@ -83,6 +98,7 @@ export function disabledAuthPaths(config: AppConfig): string[] {
     ...(config.email ? [] : EMAIL_PATHS),
     ...(config.emailVerification ? [] : VERIFICATION_PATHS),
     ...(config.google ? [] : GOOGLE_PATHS),
+    ...(config.emailCodes && config.email ? [] : CODE_PATHS),
   ]
 }
 
@@ -140,8 +156,19 @@ export const CAPTCHA_PATHS = [
   '/send-verification-email', // sends an email (EMAIL_VERIFICATION on)
 ] as const
 
+/** EMAIL_CODES: sending a sign-in code, and signing in with it (404 while off) */
+const CODE_PATHS = ['/email-otp/send-verification-otp', '/sign-in/email-otp']
+
 /** Actions that name an account by email: 5/min per email, against many-IP attacks */
-const EMAIL_LIMITED_PATHS = new Set(['/sign-in/email', '/sign-up/email', '/request-password-reset', '/send-verification-email'])
+const EMAIL_LIMITED_PATHS = new Set([
+  '/sign-in/email',
+  '/sign-up/email',
+  '/request-password-reset',
+  '/send-verification-email',
+  // EMAIL_CODES: sending a code, and signing in with one (6 digits: also limited per email against guessing)
+  '/email-otp/send-verification-otp',
+  '/sign-in/email-otp',
+])
 
 /** A user's name as stored: trimmed, 1–60 characters */
 function checkedName(name: string) {
@@ -237,7 +264,8 @@ export function authOptions({ config, db, background, emailLimit, deleteUserFile
     baseURL: config.baseURL,
     basePath: '/api/auth',
     secret: undefined, // set by auth/index.ts from the BETTER_AUTH_SECRET secret
-    trustedOrigins: [config.origin],
+    // WEB_ORIGINS: a native app, local development
+    trustedOrigins: [config.origin, ...config.webOrigins],
     database: drizzleAdapter(db, { provider: 'sqlite', schema, transaction: false }),
 
     // Better Auth's own limiter keeps counts in memory, which isn't shared between Worker instances.
@@ -464,12 +492,29 @@ export function authOptions({ config, db, background, emailLimit, deleteUserFile
       // Cloudflare Turnstile on the actions bots abuse (only when its keys are set): everything that
       // checks a password, sends an email, or writes to D1 before anyone is signed in (the passkey
       // challenge, Google's sign-in state)
+      // EMAIL_CODES: a 6-digit code by email signs in an EXISTING account (never a sign-up)
+      ...(config.emailCodes && emailOn
+        ? [
+            emailOTP({
+              otpLength: 6,
+              expiresIn: 10 * 60,
+              disableSignUp: true,
+              sendVerificationOTP: async ({ email, otp, type }) => {
+                if (type === 'sign-in') send({ to: email, ...signInCodeEmail(config, otp) })
+              },
+            }),
+          ]
+        : []),
+      // BEARER_TOKENS: a native app keeps its session as a token (Authorization: Bearer), not a cookie;
+      // sign-in answers carry it in `set-auth-token`, readable only by WEB_ORIGINS (CORS, src/index.ts)
+      ...(config.bearerTokens ? [bearer()] : []),
       ...(config.turnstile
         ? [
             captcha({
               provider: 'cloudflare-turnstile',
               secretKey: config.turnstile.secretKey,
-              endpoints: [...CAPTCHA_PATHS],
+              // EMAIL_CODES: sending a code is checked too (it sends an email to whoever is typed)
+              endpoints: [...CAPTCHA_PATHS, ...(config.emailCodes && emailOn ? ['/email-otp/send-verification-otp'] : [])],
             }),
           ]
         : []),

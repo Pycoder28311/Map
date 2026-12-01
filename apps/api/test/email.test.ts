@@ -30,6 +30,9 @@ const config: AppConfig = {
   emailVerification: false,
   uploads: false,
   filesUrl: null,
+  emailCodes: false,
+  webOrigins: [],
+  bearerTokens: false,
   purge: null,
 }
 

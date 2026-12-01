@@ -35,6 +35,8 @@ const EMAIL = ['/request-password-reset', '/reset-password', '/reset-password/:t
 const VERIFICATION = ['/send-verification-email', '/verify-email']
 /** Only with Google (GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET) (3) */
 const GOOGLE = ['/sign-in/social', '/callback/:id', '/error']
+/** Only with EMAIL_CODES on (needs email): sending a sign-in code, and signing in with it (2) */
+const CODES = ['/email-otp/send-verification-otp', '/sign-in/email-otp']
 
 const combos = [
   { name: 'email + Google', email: true, google: true, verification: false, count: 23 },
@@ -42,6 +44,8 @@ const combos = [
   { name: 'email only', email: true, google: false, verification: false, count: 20 },
   { name: 'Google only', email: false, google: true, verification: false, count: 20 },
   { name: 'neither', email: false, google: false, verification: false, count: 17 },
+  // EMAIL_CODES: its 2 endpoints, and none of the emailOTP plugin's others (they answer 404)
+  { name: 'email + sign-in codes', email: true, google: false, verification: false, codes: true, count: 22 },
 ]
 
 type Combo = (typeof combos)[number]
@@ -51,6 +55,7 @@ const envFor = (c: Combo) =>
     ...(c.email && { RESEND_API_KEY: 're_test', EMAIL_FROM: 'Test <no-reply@example.com>' }),
     ...(c.google && { GOOGLE_CLIENT_ID: 'test-client-id', GOOGLE_CLIENT_SECRET: 'test-client-secret' }),
     ...(c.verification && { EMAIL_VERIFICATION: 'true' }),
+    ...('codes' in c && c.codes && { EMAIL_CODES: 'true' }),
   }) as typeof env
 
 /** A real request path for an endpoint path (variable parts filled in) */
@@ -72,6 +77,7 @@ describe('Better Auth endpoints: only the used ones answer', () => {
       ...(combo.email ? EMAIL : []),
       ...(combo.verification ? VERIFICATION : []),
       ...(combo.google ? GOOGLE : []),
+      ...('codes' in combo && combo.codes ? CODES : []),
     ].sort()
 
     it(`${combo.name}: exactly ${combo.count} endpoints reachable`, () => {

@@ -16,6 +16,8 @@ const STRICT_PATHS = new Set([
   '/api/auth/passkey/verify-authentication', // passkey sign-in
   '/api/auth/passkey/verify-registration', // adding a passkey (may check the password)
   '/api/auth/passkey/delete-passkey', // removing one (may check the password)
+  '/api/auth/email-otp/send-verification-otp', // EMAIL_CODES: sending a sign-in code
+  '/api/auth/sign-in/email-otp', // EMAIL_CODES: signing in with one
 ])
 
 /**

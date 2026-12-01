@@ -18,7 +18,7 @@ development and deploy commands.
 | Admin role | a user whose email is in `ADMIN_EMAILS` and **proven**: signed in with Google, opened a password-reset link, or (EMAIL_VERIFICATION) the confirmation link |
 | Admin **power** (admin pages and API) | the admin signed in **with a passkey** less than 12 hours ago (`packages/shared/src/admin.ts`) |
 
-Sign-in never sends email (no sign-in codes). Sign-up sends one only with `EMAIL_VERIFICATION` on.
+Sign-in sends email only with `EMAIL_CODES` on (a sign-in code). Sign-up sends one only with `EMAIL_VERIFICATION` on.
 Changing the email address is not offered; deleting the account needs the password.
 Session lengths, link lifetimes and other limits: `packages/shared/src/site.ts`.
 
@@ -52,6 +52,15 @@ Optional features switch on by setting their values — no code change. Half of 
 |---|---|
 | `false` (default) | Sign-up signs in right away; `send-verification-email` and `verify-email` answer 404 |
 | `true` (needs `RESEND_API_KEY` + `EMAIL_FROM`, or the Worker refuses to start) | Sign-up emails a link (6 writes, no session yet); opening it confirms the email and signs in (≈5 writes). Sign-in before that: "confirm your email first", with "send the link again" (Turnstile, 5/min per email). Sign-up answers the same whether the email exists or not. Daily: accounts never confirmed and never used are deleted after 7 days (`site.ts`) |
+
+For a site with a **native app** (desktop, mobile) three more switches, all off by default, also in
+`wrangler.jsonc` (`test/switches.test.ts`):
+
+| Switch | Effect when on |
+|---|---|
+| `WEB_ORIGINS` (e.g. `"tauri://localhost,http://127.0.0.1:5173"`) | These origins may call the API: CORS answers them (and only them), CSRF and Better Auth trust them, even cross-site. Empty (default): only the site itself, no CORS at all. A malformed list stops the Worker (500) instead of trusting the wrong thing |
+| `BEARER_TOKENS: true` | A native app keeps its session as a token: sign-in answers carry `set-auth-token` (readable by `WEB_ORIGINS`), and `Authorization: Bearer <token>` is a session. Off: tokens are ignored |
+| `EMAIL_CODES: true` (needs `RESEND_API_KEY` + `EMAIL_FROM`) | Sign-in with a 6-digit code by email, for existing accounts only (never a sign-up), valid 10 minutes: `POST /api/auth/email-otp/send-verification-otp` and `/sign-in/email-otp` (AUTH_STRICT per IP, AUTH_EMAIL per email, Turnstile on sending). The plugin's other endpoints answer 404. The public config says `emailCodes: true` |
 
 **Attack trail.** Every refused request that may be an attack (rate limits, changes sent from other
 websites, admin probes, wrong passwords, failed Turnstile) writes one JSON line to Workers Logs

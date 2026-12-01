@@ -39,6 +39,18 @@ export const resetPasswordEmail = ({ appName }: AppConfig, url: string): Content
   html: layout(appName, ['Someone asked to reset your password. The link is valid for 1 hour.'], { label: 'Choose a new password', url }, "If you didn't ask for this, you can ignore this email. Your password stays the same."),
 })
 
+/** EMAIL_CODES: the 6-digit sign-in code */
+export const signInCodeEmail = ({ appName }: AppConfig, otp: string): Content => ({
+  subject: `Your ${appName} sign-in code`,
+  text: `Your code is ${otp}. It expires in 10 minutes.\n\nIf you didn't try to sign in, you can ignore this email.`,
+  html: layout(
+    appName,
+    [`Your code is <strong style="font-size:22px;letter-spacing:4px">${escape(otp)}</strong>`, 'It expires in 10 minutes.'],
+    undefined,
+    "If you didn't try to sign in, you can ignore this email.",
+  ),
+})
+
 /**
  * A plain message for any feature: a subject, a few lines and an optional button. Every value is
  * escaped, so text that came from users (names, titles) can't add HTML or links of its own.

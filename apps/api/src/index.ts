@@ -2,6 +2,7 @@ import { site } from '@backendformat/shared'
 import { and, eq, lt, notExists, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
 import type { JSONParsed } from 'hono/utils/types'
@@ -28,9 +29,23 @@ import { me } from './routes/me'
 // are served by servePage(): the React build's index.html with the public config written into it
 const app = new Hono<AppEnv>().basePath('/api')
 
-// Order matters: config check → headers → CSRF → rate limits → routes
+// Order matters: config check → headers → CORS (WEB_ORIGINS only) → CSRF → rate limits → routes
 app.use(checkEnv)
 app.use(secureHeaders())
+// WEB_ORIGINS (off by default): other origins may call the API — a native app, local development. The
+// site itself is same-origin and needs no CORS. Before CSRF, so a refusal can still be read by them
+app.use(async (c, next) => {
+  const { webOrigins, bearerTokens } = getConfig(c.env)
+  if (webOrigins.length === 0) return next()
+  return cors({
+    origin: (origin) => (webOrigins.includes(origin) ? origin : null),
+    credentials: true,
+    allowHeaders: ['Content-Type', 'Authorization', 'x-captcha-response'],
+    allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    exposeHeaders: bearerTokens ? ['set-auth-token'] : [],
+    maxAge: 600, // browsers reuse the OPTIONS answer for 10 minutes
+  })(c, next)
+})
 app.use(csrfProtection)
 app.use(rateLimit)
 
