@@ -68,6 +68,17 @@ describe('index planning rules', () => {
     expect(() => table('x9', { id: id(), userId: ownerId(), a: integer('a').notNull() }, { owner: 'userId', lists: [{ sort: 'a', dir: 'desc', then: [{ key: 'id', dir: 'asc' }] }] })).toThrow(/can't be a "then" key/)
     expect(() => table('x6', { id: id(), userId: ownerId(), archived: archived(), n: integer('n').notNull() }, { owner: 'userId', trash: 'archived', lists: [{ filter: ['archived'], sort: 'n' }] })).toThrow(/every list filters by it/)
   })
+  it('ref(): cascade is NOT NULL unless notNull: false (an optional link that goes with its row)', async () => {
+    const { table, id, ref } = await import('../../src/lib/crud/table')
+    const { getTableColumns } = await import('drizzle-orm')
+    const node = table(
+      'x_tree',
+      { id: id(), rootId: ref('root_id', (): never => node.id as never, 'cascade'), parentId: ref('parent_id', (): never => node.id as never, 'cascade', { notNull: false }) },
+      { lists: [] },
+    )
+    const c = getTableColumns(node)
+    expect([c.rootId.notNull, c.parentId.notNull]).toEqual([true, false])
+  })
   it('extra: CHECKs and hand-written indexes next to the generated ones', async () => {
     const { table, id, ownerId } = await import('../../src/lib/crud/table')
     const { integer, check, uniqueIndex, getTableConfig } = await import('drizzle-orm/sqlite-core')
