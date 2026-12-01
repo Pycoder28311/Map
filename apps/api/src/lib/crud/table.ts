@@ -41,6 +41,13 @@ export type TableOptions<K extends string = string> = {
   lists: readonly ListSpec<K>[]
   /** Column groups that must be unique, e.g. [['userId', 'slug']] */
   unique?: readonly (readonly K[])[]
+  /**
+   * The Trash: a boolean column (made with archived()) that marks rows moved to the Trash. Every list
+   * then shows only the rows NOT in the Trash, unless the request asks `?<column>=true` (the Trash
+   * itself). The column is added to every list's index (right after the owner), so both stay indexed.
+   * Moving a row to the Trash and back is a normal update of the column; `remove` deletes for good.
+   */
+  trash?: K
 }
 
 /** An index to create: column KEYS (TypeScript names), in order */
@@ -93,6 +100,9 @@ export function ref(name: string, target: () => AnySQLiteColumn, onDelete: OnDel
   return col
 }
 
+/** The Trash flag (TableOptions.trash): false = a normal row, true = in the Trash */
+export const archived = (name = 'archived') => integer(name, { mode: 'boolean' }).notNull().default(false)
+
 export const createdAt = () =>
   integer('created_at', { mode: 'timestamp_ms' })
     .notNull()
@@ -122,10 +132,12 @@ const startsWith = (long: string[], short: string[]) => short.every((c, i) => lo
  */
 export function planIndexes(options: TableOptions, foreignKeys: string[]): IndexPlan[] {
   const owner = options.owner && (options.listScope ?? 'owner') === 'owner' ? [options.owner] : []
+  const trash = options.trash ? [options.trash] : []
   const plans: IndexPlan[] = []
   for (const list of options.lists) {
-    const start = list.ownerFromFilter ? [] : owner
-    plans.push({ columns: uniq([...start, ...(list.filter ?? []), list.sort, 'id']), unique: false })
+    // the Trash flag is an equality filter of every list: right after the owner (or the own-rows link)
+    const equal = list.ownerFromFilter ? [...(list.filter ?? []), ...trash] : [...owner, ...trash, ...(list.filter ?? [])]
+    plans.push({ columns: uniq([...equal, list.sort, 'id']), unique: false })
   }
   for (const group of options.unique ?? []) plans.push({ columns: [...group], unique: true })
   for (const fk of foreignKeys) plans.push({ columns: [fk], unique: false })
@@ -183,6 +195,14 @@ export function table<TName extends string, TColumns extends Record<string, SQLi
     }
   }
   for (const group of options.unique ?? []) for (const c of group) check(c, 'unique')
+  if (options.trash) {
+    check(options.trash, 'trash')
+    if (options.trash === options.owner) throw new Error(`table('${name}'): the owner column can't be the trash column`)
+    for (const list of options.lists) {
+      if (list.filter?.includes(options.trash)) throw new Error(`table('${name}'): "${options.trash}" is the trash column: every list filters by it already`)
+      if (list.ownerFromFilter) throw new Error(`table('${name}'): ownerFromFilter can't be combined with trash`)
+    }
+  }
 
   const foreignKeys = keys.filter((k) => FOREIGN_KEY_BUILDERS.has(columns[k]!))
   const plans = planIndexes(options, foreignKeys)
@@ -198,6 +218,10 @@ export function table<TName extends string, TColumns extends Record<string, SQLi
   for (const list of options.lists) {
     // cursor pagination compares values: a sort column with empty (NULL) values would skip rows
     if (!built[list.sort]!.notNull) throw new Error(`table('${name}'): sort column "${list.sort}" must be NOT NULL`)
+  }
+  if (options.trash) {
+    const col = built[options.trash]!
+    if (col.columnType !== 'SQLiteBoolean' || !col.notNull) throw new Error(`table('${name}'): trash column "${options.trash}" must be a NOT NULL boolean (archived())`)
   }
   TABLE_INFO.set(t, { name, options, foreignKeys, indexes: plans })
   CRUD_TABLE_NAMES.add(name)

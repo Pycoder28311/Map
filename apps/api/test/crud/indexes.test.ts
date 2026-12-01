@@ -30,6 +30,13 @@ describe('index planning rules', () => {
     expect(cols(planIndexes({ owner: 'userId', lists: [{ sort: 'name' }], unique: [['userId', 'name']] }, ['userId']))).toEqual(['U:userId,name'])
     expect(cols(planIndexes({ lists: [{ filter: ['a'], sort: 'b' }] }, ['a']))).toEqual(['a,b,id'])
   })
+  it('trash: the Trash flag follows the owner in every list index', () => {
+    expect(cols(planIndexes({ owner: 'userId', trash: 'archived', lists: [{ sort: 'createdAt' }, { filter: ['projectId'], sort: 'title' }] }, ['userId', 'projectId']))).toEqual([
+      'userId,archived,createdAt,id',
+      'userId,archived,projectId,title,id',
+      'projectId',
+    ])
+  })
   it('refuses unsafe table definitions', async () => {
     const { table, id, ownerId } = await import('../../src/lib/crud/table')
     const { text, integer } = await import('drizzle-orm/sqlite-core')
@@ -42,6 +49,10 @@ describe('index planning rules', () => {
     expect(() =>
       table('x4', { id: id(), userId: ownerId(), n: integer('n').notNull(), k: text('k').notNull() }, { owner: 'userId', lists: [{ filter: ['k'], sort: 'n', ownerFromFilter: true }] }),
     ).toThrow(/ownerFromFilter/)
+    // trash: a NOT NULL boolean, never also a list filter or the owner
+    const { archived } = await import('../../src/lib/crud/table')
+    expect(() => table('x5', { id: id(), userId: ownerId(), gone: text('gone').notNull(), n: integer('n').notNull() }, { owner: 'userId', trash: 'gone', lists: [{ sort: 'n' }] })).toThrow(/NOT NULL boolean/)
+    expect(() => table('x6', { id: id(), userId: ownerId(), archived: archived(), n: integer('n').notNull() }, { owner: 'userId', trash: 'archived', lists: [{ filter: ['archived'], sort: 'n' }] })).toThrow(/every list filters by it/)
   })
 })
 
@@ -58,6 +69,8 @@ describe('every declared list of every table uses an index (EXPLAIN QUERY PLAN)'
           const where = and(
             res.access === 'owner' ? visibleRows(res, { id: 'u1' }, { ownerByFilter: list.ownerFromFilter }) : undefined,
             ...(list.filter ?? []).map((f) => eq(c[f]!, c[f]!.columnType === 'SQLiteBoolean' ? true : 'x')),
+            // a table with a Trash: every list filters by it (rows not in the Trash by default)
+            ...(res.meta.info.options.trash ? [eq(c[res.meta.info.options.trash]!, false)] : []),
             afterCursor(sortCol, res.meta.idColumn, dir, { v: sortCol.columnType === 'SQLiteTimestamp' ? 1 : 'm', id: 'i' }),
           )
           const q = db.select({ id: res.meta.idColumn }).from(res.table).where(where).orderBy(...orderFor(sortCol, res.meta.idColumn, dir)).limit(21).toSQL()
@@ -68,7 +81,8 @@ describe('every declared list of every table uses an index (EXPLAIN QUERY PLAN)'
           // …and the index planned for THIS list, not another one that merely avoids sorting
           // (e.g. the owner's "newest" index, which would read all of the user's rows)
           const owner = res.meta.ownerKey && (res.meta.info.options.listScope ?? 'owner') === 'owner' && !list.ownerFromFilter ? [res.meta.ownerKey] : []
-          const wanted = [...new Set([...owner, ...(list.filter ?? []), list.sort, 'id'])]
+          const trash = res.meta.info.options.trash ? [res.meta.info.options.trash] : []
+          const wanted = [...new Set([...owner, ...trash, ...(list.filter ?? []), list.sort, 'id'])]
           const starts = (long: string[], short: string[]) => short.every((k, i) => long[i] === k)
           const planned = res.meta.info.indexes.find((p) => starts(p.columns, wanted) || (p.unique && starts(wanted, p.columns)))!
           const name = `${res.meta.info.name}_${planned.columns.map((k) => c[k]!.name).join('_')}_${planned.unique ? 'unique' : 'idx'}`

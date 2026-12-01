@@ -161,6 +161,29 @@ Redundant indexes are dropped automatically (fewer indexes = fewer writes).
   No `OFFSET`, no `COUNT`: page 500 costs the same as page 1.
 - Sort columns must be NOT NULL. The owner column can't be a filter.
 
+### The Trash (`trash`)
+
+A table whose rows go to a Trash first, and are deleted for good from there:
+
+```ts
+import { archived } from '../lib/crud/table'
+
+export const note = table(
+  'note',
+  { id: id(), userId: ownerId(), title: text('title').notNull(), archived: archived(), createdAt: createdAt() },
+  { owner: 'userId', trash: 'archived', lists: [{ sort: 'createdAt' }] },
+)
+```
+
+- Every list shows the rows **not** in the Trash; `?archived=true` lists the Trash itself
+  (`?archived=false` = the default). Included children (`hasMany`) leave out the ones in the Trash.
+- Moving a row to the Trash and back is a normal update: put `archived: z.boolean()` in the
+  **update** schema (not the create one: a new row is never in the Trash). `remove` deletes for good.
+- The flag is an equality filter of every list, so it is in every list index, right after the
+  owner: `(userId, archived, createdAt, id)`. Don't list it in `filter` yourself (refused).
+- One row can still be opened (`get`) while it is in the Trash, by whoever may see it.
+- The column must be a NOT NULL boolean (`archived()`); not combinable with `ownerFromFilter`.
+
 ---
 
 ## Relations

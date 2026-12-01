@@ -1,7 +1,7 @@
 // TEST-ONLY resources over the example tables (see schema.ts)
 import { z } from 'zod'
 import { belongsTo, defineResource, hasMany, hasOne, manyToMany, type AnyResource } from '../../src/lib/crud'
-import { auditEntry, category, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
+import { auditEntry, category, folder, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
 
 const shortId = z.string().min(1).max(64)
 
@@ -14,8 +14,11 @@ export const projects = defineResource({
   create: projectCreate,
   update: projectCreate.partial(),
   columns: { id: project.id, name: project.name, createdAt: project.createdAt },
-  relations: { notes: hasMany((): AnyResource => notes, { column: note.projectId, limit: 3 }) },
-  includable: ['notes'],
+  relations: {
+    notes: hasMany((): AnyResource => notes, { column: note.projectId, limit: 3 }),
+    folders: hasMany((): AnyResource => folders, { column: folder.projectId, limit: 5 }),
+  },
+  includable: ['notes', 'folders'],
 })
 
 const noteCreate = z
@@ -143,4 +146,17 @@ export const cachedPosts = defineResource({
   serialize: (row, ctx) => ({ ...row, viewer: ctx.user ? 'signed-in' : 'anonymous' }),
 })
 
-export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts]
+/** A table with a Trash: lists show the rows not in it; ?archived=true shows the Trash */
+const folderCreate = z.object({ name: z.string().trim().min(1).max(80), projectId: shortId.nullable().optional() }).strict()
+export const folders = defineResource({
+  name: 'folders',
+  table: folder,
+  access: 'owner',
+  operations: ['list', 'get', 'create', 'update', 'remove'],
+  create: folderCreate,
+  update: folderCreate.extend({ archived: z.boolean() }).partial(),
+  columns: { id: folder.id, name: folder.name, projectId: folder.projectId, archived: folder.archived, createdAt: folder.createdAt },
+  relations: { project: belongsTo((): AnyResource => projects, { column: folder.projectId, linkable: 'owner' }) },
+})
+
+export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders]

@@ -54,10 +54,17 @@ function filterValue(res: AnyResource, key: string, raw: string): SQL {
  */
 export function parseListQuery(res: AnyResource, query: Record<string, string>, forced: Record<string, string> = {}): ListQuery {
   const filterKeys = new Set(res.meta.lists.flatMap((l) => l.filter ?? []))
+  // the Trash (table option `trash`): every list filters by it, the rows NOT in the Trash unless asked
+  const trashKey = res.meta.info.options.trash
   for (const key of Object.keys(query)) {
-    if (!RESERVED.has(key) && !filterKeys.has(key)) throw badRequest(`Unknown parameter "${key}"`)
+    if (!RESERVED.has(key) && !filterKeys.has(key) && key !== trashKey) throw badRequest(`Unknown parameter "${key}"`)
   }
-  const given = { ...Object.fromEntries(Object.entries(query).filter(([k]) => filterKeys.has(k))), ...forced }
+  const trash = trashKey ? (forced[trashKey] ?? query[trashKey] ?? 'false') : undefined
+  if (trash !== undefined && trash !== 'true' && trash !== 'false') throw badRequest(`${trashKey} must be true or false`)
+  const given = {
+    ...Object.fromEntries(Object.entries(query).filter(([k]) => filterKeys.has(k))),
+    ...Object.fromEntries(Object.entries(forced).filter(([k]) => k !== trashKey)),
+  }
   const givenKeys = Object.keys(given).sort().join(',')
 
   const sortRaw = query.sort ?? ''
@@ -84,7 +91,7 @@ export function parseListQuery(res: AnyResource, query: Record<string, string>, 
     list,
     sortColumn: res.meta.allColumns[list.sort]!,
     dir,
-    filters: Object.entries(given).map(([k, v]) => filterValue(res, k, v)),
+    filters: [...(trashKey ? [filterValue(res, trashKey, trash!)] : []), ...Object.entries(given).map(([k, v]) => filterValue(res, k, v))],
     include,
   }
 }

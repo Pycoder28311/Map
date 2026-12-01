@@ -68,11 +68,14 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
       const list = target.meta.lists.find((l) => (l.filter ?? []).length === 1 && l.filter![0] === fkKey)!
       const sortCol = target.meta.allColumns[list.sort]!
       const listVisible = visibleRows(target, ctx.user, { ownerByFilter: list.ownerFromFilter })
+      // children in the Trash are not included (like the list without ?<trash>=true)
+      const trashKey = target.meta.info.options.trash
+      const notTrashed = trashKey ? eq(target.meta.allColumns[trashKey]!, false) : undefined
       const queries = ids.map((pid) =>
         ctx.db
           .select(tsel)
           .from(target.table)
-          .where(and(eq(rel.column, pid), listVisible))
+          .where(and(eq(rel.column, pid), notTrashed, listVisible))
           .orderBy(...orderFor(sortCol, target.meta.idColumn, 'desc'))
           .limit(rel.limit),
       )

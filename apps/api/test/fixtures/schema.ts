@@ -2,7 +2,7 @@
 // they are not in src/db/schema.ts and their migrations live in test/fixtures/drizzle, which no
 // deploy ever applies.
 import { integer, text } from 'drizzle-orm/sqlite-core'
-import { createdAt, id, junction, ownerId, ref, table, updatedAt } from '../../src/lib/crud/table'
+import { archived, createdAt, id, junction, ownerId, ref, table, updatedAt } from '../../src/lib/crud/table'
 
 /** owner-only; one-to-many parent of notes; invoices block its deletion (restrict) */
 export const project = table(
@@ -84,4 +84,18 @@ export const auditEntry = table(
   'audit_entry',
   { id: id(), message: text('message').notNull(), createdAt: createdAt() },
   { lists: [{ sort: 'createdAt' }] },
+)
+
+/** owner-only with a Trash (trash: 'archived'); belongs to a project (optional) */
+export const folder = table(
+  'folder',
+  {
+    id: id(),
+    userId: ownerId(),
+    projectId: ref('project_id', () => project.id, 'set null'),
+    name: text('name').notNull(),
+    archived: archived(),
+    createdAt: createdAt(),
+  },
+  { owner: 'userId', trash: 'archived', lists: [{ sort: 'createdAt' }, { filter: ['projectId'], sort: 'createdAt' }] },
 )
