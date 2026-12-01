@@ -186,11 +186,13 @@ export function planIndexes(options: TableOptions, foreignKeys: string[]): Index
     const redundant =
       !plan.unique &&
       // an index stored in mixed directions serves only its own order: never dropped for another one
+      // (but its leading ascending columns serve a shorter index, e.g. the owner's foreign key)
       !plan.desc &&
       plans.some(
         (other) =>
           other !== plan &&
-          !other.desc &&
+          // a mixed index serves a shorter one only through its leading columns stored ascending
+          (!other.desc || plan.columns.every((c) => !other.desc!.includes(c))) &&
           // a longer index starting with the same columns serves this one too
           ((startsWith(other.columns, plan.columns) &&
             (other.columns.length > plan.columns.length || (other.unique && other.columns.length === plan.columns.length))) ||

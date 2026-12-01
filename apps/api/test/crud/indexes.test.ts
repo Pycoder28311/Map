@@ -47,6 +47,12 @@ describe('index planning rules', () => {
       { columns: ['userId', 'pinned', 'id'], unique: false },
     ])
   })
+  it("a mixed index's leading ascending columns serve a shorter index (the owner's foreign key)", () => {
+    const fixed = { sort: 'pinned', dir: 'desc', then: [{ key: 'position', dir: 'asc' }] } as const
+    expect(cols(planIndexes({ owner: 'userId', lists: [fixed] }, ['userId']))).toEqual(['userId,pinned,position,id'])
+    // a column stored descending can't serve an ascending one
+    expect(cols(planIndexes({ lists: [{ ...fixed, filter: [] }] }, ['pinned']))).toEqual(['pinned,position,id', 'pinned'])
+  })
   it('refuses unsafe table definitions', async () => {
     const { table, id, ownerId } = await import('../../src/lib/crud/table')
     const { text, integer } = await import('drizzle-orm/sqlite-core')
