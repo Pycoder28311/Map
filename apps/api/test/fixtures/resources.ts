@@ -17,8 +17,9 @@ export const projects = defineResource({
   relations: {
     notes: hasMany((): AnyResource => notes, { column: note.projectId, limit: 3 }),
     folders: hasMany((): AnyResource => folders, { column: folder.projectId, limit: 5 }),
+    lightNotes: hasMany((): AnyResource => notesLight, { column: note.projectId, limit: 5 }),
   },
-  includable: ['notes', 'folders'],
+  includable: ['notes', 'folders', 'lightNotes'],
 })
 
 const noteCreate = z
@@ -171,4 +172,16 @@ export const cards = defineResource({
   columns: { id: card.id, title: card.title, pinned: card.pinned, createdAt: card.createdAt },
 })
 
-export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders, cards]
+/** The same notes whose lists leave out the (long) body: listColumns */
+export const notesLight = defineResource({
+  name: 'notes-light',
+  table: note,
+  access: 'owner',
+  operations: ['list', 'get'],
+  create: noteCreate.omit({ tagIds: true }),
+  update: noteCreate.omit({ tagIds: true }).partial(),
+  columns: { id: note.id, title: note.title, body: note.body, projectId: note.projectId, createdAt: note.createdAt },
+  listColumns: ['id', 'title', 'projectId', 'createdAt'],
+})
+
+export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders, cards, notesLight]

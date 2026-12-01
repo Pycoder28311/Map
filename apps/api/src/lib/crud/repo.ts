@@ -7,7 +7,7 @@ import { checkRelations, type AnyResource, type CrudCtx } from './define'
 import { constraintError, notFound } from './errors'
 import { afterCursor, afterKeys, orderFor, orderForKeys, toPage, toPageKeys, type Page } from './pagination'
 import { parseInclude, parseListQuery } from './query'
-import { checkBelongsTo, checkLinks, hidden, includeExtras, loadIncludes, output, selection, type Extras } from './relations'
+import { checkBelongsTo, checkLinks, hidden, includeExtras, listSelection, loadIncludes, output, selection, type Extras } from './relations'
 import { columnsOf } from './table'
 
 type Row = Record<string, unknown>
@@ -56,7 +56,7 @@ export async function list(res: AnyResource, ctx: CrudCtx, query: Record<string,
   const extras: Extras = { ...includeExtras(res, q.include) }
   // the value of every sort key is read with the row (hidden when the resource doesn't return it): the cursor needs it
   const sortProp = (key: string, column: unknown, i: number) => {
-    if (key in res.columns) return key
+    if (res.meta.listKeys.includes(key)) return key
     extras[`__sort${i}`] = hidden(column as never, `__sort${i}`)
     return `__sort${i}`
   }
@@ -65,7 +65,7 @@ export async function list(res: AnyResource, ctx: CrudCtx, query: Record<string,
   const orderBy = q.order ? orderForKeys(q.order.keys) : orderFor(q.sortColumn, res.meta.idColumn, q.dir)
 
   const rows = (await ctx.db
-    .select(selection(res, extras))
+    .select(listSelection(res, extras))
     .from(res.table)
     .where(and(visibleRows(res, ctx.user, { ownerByFilter: q.list.ownerFromFilter }), ...q.filters, after))
     .orderBy(...orderBy)
@@ -73,7 +73,7 @@ export async function list(res: AnyResource, ctx: CrudCtx, query: Record<string,
 
   const page = q.order ? toPageKeys(rows, q.limit, props) : toPage(rows, q.limit, props[0]!)
   const included = await loadIncludes(res, ctx, page.items, q.include)
-  return { items: page.items.map((r, i) => output(res, r, ctx, included[i])), nextCursor: page.nextCursor }
+  return { items: page.items.map((r, i) => output(res, r, ctx, included[i], res.meta.listKeys)), nextCursor: page.nextCursor }
 }
 
 // ── get ───────────────────────────────────────────────────────────────────────

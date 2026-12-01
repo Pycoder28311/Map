@@ -131,6 +131,13 @@ export type ResourceConfig<
   update: U
   /** Exactly what the API returns. A column not listed here is never sent */
   columns: Cols
+  /**
+   * Lists return only these of `columns` (default: all of them): leave out what is heavy and only
+   * needed when one row is opened (a long text, a big JSON). Also for children included as a list
+   * (hasMany, manyToMany). `get`, `create`, `update` and single included rows return every column.
+   * Must include `id`. Typed as the full row: a list's rows simply don't have the other fields.
+   */
+  listColumns?: readonly (keyof Cols & string)[]
   relations?: Rels
   /** Relations allowed in ?include= */
   includable?: readonly (keyof Rels & string)[]
@@ -193,6 +200,8 @@ export type ResourceMeta = {
   linkColumns: Map<string, { name: string; rel: BelongsTo }>
   defaultPageSize: number
   maxPageSize: number
+  /** The keys of `columns` a list returns (listColumns, or every one) */
+  listKeys: string[]
 }
 
 const keyOf = (cols: Record<string, AnySQLiteColumn>, col: AnySQLiteColumn) => Object.keys(cols).find((k) => cols[k] === col)
@@ -252,6 +261,10 @@ export function defineResource<
     if (allColumns[key] !== col) fail(`columns.${key} is not the table's "${key}" column`)
   }
   if (!config.columns.id) fail('columns must include id')
+  if (config.listColumns) {
+    for (const k of config.listColumns) if (!(k in config.columns)) fail(`listColumns: "${k}" is not one of columns`)
+    if (!config.listColumns.includes('id' as never)) fail('listColumns must include id')
+  }
 
   // Writable fields: every schema key is a table column or a many-to-many input; never id/owner
   const relations = (config.relations ?? {}) as Record<string, Relation>
@@ -315,6 +328,7 @@ export function defineResource<
     linkColumns,
     defaultPageSize: Math.min(config.pageSize?.default ?? DEFAULT_PAGE_SIZE, max),
     maxPageSize: max,
+    listKeys: config.listColumns ? [...config.listColumns] : Object.keys(config.columns),
   }
   const cache = config.cache === true ? { maxAge: site.cache.edgeSeconds, browserMaxAge: 0 } : config.cache
   return { ...config, cache, meta }

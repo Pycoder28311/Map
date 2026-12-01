@@ -161,6 +161,21 @@ Redundant indexes are dropped automatically (fewer indexes = fewer writes).
   No `OFFSET`, no `COUNT`: page 500 costs the same as page 1.
 - Sort columns must be NOT NULL. The owner column can't be a filter.
 
+### Lighter list rows (`listColumns`)
+
+```ts
+columns: { id: note.id, title: note.title, body: note.body, createdAt: note.createdAt },
+listColumns: ['id', 'title', 'createdAt'],   // lists leave out the (long) body
+```
+
+- Lists return only these of `columns`; so do children included as a list (`hasMany`,
+  `manyToMany`). `get`, `create`, `update` and single included rows (`belongsTo`, `hasOne`)
+  return every column. Must include `id`; checked when the Worker starts.
+- The column isn't even read for a list (less work in D1 and in the Worker), and the pages that
+  show lists get a fraction of the bytes.
+- Typed as the full row: on a list page, treat the left-out fields as absent (or keep a separate
+  type for list rows in apps/web).
+
 ### Fixed orders (`dir` + `then`)
 
 A list the request can't re-sort, by several columns that may go different ways, e.g. pinned rows

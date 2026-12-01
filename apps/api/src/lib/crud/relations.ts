@@ -14,13 +14,22 @@ export function selection(res: AnyResource, extra: Extras = {}) {
   return { ...res.columns, ...extra } as Extras
 }
 
+/** The select object of a LIST of `res` (its listColumns) + hidden extras */
+export function listSelection(res: AnyResource, extra: Extras = {}) {
+  const cols = res.columns as Record<string, AnySQLiteColumn>
+  return { ...Object.fromEntries(res.meta.listKeys.map((k) => [k, cols[k]!])), ...extra } as Extras
+}
+
 /** A hidden helper column under its own name (never clashes with a returned column of the same name) */
 export const hidden = (col: AnySQLiteColumn, alias: string) => sql<unknown>`${col}`.as(alias)
 
-/** Only the columns the resource returns (drops hidden extras), then its serialize() */
-export function output(res: AnyResource, row: Row, ctx: CrudCtx, included: Row = {}): unknown {
+/**
+ * Only the columns the resource returns (drops hidden extras), then its serialize(). `keys`: the
+ * columns of this answer (a list's: res.meta.listKeys); default every column
+ */
+export function output(res: AnyResource, row: Row, ctx: CrudCtx, included: Row = {}, keys: string[] = Object.keys(res.columns)): unknown {
   const shown: Row = {}
-  for (const key of Object.keys(res.columns)) shown[key] = row[key]
+  for (const key of keys) shown[key] = row[key]
   const full = { ...shown, ...included }
   return res.serialize ? res.serialize(full as never, ctx) : full
 }
@@ -50,6 +59,8 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
     const target = rel.target()
     const visible = visibleRows(target, ctx.user)
     const tsel = selection(target)
+    // children included as a list (hasMany, manyToMany) carry the target's list columns only
+    const lsel = listSelection(target)
     if (rel.kind === 'belongsTo') {
       const fkKey = keyOf(res.meta.allColumns, rel.column)
       const targetIds = [...new Set(rows.map((r) => r[`__fk_${fkKey}`]).filter((v): v is string => typeof v === 'string'))]
@@ -79,7 +90,7 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
       const notTrashed = trashKey ? eq(target.meta.allColumns[trashKey]!, false) : undefined
       const queries = ids.map((pid) =>
         ctx.db
-          .select(tsel)
+          .select(lsel)
           .from(target.table)
           .where(and(eq(rel.column, pid), notTrashed, listVisible))
           .orderBy(...orderBy)
@@ -93,7 +104,7 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
       // key), then each target by id. A plain JOIN let SQLite start from the target table and read
       // every link of every target (measured: 125 rows instead of ~40 for 20 notes)
       const q = ctx.db
-        .select({ ...tsel, __parent: hidden(rel.from, '__parent') })
+        .select({ ...lsel, __parent: hidden(rel.from, '__parent') })
         .from(rel.through)
         .crossJoin(target.table)
         .where(and(inArray(rel.from, ids), eq(target.meta.idColumn, rel.to), visible))
@@ -102,7 +113,7 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
       // many-to-many with a smaller include limit than `max`: one limited query per row (same batch)
       const queries = ids.map((pid) =>
         ctx.db
-          .select(tsel)
+          .select(lsel)
           .from(rel.through)
           .crossJoin(target.table) // junction first, see above
           .where(and(eq(rel.from, pid), eq(target.meta.idColumn, rel.to), visible))
@@ -122,6 +133,7 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
     const answers = all.slice(i, i + plan.queries.length)
     i += plan.queries.length
     const shown = (r: Row) => output(plan.target, r, ctx)
+    const shownInList = (r: Row) => output(plan.target, r, ctx, {}, plan.target.meta.listKeys)
     if (plan.rel.kind === 'belongsTo') {
       const fkKey = keyOf(res.meta.allColumns, plan.rel.column)
       const byId = new Map((answers[0] ?? []).map((r) => [String(r.id), shown(r)]))
@@ -139,10 +151,10 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
       const limit = plan.rel.limit
       rows.forEach((r, n) => {
         const linked = (byParent.get(String(r.id)) ?? []).sort((a, b) => String(a.id).localeCompare(String(b.id))).slice(0, limit)
-        result[n]![plan.name] = linked.map(shown)
+        result[n]![plan.name] = linked.map(shownInList)
       })
     } else {
-      rows.forEach((_, n) => (result[n]![plan.name] = (answers[n] ?? []).map(shown)))
+      rows.forEach((_, n) => (result[n]![plan.name] = (answers[n] ?? []).map(shownInList)))
     }
   }
   return result
