@@ -3,11 +3,12 @@
 // → after hook → serialize. Hooks can't skip or reorder the built-in steps.
 import { and, eq, inArray } from 'drizzle-orm'
 import { assertCanRead, assertCanWrite, changeableRows, visibleRows } from './access'
-import { checkRelations, type AnyResource, type CrudCtx } from './define'
-import { conflict, constraintError, notFound } from './errors'
+import { checkRelations, type AnyResource, type CrudCtx, type RowAccess } from './define'
+import { conflict, constraintError, forbidden, notFound } from './errors'
 import { afterCursor, afterKeys, orderFor, orderForKeys, toPage, toPageKeys, type Page } from './pagination'
 import { parseInclude, parseListQuery } from './query'
 import { checkBelongsTo, checkLinks, hidden, includeExtras, listSelection, loadIncludes, output, selection, type Extras } from './relations'
+import { editableRows, readWithAccess, removeRights } from './share'
 import { columnsOf } from './table'
 
 type Row = Record<string, unknown>
@@ -84,16 +85,25 @@ export async function get(res: AnyResource, ctx: CrudCtx, id: string, includeRaw
   assertCanRead(res, ctx.user)
   checkId(id)
   const include = parseInclude(res, includeRaw)
-  const row = (
-    (await ctx.db
-      .select(selection(res, includeExtras(res, include)))
-      .from(res.table)
-      .where(and(eq(res.meta.idColumn, id), visibleRows(res, ctx.user)))
-      .limit(1)) as Row[]
-  )[0]
+  let row: Row | undefined
+  let access: RowAccess | undefined
+  if (res.meta.shared) {
+    // the row and the caller's right in one query (404 when they may not see it)
+    const found = await readWithAccess(res, ctx, id, includeExtras(res, include))
+    row = found?.row
+    access = found?.access
+  } else {
+    row = (
+      (await ctx.db
+        .select(selection(res, includeExtras(res, include)))
+        .from(res.table)
+        .where(and(eq(res.meta.idColumn, id), visibleRows(res, ctx.user)))
+        .limit(1)) as Row[]
+    )[0]
+  }
   if (!row) throw notFound()
   const [included] = await loadIncludes(res, ctx, [row], include)
-  return output(res, row, ctx, included)
+  return output(res, row, ctx, included, undefined, access)
 }
 
 // ── create ────────────────────────────────────────────────────────────────────
@@ -141,12 +151,29 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
   assertCanWrite(res, ctx.user)
   checkId(id)
   const user = ctx.user!
-  const where = and(eq(res.meta.idColumn, id), changeableRows(res, user))
+  const shared = res.meta.shared
+  // shared: the owner, or an editor of a row not in the Trash — checked again inside the UPDATE
+  const where = and(eq(res.meta.idColumn, id), shared ? editableRows(res, ctx) : changeableRows(res, user))
 
   // 1 read: the row, only if this user may change it (otherwise 404, not "forbidden")
   const version = res.meta.version
   const extras = { ...allExtras(res), ...(version ? { __version: hidden(version.column, '__version') } : {}) }
-  const current = ((await ctx.db.select(selection(res, extras)).from(res.table).where(where).limit(1)) as Row[])[0]
+  let access: RowAccess | undefined
+  let current: Row | undefined
+  if (shared) {
+    const found = await readWithAccess(res, ctx, id, extras)
+    if (!found) throw notFound()
+    // they may see it, so a refusal can say so: readers never change it, editors never the owner's fields
+    if (found.access === 'reader') throw forbidden('You can read this, but not change it.')
+    if (found.access === 'editor') {
+      const ownerField = Object.keys(input).find((k) => input[k] !== undefined && shared.ownerFields.has(k))
+      if (ownerField) throw forbidden(`Only the owner can change "${ownerField}".`)
+    }
+    access = found.access
+    current = found.row
+  } else {
+    current = ((await ctx.db.select(selection(res, extras)).from(res.table).where(where).limit(1)) as Row[])[0]
+  }
   if (!current) throw notFound()
 
   // versioned: the client edited an older version than the row has → nothing is written
@@ -176,7 +203,7 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
       linkWrites.push(ctx.db.insert(rel.through).values(added.map((to) => ({ [key(rel.through, rel.from)]: id, [key(rel.through, rel.to)]: to }))))
   }
 
-  if (Object.keys(changes).length === 0 && linkWrites.length === 0) return output(res, current, ctx)
+  if (Object.keys(changes).length === 0 && linkWrites.length === 0) return output(res, current, ctx, {}, undefined, access)
 
   // versioned: a change of the content makes a new version, written only over the version just read
   // (if someone saved in between, nothing matches: 409 below)
@@ -195,7 +222,7 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
   })
   if (!updated) throw newVersion ? conflict('Someone else saved a newer version. Reload it, then make your change again.') : notFound()
   if (res.hooks?.afterUpdate) await res.hooks.afterUpdate(ctx, updated as never, current as never)
-  return output(res, updated, ctx)
+  return output(res, updated, ctx, {}, undefined, access)
 }
 
 /** Every writable column, hidden, so "did it change?" can be decided without returning it */
@@ -219,10 +246,14 @@ export async function remove(res: AnyResource, ctx: CrudCtx, id: string): Promis
     if (!row) throw notFound()
     await hooks.beforeRemove(ctx, row as never)
   }
-  // links in junction tables and "cascade" children go with it (database rules, same statement)
-  const deleted = await guarded('remove', async () =>
-    ((await ctx.db.delete(res.table).where(where).returning(selection(res))) as Row[])[0],
-  )
+  // links in junction tables and "cascade" children go with it (database rules, same statement);
+  // a shared row's rights go in the same batch, before it (only while the caller owns it)
+  const deleted = await guarded('remove', async () => {
+    const del = ctx.db.delete(res.table).where(where).returning(selection(res))
+    if (!res.meta.shared) return ((await del) as Row[])[0]
+    const [, rows] = (await ctx.db.batch([removeRights(res, ctx, id), del] as never)) as [unknown, Row[]]
+    return rows[0]
+  })
   if (!deleted) throw notFound()
   if (hooks?.afterRemove) await hooks.afterRemove(ctx, deleted as never)
 }

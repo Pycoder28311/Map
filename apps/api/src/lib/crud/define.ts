@@ -8,16 +8,22 @@ import type { z } from 'zod'
 import type { Bindings } from '../../bindings'
 import type { AppEnv } from '../../middleware/auth'
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from './pagination'
-import { columnsOf, tableInfo, type AnyTable, type ListSpec, type TableInfo } from './table'
+import { columnsOf, tableInfo, type AnyTable, type ListSpec, type RightsTable, type TableInfo } from './table'
 
 /**
  * Who may read and write a resource:
  * - owner:        signed in; each user sees and changes only their own rows
+ * - shared:       like owner, and each row may also be opened by the people it is shared with
+ *                 (reader / editor, a rights() table) or by anyone signed in when it is public
+ *                 (`shared.visibility`); editors change it too. Lists, create and remove stay the owner's
  * - public-read:  everyone reads; only admins write
  * - public-owner: everyone reads; signed-in users create; owners change their own rows (admins any)
  * - admin:        only admins read and write
  */
-export type Access = 'owner' | 'public-read' | 'public-owner' | 'admin'
+export type Access = 'owner' | 'shared' | 'public-read' | 'public-owner' | 'admin'
+
+/** What the caller may do with one row of a shared resource (its owner, or the role a right gives) */
+export type RowAccess = 'owner' | 'editor' | 'reader'
 
 /** Which rows of the OTHER table a user may link to: their own, any, or only admins may link */
 export type Linkable = 'owner' | 'public' | 'admin'
@@ -148,6 +154,16 @@ export type ResourceConfig<
    * Neither column is ever written by clients.
    */
   versioned?: { column: string; fields: readonly string[]; editedBy?: string }
+  /**
+   * access 'shared' only: how rows are shared (docs/crud.md, Sharing).
+   * - rights:       the rights() table (one for every shared resource of the site)
+   * - visibility:   a text column: 'public' rows are readable by anyone signed in ('private' = default)
+   * - ownerFields:  columns only the owner writes (an editor sending one: 403) and sees (left out of
+   *                 the others' answers): their own place for the row (pin, position, folder), its Trash
+   *                 flag, its visibility
+   * - editorFields: columns left out of readers' answers
+   */
+  shared?: { rights: RightsTable; visibility?: string; ownerFields?: readonly string[]; editorFields?: readonly string[] }
   relations?: Rels
   /** Relations allowed in ?include= */
   includable?: readonly (keyof Rels & string)[]
@@ -214,6 +230,13 @@ export type ResourceMeta = {
   listKeys: string[]
   /** versioned, resolved: its columns and the content fields */
   version: { column: AnySQLiteColumn; key: string; fields: Set<string>; editedBy: string | null } | null
+  /** shared, resolved */
+  shared: {
+    rights: RightsTable
+    visibility: AnySQLiteColumn | null
+    ownerFields: Set<string>
+    editorFields: Set<string>
+  } | null
 }
 
 const keyOf = (cols: Record<string, AnySQLiteColumn>, col: AnySQLiteColumn) => Object.keys(cols).find((k) => cols[k] === col)
@@ -234,7 +257,7 @@ export function defineResource<
   const fail = (msg: string): never => {
     throw new Error(`defineResource('${config.name}'): ${msg}`)
   }
-  const ACCESS: Access[] = ['owner', 'public-read', 'public-owner', 'admin']
+  const ACCESS: Access[] = ['owner', 'shared', 'public-read', 'public-owner', 'admin']
   if (!ACCESS.includes(config.access)) fail(`unknown access "${String(config.access)}"`)
 
   // operations: required, at least one, known names, no repeats
@@ -264,9 +287,13 @@ export function defineResource<
   const ownerKey = info.options.owner ?? null
   const scope = info.options.listScope ?? (ownerKey ? 'owner' : 'all')
 
-  if ((config.access === 'owner' || config.access === 'public-owner') && !ownerKey) fail(`access "${config.access}" needs table owner (ownerId())`)
-  if (config.access === 'owner' && scope !== 'owner') fail(`access "owner" lists one user's rows: the table needs listScope 'owner'`)
-  if (config.access !== 'owner' && scope === 'owner' && ownerKey)
+  if ((config.access === 'owner' || config.access === 'shared' || config.access === 'public-owner') && !ownerKey)
+    fail(`access "${config.access}" needs table owner (ownerId())`)
+  if ((config.access === 'owner' || config.access === 'shared') && scope !== 'owner')
+    fail(`access "${config.access}" lists one user's rows: the table needs listScope 'owner'`)
+  if (config.access === 'shared' && !config.shared) fail('access "shared" needs `shared: { rights }`')
+  if (config.shared && config.access !== 'shared') fail('`shared` is only for access "shared"')
+  if (config.access !== 'owner' && config.access !== 'shared' && scope === 'owner' && ownerKey)
     fail(`access "${config.access}" lists everyone's rows: set listScope: 'all' on the table so its indexes match`)
 
   for (const [key, col] of Object.entries(config.columns)) {
@@ -344,6 +371,27 @@ export function defineResource<
       fail(`lists: ownerFromFilter on "${list.filter![0]}" needs access "owner" and a belongsTo relation on it with linkable "owner"`)
   }
 
+  let shared: ResourceMeta['shared'] = null
+  if (config.shared) {
+    const { rights, visibility, ownerFields = [], editorFields = [] } = config.shared
+    tableInfo(rights) // made with rights() (throws otherwise)
+    const rc = columnsOf(rights)
+    if (!rc.resource || !rc.rowId || !rc.userId || !rc.role) fail('shared.rights must be a table made with rights()')
+    for (const k of [...ownerFields, ...editorFields]) {
+      if (!allColumns[k]) fail(`shared: "${k}" is not a column`)
+      if (k === 'id' || k === ownerKey) fail(`shared: "${k}" can't be an owner or editor field`)
+    }
+    let vis: AnySQLiteColumn | null = null
+    if (visibility) {
+      vis = allColumns[visibility] ?? fail(`shared.visibility "${visibility}" is not a column`)
+      if (vis.columnType !== 'SQLiteText' || !vis.notNull) fail(`shared.visibility "${visibility}" must be a NOT NULL text column`)
+      if (!ownerFields.includes(visibility)) fail(`shared.visibility "${visibility}" must also be one of ownerFields (only the owner decides who sees the row)`)
+    }
+    const trash = info.options.trash
+    if (trash && !ownerFields.includes(trash)) fail(`shared: the trash column "${trash}" must be one of ownerFields`)
+    shared = { rights, visibility: vis, ownerFields: new Set(ownerFields), editorFields: new Set(editorFields) }
+  }
+
   const max = Math.min(config.pageSize?.max ?? MAX_PAGE_SIZE, MAX_PAGE_SIZE)
   const meta: ResourceMeta = {
     info,
@@ -361,6 +409,7 @@ export function defineResource<
     version: versioned
       ? { column: allColumns[versioned.column]!, key: versioned.column, fields: new Set(versioned.fields), editedBy: versioned.editedBy ?? null }
       : null,
+    shared,
   }
   const cache = config.cache === true ? { maxAge: site.cache.edgeSeconds, browserMaxAge: 0 } : config.cache
   return { ...config, cache, meta }
@@ -378,7 +427,7 @@ export function checkRelations(res: AnyResource) {
     const target = rel.target()
     if (rel.kind === 'belongsTo' || rel.kind === 'manyToMany') {
       if (rel.linkable === 'owner' && !target.meta.ownerColumn) fail(`relations.${name}: linkable "owner" needs ${target.name} to have an owner`)
-      if (rel.linkable === 'public' && (target.access === 'owner' || target.access === 'admin'))
+      if (rel.linkable === 'public' && (target.access === 'owner' || target.access === 'shared' || target.access === 'admin'))
         fail(`relations.${name}: linkable "public" would let users link to private ${target.name} rows`)
     }
     if (rel.kind === 'hasMany' || rel.kind === 'hasOne') {

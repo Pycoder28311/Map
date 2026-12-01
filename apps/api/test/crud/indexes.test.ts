@@ -85,7 +85,7 @@ describe('every declared list of every table uses an index (EXPLAIN QUERY PLAN)'
           const sample = (col: (typeof c)[string]) => (col.columnType === 'SQLiteTimestamp' || col.columnType === 'SQLiteBoolean' ? 1 : 'm')
           const keys = fixed?.map((k) => ({ column: k.key === 'id' ? res.meta.idColumn : c[k.key]!, dir: k.dir }))
           const where = and(
-            res.access === 'owner' ? visibleRows(res, { id: 'u1' }, { ownerByFilter: list.ownerFromFilter }) : undefined,
+            res.access === 'owner' || res.access === 'shared' ? visibleRows(res, { id: 'u1' }, { ownerByFilter: list.ownerFromFilter }) : undefined,
             ...(list.filter ?? []).map((f) => eq(c[f]!, c[f]!.columnType === 'SQLiteBoolean' ? true : 'x')),
             // a table with a Trash: every list filters by it (rows not in the Trash by default)
             ...(res.meta.info.options.trash ? [eq(c[res.meta.info.options.trash]!, false)] : []),

@@ -2,7 +2,7 @@
 // they are not in src/db/schema.ts and their migrations live in test/fixtures/drizzle, which no
 // deploy ever applies.
 import { integer, text } from 'drizzle-orm/sqlite-core'
-import { archived, createdAt, id, junction, ownerId, ref, table, updatedAt } from '../../src/lib/crud/table'
+import { archived, createdAt, id, junction, ownerId, ref, rights, table, updatedAt } from '../../src/lib/crud/table'
 
 /** owner-only; one-to-many parent of notes; invoices block its deletion (restrict) */
 export const project = table(
@@ -131,4 +131,28 @@ export const doc = table(
     createdAt: createdAt(),
   },
   { owner: 'userId', lists: [{ sort: 'createdAt' }] },
+)
+
+/** Who else may read or edit shared rows (rights(): one table for every shared resource) */
+export const objectRight = rights('object_right')
+
+/** access 'shared': with a Trash, public visibility, versions, owner-only and editor-only fields */
+export const page = table(
+  'page',
+  {
+    id: id(),
+    userId: ownerId(),
+    title: text('title').notNull(),
+    body: text('body').notNull().default(''),
+    /** the editors' working notes: left out of readers' answers */
+    draftNotes: text('draft_notes').notNull().default(''),
+    /** the owner's own pin: only they write and see it */
+    pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+    visibility: text('visibility', { enum: ['private', 'public'] }).notNull().default('private'),
+    archived: archived(),
+    version: integer('version').notNull().default(0),
+    editedBy: text('edited_by'),
+    createdAt: createdAt(),
+  },
+  { owner: 'userId', trash: 'archived', lists: [{ sort: 'createdAt' }] },
 )

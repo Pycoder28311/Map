@@ -110,6 +110,7 @@ For pages, use the reusable hooks and components instead: [crud-frontend.md](cru
 | `access` | Read | Write |
 |---|---|---|
 | `owner` | signed in, **own rows only** | own rows only |
+| `shared` | lists: own rows; one row: also the people it is shared with, or anyone signed in when public | owner; editors change its content (Sharing below) |
 | `public-read` | anyone | admins only |
 | `public-owner` | anyone | signed in; own rows (admins any) |
 | `admin` | admins | admins |
@@ -240,6 +241,50 @@ versioned: { column: 'version', fields: ['title', 'body'], editedBy: 'editedBy' 
   `editedBy` is another user's id on a shared row: return it only through `serialize`, e.g.
   `editedByMe: editedBy === ctx.user?.id`.
 - Not combinable with many-to-many inputs (a lost race must write nothing).
+
+### Sharing (`access: 'shared'`)
+
+Rows that their owner can share with other people, as **reader** or **editor**, or make public:
+
+```ts
+// schema.ts: ONE rights table for every shared resource
+export const objectRight = rights('object_right')
+export const page = table('page', {
+  id: id(), userId: ownerId(), title: text('title').notNull(),
+  pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+  visibility: text('visibility', { enum: ['private', 'public'] }).notNull().default('private'),
+  archived: archived(), version: integer('version').notNull().default(0), editedBy: text('edited_by'),
+  createdAt: createdAt(),
+}, { owner: 'userId', trash: 'archived', lists: [{ sort: 'createdAt' }] })
+
+// the resource
+access: 'shared',
+shared: { rights: objectRight, visibility: 'visibility', ownerFields: ['pinned', 'visibility', 'archived'], editorFields: [] },
+versioned: { column: 'version', fields: ['title'], editedBy: 'editedBy' },   // recommended with editors
+```
+
+| Who | `get` | `update` | `list` / `create` / `remove` |
+|---|---|---|---|
+| the owner | yes | everything | yes (their rows) |
+| an editor (a right) | yes, without `ownerFields` | the content; an owner field → **403** | no (404 for remove) |
+| a reader (a right) | yes, without `ownerFields` and `editorFields` | **403** | no |
+| anyone signed in, row `visibility = 'public'` | as a reader | **403** | no |
+| anyone else | **404** (like a missing row) | 404 | no |
+
+- Every answer says what the caller may do: `access: 'owner' | 'editor' | 'reader'` (lists and
+  creates: `'owner'`).
+- **One query** decides `get`: the row by primary key, joined to the caller's right through the
+  rights table's unique index. An editor's write is checked again **inside the UPDATE**
+  (`owner = me OR EXISTS(editor right)`), so a right removed a moment before is respected.
+- A row in the Trash is its owner's only. `visibility` and the Trash column must be `ownerFields`
+  (only the owner decides who sees the row) — checked at startup.
+- Deleting a row deletes its rights in the same batch. Deleting an account deletes its rights
+  (cascade) and its rows; rights others gave on those rows then point at nothing and match nothing.
+- Giving and taking rights is the site's own route (who may invite whom is a product rule):
+  insert / delete rows of the rights table (`resource` = the resource's name, `rowId`, `userId`,
+  `role`, `grantedBy`). Routes of a site's own (a file of a shared row) check access with
+  `accessOf(resource, ctx, id)` → `'owner' | 'editor' | 'reader' | null`, and `canEdit(access)`.
+- Includes into a shared resource show the caller's own rows only; shared tables can't be cached.
 
 ---
 

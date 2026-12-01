@@ -1,7 +1,7 @@
 // TEST-ONLY resources over the example tables (see schema.ts)
 import { z } from 'zod'
 import { belongsTo, defineResource, hasMany, hasOne, manyToMany, type AnyResource } from '../../src/lib/crud'
-import { auditEntry, card, category, doc, folder, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
+import { auditEntry, card, category, doc, objectRight, page, folder, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
 
 const shortId = z.string().min(1).max(64)
 
@@ -199,4 +199,31 @@ export const docs = defineResource({
   serialize: ({ editedBy, ...row }, ctx) => ({ ...row, editedByMe: editedBy !== null && editedBy === ctx.user?.id }),
 })
 
-export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders, cards, notesLight, docs]
+/** Shared rows: readers open them, editors change their content, everything else stays the owner's */
+const pageCreate = z
+  .object({ title: z.string().min(1).max(80), body: z.string().max(5000).optional(), draftNotes: z.string().max(500).optional() })
+  .strict()
+export const pages = defineResource({
+  name: 'pages',
+  table: page,
+  access: 'shared',
+  operations: ['list', 'get', 'create', 'update', 'remove'],
+  create: pageCreate,
+  update: pageCreate
+    .extend({ pinned: z.boolean(), visibility: z.enum(['private', 'public']), archived: z.boolean(), baseVersion: z.number().int().min(0) })
+    .partial(),
+  columns: {
+    id: page.id,
+    title: page.title,
+    body: page.body,
+    draftNotes: page.draftNotes,
+    pinned: page.pinned,
+    visibility: page.visibility,
+    archived: page.archived,
+    version: page.version,
+  },
+  versioned: { column: 'version', fields: ['title', 'body', 'draftNotes'], editedBy: 'editedBy' },
+  shared: { rights: objectRight, visibility: 'visibility', ownerFields: ['pinned', 'visibility', 'archived'], editorFields: ['draftNotes'] },
+})
+
+export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders, cards, notesLight, docs, pages]

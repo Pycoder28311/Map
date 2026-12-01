@@ -307,6 +307,35 @@ export function junction<
 }
 const textNotNull = () => text('x').notNull()
 
+// ── rights() ──────────────────────────────────────────────────────────────────
+
+/**
+ * The table of who else may read or edit rows of `access: 'shared'` resources (docs/crud.md,
+ * Sharing): one row per person and shared row. `resource` is the resource's name, `rowId` the row's
+ * id (no foreign key can point at several tables: the CRUD system deletes a row's rights with it).
+ * The row's owner has no right here. Indexes: unique (resource, rowId, userId) — every access check —
+ * and (userId, createdAt, id) — "shared with me", newest first.
+ */
+export function rights<TName extends string>(name: TName) {
+  return table(
+    name,
+    {
+      id: id(),
+      resource: text('resource').notNull(),
+      rowId: text('row_id').notNull(),
+      /** the person the right is for; deleted with their account */
+      userId: ownerId(),
+      role: text('role', { enum: ['reader', 'editor'] }).notNull(),
+      /** who gave it; kept (null) when their account is deleted */
+      grantedBy: ref('granted_by', () => user.id, 'set null'),
+      createdAt: createdAt(),
+    },
+    { owner: 'userId', lists: [{ sort: 'createdAt' }], unique: [['resource', 'rowId', 'userId']] },
+  )
+}
+export type RightsTable = ReturnType<typeof rights>
+export type Role = 'reader' | 'editor'
+
 /** What table()/junction() recorded about a table (lists, owner, indexes) */
 export function tableInfo(t: object): TableInfo {
   const info = TABLE_INFO.get(t)

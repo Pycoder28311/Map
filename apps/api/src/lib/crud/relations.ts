@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { linkableRows, visibleRows } from './access'
-import type { AnyResource, BelongsTo, CrudCtx, ManyToMany, Relation } from './define'
+import type { AnyResource, BelongsTo, CrudCtx, ManyToMany, Relation, RowAccess } from './define'
 import { badRequest } from './errors'
 import { orderFor, orderForKeys } from './pagination'
 import { fixedOrder } from './table'
@@ -25,11 +25,27 @@ export const hidden = (col: AnySQLiteColumn, alias: string) => sql<unknown>`${co
 
 /**
  * Only the columns the resource returns (drops hidden extras), then its serialize(). `keys`: the
- * columns of this answer (a list's: res.meta.listKeys); default every column
+ * columns of this answer (a list's: res.meta.listKeys); default every column.
+ * A shared resource's answer also says what the caller may do (`access`, default 'owner': lists,
+ * creates and includes are the owner's rows) and leaves out the owner's fields for the others and
+ * the editors' fields for readers.
  */
-export function output(res: AnyResource, row: Row, ctx: CrudCtx, included: Row = {}, keys: string[] = Object.keys(res.columns)): unknown {
+export function output(
+  res: AnyResource,
+  row: Row,
+  ctx: CrudCtx,
+  included: Row = {},
+  keys: string[] = Object.keys(res.columns),
+  access: RowAccess = 'owner',
+): unknown {
   const shown: Row = {}
-  for (const key of keys) shown[key] = row[key]
+  const shared = res.meta.shared
+  for (const key of keys) {
+    if (shared && access !== 'owner' && shared.ownerFields.has(key)) continue
+    if (shared && access === 'reader' && shared.editorFields.has(key)) continue
+    shown[key] = row[key]
+  }
+  if (shared) shown.access = access
   const full = { ...shown, ...included }
   return res.serialize ? res.serialize(full as never, ctx) : full
 }
