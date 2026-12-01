@@ -133,6 +133,20 @@ Each `lists` entry = one allowed query = one index `(owner, …filters, sort, id
 Plus: an index per foreign key (unless another index starts with it), and `unique` groups.
 Redundant indexes are dropped automatically (fewer indexes = fewer writes).
 
+**What the options can't say: `extra`.** CHECK constraints, and an index for a route of the site's
+own that no list describes, written with Drizzle's builders next to the generated ones:
+
+```ts
+{ owner: 'userId', lists: […],
+  extra: (t) => [
+    check('follow_not_self', sql`${t.followerId} <> ${t.followeeId}`),
+    // the invitations route: one pending invitation per item and person
+    uniqueIndex('invitation_pending_once').on(t.objectId, t.recipientId).where(sql`${t.status} = 'pending'`),
+  ] }
+```
+
+Every extra index costs a write per insert / delete: write next to it which query uses it.
+
 **Fewer writes, built in:**
 
 - **Every CRUD table is `WITHOUT ROWID`.** That covers every `table()` and `junction()`. Rows are

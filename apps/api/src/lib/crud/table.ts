@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   type AnySQLiteColumn,
   type SQLiteColumnBuilderBase,
+  type SQLiteTableExtraConfigValue,
   type SQLiteTableWithColumns,
 } from 'drizzle-orm/sqlite-core'
 import { user } from '../../db/auth-schema'
@@ -62,6 +63,13 @@ export type TableOptions<K extends string = string> = {
    * Moving a row to the Trash and back is a normal update of the column; `remove` deletes for good.
    */
   trash?: K
+  /**
+   * What the options can't say, written with Drizzle's own builders: CHECK constraints (e.g. "not
+   * yourself", "at most one parent"), and an index for a route of the site's own that no list
+   * describes (e.g. a partial unique index, or a public page read across owners). Each such index
+   * costs a write on every insert / delete: write next to it which query uses it.
+   */
+  extra?: (cols: Record<K, AnySQLiteColumn>) => SQLiteTableExtraConfigValue[]
 }
 
 /** An index to create: column KEYS (TypeScript names), in order; `desc`: the ones stored descending */
@@ -252,8 +260,8 @@ export function table<TName extends string, TColumns extends Record<string, SQLi
       const idxName = `${name}_${built.map((c) => c.name).join('_')}${plan.desc ? '_mixed' : ''}_${plan.unique ? 'unique' : 'idx'}`
       // columns of a mixed fixed order are stored in their list's direction (lib/crud/pagination.ts reads them so)
       const on = plan.columns.map((k, i) => (plan.desc?.includes(k) ? sql`${built[i]!} desc` : built[i]!))
-      return (plan.unique ? uniqueIndex(idxName) : index(idxName)).on(on[0]!, ...on.slice(1))
-    }),
+      return (plan.unique ? uniqueIndex(idxName) : index(idxName)).on(on[0]!, ...on.slice(1)) as SQLiteTableExtraConfigValue
+    }).concat(options.extra?.(cols as unknown as Record<Extract<keyof TColumns, string>, AnySQLiteColumn>) ?? []),
   )
   const built = getTableColumns(t) as Record<string, AnySQLiteColumn>
   for (const list of options.lists) {
