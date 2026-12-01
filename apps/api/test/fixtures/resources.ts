@@ -1,7 +1,7 @@
 // TEST-ONLY resources over the example tables (see schema.ts)
 import { z } from 'zod'
 import { belongsTo, defineResource, hasMany, hasOne, manyToMany, type AnyResource } from '../../src/lib/crud'
-import { auditEntry, card, category, folder, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
+import { auditEntry, card, category, doc, folder, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
 
 const shortId = z.string().min(1).max(64)
 
@@ -184,4 +184,19 @@ export const notesLight = defineResource({
   listColumns: ['id', 'title', 'projectId', 'createdAt'],
 })
 
-export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders, cards, notesLight]
+/** Versioned: a change of title or body makes a new version; baseVersion → 409 when someone saved in between */
+const docCreate = z.object({ title: z.string().min(1).max(80), body: z.string().max(5000).optional(), pinned: z.boolean().optional() }).strict()
+export const docs = defineResource({
+  name: 'docs',
+  table: doc,
+  access: 'owner',
+  operations: ['list', 'get', 'create', 'update'],
+  create: docCreate,
+  update: docCreate.partial().extend({ baseVersion: z.number().int().min(0).optional() }),
+  columns: { id: doc.id, title: doc.title, body: doc.body, pinned: doc.pinned, version: doc.version, editedBy: doc.editedBy },
+  versioned: { column: 'version', fields: ['title', 'body'], editedBy: 'editedBy' },
+  // who saved last stays private: the answer only says whether it was the caller
+  serialize: ({ editedBy, ...row }, ctx) => ({ ...row, editedByMe: editedBy !== null && editedBy === ctx.user?.id }),
+})
+
+export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders, cards, notesLight, docs]

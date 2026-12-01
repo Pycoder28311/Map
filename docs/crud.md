@@ -219,6 +219,28 @@ export const note = table(
 - One row can still be opened (`get`) while it is in the Trash, by whoever may see it.
 - The column must be a NOT NULL boolean (`archived()`); not combinable with `ownerFromFilter`.
 
+### Save conflicts (`versioned`)
+
+For rows several people (or devices) edit: nobody silently overwrites someone else's save.
+
+```ts
+// table: version: integer('version').notNull().default(0), editedBy: text('edited_by')
+update: noteCreate.partial().extend({ baseVersion: z.number().int().min(0).optional() }),
+versioned: { column: 'version', fields: ['title', 'body'], editedBy: 'editedBy' },
+```
+
+- An update that changes one of `fields` (the content) raises `version` by 1 and sets `editedBy`
+  to the saver's id. Other fields (a pin, a position) keep the version. A save that changes
+  nothing writes nothing.
+- The write happens only if the version is still the one just read (in the UPDATE's WHERE): two
+  saves at the same moment can't both win; the loser gets 409 `CONFLICT`.
+- `baseVersion` (optional, in the update body): the version the client edited. If the row has a
+  newer one → 409 `CONFLICT`, nothing written, even for non-content fields.
+- `version` / `editedBy` are never written by clients (refused at startup if a schema has them).
+  `editedBy` is another user's id on a shared row: return it only through `serialize`, e.g.
+  `editedByMe: editedBy === ctx.user?.id`.
+- Not combinable with many-to-many inputs (a lost race must write nothing).
+
 ---
 
 ## Relations

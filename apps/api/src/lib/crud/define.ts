@@ -138,6 +138,16 @@ export type ResourceConfig<
    * Must include `id`. Typed as the full row: a list's rows simply don't have the other fields.
    */
   listColumns?: readonly (keyof Cols & string)[]
+  /**
+   * Save conflicts between people editing the same row (shared rows, several devices). `column`: an
+   * integer column (default 0) raised by 1 by every update that changes one of `fields` (the row's
+   * content: not e.g. its position or pin). The write happens only if the version is still the one
+   * just read. An update body may send `baseVersion` (the version the client edited): when the row
+   * has a newer one, 409 CONFLICT and nothing is written. Put `baseVersion: z.number().int().min(0)`
+   * in the update schema. `editedBy`: a text column set to the saver's user id with each new version.
+   * Neither column is ever written by clients.
+   */
+  versioned?: { column: string; fields: readonly string[]; editedBy?: string }
   relations?: Rels
   /** Relations allowed in ?include= */
   includable?: readonly (keyof Rels & string)[]
@@ -202,6 +212,8 @@ export type ResourceMeta = {
   maxPageSize: number
   /** The keys of `columns` a list returns (listColumns, or every one) */
   listKeys: string[]
+  /** versioned, resolved: its columns and the content fields */
+  version: { column: AnySQLiteColumn; key: string; fields: Set<string>; editedBy: string | null } | null
 }
 
 const keyOf = (cols: Record<string, AnySQLiteColumn>, col: AnySQLiteColumn) => Object.keys(cols).find((k) => cols[k] === col)
@@ -278,16 +290,33 @@ export function defineResource<
     }
   }
   const writableKeys = new Set<string>()
+  const versioned = config.versioned
   for (const schema of [config.create, config.update]) {
     if ((schema.def.catchall as { _zod?: { def?: { type?: string } } } | undefined)?._zod?.def?.type !== 'never') fail('create/update schemas must be .strict() (unknown fields refused)')
     for (const key of Object.keys(schema.shape)) {
       if (key === 'id' || key === ownerKey) fail(`"${key}" can never be written by clients`)
+      if (versioned && (key === versioned.column || key === versioned.editedBy)) fail(`"${key}" is set by the server (versioned): never by clients`)
+      // the version the client edited, read by the update (never a column write)
+      if (versioned && key === 'baseVersion' && schema === config.update) continue
       if (linkInputs.has(key)) continue
       if (!allColumns[key]) fail(`schema field "${key}" is not a column or a many-to-many input`)
       writableKeys.add(key)
     }
   }
   for (const name of config.includable ?? []) if (!relations[name]) fail(`includable "${name}" is not a relation`)
+  if (versioned) {
+    const col = allColumns[versioned.column] ?? fail(`versioned.column "${versioned.column}" is not a column`)
+    if (col.columnType !== 'SQLiteInteger' || !col.notNull) fail(`versioned.column "${versioned.column}" must be a NOT NULL integer`)
+    if (versioned.fields.length === 0) fail('versioned.fields: list the fields whose change makes a new version')
+    for (const f of versioned.fields) if (!writableKeys.has(f)) fail(`versioned.fields: "${f}" is not a field clients write`)
+    if (versioned.editedBy) {
+      const by = allColumns[versioned.editedBy] ?? fail(`versioned.editedBy "${versioned.editedBy}" is not a column`)
+      if (by.columnType !== 'SQLiteText') fail(`versioned.editedBy "${versioned.editedBy}" must be a text column`)
+    }
+    if (!(config.operations as readonly string[]).includes('update')) fail('versioned needs the "update" operation')
+    // a lost race writes nothing; link writes run in the same batch and would still land
+    if (linkInputs.size > 0) fail('versioned can\'t be combined with many-to-many inputs')
+  }
 
   // packages/shared/src/caching.ts decides, unless this definition sets `cache` itself
   if (config.cache === undefined) {
@@ -329,6 +358,9 @@ export function defineResource<
     defaultPageSize: Math.min(config.pageSize?.default ?? DEFAULT_PAGE_SIZE, max),
     maxPageSize: max,
     listKeys: config.listColumns ? [...config.listColumns] : Object.keys(config.columns),
+    version: versioned
+      ? { column: allColumns[versioned.column]!, key: versioned.column, fields: new Set(versioned.fields), editedBy: versioned.editedBy ?? null }
+      : null,
   }
   const cache = config.cache === true ? { maxAge: site.cache.edgeSeconds, browserMaxAge: 0 } : config.cache
   return { ...config, cache, meta }

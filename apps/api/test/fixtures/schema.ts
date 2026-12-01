@@ -116,3 +116,19 @@ export const card = table(
     lists: [{ sort: 'pinned', dir: 'desc', then: [{ key: 'position', dir: 'asc' }] }, { sort: 'createdAt' }],
   },
 )
+
+/** owner-only, versioned: title and body are the content (a new version); pinned is not */
+export const doc = table(
+  'doc',
+  {
+    id: id(),
+    userId: ownerId(),
+    title: text('title').notNull(),
+    body: text('body').notNull().default(''),
+    pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+    version: integer('version').notNull().default(0),
+    editedBy: text('edited_by'),
+    createdAt: createdAt(),
+  },
+  { owner: 'userId', lists: [{ sort: 'createdAt' }] },
+)

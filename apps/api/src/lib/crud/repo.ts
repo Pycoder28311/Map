@@ -4,7 +4,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { assertCanRead, assertCanWrite, changeableRows, visibleRows } from './access'
 import { checkRelations, type AnyResource, type CrudCtx } from './define'
-import { constraintError, notFound } from './errors'
+import { conflict, constraintError, notFound } from './errors'
 import { afterCursor, afterKeys, orderFor, orderForKeys, toPage, toPageKeys, type Page } from './pagination'
 import { parseInclude, parseListQuery } from './query'
 import { checkBelongsTo, checkLinks, hidden, includeExtras, listSelection, loadIncludes, output, selection, type Extras } from './relations'
@@ -144,8 +144,16 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
   const where = and(eq(res.meta.idColumn, id), changeableRows(res, user))
 
   // 1 read: the row, only if this user may change it (otherwise 404, not "forbidden")
-  const current = ((await ctx.db.select(selection(res, allExtras(res))).from(res.table).where(where).limit(1)) as Row[])[0]
+  const version = res.meta.version
+  const extras = { ...allExtras(res), ...(version ? { __version: hidden(version.column, '__version') } : {}) }
+  const current = ((await ctx.db.select(selection(res, extras)).from(res.table).where(where).limit(1)) as Row[])[0]
   if (!current) throw notFound()
+
+  // versioned: the client edited an older version than the row has → nothing is written
+  const currentVersion = version ? Number(current.__version) : null
+  if (version && input.baseVersion !== undefined && input.baseVersion !== currentVersion) {
+    throw conflict('Someone else saved a newer version. Reload it, then make your change again.')
+  }
 
   const adjusted = res.hooks?.beforeUpdate ? ((await res.hooks.beforeUpdate(ctx, current as never, input as never)) as Row) : input
   const { values, links } = splitInput(res, adjusted)
@@ -170,13 +178,22 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
 
   if (Object.keys(changes).length === 0 && linkWrites.length === 0) return output(res, current, ctx)
 
+  // versioned: a change of the content makes a new version, written only over the version just read
+  // (if someone saved in between, nothing matches: 409 below)
+  const newVersion = version !== null && Object.keys(changes).some((k) => version.fields.has(k))
+  if (newVersion) {
+    changes[version.key] = currentVersion! + 1
+    if (version.editedBy) changes[version.editedBy] = user.id
+  }
+  const writeWhere = newVersion ? and(where, eq(version!.column, currentVersion!)) : where
+
   const updated = await guarded('update', async () => {
-    const rowWrite = Object.keys(changes).length ? [ctx.db.update(res.table).set(changes).where(where).returning(selection(res))] : []
+    const rowWrite = Object.keys(changes).length ? [ctx.db.update(res.table).set(changes).where(writeWhere).returning(selection(res))] : []
     const all = [...rowWrite, ...linkWrites]
     const results = all.length > 1 ? await ctx.db.batch(all as never) : [await (all[0] as Promise<unknown>)]
     return rowWrite.length ? ((results as unknown[])[0] as Row[])[0] : current
   })
-  if (!updated) throw notFound()
+  if (!updated) throw newVersion ? conflict('Someone else saved a newer version. Reload it, then make your change again.') : notFound()
   if (res.hooks?.afterUpdate) await res.hooks.afterUpdate(ctx, updated as never, current as never)
   return output(res, updated, ctx)
 }
