@@ -5,6 +5,7 @@ built **in the BackendFormat repository** (one PR each, with tests and docs), so
 `npm run update-template` (B3). Map-only behaviour is listed as hooks and routes for plans 49–50.
 **Depends on:** 44 (template link), 46 (auth switches to upstream). **Blocks:** 48–50.
 **Not in this plan:** Map's tables themselves (48, 49).
+**Status:** built in BackendFormat, PR [Pycoder28311/BackendFormat#2](https://github.com/Pycoder28311/BackendFormat/pull/2) (§4); Map receives it with `npm run update-template` once that PR is merged (start of plan 48).
 
 ## 0 — The gaps
 
@@ -46,3 +47,25 @@ U5 must stay**: then G9 stays a Map-only free pair with no foreign key.
 ## 3 — Done when
 
 BackendFormat has G1–G6, G10, G11 merged with tests and docs; Map is updated from the template and still green.
+
+## 4 — As built (BackendFormat PR #2, one commit per gap)
+
+| Gap | Built as | Differs from §0 |
+|---|---|---|
+| G5 Trash | table option `trash: 'archived'` + `archived()`: every list hides the Trash, `?archived=true` lists it, the flag is in every list index after the owner, included children in the Trash are left out | — |
+| G4 Order | `ListSpec { sort, dir, then }`: a fixed order, mixed directions stored in the index (`…_mixed_idx`), cursor with every key's value, Map's grouped row-value comparison | the request can't change a fixed order (Map's lists never let it) |
+| G6 List-only columns | resource option `listColumns` (lists and children included as a list) | positive list (like `columns`), not "omit" |
+| G3 Save conflicts | `versioned: { column, fields, editedBy }`; `baseVersion` → 409; the write's WHERE has the version read | `editedByMe` is the site's `serialize` (BF keeps who saved private); not combinable with many-to-many inputs |
+| G1/G2/G10 Sharing | `access: 'shared'` + `rights('object_right')` (one table, `WITHOUT ROWID`); readers / editors / `visibility = 'public'` (anyone signed in); `ownerFields`, `editorFields`; `access` in every answer; `accessOf` / `canEdit` | **no triggers**: deleting a row deletes its rights in the same batch; rights given on rows of a deleted account are left pointing at nothing (they match nothing). Editors' writes are re-checked inside the UPDATE |
+| G11 Auth switches | `WEB_ORIGINS`, `BEARER_TOKENS`, `EMAIL_CODES` (all off by default); public config `emailCodes` | names: `WEB_ORIGINS` (not `DESKTOP_ORIGINS`: it also serves local development), `BEARER_TOKENS` (not `DESKTOP_BEARER`) |
+| G7, G8, G9, G12 | Map's own: plan 49 (preview hook, parent and attach foreign keys, cycle check, explicit resources) | — |
+
+**Checks in BackendFormat:** typecheck, lint, build; API tests 258/258 (197 before), website 105/105; every declared list
+(trash, mixed order, shared) uses its planned index; the endpoint inventory with codes on; `auth:generate` unchanged with
+every plugin on.
+
+**What `npm run update-template` will bring into Map (plan 48):** these features, and conflicts in the files where Map
+put its own `Map:` edits in plans 45–46 (`auth/options.ts`, `middleware/csrf.ts`, `rate-limit.ts`, `lib/env.ts`,
+`lib/config.ts`, `src/index.ts`, `emails.ts`). Resolution: BackendFormat's version, with Map's switches set in
+`wrangler.jsonc` (`WEB_ORIGINS` as today, `BEARER_TOKENS: true`, `EMAIL_CODES: true`) and only what stays Map's own
+(its bindings, images, maintenance, `sendOnSignIn`) kept as `Map:` lines.
