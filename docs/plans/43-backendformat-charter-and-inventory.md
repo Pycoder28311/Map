@@ -64,8 +64,8 @@ route file, migration with triggers, env variable, rate limit, browser-storage k
 
 ### Open items (answer before the plan named)
 
-1. **(before 48)** May I create and push the integration branch `backendformat-migration` (P1)? Without it, plans 48–53 must be one PR.
-2. **(before 46)** Google sign-in: keep it (P6) or remove it?
+1. ~~**(before 48)** May I create and push the integration branch `backendformat-migration` (P1)?~~ **Answered: yes.** Created from the head of plans 43–46.
+2. ~~**(before 46)** Google sign-in: keep it (P6) or remove it?~~ **Answered: keep it** (on when its keys are set).
 3. **(before 46)** `EMAIL_FROM` is `onboarding@resend.dev`, which only delivers to the Resend account's owner: verification links and sign-in
    codes can't reach real users. A verified sending domain is needed before email verification is switched on.
 4. **(before 48)** Plan 42 (likes, usage, `0020_likes_and_my_comments.sql`) is written but its server part isn't built. Recommended: build
