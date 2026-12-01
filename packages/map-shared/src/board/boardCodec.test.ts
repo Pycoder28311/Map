@@ -1,6 +1,6 @@
 import { POINT_DEFAULT } from './pointLabels'
 import { describe, expect, it } from 'vitest'
-import { Writer, encode } from '../projects/strokeCodec'
+import { Writer, encode } from './strokeCodec'
 import { decodeBoard, encodeBoard, UnsupportedBoardVersion } from './boardCodec'
 import { DEFAULT_STYLE } from './style'
 import { TEXT_DEFAULT } from './textDefaults'
@@ -137,6 +137,22 @@ describe('encodeBoard / decodeBoard', () => {
     w.int(body.bytes.length)
     w.raw(body.bytes)
     expect(decodeBoard(Uint8Array.from(w.bytes))).toEqual({ nextId: 5, objects: [{ id: 4, layer: 1, name: 'Old', links: [], kind: 'point', anchor: { x: 10, y: -20 }, ...POINT_DEFAULT }] })
+  })
+
+  it('version 3: a node\'s ref id is text (a UUID); versions 1 and 2 still read, and 2 stays the default (docs/plans/48)', () => {
+    const uuid = '0f8fad5b-d9cb-469f-a165-70867728950e'
+    const line: BoardObject = { ...base, id: 1, kind: 'line', style: fancy, points: pts([0, 0], [9, 9]), ref: { type: 'articles', id: uuid } }
+    const point: BoardObject = { ...base, id: 2, kind: 'point', anchor: { x: 1, y: 2 }, ...POINT_DEFAULT, links: [{ to: 'board', id: 1 }, { to: 'sidebar', id: `article:${uuid}` }] }
+    const board: Board = { nextId: 3, objects: [line, point] }
+    const bytes = encodeBoard(board, 3)
+    expect(bytes[0]).toBe(3)
+    expect(decodeBoard(bytes)).toEqual(board)
+    // a number written as version 3 reads back as its text
+    const old = { ...line, ref: { type: 'articles' as const, id: 7 } }
+    expect(decodeBoard(encodeBoard({ nextId: 2, objects: [old] }, 3)).objects[0]!.ref).toEqual({ type: 'articles', id: '7' })
+    // the default is still version 2, which can't hold a text id
+    expect(encodeBoard({ nextId: 2, objects: [old] })[0]).toBe(2)
+    expect(() => encodeBoard(board)).toThrow(/version 3/)
   })
 
   it('throws on another version and on truncated files', () => {

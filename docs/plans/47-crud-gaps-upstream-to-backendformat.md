@@ -60,6 +60,9 @@ BackendFormat has G1–G6, G10, G11 merged with tests and docs; Map is updated f
 | G11 Auth switches | `WEB_ORIGINS`, `BEARER_TOKENS`, `EMAIL_CODES` (all off by default); public config `emailCodes` | names: `WEB_ORIGINS` (not `DESKTOP_ORIGINS`: it also serves local development), `BEARER_TOKENS` (not `DESKTOP_BEARER`) |
 | G7, G8, G9, G12 | Map's own: plan 49 (preview hook, parent and attach foreign keys, cycle check, explicit resources) | — |
 
+**Added to the same PR for plan 48:** `table()` option `extra` (CHECKs, hand-written indexes), an optional cascade `ref()`
+(`notNull: false`), and the index planner letting a mixed-order index serve the owner's foreign key.
+
 **Checks in BackendFormat:** typecheck, lint, build; API tests 258/258 (197 before), website 105/105; every declared list
 (trash, mixed order, shared) uses its planned index; the endpoint inventory with codes on; `auth:generate` unchanged with
 every plugin on.

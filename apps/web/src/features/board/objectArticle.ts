@@ -10,7 +10,9 @@ import { titleOf } from './objectTitle'
 import type { BoardObject } from './types'
 
 /** The id of the article the object is connected to (none: null) */
-export const articleIdOf = (object: BoardObject): number | null => (object.ref?.type === 'articles' ? object.ref.id : null)
+// (a text id comes only from a version 3 board file, written once the app's ids are UUIDs: docs/plans/48, 51)
+export const articleIdOf = (object: BoardObject): number | null =>
+  object.ref?.type === 'articles' && typeof object.ref.id === 'number' ? object.ref.id : null
 
 /** Only these can have an article (a point has its own form; a text is only a text) */
 export const canHaveArticle = (object: BoardObject) => object.kind === 'line' || object.kind === 'border' || object.kind === 'shape'

@@ -32,3 +32,6 @@ lerna-debug.log*
 
 # misc
 .DS_Store
+
+# The move to database v2 (docs/plans/48): exports, downloaded files, the SQL and the report. Holds every user's data: never in git
+migration/

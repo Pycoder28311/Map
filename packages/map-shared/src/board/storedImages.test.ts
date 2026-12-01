@@ -1,4 +1,4 @@
-import { infobox } from '@map/shared'
+import { infobox } from '../index'
 import { describe, expect, it } from 'vitest'
 import { isStoredImage, withStoredImages } from './storedImages'
 

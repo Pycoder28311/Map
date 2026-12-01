@@ -1,0 +1,7 @@
+{
+  // The Node programs of this folder (the move to database v2, docs/plans/48): Node's types instead of the Worker's
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["scripts/migrate-to-v2.ts", "src/migrate-v2/**/*.ts"],
+  "exclude": ["node_modules"]
+}

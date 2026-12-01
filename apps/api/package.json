@@ -5,11 +5,13 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --minify",
     "cf-typegen": "wrangler types --env-interface CloudflareBindings",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "secrets:production": "wrangler secret bulk .secrets.production.json",
     "test": "vitest run src --config vitest.node.config.ts",
     "backfill:previews": "node scripts/backfill-previews.mjs",
     "db:generate": "drizzle-kit generate",
+    "db:generate:v2": "node scripts/generate-migration.mjs drizzle.v2.config.ts",
+    "migrate:v2": "tsx scripts/migrate-to-v2.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "auth:generate": "auth generate --config better-auth.config.ts --output src/db/auth-schema.ts --yes"
@@ -27,6 +29,7 @@
   "devDependencies": {
     "auth": "^1.7.29",
     "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.0.5",
     "wrangler": "^4.147.0"

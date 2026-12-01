@@ -26,6 +26,9 @@
     "src/resources/index.ts",
     "src/routes/admin.ts",
     "src/routes/files.ts",
-    "test"
+    "test",
+    // Node programs (docs/plans/48): typechecked with Node's types by tsconfig.node.json
+    "scripts/migrate-to-v2.ts",
+    "src/migrate-v2/rehearsal.test.ts"
   ]
 }

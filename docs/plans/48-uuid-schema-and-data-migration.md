@@ -5,6 +5,8 @@
 text and every board file rewritten (B1, 43 §3). The script is rehearsed until it is boring. Production is not touched (54 runs it).
 **Depends on:** 47. **Blocks:** 49–54. Merges into the integration branch (43 P1).
 **Not in this plan:** the resources and routes (49, 50), the switch itself (54).
+**Status:** built on the integration branch (§4). Your two rehearsals on real exports (§3) are still to do: the steps are in the head
+of `apps/api/scripts/migrate-to-v2.ts`.
 
 ## 0 — Decisions
 
@@ -56,3 +58,31 @@ Input: `old.sql` (`wrangler d1 export DB --remote --output=old.sql`, kept off gi
   shared one, a public one in Explore, comments, invitations.
 - **Two rehearsals** on fresh exports; the second's timing sets the window (B8).
 - Unit tests for the rewriting functions (links, panes, JSON, board refs) with the old formats as fixtures.
+
+## 4 — As built
+
+| Part | Built as | Differs from above |
+|---|---|---|
+| Template | BackendFormat PR #2 merged into the integration branch from its branch (it is not merged in BackendFormat yet); conflicts resolved as plan 47 §4 says. Three more BackendFormat changes made for this plan, on the same PR: `table()` option **`extra`** (CHECKs and hand-written indexes), **`ref(…, 'cascade', { notNull: false })`** (a reply's parent), and the index planner letting a mixed-order index serve the owner's key (one write less per insert / delete on every object table) | — |
+| Schema | `apps/api/src/db/schema.v2.ts`, `drizzle.v2.config.ts`, `npm run db:generate:v2` → `drizzle-v2/0000_baseline.sql` (52 indexes, every Map table `WITHOUT ROWID`). The running Worker still reads `schema.ts` / `map-db` until plan 49 renames it | dates in **milliseconds** (BackendFormat's); `maps.branch_of` text, `''` = not a branch (was 0); `attached_node` stays a number (a node id inside one board); layouts sort by `created_at` (UUIDs have no order); `object_right` and `file` are BackendFormat's tables; **no cleanup triggers**: deleting a shared row deletes its rights and invitations in the same batch (plan 49's routes) |
+| Codec | `packages/map-shared/src/board/` (codec, types, stroke, style, fonts…; the app's old paths re-export them). **Version 3**: a node's `ref.id` is text. It reads 1–3 and still **writes 2 by default** until plan 51 makes the app's ids text | the app writes version 3 only from plan 51 on |
+| Rewriting | `apps/api/src/migrate-v2/rewrite.ts` (pure, 9 tests on the old formats): panel keys, `#mapl:` links (only the ids change, every other value stays), workspace URLs of the site in "project-url" links, image addresses, rich text (then the server's sanitizer, with the new image base), Info box and autolinker JSON, board files | a link or pane to a row that is gone **keeps its old id** (it showed as missing before and still does); other references to nothing are cleared and listed |
+| Script | `npm run migrate:v2 -- plan` → `download.sh`; `npm run migrate:v2 -- build` → `v2/NNN.sql`, `new-files/`, `upload.sh`, `report.md`. Offline: R2 is read and written only by the two shell scripts you run (`--local` for a rehearsal). Long texts are written in 20,000-character pieces (D1's 100 KB statement limit). The build loads its own output into v2's schema and fails on a count mismatch, a broken foreign key or an old image address left | R2 through `wrangler r2 object get/put` in scripts you read first, not an R2 API token in the script |
+| Rehearsal | `src/migrate-v2/rehearsal.test.ts`: today's schema with every kind of row, a board file and an image, exported like `wrangler d1 export`, the real script, the result checked row by row (9 tests). Also loaded once into local D1 with wrangler (baseline + parts) and `upload.sh` run against local R2 | the rehearsals on real exports are yours (§3) |
+
+**For later plans:**
+- 49: rename `schema.v2.ts` → `schema.ts`, `drizzle-v2` → the `DB` binding's migrations (database `map-db-v2`), delete the rights and
+  invitations of a row in the same batch as the row.
+- 50: the sanitizer's image base becomes the files address (`filesUrl` + `/`); the build already writes images there.
+- 51: `link-href.ts` accepts UUID message ids (a `msg` link holds one after the move); the app's ids become text, then
+  `BOARD_VERSION` becomes 3.
+
+**Checks:** API 280 tests, website 850 (one failure that is on `main` too: three Map files in the buttons test), map-shared 189;
+typecheck (Worker and Node configs), lint, build.
+
+**Your rehearsal, step by step** (nothing here runs `--remote` for you; each is a command you run):
+1. `cd apps/api && npx wrangler d1 export DB --remote --output=migration/old.sql`
+2. `npm run migrate:v2 -- plan --out migration`, read `migration/download.sh`, run it.
+3. `npm run migrate:v2 -- build --out migration --site https://map.kopotitore.workers.dev --images-url https://images.testingggg.lol --images-folder map`
+4. Read `migration/report.md`: counts, the list of what pointed at nothing, the time taken. Send me the report (it has no text of
+   anyone's notes, only ids and counts) and I'll go through it.

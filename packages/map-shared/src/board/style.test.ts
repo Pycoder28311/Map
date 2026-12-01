@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Reader, Writer } from '../projects/strokeCodec'
+import { Reader, Writer } from './strokeCodec'
 import { DEFAULT_STYLE, readStyle, softnessOf, writeStyle } from './style'
 import { DRAWING_WAYS, LINE_TYPES, type Style } from './types'
 
