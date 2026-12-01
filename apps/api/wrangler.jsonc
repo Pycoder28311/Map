@@ -120,6 +120,10 @@
 		"EMAIL_FROM": "onboarding@resend.dev",
 		// Sign-up confirms the email first. Map has always required it (src/auth.ts); this says so to the public config
 		"EMAIL_VERIFICATION": true,
+		// Sign-in with a 6-digit code by email (existing accounts only). Map has always offered it
+		"EMAIL_CODES": true,
+		// The desktop app (Tauri) keeps its session as a token (Authorization: Bearer); its origin is in WEB_ORIGINS
+		"BEARER_TOKENS": true,
 		// The account's security log (sign-ins, failed sign-ins, password and passkey changes), kept 90 days.
 		// GET /api/me/events shows it (the account page of docs/plans/52). About 4 D1 writes per logged event
 		"SECURITY_LOG": true

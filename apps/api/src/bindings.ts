@@ -29,9 +29,11 @@ export type Bindings = {
   CRUD_STATS?: string // "on" logs rows read/written per CRUD request (local development only)
   FILES_PUBLIC_URL?: string // the FILES bucket's custom domain, e.g. https://files.example.com: uploads served by the CDN
   CF_ZONE_ID?: string // the domain's Zone ID: lets cached CRUD data be purged everywhere after a change
+  WEB_ORIGINS?: string // other origins allowed to call the API (CORS + CSRF), comma-separated: a native app, local development
+  EMAIL_CODES?: boolean | string // true: sign-in with a 6-digit code sent by email (existing accounts only; needs email)
+  BEARER_TOKENS?: boolean | string // true: a native app keeps its session as a token (Authorization: Bearer) instead of a cookie
 
   // ── Map's own variables ─────────────────────────────────────────────────────────
-  WEB_ORIGINS?: string // other origins allowed to call the API (CORS + CSRF): the desktop app, local development
   APP_SCHEME?: string // the app's URL scheme for Better Auth redirects; empty = none
   IMAGES_URL: string // the images bucket's public domain
   IMAGES_FOLDER?: string // Map's folder in the shared images bucket

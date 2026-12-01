@@ -2,8 +2,8 @@ import { eq, isNull, type SQL } from 'drizzle-orm'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import type { AnyResource } from './define'
 import { badRequest } from './errors'
-import { decodeCursor, parseLimit, type SortDirection } from './pagination'
-import type { ListSpec } from './table'
+import { decodeCursor, decodeKeysCursor, parseLimit, type OrderKey, type SortDirection } from './pagination'
+import { fixedOrder, type ListSpec } from './table'
 
 export type ListQuery = {
   limit: number
@@ -13,6 +13,8 @@ export type ListQuery = {
   dir: SortDirection
   filters: SQL[]
   include: string[]
+  /** A list with a fixed order (ListSpec `dir`): its keys, `id` last, and the cursor's values. null otherwise */
+  order: { keys: (OrderKey & { key: string })[]; cursor: ReturnType<typeof decodeKeysCursor> } | null
 }
 
 const RESERVED = new Set(['limit', 'cursor', 'sort', 'include'])
@@ -54,10 +56,17 @@ function filterValue(res: AnyResource, key: string, raw: string): SQL {
  */
 export function parseListQuery(res: AnyResource, query: Record<string, string>, forced: Record<string, string> = {}): ListQuery {
   const filterKeys = new Set(res.meta.lists.flatMap((l) => l.filter ?? []))
+  // the Trash (table option `trash`): every list filters by it, the rows NOT in the Trash unless asked
+  const trashKey = res.meta.info.options.trash
   for (const key of Object.keys(query)) {
-    if (!RESERVED.has(key) && !filterKeys.has(key)) throw badRequest(`Unknown parameter "${key}"`)
+    if (!RESERVED.has(key) && !filterKeys.has(key) && key !== trashKey) throw badRequest(`Unknown parameter "${key}"`)
   }
-  const given = { ...Object.fromEntries(Object.entries(query).filter(([k]) => filterKeys.has(k))), ...forced }
+  const trash = trashKey ? (forced[trashKey] ?? query[trashKey] ?? 'false') : undefined
+  if (trash !== undefined && trash !== 'true' && trash !== 'false') throw badRequest(`${trashKey} must be true or false`)
+  const given = {
+    ...Object.fromEntries(Object.entries(query).filter(([k]) => filterKeys.has(k))),
+    ...Object.fromEntries(Object.entries(forced).filter(([k]) => k !== trashKey)),
+  }
   const givenKeys = Object.keys(given).sort().join(',')
 
   const sortRaw = query.sort ?? ''
@@ -65,10 +74,11 @@ export function parseListQuery(res: AnyResource, query: Record<string, string>, 
   const sortKey = sortRaw.replace(/^-/, '')
 
   const candidates = res.meta.lists.filter((l) => [...(l.filter ?? [])].sort().join(',') === givenKeys)
-  const list = sortKey ? candidates.find((l) => l.sort === sortKey) : candidates[0]
+  // a fixed-order list (ListSpec `dir`) matches ?sort only in its own direction
+  const list = sortKey ? candidates.find((l) => l.sort === sortKey && (!l.dir || l.dir === dir)) : candidates[0]
   if (!list) {
     const allowed = res.meta.lists
-      .map((l) => `${(l.filter ?? []).map((f) => `${f}=…`).join('&') || '(no filter)'} sort=${l.sort}`)
+      .map((l) => `${(l.filter ?? []).map((f) => `${f}=…`).join('&') || '(no filter)'} sort=${l.dir === 'desc' ? '-' : ''}${l.sort}${l.then?.length ? ' (fixed order)' : ''}`)
       .join('; ')
     throw badRequest(`This list isn't available. Allowed: ${allowed}`)
   }
@@ -78,13 +88,21 @@ export function parseListQuery(res: AnyResource, query: Record<string, string>, 
     if (!(res.includable ?? []).includes(name)) throw badRequest(`"${name}" can't be included`)
   }
 
+  const fixed = fixedOrder(list)
+  const order = fixed
+    ? {
+        keys: fixed.map((k) => ({ key: k.key, column: k.key === 'id' ? res.meta.idColumn : res.meta.allColumns[k.key]!, dir: k.dir })),
+        cursor: decodeKeysCursor(query.cursor, fixed.length),
+      }
+    : null
   return {
     limit: parseLimit(query.limit, res.meta.maxPageSize, res.meta.defaultPageSize),
-    cursor: decodeCursor(query.cursor),
+    cursor: fixed ? null : decodeCursor(query.cursor),
     list,
     sortColumn: res.meta.allColumns[list.sort]!,
-    dir,
-    filters: Object.entries(given).map(([k, v]) => filterValue(res, k, v)),
+    dir: list.dir ?? dir,
+    order,
+    filters: [...(trashKey ? [filterValue(res, trashKey, trash!)] : []), ...Object.entries(given).map(([k, v]) => filterValue(res, k, v))],
     include,
   }
 }

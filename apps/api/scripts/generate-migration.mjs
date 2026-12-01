@@ -22,8 +22,8 @@ const migrations = () => (existsSync(out) ? readdirSync(out) : []).filter((f) =>
 const before = new Set(migrations())
 execFileSync('npx', ['drizzle-kit', 'generate', '--config', config, ...args], { stdio: 'inherit' })
 
-// the CRUD tables: every table('name', …) / junction('name', …) in the schema file
-const crud = new Set([...readFileSync(schema, 'utf8').matchAll(/\b(?:table|junction)\(\s*'([a-z0-9_]+)'/g)].map((m) => m[1]))
+// the CRUD tables: every table('name', …) / junction('name', …) / rights('name') in the schema file
+const crud = new Set([...readFileSync(schema, 'utf8').matchAll(/\b(?:table|junction|rights)\(\s*'([a-z0-9_]+)'/g)].map((m) => m[1]))
 
 // only a file this run created: applied migrations never change
 const newest = migrations().find((f) => !before.has(f))

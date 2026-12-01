@@ -6,7 +6,7 @@ const isAdmin = (user: CrudUser | null) => user?.role === 'admin'
 
 /** May this user READ the resource at all? (401 signed out, 403 not allowed) */
 export function assertCanRead(res: AnyResource, user: CrudUser | null) {
-  if (res.access === 'owner' && !user) throw unauthorized()
+  if ((res.access === 'owner' || res.access === 'shared') && !user) throw unauthorized()
   if (res.access === 'admin') {
     if (!user) throw unauthorized()
     if (!isAdmin(user)) throw forbidden()
@@ -25,9 +25,10 @@ const NONE = sql`0 = 1`
 /**
  * Which rows of `res` this user can SEE, as a WHERE condition (undefined = all rows).
  * owner → only their rows · public-* → all · admin → all for admins, none for others.
+ * shared → their own rows in lists and includes; one row shared with them is read by lib/crud/share.ts.
  */
 export function visibleRows(res: AnyResource, user: CrudUser | null, opts: { ownerByFilter?: boolean } = {}): SQL | undefined {
-  if (res.access === 'owner') {
+  if (res.access === 'owner' || res.access === 'shared') {
     if (!user) return NONE
     // a list whose index starts with an own-rows link (ownerFromFilter): "+column" keeps SQLite from
     // choosing the owner's index instead (same condition, same security; only the index choice)
@@ -43,7 +44,8 @@ export function visibleRows(res: AnyResource, user: CrudUser | null, opts: { own
  * statement itself, so someone else's row simply isn't matched (404), never a check after the fact.
  */
 export function changeableRows(res: AnyResource, user: CrudUser): SQL | undefined {
-  if (res.access === 'owner') return eq(res.meta.ownerColumn!, user.id)
+  // shared: removing stays the owner's; an editor's update uses lib/crud/share.ts (editableRows)
+  if (res.access === 'owner' || res.access === 'shared') return eq(res.meta.ownerColumn!, user.id)
   if (res.access === 'public-owner') return isAdmin(user) ? undefined : eq(res.meta.ownerColumn!, user.id)
   return undefined // public-read / admin: assertCanWrite already required an admin
 }

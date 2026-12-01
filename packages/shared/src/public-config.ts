@@ -21,6 +21,8 @@ export const publicConfigSchema = z.object({
   uploads: z.boolean(),
   /** Where uploaded files are served (fileUrl(filesUrl, key)), or null while uploads are off */
   filesUrl: z.string().min(1).nullable(),
+  /** Sign-in with a 6-digit code by email is on (EMAIL_CODES) */
+  emailCodes: z.boolean(),
 })
 
 export type PublicConfig = z.infer<typeof publicConfigSchema>

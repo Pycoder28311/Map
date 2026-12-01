@@ -18,6 +18,11 @@ Read `docs/crud.md` first; it is the source of truth. Follow it exactly.
 - Relation targets are written `(): AnyResource => other`.
 - `operations` is required: list ONLY the routes the pages use (`list`, `get`, `create`, `update`,
   `remove`). The others don't exist (404). One parent's rows = the filtered list, not a route.
+- Options for tables people arrange and share (docs/crud.md, each with its section): a Trash
+  (`trash: 'archived'` + `archived()`), a fixed order like pinned-then-position (`{ sort, dir, then }`),
+  lighter list rows (`listColumns`), save conflicts (`versioned`, recommended with editors), and
+  sharing (`access: 'shared'` + one `rights()` table: readers, editors, public rows). Use them
+  instead of hand-written routes.
 - Caching per table in `packages/shared/src/caching.ts` ('edge' only for public tables read a lot
   and changed rarely — never for private data or things that change all the time). docs/crud.md, Caching.
 

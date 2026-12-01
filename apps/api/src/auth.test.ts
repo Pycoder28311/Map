@@ -59,6 +59,9 @@ const envFor = (google: boolean) =>
     IMAGES_URL: 'https://images.example.com',
     WEB_ORIGINS: 'tauri://localhost',
     EMAIL_VERIFICATION: 'true',
+    // Map's switches (wrangler.jsonc)
+    EMAIL_CODES: 'true',
+    BEARER_TOKENS: 'true',
     SECURITY_LOG: 'true',
     ...(google && { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' }),
   }) as unknown as Bindings

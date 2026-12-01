@@ -1,7 +1,7 @@
 // TEST-ONLY resources over the example tables (see schema.ts)
 import { z } from 'zod'
 import { belongsTo, defineResource, hasMany, hasOne, manyToMany, type AnyResource } from '../../src/lib/crud'
-import { auditEntry, category, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
+import { auditEntry, card, category, doc, objectRight, page, folder, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
 
 const shortId = z.string().min(1).max(64)
 
@@ -14,8 +14,12 @@ export const projects = defineResource({
   create: projectCreate,
   update: projectCreate.partial(),
   columns: { id: project.id, name: project.name, createdAt: project.createdAt },
-  relations: { notes: hasMany((): AnyResource => notes, { column: note.projectId, limit: 3 }) },
-  includable: ['notes'],
+  relations: {
+    notes: hasMany((): AnyResource => notes, { column: note.projectId, limit: 3 }),
+    folders: hasMany((): AnyResource => folders, { column: folder.projectId, limit: 5 }),
+    lightNotes: hasMany((): AnyResource => notesLight, { column: note.projectId, limit: 5 }),
+  },
+  includable: ['notes', 'folders', 'lightNotes'],
 })
 
 const noteCreate = z
@@ -143,4 +147,83 @@ export const cachedPosts = defineResource({
   serialize: (row, ctx) => ({ ...row, viewer: ctx.user ? 'signed-in' : 'anonymous' }),
 })
 
-export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts]
+/** A table with a Trash: lists show the rows not in it; ?archived=true shows the Trash */
+const folderCreate = z.object({ name: z.string().trim().min(1).max(80), projectId: shortId.nullable().optional() }).strict()
+export const folders = defineResource({
+  name: 'folders',
+  table: folder,
+  access: 'owner',
+  operations: ['list', 'get', 'create', 'update', 'remove'],
+  create: folderCreate,
+  update: folderCreate.extend({ archived: z.boolean() }).partial(),
+  columns: { id: folder.id, name: folder.name, projectId: folder.projectId, archived: folder.archived, createdAt: folder.createdAt },
+  relations: { project: belongsTo((): AnyResource => projects, { column: folder.projectId, linkable: 'owner' }) },
+})
+
+/** A fixed mixed order (pinned first, then position); `position` is not returned, so the cursor reads it hidden */
+const cardCreate = z.object({ title: z.string().min(1).max(80), pinned: z.boolean().optional(), position: z.string().min(1).max(40) }).strict()
+export const cards = defineResource({
+  name: 'cards',
+  table: card,
+  access: 'owner',
+  operations: ['list', 'create', 'update'],
+  create: cardCreate,
+  update: cardCreate.partial(),
+  columns: { id: card.id, title: card.title, pinned: card.pinned, createdAt: card.createdAt },
+})
+
+/** The same notes whose lists leave out the (long) body: listColumns */
+export const notesLight = defineResource({
+  name: 'notes-light',
+  table: note,
+  access: 'owner',
+  operations: ['list', 'get'],
+  create: noteCreate.omit({ tagIds: true }),
+  update: noteCreate.omit({ tagIds: true }).partial(),
+  columns: { id: note.id, title: note.title, body: note.body, projectId: note.projectId, createdAt: note.createdAt },
+  listColumns: ['id', 'title', 'projectId', 'createdAt'],
+})
+
+/** Versioned: a change of title or body makes a new version; baseVersion → 409 when someone saved in between */
+const docCreate = z.object({ title: z.string().min(1).max(80), body: z.string().max(5000).optional(), pinned: z.boolean().optional() }).strict()
+export const docs = defineResource({
+  name: 'docs',
+  table: doc,
+  access: 'owner',
+  operations: ['list', 'get', 'create', 'update'],
+  create: docCreate,
+  update: docCreate.partial().extend({ baseVersion: z.number().int().min(0).optional() }),
+  columns: { id: doc.id, title: doc.title, body: doc.body, pinned: doc.pinned, version: doc.version, editedBy: doc.editedBy },
+  versioned: { column: 'version', fields: ['title', 'body'], editedBy: 'editedBy' },
+  // who saved last stays private: the answer only says whether it was the caller
+  serialize: ({ editedBy, ...row }, ctx) => ({ ...row, editedByMe: editedBy !== null && editedBy === ctx.user?.id }),
+})
+
+/** Shared rows: readers open them, editors change their content, everything else stays the owner's */
+const pageCreate = z
+  .object({ title: z.string().min(1).max(80), body: z.string().max(5000).optional(), draftNotes: z.string().max(500).optional() })
+  .strict()
+export const pages = defineResource({
+  name: 'pages',
+  table: page,
+  access: 'shared',
+  operations: ['list', 'get', 'create', 'update', 'remove'],
+  create: pageCreate,
+  update: pageCreate
+    .extend({ pinned: z.boolean(), visibility: z.enum(['private', 'public']), archived: z.boolean(), baseVersion: z.number().int().min(0) })
+    .partial(),
+  columns: {
+    id: page.id,
+    title: page.title,
+    body: page.body,
+    draftNotes: page.draftNotes,
+    pinned: page.pinned,
+    visibility: page.visibility,
+    archived: page.archived,
+    version: page.version,
+  },
+  versioned: { column: 'version', fields: ['title', 'body', 'draftNotes'], editedBy: 'editedBy' },
+  shared: { rights: objectRight, visibility: 'visibility', ownerFields: ['pinned', 'visibility', 'archived'], editorFields: ['draftNotes'] },
+})
+
+export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders, cards, notesLight, docs, pages]

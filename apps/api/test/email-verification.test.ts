@@ -28,6 +28,9 @@ const config: AppConfig = {
   emailVerification: true,
   uploads: false,
   filesUrl: null,
+  emailCodes: false,
+  webOrigins: [],
+  bearerTokens: false,
   purge: null,
 }
 const auth = betterAuth({

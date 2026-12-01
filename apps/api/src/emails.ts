@@ -40,7 +40,7 @@ export const resetPasswordEmail = ({ appName }: AppConfig, url: string): Content
   html: layout(appName, ['Open this link to choose a new password. It is valid for 1 hour.'], { label: 'Choose a new password', url }, "If you didn't ask for this, you can ignore this email."),
 })
 
-/** Map: the 6-digit sign-in code (Better Auth's emailOTP plugin, auth/options.ts) */
+/** EMAIL_CODES: the 6-digit sign-in code */
 export const signInCodeEmail = ({ appName }: AppConfig, otp: string): Content => ({
   subject: `Your ${appName} sign-in code`,
   text: `Your code is ${otp}. It expires in 10 minutes.\n\nIf you didn't try to sign in, you can ignore this email.`,

@@ -9,7 +9,7 @@ import { getConfig, type AppConfig } from './config'
  * the Vite dev server can run it too.
  */
 export function publicConfig(
-  config: Pick<AppConfig, 'appName' | 'email' | 'google' | 'turnstile' | 'securityLog' | 'emailVerification' | 'uploads' | 'filesUrl'>,
+  config: Pick<AppConfig, 'appName' | 'email' | 'google' | 'turnstile' | 'securityLog' | 'emailVerification' | 'uploads' | 'filesUrl' | 'emailCodes'>,
 ): PublicConfig {
   return {
     appName: config.appName,
@@ -20,6 +20,7 @@ export function publicConfig(
     emailVerification: config.emailVerification,
     uploads: config.uploads,
     filesUrl: config.filesUrl,
+    emailCodes: config.emailCodes && config.email !== null,
   }
 }
 

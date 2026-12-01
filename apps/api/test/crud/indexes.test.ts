@@ -3,8 +3,8 @@ import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { describe, expect, it } from 'vitest'
 import { visibleRows } from '../../src/lib/crud/access'
-import { afterCursor, orderFor } from '../../src/lib/crud/pagination'
-import { planIndexes } from '../../src/lib/crud/table'
+import { afterCursor, afterKeys, orderFor, orderForKeys } from '../../src/lib/crud/pagination'
+import { fixedOrder, planIndexes } from '../../src/lib/crud/table'
 import { resources as realResources } from '../../src/resources'
 import { allResources } from '../fixtures/resources'
 
@@ -30,6 +30,23 @@ describe('index planning rules', () => {
     expect(cols(planIndexes({ owner: 'userId', lists: [{ sort: 'name' }], unique: [['userId', 'name']] }, ['userId']))).toEqual(['U:userId,name'])
     expect(cols(planIndexes({ lists: [{ filter: ['a'], sort: 'b' }] }, ['a']))).toEqual(['a,b,id'])
   })
+  it('trash: the Trash flag follows the owner in every list index', () => {
+    expect(cols(planIndexes({ owner: 'userId', trash: 'archived', lists: [{ sort: 'createdAt' }, { filter: ['projectId'], sort: 'title' }] }, ['userId', 'projectId']))).toEqual([
+      'userId,archived,createdAt,id',
+      'userId,archived,projectId,title,id',
+      'projectId',
+    ])
+  })
+  it('a fixed mixed order is stored in its directions; a uniform one is not', () => {
+    const plans = planIndexes(
+      { owner: 'userId', lists: [{ sort: 'pinned', dir: 'desc', then: [{ key: 'position', dir: 'asc' }] }, { sort: 'pinned', dir: 'desc' }] },
+      ['userId'],
+    )
+    expect(plans).toEqual([
+      { columns: ['userId', 'pinned', 'position', 'id'], unique: false, desc: ['pinned'] },
+      { columns: ['userId', 'pinned', 'id'], unique: false },
+    ])
+  })
   it('refuses unsafe table definitions', async () => {
     const { table, id, ownerId } = await import('../../src/lib/crud/table')
     const { text, integer } = await import('drizzle-orm/sqlite-core')
@@ -42,6 +59,14 @@ describe('index planning rules', () => {
     expect(() =>
       table('x4', { id: id(), userId: ownerId(), n: integer('n').notNull(), k: text('k').notNull() }, { owner: 'userId', lists: [{ filter: ['k'], sort: 'n', ownerFromFilter: true }] }),
     ).toThrow(/ownerFromFilter/)
+    // trash: a NOT NULL boolean, never also a list filter or the owner
+    const { archived } = await import('../../src/lib/crud/table')
+    expect(() => table('x5', { id: id(), userId: ownerId(), gone: text('gone').notNull(), n: integer('n').notNull() }, { owner: 'userId', trash: 'gone', lists: [{ sort: 'n' }] })).toThrow(/NOT NULL boolean/)
+    // then: needs a fixed dir, known NOT NULL keys, never the sort key, id or a filter again
+    expect(() => table('x7', { id: id(), userId: ownerId(), a: integer('a').notNull(), b: integer('b').notNull() }, { owner: 'userId', lists: [{ sort: 'a', then: [{ key: 'b', dir: 'asc' }] }] })).toThrow(/fixed "dir"/)
+    expect(() => table('x8', { id: id(), userId: ownerId(), a: integer('a').notNull(), b: integer('b') }, { owner: 'userId', lists: [{ sort: 'a', dir: 'desc', then: [{ key: 'b', dir: 'asc' }] }] })).toThrow(/must be NOT NULL/)
+    expect(() => table('x9', { id: id(), userId: ownerId(), a: integer('a').notNull() }, { owner: 'userId', lists: [{ sort: 'a', dir: 'desc', then: [{ key: 'id', dir: 'asc' }] }] })).toThrow(/can't be a "then" key/)
+    expect(() => table('x6', { id: id(), userId: ownerId(), archived: archived(), n: integer('n').notNull() }, { owner: 'userId', trash: 'archived', lists: [{ filter: ['archived'], sort: 'n' }] })).toThrow(/every list filters by it/)
   })
 })
 
@@ -50,17 +75,26 @@ describe('every declared list of every table uses an index (EXPLAIN QUERY PLAN)'
   // the test-only example tables + every real resource in src/resources
   for (const res of [...allResources, ...realResources]) {
     for (const list of res.meta.lists) {
-      for (const dir of ['desc', 'asc'] as const) {
-        const label = `${res.name}: ${(list.filter ?? []).join('+') || 'all'} sorted by ${list.sort} ${dir}`
+      // a fixed-order list (ListSpec `dir`) has one direction; the others both
+      const fixed = fixedOrder(list)
+      for (const dir of fixed ? [list.dir!] : (['desc', 'asc'] as const)) {
+        const label = `${res.name}: ${(list.filter ?? []).join('+') || 'all'} sorted by ${fixed ? fixed.map((k) => `${k.key} ${k.dir}`).join(', ') : `${list.sort} ${dir}`}`
         it(label, async () => {
           const c = res.meta.allColumns
           const sortCol = c[list.sort]!
+          const sample = (col: (typeof c)[string]) => (col.columnType === 'SQLiteTimestamp' || col.columnType === 'SQLiteBoolean' ? 1 : 'm')
+          const keys = fixed?.map((k) => ({ column: k.key === 'id' ? res.meta.idColumn : c[k.key]!, dir: k.dir }))
           const where = and(
-            res.access === 'owner' ? visibleRows(res, { id: 'u1' }, { ownerByFilter: list.ownerFromFilter }) : undefined,
+            res.access === 'owner' || res.access === 'shared' ? visibleRows(res, { id: 'u1' }, { ownerByFilter: list.ownerFromFilter }) : undefined,
             ...(list.filter ?? []).map((f) => eq(c[f]!, c[f]!.columnType === 'SQLiteBoolean' ? true : 'x')),
-            afterCursor(sortCol, res.meta.idColumn, dir, { v: sortCol.columnType === 'SQLiteTimestamp' ? 1 : 'm', id: 'i' }),
+            // a table with a Trash: every list filters by it (rows not in the Trash by default)
+            ...(res.meta.info.options.trash ? [eq(c[res.meta.info.options.trash]!, false)] : []),
+            keys
+              ? afterKeys(keys, keys.map((k, i) => (i === keys.length - 1 ? 'i' : sample(k.column))))
+              : afterCursor(sortCol, res.meta.idColumn, dir, { v: sample(sortCol), id: 'i' }),
           )
-          const q = db.select({ id: res.meta.idColumn }).from(res.table).where(where).orderBy(...orderFor(sortCol, res.meta.idColumn, dir)).limit(21).toSQL()
+          const orderBy = keys ? orderForKeys(keys) : orderFor(sortCol, res.meta.idColumn, dir)
+          const q = db.select({ id: res.meta.idColumn }).from(res.table).where(where).orderBy(...orderBy).limit(21).toSQL()
           const plan = (await env.DB.prepare(`EXPLAIN QUERY PLAN ${q.sql}`).bind(...(q.params as unknown[])).all<{ detail: string }>()).results.map((r) => r.detail)
           const text = plan.join(' | ')
           expect(text, text).toMatch(/USING (COVERING )?INDEX|USING PRIMARY KEY/)
@@ -68,10 +102,11 @@ describe('every declared list of every table uses an index (EXPLAIN QUERY PLAN)'
           // …and the index planned for THIS list, not another one that merely avoids sorting
           // (e.g. the owner's "newest" index, which would read all of the user's rows)
           const owner = res.meta.ownerKey && (res.meta.info.options.listScope ?? 'owner') === 'owner' && !list.ownerFromFilter ? [res.meta.ownerKey] : []
-          const wanted = [...new Set([...owner, ...(list.filter ?? []), list.sort, 'id'])]
+          const trash = res.meta.info.options.trash ? [res.meta.info.options.trash] : []
+          const wanted = [...new Set([...owner, ...trash, ...(list.filter ?? []), ...(fixed ? fixed.map((k) => k.key) : [list.sort, 'id'])])]
           const starts = (long: string[], short: string[]) => short.every((k, i) => long[i] === k)
           const planned = res.meta.info.indexes.find((p) => starts(p.columns, wanted) || (p.unique && starts(wanted, p.columns)))!
-          const name = `${res.meta.info.name}_${planned.columns.map((k) => c[k]!.name).join('_')}_${planned.unique ? 'unique' : 'idx'}`
+          const name = `${res.meta.info.name}_${planned.columns.map((k) => c[k]!.name).join('_')}${planned.desc ? '_mixed' : ''}_${planned.unique ? 'unique' : 'idx'}`
           expect(text, `${label} should use ${name}: ${text}`).toContain(`INDEX ${name}`)
         })
       }

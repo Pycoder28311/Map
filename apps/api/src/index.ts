@@ -43,23 +43,24 @@ import usersRoutes from './resources/users/users.routes'
 // local-development image route (below)
 const app = new Hono<AppEnv>().basePath('/api')
 
-// Order matters: config check → headers → CORS → CSRF → rate limits → maintenance → routes
+// Order matters: config check → headers → CORS (WEB_ORIGINS only) → CSRF → rate limits → maintenance (Map) → routes
 app.use(checkEnv)
 app.use(secureHeaders())
-
-// Map: the desktop app (Tauri) and local development call the API from other origins (WEB_ORIGINS). The website
-// itself is same-origin and needs no CORS. Before CSRF, so a blocked answer can still be read by the browser
-app.use(
-  cors({
-    origin: (origin, c) => (getConfig(c.env).webOrigins.includes(origin) ? origin : null),
+// WEB_ORIGINS (off by default): other origins may call the API — a native app, local development. The
+// site itself is same-origin and needs no CORS. Before CSRF, so a refusal can still be read by them
+app.use(async (c, next) => {
+  const { webOrigins, bearerTokens } = getConfig(c.env)
+  if (webOrigins.length === 0) return next()
+  return cors({
+    origin: (origin) => (webOrigins.includes(origin) ? origin : null),
     credentials: true,
-    allowHeaders: ['Content-Type', 'Authorization'],
+    allowHeaders: ['Content-Type', 'Authorization', 'x-captcha-response'],
+    // Map: PUT saves a map's file, whose version the answer carries (docs/plans/38)
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    // bearer plugin: lets the desktop app read its session token; a map file's version (docs/plans/38)
-    exposeHeaders: ['set-auth-token', FILE_VERSION_HEADER],
+    exposeHeaders: [...(bearerTokens ? ['set-auth-token'] : []), FILE_VERSION_HEADER],
     maxAge: 600, // browsers reuse the OPTIONS answer for 10 minutes
-  }),
-)
+  })(c, next)
+})
 app.use(csrfProtection)
 app.use(rateLimit)
 app.use(maintenance)

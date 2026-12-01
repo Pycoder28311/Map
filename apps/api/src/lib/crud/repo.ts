@@ -3,11 +3,12 @@
 // → after hook → serialize. Hooks can't skip or reorder the built-in steps.
 import { and, eq, inArray } from 'drizzle-orm'
 import { assertCanRead, assertCanWrite, changeableRows, visibleRows } from './access'
-import { checkRelations, type AnyResource, type CrudCtx } from './define'
-import { constraintError, notFound } from './errors'
-import { afterCursor, orderFor, toPage, type Page } from './pagination'
+import { checkRelations, type AnyResource, type CrudCtx, type RowAccess } from './define'
+import { conflict, constraintError, forbidden, notFound } from './errors'
+import { afterCursor, afterKeys, orderFor, orderForKeys, toPage, toPageKeys, type Page } from './pagination'
 import { parseInclude, parseListQuery } from './query'
-import { checkBelongsTo, checkLinks, hidden, includeExtras, loadIncludes, output, selection, type Extras } from './relations'
+import { checkBelongsTo, checkLinks, hidden, includeExtras, listSelection, loadIncludes, output, selection, type Extras } from './relations'
+import { editableRows, readWithAccess, removeRights } from './share'
 import { columnsOf } from './table'
 
 type Row = Record<string, unknown>
@@ -53,22 +54,27 @@ export async function list(res: AnyResource, ctx: CrudCtx, query: Record<string,
   checkRelations(res)
   assertCanRead(res, ctx.user)
   const q = parseListQuery(res, query, forced)
-  const sortKey = q.list.sort in res.columns ? q.list.sort : '__sort'
   const extras: Extras = { ...includeExtras(res, q.include) }
-  if (sortKey === '__sort') extras.__sort = hidden(q.sortColumn, '__sort')
+  // the value of every sort key is read with the row (hidden when the resource doesn't return it): the cursor needs it
+  const sortProp = (key: string, column: unknown, i: number) => {
+    if (res.meta.listKeys.includes(key)) return key
+    extras[`__sort${i}`] = hidden(column as never, `__sort${i}`)
+    return `__sort${i}`
+  }
+  const props = q.order ? q.order.keys.map((k, i) => sortProp(k.key, k.column, i)) : [sortProp(q.list.sort, q.sortColumn, 0)]
+  const after = q.order ? afterKeys(q.order.keys, q.order.cursor) : afterCursor(q.sortColumn, res.meta.idColumn, q.dir, q.cursor)
+  const orderBy = q.order ? orderForKeys(q.order.keys) : orderFor(q.sortColumn, res.meta.idColumn, q.dir)
 
   const rows = (await ctx.db
-    .select(selection(res, extras))
+    .select(listSelection(res, extras))
     .from(res.table)
-    .where(
-      and(visibleRows(res, ctx.user, { ownerByFilter: q.list.ownerFromFilter }), ...q.filters, afterCursor(q.sortColumn, res.meta.idColumn, q.dir, q.cursor)),
-    )
-    .orderBy(...orderFor(q.sortColumn, res.meta.idColumn, q.dir))
+    .where(and(visibleRows(res, ctx.user, { ownerByFilter: q.list.ownerFromFilter }), ...q.filters, after))
+    .orderBy(...orderBy)
     .limit(q.limit + 1)) as Row[]
 
-  const page = toPage(rows, q.limit, sortKey)
+  const page = q.order ? toPageKeys(rows, q.limit, props) : toPage(rows, q.limit, props[0]!)
   const included = await loadIncludes(res, ctx, page.items, q.include)
-  return { items: page.items.map((r, i) => output(res, r, ctx, included[i])), nextCursor: page.nextCursor }
+  return { items: page.items.map((r, i) => output(res, r, ctx, included[i], res.meta.listKeys)), nextCursor: page.nextCursor }
 }
 
 // ── get ───────────────────────────────────────────────────────────────────────
@@ -79,16 +85,25 @@ export async function get(res: AnyResource, ctx: CrudCtx, id: string, includeRaw
   assertCanRead(res, ctx.user)
   checkId(id)
   const include = parseInclude(res, includeRaw)
-  const row = (
-    (await ctx.db
-      .select(selection(res, includeExtras(res, include)))
-      .from(res.table)
-      .where(and(eq(res.meta.idColumn, id), visibleRows(res, ctx.user)))
-      .limit(1)) as Row[]
-  )[0]
+  let row: Row | undefined
+  let access: RowAccess | undefined
+  if (res.meta.shared) {
+    // the row and the caller's right in one query (404 when they may not see it)
+    const found = await readWithAccess(res, ctx, id, includeExtras(res, include))
+    row = found?.row
+    access = found?.access
+  } else {
+    row = (
+      (await ctx.db
+        .select(selection(res, includeExtras(res, include)))
+        .from(res.table)
+        .where(and(eq(res.meta.idColumn, id), visibleRows(res, ctx.user)))
+        .limit(1)) as Row[]
+    )[0]
+  }
   if (!row) throw notFound()
   const [included] = await loadIncludes(res, ctx, [row], include)
-  return output(res, row, ctx, included)
+  return output(res, row, ctx, included, undefined, access)
 }
 
 // ── create ────────────────────────────────────────────────────────────────────
@@ -136,11 +151,36 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
   assertCanWrite(res, ctx.user)
   checkId(id)
   const user = ctx.user!
-  const where = and(eq(res.meta.idColumn, id), changeableRows(res, user))
+  const shared = res.meta.shared
+  // shared: the owner, or an editor of a row not in the Trash — checked again inside the UPDATE
+  const where = and(eq(res.meta.idColumn, id), shared ? editableRows(res, ctx) : changeableRows(res, user))
 
   // 1 read: the row, only if this user may change it (otherwise 404, not "forbidden")
-  const current = ((await ctx.db.select(selection(res, allExtras(res))).from(res.table).where(where).limit(1)) as Row[])[0]
+  const version = res.meta.version
+  const extras = { ...allExtras(res), ...(version ? { __version: hidden(version.column, '__version') } : {}) }
+  let access: RowAccess | undefined
+  let current: Row | undefined
+  if (shared) {
+    const found = await readWithAccess(res, ctx, id, extras)
+    if (!found) throw notFound()
+    // they may see it, so a refusal can say so: readers never change it, editors never the owner's fields
+    if (found.access === 'reader') throw forbidden('You can read this, but not change it.')
+    if (found.access === 'editor') {
+      const ownerField = Object.keys(input).find((k) => input[k] !== undefined && shared.ownerFields.has(k))
+      if (ownerField) throw forbidden(`Only the owner can change "${ownerField}".`)
+    }
+    access = found.access
+    current = found.row
+  } else {
+    current = ((await ctx.db.select(selection(res, extras)).from(res.table).where(where).limit(1)) as Row[])[0]
+  }
   if (!current) throw notFound()
+
+  // versioned: the client edited an older version than the row has → nothing is written
+  const currentVersion = version ? Number(current.__version) : null
+  if (version && input.baseVersion !== undefined && input.baseVersion !== currentVersion) {
+    throw conflict('Someone else saved a newer version. Reload it, then make your change again.')
+  }
 
   const adjusted = res.hooks?.beforeUpdate ? ((await res.hooks.beforeUpdate(ctx, current as never, input as never)) as Row) : input
   const { values, links } = splitInput(res, adjusted)
@@ -163,17 +203,26 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
       linkWrites.push(ctx.db.insert(rel.through).values(added.map((to) => ({ [key(rel.through, rel.from)]: id, [key(rel.through, rel.to)]: to }))))
   }
 
-  if (Object.keys(changes).length === 0 && linkWrites.length === 0) return output(res, current, ctx)
+  if (Object.keys(changes).length === 0 && linkWrites.length === 0) return output(res, current, ctx, {}, undefined, access)
+
+  // versioned: a change of the content makes a new version, written only over the version just read
+  // (if someone saved in between, nothing matches: 409 below)
+  const newVersion = version !== null && Object.keys(changes).some((k) => version.fields.has(k))
+  if (newVersion) {
+    changes[version.key] = currentVersion! + 1
+    if (version.editedBy) changes[version.editedBy] = user.id
+  }
+  const writeWhere = newVersion ? and(where, eq(version!.column, currentVersion!)) : where
 
   const updated = await guarded('update', async () => {
-    const rowWrite = Object.keys(changes).length ? [ctx.db.update(res.table).set(changes).where(where).returning(selection(res))] : []
+    const rowWrite = Object.keys(changes).length ? [ctx.db.update(res.table).set(changes).where(writeWhere).returning(selection(res))] : []
     const all = [...rowWrite, ...linkWrites]
     const results = all.length > 1 ? await ctx.db.batch(all as never) : [await (all[0] as Promise<unknown>)]
     return rowWrite.length ? ((results as unknown[])[0] as Row[])[0] : current
   })
-  if (!updated) throw notFound()
+  if (!updated) throw newVersion ? conflict('Someone else saved a newer version. Reload it, then make your change again.') : notFound()
   if (res.hooks?.afterUpdate) await res.hooks.afterUpdate(ctx, updated as never, current as never)
-  return output(res, updated, ctx)
+  return output(res, updated, ctx, {}, undefined, access)
 }
 
 /** Every writable column, hidden, so "did it change?" can be decided without returning it */
@@ -197,10 +246,14 @@ export async function remove(res: AnyResource, ctx: CrudCtx, id: string): Promis
     if (!row) throw notFound()
     await hooks.beforeRemove(ctx, row as never)
   }
-  // links in junction tables and "cascade" children go with it (database rules, same statement)
-  const deleted = await guarded('remove', async () =>
-    ((await ctx.db.delete(res.table).where(where).returning(selection(res))) as Row[])[0],
-  )
+  // links in junction tables and "cascade" children go with it (database rules, same statement);
+  // a shared row's rights go in the same batch, before it (only while the caller owns it)
+  const deleted = await guarded('remove', async () => {
+    const del = ctx.db.delete(res.table).where(where).returning(selection(res))
+    if (!res.meta.shared) return ((await del) as Row[])[0]
+    const [, rows] = (await ctx.db.batch([removeRights(res, ctx, id), del] as never)) as [unknown, Row[]]
+    return rows[0]
+  })
   if (!deleted) throw notFound()
   if (hooks?.afterRemove) await hooks.afterRemove(ctx, deleted as never)
 }

@@ -53,6 +53,13 @@ const envSchema = z
     PASSWORD_BREACH_CHECK: z.preprocess(emptyAsUndefined, z.enum(['on', 'off']).default('on')),
     SECURITY_LOG: flag,
     EMAIL_VERIFICATION: flag,
+    EMAIL_CODES: flag,
+    BEARER_TOKENS: flag,
+    /** Other origins allowed to call the API, comma-separated (scheme://host[:port], e.g. tauri://localhost) */
+    WEB_ORIGINS: z
+      .string()
+      .default('')
+      .refine((v) => v.split(',').map((o) => o.trim()).filter(Boolean).every((o) => /^[a-z][a-z0-9+.-]*:\/\/[^\s/,]+\/?$/i.test(o)), 'origins are scheme://host[:port], comma-separated'),
     DB: binding,
     AUTH_STRICT: binding,
     AUTH_EMAIL: binding,
@@ -60,8 +67,6 @@ const envSchema = z
     ADMIN: binding,
 
     // ── Map's own ─────────────────────────────────────────────────────────────────
-    /** Other origins allowed to call the API, comma-separated (the desktop app; local development) */
-    WEB_ORIGINS: z.string().default(''),
     APP_SCHEME: z.preprocess(emptyAsUndefined, z.string().regex(/^[a-z][a-z0-9+.-]*$/).optional()),
     IMAGES_URL: z.url(),
     IMAGES_FOLDER: optionalText, // folder inside the bucket; empty = bucket root
@@ -82,6 +87,11 @@ const envSchema = z
     if (env.EMAIL_VERIFICATION && (env.RESEND_API_KEY === undefined || env.EMAIL_FROM === undefined)) {
       ctx.addIssue({ code: 'custom', path: ['EMAIL_VERIFICATION'], message: 'needs RESEND_API_KEY and EMAIL_FROM' })
     }
+    // sign-in codes are emails too
+    if (env.EMAIL_CODES && (env.RESEND_API_KEY === undefined || env.EMAIL_FROM === undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['EMAIL_CODES'], message: 'needs RESEND_API_KEY and EMAIL_FROM' })
+    }
+    // Map: BackendFormat requires Turnstile on a public site; Map turns it on later (instructions/backend-setup.md)
   })
 
 export type ValidEnv = z.infer<typeof envSchema>

@@ -1,7 +1,7 @@
 // Table helpers for the CRUD system. A table declares the queries it allows (`lists`), and the
 // indexes are GENERATED from them, so every allowed list/filter/sort has an index behind it and
 // no index exists that nothing uses (each index costs a write on every insert/delete).
-import { getTableColumns } from 'drizzle-orm'
+import { getTableColumns, sql } from 'drizzle-orm'
 import {
   index,
   integer,
@@ -15,10 +15,24 @@ import {
 } from 'drizzle-orm/sqlite-core'
 import { user } from '../../db/auth-schema'
 
+export type SortDir = 'asc' | 'desc'
+
 /** One allowed list query: equality filters + one sort column (always paginated by cursor) */
 export type ListSpec<K extends string = string> = {
   filter?: readonly K[]
   sort: K
+  /**
+   * A FIXED order: `sort` always goes this way, and the request can't choose (no ?sort, or exactly
+   * ?sort=<sort> / ?sort=-<sort> matching `dir`). Without it the request picks the direction.
+   */
+  dir?: SortDir
+  /**
+   * More sort columns after `sort`, each with its own direction, e.g. pinned rows first, then by
+   * position: `{ sort: 'pinned', dir: 'desc', then: [{ key: 'position', dir: 'asc' }] }`. Needs
+   * `dir`. `id` breaks the last ties, in the direction of the last key. The index stores the
+   * columns in exactly these directions, so mixed orders are read from it without sorting.
+   */
+  then?: readonly { key: K; dir: SortDir }[]
   /**
    * The ONE filter is a link to a row of the same owner (e.g. a note's own project:
    * `belongsTo(…, { linkable: 'owner' })`, checked when the resource is defined). Every row with
@@ -41,10 +55,24 @@ export type TableOptions<K extends string = string> = {
   lists: readonly ListSpec<K>[]
   /** Column groups that must be unique, e.g. [['userId', 'slug']] */
   unique?: readonly (readonly K[])[]
+  /**
+   * The Trash: a boolean column (made with archived()) that marks rows moved to the Trash. Every list
+   * then shows only the rows NOT in the Trash, unless the request asks `?<column>=true` (the Trash
+   * itself). The column is added to every list's index (right after the owner), so both stay indexed.
+   * Moving a row to the Trash and back is a normal update of the column; `remove` deletes for good.
+   */
+  trash?: K
 }
 
-/** An index to create: column KEYS (TypeScript names), in order */
-export type IndexPlan = { columns: string[]; unique: boolean }
+/** An index to create: column KEYS (TypeScript names), in order; `desc`: the ones stored descending */
+export type IndexPlan = { columns: string[]; unique: boolean; desc?: string[] }
+
+/** The sort keys of a list with a fixed order (`dir`), `id` last; null when the request chooses the direction */
+export function fixedOrder(list: ListSpec): { key: string; dir: SortDir }[] | null {
+  if (!list.dir) return null
+  const keys = [{ key: list.sort, dir: list.dir }, ...(list.then ?? [])]
+  return [...keys, { key: 'id', dir: keys[keys.length - 1]!.dir }]
+}
 
 export type TableInfo = {
   name: string
@@ -93,6 +121,9 @@ export function ref(name: string, target: () => AnySQLiteColumn, onDelete: OnDel
   return col
 }
 
+/** The Trash flag (TableOptions.trash): false = a normal row, true = in the Trash */
+export const archived = (name = 'archived') => integer(name, { mode: 'boolean' }).notNull().default(false)
+
 export const createdAt = () =>
   integer('created_at', { mode: 'timestamp_ms' })
     .notNull()
@@ -122,10 +153,18 @@ const startsWith = (long: string[], short: string[]) => short.every((c, i) => lo
  */
 export function planIndexes(options: TableOptions, foreignKeys: string[]): IndexPlan[] {
   const owner = options.owner && (options.listScope ?? 'owner') === 'owner' ? [options.owner] : []
+  const trash = options.trash ? [options.trash] : []
   const plans: IndexPlan[] = []
   for (const list of options.lists) {
-    const start = list.ownerFromFilter ? [] : owner
-    plans.push({ columns: uniq([...start, ...(list.filter ?? []), list.sort, 'id']), unique: false })
+    // the Trash flag is an equality filter of every list: right after the owner (or the own-rows link)
+    const equal = list.ownerFromFilter ? [...(list.filter ?? []), ...trash] : [...owner, ...trash, ...(list.filter ?? [])]
+    const order = fixedOrder(list)
+    // a mixed fixed order (some keys up, some down) is stored in those directions; a uniform one is
+    // stored ascending and read backwards when needed, like any other list
+    const mixed = order !== null && new Set(order.map((k) => k.dir)).size > 1
+    const desc = mixed ? order.filter((k) => k.dir === 'desc').map((k) => k.key) : []
+    const sortKeys = order ? order.map((k) => k.key) : [list.sort, 'id']
+    plans.push({ columns: uniq([...equal, ...sortKeys]), unique: false, ...(desc.length ? { desc } : {}) })
   }
   for (const group of options.unique ?? []) plans.push({ columns: [...group], unique: true })
   for (const fk of foreignKeys) plans.push({ columns: [fk], unique: false })
@@ -135,16 +174,19 @@ export function planIndexes(options: TableOptions, foreignKeys: string[]): Index
     if (!plan.unique && plan.columns.length === 1 && plan.columns[0] === 'id') continue // the primary key
     const redundant =
       !plan.unique &&
+      // an index stored in mixed directions serves only its own order: never dropped for another one
+      !plan.desc &&
       plans.some(
         (other) =>
           other !== plan &&
+          !other.desc &&
           // a longer index starting with the same columns serves this one too
           ((startsWith(other.columns, plan.columns) &&
             (other.columns.length > plan.columns.length || (other.unique && other.columns.length === plan.columns.length))) ||
             // a UNIQUE index at the start of this one: later columns can never break a tie, so it serves it
             (other.unique && startsWith(plan.columns, other.columns))),
       )
-    const duplicate = kept.some((k) => k.unique === plan.unique && k.columns.join() === plan.columns.join())
+    const duplicate = kept.some((k) => k.unique === plan.unique && k.columns.join() === plan.columns.join() && (k.desc ?? []).join() === (plan.desc ?? []).join())
     if (!redundant && !duplicate) kept.push(plan)
   }
   return kept
@@ -183,6 +225,23 @@ export function table<TName extends string, TColumns extends Record<string, SQLi
     }
   }
   for (const group of options.unique ?? []) for (const c of group) check(c, 'unique')
+  if (options.trash) {
+    check(options.trash, 'trash')
+    if (options.trash === options.owner) throw new Error(`table('${name}'): the owner column can't be the trash column`)
+    for (const list of options.lists) {
+      if (list.filter?.includes(options.trash)) throw new Error(`table('${name}'): "${options.trash}" is the trash column: every list filters by it already`)
+      if (list.ownerFromFilter) throw new Error(`table('${name}'): ownerFromFilter can't be combined with trash`)
+    }
+  }
+  for (const list of options.lists) {
+    if (list.then && !list.dir) throw new Error(`table('${name}'): a list with "then" needs a fixed "dir"`)
+    for (const k of list.then ?? []) {
+      check(k.key, 'lists.then')
+      if (k.key === 'id' || k.key === list.sort || k.key === options.owner || list.filter?.includes(k.key) || k.key === options.trash)
+        throw new Error(`table('${name}'): "${k.key}" can't be a "then" key of this list`)
+    }
+    if (new Set((list.then ?? []).map((k) => k.key)).size !== (list.then ?? []).length) throw new Error(`table('${name}'): a "then" key is listed twice`)
+  }
 
   const foreignKeys = keys.filter((k) => FOREIGN_KEY_BUILDERS.has(columns[k]!))
   const plans = planIndexes(options, foreignKeys)
@@ -190,14 +249,21 @@ export function table<TName extends string, TColumns extends Record<string, SQLi
   const t = sqliteTable(name, columns, (cols) =>
     plans.map((plan) => {
       const built = plan.columns.map((k) => (cols as Record<string, AnySQLiteColumn>)[k]!)
-      const idxName = `${name}_${built.map((c) => c.name).join('_')}_${plan.unique ? 'unique' : 'idx'}`
-      return (plan.unique ? uniqueIndex(idxName) : index(idxName)).on(built[0]!, ...built.slice(1))
+      const idxName = `${name}_${built.map((c) => c.name).join('_')}${plan.desc ? '_mixed' : ''}_${plan.unique ? 'unique' : 'idx'}`
+      // columns of a mixed fixed order are stored in their list's direction (lib/crud/pagination.ts reads them so)
+      const on = plan.columns.map((k, i) => (plan.desc?.includes(k) ? sql`${built[i]!} desc` : built[i]!))
+      return (plan.unique ? uniqueIndex(idxName) : index(idxName)).on(on[0]!, ...on.slice(1))
     }),
   )
   const built = getTableColumns(t) as Record<string, AnySQLiteColumn>
   for (const list of options.lists) {
     // cursor pagination compares values: a sort column with empty (NULL) values would skip rows
     if (!built[list.sort]!.notNull) throw new Error(`table('${name}'): sort column "${list.sort}" must be NOT NULL`)
+    for (const k of list.then ?? []) if (!built[k.key]!.notNull) throw new Error(`table('${name}'): sort column "${k.key}" must be NOT NULL`)
+  }
+  if (options.trash) {
+    const col = built[options.trash]!
+    if (col.columnType !== 'SQLiteBoolean' || !col.notNull) throw new Error(`table('${name}'): trash column "${options.trash}" must be a NOT NULL boolean (archived())`)
   }
   TABLE_INFO.set(t, { name, options, foreignKeys, indexes: plans })
   CRUD_TABLE_NAMES.add(name)
@@ -240,6 +306,35 @@ export function junction<
   return t
 }
 const textNotNull = () => text('x').notNull()
+
+// ── rights() ──────────────────────────────────────────────────────────────────
+
+/**
+ * The table of who else may read or edit rows of `access: 'shared'` resources (docs/crud.md,
+ * Sharing): one row per person and shared row. `resource` is the resource's name, `rowId` the row's
+ * id (no foreign key can point at several tables: the CRUD system deletes a row's rights with it).
+ * The row's owner has no right here. Indexes: unique (resource, rowId, userId) — every access check —
+ * and (userId, createdAt, id) — "shared with me", newest first.
+ */
+export function rights<TName extends string>(name: TName) {
+  return table(
+    name,
+    {
+      id: id(),
+      resource: text('resource').notNull(),
+      rowId: text('row_id').notNull(),
+      /** the person the right is for; deleted with their account */
+      userId: ownerId(),
+      role: text('role', { enum: ['reader', 'editor'] }).notNull(),
+      /** who gave it; kept (null) when their account is deleted */
+      grantedBy: ref('granted_by', () => user.id, 'set null'),
+      createdAt: createdAt(),
+    },
+    { owner: 'userId', lists: [{ sort: 'createdAt' }], unique: [['resource', 'rowId', 'userId']] },
+  )
+}
+export type RightsTable = ReturnType<typeof rights>
+export type Role = 'reader' | 'editor'
 
 /** What table()/junction() recorded about a table (lists, owner, indexes) */
 export function tableInfo(t: object): TableInfo {

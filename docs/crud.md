@@ -110,6 +110,7 @@ For pages, use the reusable hooks and components instead: [crud-frontend.md](cru
 | `access` | Read | Write |
 |---|---|---|
 | `owner` | signed in, **own rows only** | own rows only |
+| `shared` | lists: own rows; one row: also the people it is shared with, or anyone signed in when public | owner; editors change its content (Sharing below) |
 | `public-read` | anyone | admins only |
 | `public-owner` | anyone | signed in; own rows (admins any) |
 | `admin` | admins | admins |
@@ -160,6 +161,130 @@ Redundant indexes are dropped automatically (fewer indexes = fewer writes).
 - Pages: `?limit=` default 20, max 100. `nextCursor` is the "Next" button; `null` = last page.
   No `OFFSET`, no `COUNT`: page 500 costs the same as page 1.
 - Sort columns must be NOT NULL. The owner column can't be a filter.
+
+### Lighter list rows (`listColumns`)
+
+```ts
+columns: { id: note.id, title: note.title, body: note.body, createdAt: note.createdAt },
+listColumns: ['id', 'title', 'createdAt'],   // lists leave out the (long) body
+```
+
+- Lists return only these of `columns`; so do children included as a list (`hasMany`,
+  `manyToMany`). `get`, `create`, `update` and single included rows (`belongsTo`, `hasOne`)
+  return every column. Must include `id`; checked when the Worker starts.
+- The column isn't even read for a list (less work in D1 and in the Worker), and the pages that
+  show lists get a fraction of the bytes.
+- Typed as the full row: on a list page, treat the left-out fields as absent (or keep a separate
+  type for list rows in apps/web).
+
+### Fixed orders (`dir` + `then`)
+
+A list the request can't re-sort, by several columns that may go different ways, e.g. pinned rows
+first, then by a position the user arranges (a fractional-indexing key), then `id`:
+
+```ts
+lists: [{ sort: 'pinned', dir: 'desc', then: [{ key: 'position', dir: 'asc' }] }]
+```
+
+- `dir` fixes the direction of `sort`; `then` adds columns after it, each with its own direction.
+  `id` breaks the last ties, in the direction of the last key.
+- The request can't change it: no `?sort`, or exactly `?sort=-pinned` (its own direction). The
+  table's other lists keep `?sort=x` / `?sort=-x` as usual.
+- The index stores the columns in exactly these directions when they are mixed
+  (`… pinned DESC, position, id`, named `…_mixed_idx`), so every page is read from it without
+  sorting. Pages continue with a cursor that holds every key's value (a cursor of another list is
+  a 400). Every `then` column must be NOT NULL.
+- Cost: the first page reads only its rows. A later page starts in its group (e.g. the unpinned
+  rows) by an index seek — fine for the hundreds of rows a user arranges by hand.
+
+### The Trash (`trash`)
+
+A table whose rows go to a Trash first, and are deleted for good from there:
+
+```ts
+import { archived } from '../lib/crud/table'
+
+export const note = table(
+  'note',
+  { id: id(), userId: ownerId(), title: text('title').notNull(), archived: archived(), createdAt: createdAt() },
+  { owner: 'userId', trash: 'archived', lists: [{ sort: 'createdAt' }] },
+)
+```
+
+- Every list shows the rows **not** in the Trash; `?archived=true` lists the Trash itself
+  (`?archived=false` = the default). Included children (`hasMany`) leave out the ones in the Trash.
+- Moving a row to the Trash and back is a normal update: put `archived: z.boolean()` in the
+  **update** schema (not the create one: a new row is never in the Trash). `remove` deletes for good.
+- The flag is an equality filter of every list, so it is in every list index, right after the
+  owner: `(userId, archived, createdAt, id)`. Don't list it in `filter` yourself (refused).
+- One row can still be opened (`get`) while it is in the Trash, by whoever may see it.
+- The column must be a NOT NULL boolean (`archived()`); not combinable with `ownerFromFilter`.
+
+### Save conflicts (`versioned`)
+
+For rows several people (or devices) edit: nobody silently overwrites someone else's save.
+
+```ts
+// table: version: integer('version').notNull().default(0), editedBy: text('edited_by')
+update: noteCreate.partial().extend({ baseVersion: z.number().int().min(0).optional() }),
+versioned: { column: 'version', fields: ['title', 'body'], editedBy: 'editedBy' },
+```
+
+- An update that changes one of `fields` (the content) raises `version` by 1 and sets `editedBy`
+  to the saver's id. Other fields (a pin, a position) keep the version. A save that changes
+  nothing writes nothing.
+- The write happens only if the version is still the one just read (in the UPDATE's WHERE): two
+  saves at the same moment can't both win; the loser gets 409 `CONFLICT`.
+- `baseVersion` (optional, in the update body): the version the client edited. If the row has a
+  newer one → 409 `CONFLICT`, nothing written, even for non-content fields.
+- `version` / `editedBy` are never written by clients (refused at startup if a schema has them).
+  `editedBy` is another user's id on a shared row: return it only through `serialize`, e.g.
+  `editedByMe: editedBy === ctx.user?.id`.
+- Not combinable with many-to-many inputs (a lost race must write nothing).
+
+### Sharing (`access: 'shared'`)
+
+Rows that their owner can share with other people, as **reader** or **editor**, or make public:
+
+```ts
+// schema.ts: ONE rights table for every shared resource
+export const objectRight = rights('object_right')
+export const page = table('page', {
+  id: id(), userId: ownerId(), title: text('title').notNull(),
+  pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+  visibility: text('visibility', { enum: ['private', 'public'] }).notNull().default('private'),
+  archived: archived(), version: integer('version').notNull().default(0), editedBy: text('edited_by'),
+  createdAt: createdAt(),
+}, { owner: 'userId', trash: 'archived', lists: [{ sort: 'createdAt' }] })
+
+// the resource
+access: 'shared',
+shared: { rights: objectRight, visibility: 'visibility', ownerFields: ['pinned', 'visibility', 'archived'], editorFields: [] },
+versioned: { column: 'version', fields: ['title'], editedBy: 'editedBy' },   // recommended with editors
+```
+
+| Who | `get` | `update` | `list` / `create` / `remove` |
+|---|---|---|---|
+| the owner | yes | everything | yes (their rows) |
+| an editor (a right) | yes, without `ownerFields` | the content; an owner field → **403** | no (404 for remove) |
+| a reader (a right) | yes, without `ownerFields` and `editorFields` | **403** | no |
+| anyone signed in, row `visibility = 'public'` | as a reader | **403** | no |
+| anyone else | **404** (like a missing row) | 404 | no |
+
+- Every answer says what the caller may do: `access: 'owner' | 'editor' | 'reader'` (lists and
+  creates: `'owner'`).
+- **One query** decides `get`: the row by primary key, joined to the caller's right through the
+  rights table's unique index. An editor's write is checked again **inside the UPDATE**
+  (`owner = me OR EXISTS(editor right)`), so a right removed a moment before is respected.
+- A row in the Trash is its owner's only. `visibility` and the Trash column must be `ownerFields`
+  (only the owner decides who sees the row) — checked at startup.
+- Deleting a row deletes its rights in the same batch. Deleting an account deletes its rights
+  (cascade) and its rows; rights others gave on those rows then point at nothing and match nothing.
+- Giving and taking rights is the site's own route (who may invite whom is a product rule):
+  insert / delete rows of the rights table (`resource` = the resource's name, `rowId`, `userId`,
+  `role`, `grantedBy`). Routes of a site's own (a file of a shared row) check access with
+  `accessOf(resource, ctx, id)` → `'owner' | 'editor' | 'reader' | null`, and `canEdit(access)`.
+- Includes into a shared resource show the caller's own rows only; shared tables can't be cached.
 
 ---
 

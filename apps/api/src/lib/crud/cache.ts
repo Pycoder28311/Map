@@ -38,7 +38,8 @@ const baseOf = (path: string) => path.replace(/\/+$/, '')
 
 /** Every `sort` value of the lists without filters: "title" (ascending) and "-title" (descending) */
 function unfilteredSorts(res: AnyResource): string[] {
-  return res.meta.lists.filter((l) => !l.filter?.length).flatMap((l) => [l.sort, `-${l.sort}`])
+  // a fixed-order list (ListSpec `dir`) has one direction only
+  return res.meta.lists.filter((l) => !l.filter?.length).flatMap((l) => (l.dir ? [l.dir === 'desc' ? `-${l.sort}` : l.sort] : [l.sort, `-${l.sort}`]))
 }
 
 /** The cached addresses a change to one row can affect: that row + the first page of every list */

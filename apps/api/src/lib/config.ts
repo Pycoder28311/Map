@@ -30,13 +30,17 @@ export type AppConfig = {
   filesUrl: string | null
   /** Purging cached CRUD data in every data center. Off until CF_ZONE_ID + CF_PURGE_TOKEN are set */
   purge: { zoneId: string; token: string } | null
+  /** Other origins allowed to call the API (WEB_ORIGINS): CORS, CSRF and Better Auth trust them. Empty: none */
+  webOrigins: string[]
+  /** Sign-in with a 6-digit code by email (EMAIL_CODES, needs email). Off by default */
+  emailCodes: boolean
+  /** Sessions as bearer tokens for native apps (BEARER_TOKENS). Off by default */
+  bearerTokens: boolean
 
   // ── Map's own ───────────────────────────────────────────────────────────────────
   /** Mobile/desktop app URL scheme (e.g. "map"); undefined when there is none */
   appScheme: string | undefined
-  /** Other origins allowed to call the API from a browser (CORS + CSRF): the desktop app, local development */
-  webOrigins: string[]
-  /** Everything Better Auth may redirect to or accept requests from */
+  /** Everything Better Auth may redirect to or accept requests from, besides the site and webOrigins */
   trustedOrigins: string[]
   /** Map's folder inside the shared images bucket, without slashes; '' = bucket root */
   imagesFolder: string
@@ -54,9 +58,6 @@ export function getConfig(env: Bindings): AppConfig {
   const e = getEnv(env)
   const url = new URL(e.BETTER_AUTH_URL)
   const isDev = url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)
-  const webOrigins = e.WEB_ORIGINS.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
   const config: AppConfig = {
     appName: e.APP_NAME,
     baseURL: e.BETTER_AUTH_URL,
@@ -81,12 +82,15 @@ export function getConfig(env: Bindings): AppConfig {
     uploads: env.FILES !== undefined,
     filesUrl: env.FILES === undefined ? null : (e.FILES_PUBLIC_URL ?? `${e.BETTER_AUTH_URL}/api/files`),
     purge: e.CF_ZONE_ID && e.CF_PURGE_TOKEN ? { zoneId: e.CF_ZONE_ID, token: e.CF_PURGE_TOKEN } : null,
+    webOrigins: e.WEB_ORIGINS.split(',')
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter((o) => o && o !== url.origin),
+    emailCodes: e.EMAIL_CODES,
+    bearerTokens: e.BEARER_TOKENS,
 
     appScheme: e.APP_SCHEME,
-    webOrigins,
     trustedOrigins: [
       ...(e.APP_SCHEME ? [`${e.APP_SCHEME}://`] : []),
-      ...webOrigins,
       ...(isDev ? ['exp://'] : []), // Expo Go only while developing locally
     ],
     imagesFolder: (e.IMAGES_FOLDER ?? '').replace(/^\/+|\/+$/g, ''),

@@ -68,11 +68,26 @@ const LOOK_CLASS = /(^|[\s`"'{])(bg-|text-\[|px-|py-|p-\d|rounded|shadow|border\
 
 // Every source file of the app (src/), as text, by its path from src/
 const raw = import.meta.glob(['../../../**/*.{ts,tsx}', '!../../../**/*.test.{ts,tsx}'], { query: '?raw', import: 'default', eager: true })
-const sources = Object.entries(raw).map(([key, text]) => ({
-  // (the keys are relative to this file, as short as they can be: './Button.tsx', '../Divider.tsx')
-  path: new URL(key, import.meta.url).pathname.replace(/^.*?\/src\//, ''),
-  text: text as string,
-}))
+/**
+ * BackendFormat's website files that came with the template (docs/plans/44) and that Map doesn't use yet: plans 51–53 bring
+ * them in Map's look (with these buttons) or remove them. Until then they keep the template's own buttons
+ */
+const TEMPLATE_NOT_YET_USED = [
+  'App.tsx',
+  'components/ErrorPage.tsx',
+  'components/FileUpload.tsx',
+  'components/RequireAdmin.tsx',
+  'components/ResendVerification.tsx',
+  'components/crud/',
+  'routes/',
+]
+const sources = Object.entries(raw)
+  .map(([key, text]) => ({
+    // (the keys are relative to this file, as short as they can be: './Button.tsx', '../Divider.tsx')
+    path: new URL(key, import.meta.url).pathname.replace(/^.*?\/src\//, ''),
+    text: text as string,
+  }))
+  .filter((f) => !TEMPLATE_NOT_YET_USED.some((t) => (t.endsWith('/') ? f.path.startsWith(t) : f.path === t)))
 
 /** Without comments (a comment may name a class or a component) */
 const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')

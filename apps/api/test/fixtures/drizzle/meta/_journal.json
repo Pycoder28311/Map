@@ -8,6 +8,34 @@
       "when": 1795449700206,
       "tag": "0000_crud_examples",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796100840957,
+      "tag": "0001_silent_mikhail_rasputin",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796101064224,
+      "tag": "0002_cooing_timeslip",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796101279485,
+      "tag": "0003_bitter_fat_cobra",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796101566799,
+      "tag": "0004_free_madame_masque",
+      "breakpoints": true
     }
   ]
 }

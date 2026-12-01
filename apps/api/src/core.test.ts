@@ -33,6 +33,9 @@ function env(vars: Partial<Record<keyof Bindings, unknown>> = {}): Bindings {
     IMAGES_FOLDER: 'map',
     WEB_ORIGINS: `${SITE},${DESKTOP}`,
     EMAIL_VERIFICATION: 'true',
+    // Map's switches (wrangler.jsonc)
+    EMAIL_CODES: 'true',
+    BEARER_TOKENS: 'true',
     ...vars,
   } as unknown as Bindings
 }
@@ -167,6 +170,7 @@ describe('API core', () => {
       emailVerification: true,
       uploads: false,
       filesUrl: null,
+      emailCodes: true,
     })
     expect(JSON.stringify(config)).not.toContain('secret')
   })

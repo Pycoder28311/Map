@@ -21,9 +21,12 @@ export const auth = betterAuth(
       uploads: false,
       filesUrl: null,
       purge: null,
+      // every plugin on, so the generated tables match whatever a site switches on
+      webOrigins: [],
+      emailCodes: true,
+      bearerTokens: true,
       // Map's own settings (lib/config.ts)
       appScheme: undefined,
-      webOrigins: [],
       trustedOrigins: [],
       imagesFolder: '',
       imagesUrl: 'http://localhost:8787/images',
