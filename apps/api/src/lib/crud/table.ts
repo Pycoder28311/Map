@@ -121,10 +121,13 @@ type OnDelete = 'cascade' | 'set null' | 'restrict'
  * - 'cascade'  — this row can't exist without the other one (deleted with it)
  * - 'set null' — the link is optional (cleared when the other row is deleted)
  * - 'restrict' — the other row can't be deleted while this row points to it (API answers 409)
+ *
+ * 'cascade' is NOT NULL unless `notNull: false` says otherwise: an optional link whose row goes with
+ * the other one, e.g. a reply's parent comment (null: a top comment).
  */
 export function ref(name: string, target: () => AnySQLiteColumn, onDelete: OnDelete, opts: { notNull?: boolean } = {}) {
   const base = text(name).references(target, { onDelete })
-  const col = opts.notNull || onDelete === 'cascade' ? base.notNull() : base
+  const col = (opts.notNull ?? onDelete === 'cascade') ? base.notNull() : base
   FOREIGN_KEY_BUILDERS.add(col)
   return col
 }
