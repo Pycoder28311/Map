@@ -68,6 +68,23 @@ describe('index planning rules', () => {
     expect(() => table('x9', { id: id(), userId: ownerId(), a: integer('a').notNull() }, { owner: 'userId', lists: [{ sort: 'a', dir: 'desc', then: [{ key: 'id', dir: 'asc' }] }] })).toThrow(/can't be a "then" key/)
     expect(() => table('x6', { id: id(), userId: ownerId(), archived: archived(), n: integer('n').notNull() }, { owner: 'userId', trash: 'archived', lists: [{ filter: ['archived'], sort: 'n' }] })).toThrow(/every list filters by it/)
   })
+  it('extra: CHECKs and hand-written indexes next to the generated ones', async () => {
+    const { table, id, ownerId } = await import('../../src/lib/crud/table')
+    const { integer, check, uniqueIndex, getTableConfig } = await import('drizzle-orm/sqlite-core')
+    const { sql } = await import('drizzle-orm')
+    const t = table(
+      'x_extra',
+      { id: id(), userId: ownerId(), n: integer('n').notNull(), open: integer('open', { mode: 'boolean' }).notNull() },
+      {
+        owner: 'userId',
+        lists: [{ sort: 'n' }],
+        extra: (c) => [check('x_extra_n', sql`${c.n} BETWEEN 1 AND 5`), uniqueIndex('x_extra_open_once').on(c.userId).where(sql`${c.open} = 1`)],
+      },
+    )
+    const config = getTableConfig(t)
+    expect(config.checks.map((c) => c.name)).toEqual(['x_extra_n'])
+    expect(config.indexes.map((i) => i.config.name)).toEqual(['x_extra_user_id_n_id_idx', 'x_extra_open_once'])
+  })
 })
 
 describe('every declared list of every table uses an index (EXPLAIN QUERY PLAN)', () => {
