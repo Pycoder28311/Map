@@ -5,7 +5,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { assertCanRead, assertCanWrite, changeableRows, visibleRows } from './access'
 import { checkRelations, type AnyResource, type CrudCtx } from './define'
 import { constraintError, notFound } from './errors'
-import { afterCursor, orderFor, toPage, type Page } from './pagination'
+import { afterCursor, afterKeys, orderFor, orderForKeys, toPage, toPageKeys, type Page } from './pagination'
 import { parseInclude, parseListQuery } from './query'
 import { checkBelongsTo, checkLinks, hidden, includeExtras, loadIncludes, output, selection, type Extras } from './relations'
 import { columnsOf } from './table'
@@ -53,20 +53,25 @@ export async function list(res: AnyResource, ctx: CrudCtx, query: Record<string,
   checkRelations(res)
   assertCanRead(res, ctx.user)
   const q = parseListQuery(res, query, forced)
-  const sortKey = q.list.sort in res.columns ? q.list.sort : '__sort'
   const extras: Extras = { ...includeExtras(res, q.include) }
-  if (sortKey === '__sort') extras.__sort = hidden(q.sortColumn, '__sort')
+  // the value of every sort key is read with the row (hidden when the resource doesn't return it): the cursor needs it
+  const sortProp = (key: string, column: unknown, i: number) => {
+    if (key in res.columns) return key
+    extras[`__sort${i}`] = hidden(column as never, `__sort${i}`)
+    return `__sort${i}`
+  }
+  const props = q.order ? q.order.keys.map((k, i) => sortProp(k.key, k.column, i)) : [sortProp(q.list.sort, q.sortColumn, 0)]
+  const after = q.order ? afterKeys(q.order.keys, q.order.cursor) : afterCursor(q.sortColumn, res.meta.idColumn, q.dir, q.cursor)
+  const orderBy = q.order ? orderForKeys(q.order.keys) : orderFor(q.sortColumn, res.meta.idColumn, q.dir)
 
   const rows = (await ctx.db
     .select(selection(res, extras))
     .from(res.table)
-    .where(
-      and(visibleRows(res, ctx.user, { ownerByFilter: q.list.ownerFromFilter }), ...q.filters, afterCursor(q.sortColumn, res.meta.idColumn, q.dir, q.cursor)),
-    )
-    .orderBy(...orderFor(q.sortColumn, res.meta.idColumn, q.dir))
+    .where(and(visibleRows(res, ctx.user, { ownerByFilter: q.list.ownerFromFilter }), ...q.filters, after))
+    .orderBy(...orderBy)
     .limit(q.limit + 1)) as Row[]
 
-  const page = toPage(rows, q.limit, sortKey)
+  const page = q.order ? toPageKeys(rows, q.limit, props) : toPage(rows, q.limit, props[0]!)
   const included = await loadIncludes(res, ctx, page.items, q.include)
   return { items: page.items.map((r, i) => output(res, r, ctx, included[i])), nextCursor: page.nextCursor }
 }

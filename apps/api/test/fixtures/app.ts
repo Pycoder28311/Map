@@ -12,7 +12,7 @@ import { csrfProtection } from '../../src/middleware/csrf'
 import { checkEnv } from '../../src/middleware/env'
 import { rateLimit } from '../../src/middleware/rate-limit'
 import { adminRoutes } from '../../src/routes/admin'
-import { audit, cachedPosts, categories, folders, invoices, notes, posts, projects, settings, tags, tagsNoGet } from './resources'
+import { audit, cachedPosts, cards, categories, folders, invoices, notes, posts, projects, settings, tags, tagsNoGet } from './resources'
 
 const app = new Hono<AppEnv>().basePath('/api')
 app.use(checkEnv)
@@ -45,6 +45,7 @@ export const routes = app
   .route('/audit', crudRoutes(audit))
   .route('/cached-posts', crudRoutes(cachedPosts))
   .route('/folders', crudRoutes(folders))
+  .route('/cards', crudRoutes(cards))
   // the admin router exactly as src/index.ts mounts it, with the example admin table at /api/admin/audit
   .route('/admin', adminRoutes([audit]))
 

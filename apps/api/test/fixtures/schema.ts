@@ -99,3 +99,20 @@ export const folder = table(
   },
   { owner: 'userId', trash: 'archived', lists: [{ sort: 'createdAt' }, { filter: ['projectId'], sort: 'createdAt' }] },
 )
+
+/** owner-only with a FIXED mixed order: pinned first, then by position (ascending), then id; also newest first */
+export const card = table(
+  'card',
+  {
+    id: id(),
+    userId: ownerId(),
+    title: text('title').notNull(),
+    pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+    position: text('position').notNull(),
+    createdAt: createdAt(),
+  },
+  {
+    owner: 'userId',
+    lists: [{ sort: 'pinned', dir: 'desc', then: [{ key: 'position', dir: 'asc' }] }, { sort: 'createdAt' }],
+  },
+)

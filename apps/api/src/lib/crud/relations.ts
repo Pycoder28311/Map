@@ -3,7 +3,8 @@ import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { linkableRows, visibleRows } from './access'
 import type { AnyResource, BelongsTo, CrudCtx, ManyToMany, Relation } from './define'
 import { badRequest } from './errors'
-import { orderFor } from './pagination'
+import { orderFor, orderForKeys } from './pagination'
+import { fixedOrder } from './table'
 
 type Row = Record<string, unknown>
 
@@ -67,6 +68,11 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
       const fkKey = keyOf(target.meta.allColumns, rel.column)
       const list = target.meta.lists.find((l) => (l.filter ?? []).length === 1 && l.filter![0] === fkKey)!
       const sortCol = target.meta.allColumns[list.sort]!
+      // the list's own order when it is fixed (ListSpec `dir`); otherwise newest first
+      const fixed = fixedOrder(list)
+      const orderBy = fixed
+        ? orderForKeys(fixed.map((k) => ({ column: k.key === 'id' ? target.meta.idColumn : target.meta.allColumns[k.key]!, dir: k.dir })))
+        : orderFor(sortCol, target.meta.idColumn, 'desc')
       const listVisible = visibleRows(target, ctx.user, { ownerByFilter: list.ownerFromFilter })
       // children in the Trash are not included (like the list without ?<trash>=true)
       const trashKey = target.meta.info.options.trash
@@ -76,7 +82,7 @@ export async function loadIncludes(res: AnyResource, ctx: CrudCtx, rows: Row[], 
           .select(tsel)
           .from(target.table)
           .where(and(eq(rel.column, pid), notTrashed, listVisible))
-          .orderBy(...orderFor(sortCol, target.meta.idColumn, 'desc'))
+          .orderBy(...orderBy)
           .limit(rel.limit),
       )
       plans.push({ name, rel, target, queries })

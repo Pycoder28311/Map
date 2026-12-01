@@ -161,6 +161,26 @@ Redundant indexes are dropped automatically (fewer indexes = fewer writes).
   No `OFFSET`, no `COUNT`: page 500 costs the same as page 1.
 - Sort columns must be NOT NULL. The owner column can't be a filter.
 
+### Fixed orders (`dir` + `then`)
+
+A list the request can't re-sort, by several columns that may go different ways, e.g. pinned rows
+first, then by a position the user arranges (a fractional-indexing key), then `id`:
+
+```ts
+lists: [{ sort: 'pinned', dir: 'desc', then: [{ key: 'position', dir: 'asc' }] }]
+```
+
+- `dir` fixes the direction of `sort`; `then` adds columns after it, each with its own direction.
+  `id` breaks the last ties, in the direction of the last key.
+- The request can't change it: no `?sort`, or exactly `?sort=-pinned` (its own direction). The
+  table's other lists keep `?sort=x` / `?sort=-x` as usual.
+- The index stores the columns in exactly these directions when they are mixed
+  (`… pinned DESC, position, id`, named `…_mixed_idx`), so every page is read from it without
+  sorting. Pages continue with a cursor that holds every key's value (a cursor of another list is
+  a 400). Every `then` column must be NOT NULL.
+- Cost: the first page reads only its rows. A later page starts in its group (e.g. the unpinned
+  rows) by an index seek — fine for the hundreds of rows a user arranges by hand.
+
 ### The Trash (`trash`)
 
 A table whose rows go to a Trash first, and are deleted for good from there:

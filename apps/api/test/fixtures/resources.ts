@@ -1,7 +1,7 @@
 // TEST-ONLY resources over the example tables (see schema.ts)
 import { z } from 'zod'
 import { belongsTo, defineResource, hasMany, hasOne, manyToMany, type AnyResource } from '../../src/lib/crud'
-import { auditEntry, category, folder, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
+import { auditEntry, card, category, folder, invoice, note, noteSettings, noteTag, post, project, tag } from './schema'
 
 const shortId = z.string().min(1).max(64)
 
@@ -159,4 +159,16 @@ export const folders = defineResource({
   relations: { project: belongsTo((): AnyResource => projects, { column: folder.projectId, linkable: 'owner' }) },
 })
 
-export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders]
+/** A fixed mixed order (pinned first, then position); `position` is not returned, so the cursor reads it hidden */
+const cardCreate = z.object({ title: z.string().min(1).max(80), pinned: z.boolean().optional(), position: z.string().min(1).max(40) }).strict()
+export const cards = defineResource({
+  name: 'cards',
+  table: card,
+  access: 'owner',
+  operations: ['list', 'create', 'update'],
+  create: cardCreate,
+  update: cardCreate.partial(),
+  columns: { id: card.id, title: card.title, pinned: card.pinned, createdAt: card.createdAt },
+})
+
+export const allResources = [projects, notes, tags, tagsNoGet, settings, invoices, posts, categories, audit, cachedPosts, folders, cards]

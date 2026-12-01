@@ -1,5 +1,5 @@
 import { site } from '@backendformat/shared'
-import { asc, desc, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, or, sql, type SQL } from 'drizzle-orm'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { badRequest } from './errors'
 
@@ -80,5 +80,66 @@ export function toPage<T extends Record<string, unknown>>(rows: T[], limit: numb
   return {
     items,
     nextCursor: rows.length > limit && last ? encodeCursor(storedValue(last[sortKey]), String(last.id)) : null,
+  }
+}
+
+// ── Fixed multi-column orders (ListSpec `dir` + `then`) ───────────────────────
+
+/** A sort column of a fixed order, in its direction (`id` last) */
+export type OrderKey = { column: AnySQLiteColumn; dir: SortDirection }
+
+export const orderForKeys = (keys: OrderKey[]) => keys.map((k) => (k.dir === 'desc' ? desc(k.column) : asc(k.column)))
+
+/** A cursor of a fixed order: every key's stored value, `id` last */
+export const encodeKeysCursor = (values: CursorValue[]) =>
+  btoa(JSON.stringify({ vs: values })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+/** A fixed order's cursor from ?cursor=: exactly one value per key. Anything malformed is a 400 */
+export function decodeKeysCursor(raw: string | undefined, count: number): CursorValue[] | null {
+  if (!raw) return null
+  try {
+    if (raw.length > 1000) throw new Error()
+    const json = JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/'))) as { vs?: unknown }
+    const vs = json?.vs
+    const ok = (v: unknown) => (typeof v === 'string' ? v.length <= 300 : typeof v === 'number' && Number.isFinite(v))
+    if (!Array.isArray(vs) || vs.length !== count || !vs.every(ok) || typeof vs[count - 1] !== 'string') throw new Error()
+    return vs as CursorValue[]
+  } catch {
+    throw badRequest('Invalid cursor')
+  }
+}
+
+/**
+ * "After this position" for a fixed order whose keys may go different ways (e.g. pinned DESC,
+ * position ASC, id ASC). Neighbouring keys that go the same way are compared together as one row
+ * value (an index seek); the groups are joined with OR, each after equal values of the keys before
+ * it: (pinned < ?) OR (pinned = ? AND (position, id) > (?, ?)).
+ */
+export function afterKeys(keys: OrderKey[], values: CursorValue[] | null): SQL | undefined {
+  if (!values) return undefined
+  const param = (k: OrderKey, v: CursorValue) => sql.param(rawParam(k.column, v), k.column)
+  const groups: { start: number; keys: OrderKey[] }[] = []
+  keys.forEach((k, i) => {
+    const last = groups[groups.length - 1]
+    if (last && last.keys[0]!.dir === k.dir) last.keys.push(k)
+    else groups.push({ start: i, keys: [k] })
+  })
+  const terms = groups.map(({ start, keys: group }) => {
+    const before = keys.slice(0, start).map((k, i) => eq(k.column, param(k, values[i]!)))
+    const cols = sql.join(group.map((k) => sql`${k.column}`), sql`, `)
+    const vals = sql.join(group.map((k, i) => param(k, values[start + i]!)), sql`, `)
+    const later = group[0]!.dir === 'desc' ? sql`(${cols}) < (${vals})` : sql`(${cols}) > (${vals})`
+    return before.length ? and(...before, later)! : later
+  })
+  return or(...terms)
+}
+
+/** A page of a fixed order from `limit + 1` rows; `props`: where each key's value is in a row */
+export function toPageKeys<T extends Record<string, unknown>>(rows: T[], limit: number, props: string[]): Page<T> {
+  const items = rows.slice(0, limit)
+  const last = items[items.length - 1]
+  return {
+    items,
+    nextCursor: rows.length > limit && last ? encodeKeysCursor(props.map((p, i) => (i === props.length - 1 ? String(last[p]) : storedValue(last[p])))) : null,
   }
 }
