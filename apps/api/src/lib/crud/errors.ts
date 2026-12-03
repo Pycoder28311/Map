@@ -1,8 +1,8 @@
-import { HttpError } from '../errors'
+import { HttpError, type ErrorDetail } from '../errors'
 
 export { badRequest, forbidden, notFound, unauthorized } from '../errors'
 
-export const conflict = (message: string, code = 'CONFLICT') => new HttpError(409, code, message)
+export const conflict = (message: string, code = 'CONFLICT', details?: ErrorDetail[]) => new HttpError(409, code, message, details)
 export const validationError = (message: string) => new HttpError(400, 'VALIDATION_ERROR', message)
 
 /**

@@ -3,22 +3,26 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 // One error shape for the whole API: { code, message } — the same shape Better Auth uses,
 // so the frontend handles every error the same way. Never put internal details in `message`.
+// `details` (optional): facts the page can show, by name (e.g. a save conflict's version and who saved it)
 
-export type ErrorBody = { code: string; message: string }
+export type ErrorDetail = { path: string; message: string }
+export type ErrorBody = { code: string; message: string; details?: ErrorDetail[] }
 
-export const errorBody = (code: string, message: string): ErrorBody => ({ code, message })
+export const errorBody = (code: string, message: string, details?: ErrorDetail[]): ErrorBody =>
+  details ? { code, message, details } : { code, message }
 
 export class HttpError extends HTTPException {
   constructor(
     status: ContentfulStatusCode,
     public code: string,
     message: string,
+    public details?: ErrorDetail[],
   ) {
     super(status, { message })
   }
 
   override getResponse() {
-    return Response.json(errorBody(this.code, this.message), { status: this.status })
+    return Response.json(errorBody(this.code, this.message, this.details), { status: this.status })
   }
 }
 

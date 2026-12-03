@@ -155,6 +155,13 @@ export type ResourceConfig<
    */
   versioned?: { column: string; fields: readonly string[]; editedBy?: string }
   /**
+   * Columns only the server writes, through a hook (beforeCreate / beforeUpdate returning them):
+   * e.g. a preview made from the text, a position chosen for a new row. Never in the create/update
+   * schemas, so a client sending one is refused (400) like any unknown field. Anything else a hook
+   * adds is still dropped.
+   */
+  serverFields?: readonly string[]
+  /**
    * access 'shared' only: how rows are shared (docs/crud.md, Sharing).
    * - rights:       the rights() table (one for every shared resource of the site)
    * - visibility:   a text column: 'public' rows are readable by anyone signed in ('private' = default)
@@ -220,6 +227,8 @@ export type ResourceMeta = {
   lists: readonly ListSpec[]
   /** Table columns a client may write (from the create/update schemas) */
   writableKeys: Set<string>
+  /** Table columns only hooks write (serverFields) */
+  serverKeys: Set<string>
   /** many-to-many inputs by body field */
   linkInputs: Map<string, { name: string; rel: ManyToMany }>
   /** belongs-to relations by the column key they use */
@@ -331,6 +340,14 @@ export function defineResource<
     }
   }
   for (const name of config.includable ?? []) if (!relations[name]) fail(`includable "${name}" is not a relation`)
+  const serverKeys = new Set<string>()
+  for (const key of config.serverFields ?? []) {
+    if (!allColumns[key]) fail(`serverFields: "${key}" is not a column`)
+    if (key === 'id' || key === ownerKey) fail(`serverFields: "${key}" is always set by the CRUD system`)
+    if (versioned && (key === versioned.column || key === versioned.editedBy)) fail(`serverFields: "${key}" is set by versioned`)
+    if (writableKeys.has(key)) fail(`serverFields: "${key}" is in the create/update schemas (clients would write it)`)
+    serverKeys.add(key)
+  }
   if (versioned) {
     const col = allColumns[versioned.column] ?? fail(`versioned.column "${versioned.column}" is not a column`)
     if (col.columnType !== 'SQLiteInteger' || !col.notNull) fail(`versioned.column "${versioned.column}" must be a NOT NULL integer`)
@@ -401,6 +418,7 @@ export function defineResource<
     ownerColumn: ownerKey ? allColumns[ownerKey]! : null,
     lists: info.options.lists,
     writableKeys,
+    serverKeys,
     linkInputs,
     linkColumns,
     defaultPageSize: Math.min(config.pageSize?.default ?? DEFAULT_PAGE_SIZE, max),
