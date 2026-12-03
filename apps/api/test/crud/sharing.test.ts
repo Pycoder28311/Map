@@ -1,5 +1,5 @@
 // Sharing (access 'shared', docs/crud.md): readers open a row, editors change its content, everything else stays the
-// owner's; no access answers exactly like a missing row (404). Example table: page + object_right (test/fixtures/schema.ts)
+// owner's; no access answers exactly like a missing row (404). Example table: page + example_right (test/fixtures/schema.ts)
 import { env } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 import { accessOf, defineResource } from '../../src/lib/crud'
@@ -11,7 +11,7 @@ type User = Awaited<ReturnType<typeof newUser>>
 
 /** A right, written straight into the test database (a site's own route does this, e.g. after an invitation) */
 async function grant(owner: User, pageId: string, to: User, role: 'reader' | 'editor') {
-  await env.DB.prepare('INSERT INTO object_right (id, resource, row_id, user_id, role, granted_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+  await env.DB.prepare('INSERT INTO example_right (id, resource, row_id, user_id, role, granted_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(crypto.randomUUID(), 'pages', pageId, to.userId, role, owner.userId, Date.now())
     .run()
 }
@@ -103,7 +103,7 @@ describe('sharing', () => {
     const editor = await newUser('editor-removed')
     await grant(owner, page.id, editor, 'editor')
     expect((await patch(editor, page.id, { title: 'ok' })).status).toBe(200)
-    await env.DB.prepare('DELETE FROM object_right WHERE user_id = ?').bind(editor.userId).run()
+    await env.DB.prepare('DELETE FROM example_right WHERE user_id = ?').bind(editor.userId).run()
     expect((await patch(editor, page.id, { title: 'no' })).status).toBe(404)
   })
 
@@ -113,7 +113,7 @@ describe('sharing', () => {
     const friend = await newUser('friend')
     await grant(owner, page.id, friend, 'reader')
     await grant(other.owner, other.page.id, friend, 'reader')
-    const count = async () => (await env.DB.prepare('SELECT count(*) AS n FROM object_right WHERE user_id = ?').bind(friend.userId).first<{ n: number }>())!.n
+    const count = async () => (await env.DB.prepare('SELECT count(*) AS n FROM example_right WHERE user_id = ?').bind(friend.userId).first<{ n: number }>())!.n
     expect(await count()).toBe(2)
     // a stranger's delete of someone else's row removes nothing
     expect((await friend.fetch(`/api/pages/${page.id}`, { method: 'DELETE' })).status).toBe(404)

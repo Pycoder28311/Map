@@ -1,4 +1,4 @@
-CREATE TABLE `object_right` (
+CREATE TABLE `example_right` (
 	`id` text PRIMARY KEY NOT NULL,
 	`resource` text NOT NULL,
 	`row_id` text NOT NULL,
@@ -10,9 +10,9 @@ CREATE TABLE `object_right` (
 	FOREIGN KEY (`granted_by`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE set null
 ) WITHOUT ROWID;
 --> statement-breakpoint
-CREATE INDEX `object_right_user_id_created_at_id_idx` ON `object_right` (`user_id`,`created_at`,`id`);--> statement-breakpoint
-CREATE UNIQUE INDEX `object_right_resource_row_id_user_id_unique` ON `object_right` (`resource`,`row_id`,`user_id`);--> statement-breakpoint
-CREATE INDEX `object_right_granted_by_idx` ON `object_right` (`granted_by`);--> statement-breakpoint
+CREATE INDEX `example_right_user_id_created_at_id_idx` ON `example_right` (`user_id`,`created_at`,`id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `example_right_resource_row_id_user_id_unique` ON `example_right` (`resource`,`row_id`,`user_id`);--> statement-breakpoint
+CREATE INDEX `example_right_granted_by_idx` ON `example_right` (`granted_by`);--> statement-breakpoint
 CREATE TABLE `page` (
 	`id` text PRIMARY KEY NOT NULL,
 	`user_id` text NOT NULL,

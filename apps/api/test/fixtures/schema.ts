@@ -134,7 +134,7 @@ export const doc = table(
 )
 
 /** Who else may read or edit shared rows (rights(): one table for every shared resource) */
-export const objectRight = rights('object_right')
+export const objectRight = rights('example_right')
 
 /** access 'shared': with a Trash, public visibility, versions, owner-only and editor-only fields */
 export const page = table(
