@@ -767,8 +767,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "object_right": {
-      "name": "object_right",
+    "example_right": {
+      "name": "example_right",
       "columns": {
         "id": {
           "name": "id",
@@ -821,8 +821,8 @@
         }
       },
       "indexes": {
-        "object_right_user_id_created_at_id_idx": {
-          "name": "object_right_user_id_created_at_id_idx",
+        "example_right_user_id_created_at_id_idx": {
+          "name": "example_right_user_id_created_at_id_idx",
           "columns": [
             "user_id",
             "created_at",
@@ -830,8 +830,8 @@
           ],
           "isUnique": false
         },
-        "object_right_resource_row_id_user_id_unique": {
-          "name": "object_right_resource_row_id_user_id_unique",
+        "example_right_resource_row_id_user_id_unique": {
+          "name": "example_right_resource_row_id_user_id_unique",
           "columns": [
             "resource",
             "row_id",
@@ -839,8 +839,8 @@
           ],
           "isUnique": true
         },
-        "object_right_granted_by_idx": {
-          "name": "object_right_granted_by_idx",
+        "example_right_granted_by_idx": {
+          "name": "example_right_granted_by_idx",
           "columns": [
             "granted_by"
           ],
@@ -848,9 +848,9 @@
         }
       },
       "foreignKeys": {
-        "object_right_user_id_user_id_fk": {
-          "name": "object_right_user_id_user_id_fk",
-          "tableFrom": "object_right",
+        "example_right_user_id_user_id_fk": {
+          "name": "example_right_user_id_user_id_fk",
+          "tableFrom": "example_right",
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
@@ -861,9 +861,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "object_right_granted_by_user_id_fk": {
-          "name": "object_right_granted_by_user_id_fk",
-          "tableFrom": "object_right",
+        "example_right_granted_by_user_id_fk": {
+          "name": "example_right_granted_by_user_id_fk",
+          "tableFrom": "example_right",
           "tableTo": "user",
           "columnsFrom": [
             "granted_by"
