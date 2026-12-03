@@ -349,6 +349,7 @@ hooks: {
   beforeUpdate: async (ctx, row, input) => { if (row.locked) throw forbidden('Locked'); return input },
   beforeRemove: async (ctx, row) => {},
   afterCreate / afterUpdate(ctx, row, before) / afterRemove: async (ctx, row) => ctx.waitUntil(cleanup(row)),
+  // (the remove hooks get the whole stored row, also the columns the resource never returns)
 },
 serialize: (row, ctx) => ({ ...row, url: `/notes/${row.id}` }),  // shapes EVERY output
 ```

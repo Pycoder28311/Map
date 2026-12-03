@@ -49,7 +49,8 @@ const hooked = defineResource({
     beforeRemove: async (_ctx, row) => {
       if (row.title === 'KEEP') throw forbidden('Keep this one')
     },
-    afterRemove: async (ctx, row) => ctx.waitUntil(Promise.resolve(calls.push(`afterRemove:${row.title}`))),
+    // the whole stored row: also `body`, which this resource never returns
+    afterRemove: async (ctx, row) => ctx.waitUntil(Promise.resolve(calls.push(`afterRemove:${row.title}:${typeof row.body}`))),
   },
   serialize: (row, ctx) => ({ ...row, shout: `${row.title}!`, mine: ctx.user?.id !== undefined }),
 })
@@ -95,7 +96,7 @@ describe('hooks, middleware and serialize (custom logic per table / operation)',
     expect(calls).toContain('afterUpdate:FREE->FREER')
     expect((await c.fetch(`/api/hooked/${free.id}`, { method: 'DELETE' })).status).toBe(204)
     await new Promise((r) => setTimeout(r, 20))
-    expect(calls).toContain('afterRemove:FREER')
+    expect(calls).toContain('afterRemove:FREER:string')
   })
 
   it("hooks never run for someone else's row (ownership is checked first)", async () => {
