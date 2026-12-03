@@ -108,8 +108,9 @@ export type Hooks<Row, CreateIn, UpdateIn> = {
   afterCreate?: (ctx: CrudCtx, row: Row) => Awaitable<void>
   beforeUpdate?: (ctx: CrudCtx, row: Row, input: UpdateIn) => Awaitable<UpdateIn>
   afterUpdate?: (ctx: CrudCtx, row: Row, before: Row) => Awaitable<void>
-  beforeRemove?: (ctx: CrudCtx, row: Row) => Awaitable<void>
-  afterRemove?: (ctx: CrudCtx, row: Row) => Awaitable<void>
+  /** The remove hooks get the whole stored row: also the columns `columns` leaves out (e.g. a file's key) */
+  beforeRemove?: (ctx: CrudCtx, row: Row & Record<string, unknown>) => Awaitable<void>
+  afterRemove?: (ctx: CrudCtx, row: Row & Record<string, unknown>) => Awaitable<void>
 }
 
 type AnyObject = z.ZodObject<z.ZodRawShape>

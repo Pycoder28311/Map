@@ -274,8 +274,9 @@ export async function remove(res: AnyResource, ctx: CrudCtx, id: string): Promis
   const where = and(eq(res.meta.idColumn, id), changeableRows(res, ctx.user!))
   const hooks = res.hooks
 
+  // the remove hooks get the whole stored row (also columns the resource never returns, e.g. a file's key)
   if (hooks?.beforeRemove) {
-    const row = ((await ctx.db.select(selection(res)).from(res.table).where(where).limit(1)) as Row[])[0]
+    const row = ((await ctx.db.select().from(res.table).where(where).limit(1)) as Row[])[0]
     if (!row) throw notFound()
     await hooks.beforeRemove(ctx, row as never)
   }
@@ -283,7 +284,7 @@ export async function remove(res: AnyResource, ctx: CrudCtx, id: string): Promis
   // a shared row's rights and the resource's removeWith rows go in the same batch, before it (only
   // while the caller owns it)
   const deleted = await guarded('remove', async () => {
-    const del = ctx.db.delete(res.table).where(where).returning(selection(res))
+    const del = ctx.db.delete(res.table).where(where).returning()
     const before = [
       ...(res.meta.shared ? [removeRights(res, ctx, id)] : []),
       ...(res.removeWith ? res.removeWith(ctx, id, ownedRow(res, ctx, id)) : []),
