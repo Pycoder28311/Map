@@ -1,42 +1,37 @@
 import { site } from '@backendformat/shared'
-import { DATA, FILE_VERSION_HEADER, setRichTextImageBase, TABLE_NAMES, type TableName } from '@map/shared'
+import { FILE_VERSION_HEADER, setRichTextImageBase } from '@map/shared'
 import { and, eq, lt, notExists, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
+import type { JSONParsed } from 'hono/utils/types'
 import { secureHeaders } from 'hono/secure-headers'
 import { getAuth } from './auth'
 import { isDisabledAuthPath } from './auth/options'
 import type { Bindings } from './bindings'
 import { getDb } from './db'
-import * as schema from './db/schema'
 import { authEvent, session, user } from './db/schema'
 import { getConfig } from './lib/config'
-import { crudRoutes } from './lib/crud'
+import { crudRoutes, type OpsOf, type OutOf } from './lib/crud'
 import { codeForStatus, errorBody, HttpError } from './lib/errors'
-import { ownedRepo, type RepoOverrides } from './lib/ownedRepo'
 import { publicConfig } from './lib/public-config'
 import { logRefusal } from './lib/refusals'
 import { servePage } from './lib/serve-page'
+import { legacyIdRoutes } from './routes/legacy-ids'
+import { mapFileRoutes } from './routes/map-files'
 import { me } from './routes/me'
 import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
 import { checkEnv } from './middleware/env'
 import { maintenance } from './middleware/maintenance'
 import { rateLimit } from './middleware/rate-limit'
-import commentsRoutes from './resources/comments/comments.routes'
-import exploreRoutes from './resources/explore/explore.routes'
-import followsRoutes from './resources/follows/follows.routes'
-import { imagesBase } from './resources/images/images.repo'
-import imagesRoutes from './resources/images/images.routes'
-import invitationsRoutes from './resources/invitations/invitations.routes'
-import { mapsOverrides } from './resources/maps/maps.repo'
-import mapsFileRoutes from './resources/maps/maps.routes'
-import messagesRoutes, { messageRepliesRoutes } from './resources/messages/messages.routes'
-import rightsRoutes from './resources/rights/rights.routes'
-import sharedRoutes from './resources/shared/shared.routes'
-import usersRoutes from './resources/users/users.routes'
+import { articles } from './resources/articles'
+import { folders } from './resources/folders'
+import { layouts } from './resources/layouts'
+import { maps } from './resources/maps'
+import { notes } from './resources/notes'
+import { projects } from './resources/projects'
 
 // Every API route lives under /api. The pages (any other path except the built files) are served by
 // servePage(): the React build's index.html with the public config written into it. /images/* is Map's
@@ -68,7 +63,8 @@ app.use(maintenance)
 // Map: rich text keeps <img> only for images this app stored. The shared sanitizer is told where they are; the value
 // comes from IMAGES_URL, the same for every request of a deploy (docs/plans/50 replaces it with the files address)
 app.use(async (c, next) => {
-  setRichTextImageBase(imagesBase(c.env))
+  const { imagesFolder } = getConfig(c.env)
+  setRichTextImageBase(`${c.env.IMAGES_URL}/${imagesFolder ? `${imagesFolder}/` : ''}img/`)
   await next()
 })
 
@@ -107,22 +103,6 @@ app.on(['GET', 'POST'], '/auth/*', async (c) => {
 // into its page by servePage). Public by design: lib/public-config.ts is the one place that decides what is in it
 app.get('/public-config', (c) => c.json(publicConfig(getConfig(c.env)), 200, { 'Cache-Control': 'public, max-age=300' }))
 
-// A map's board file (docs/plans/38): before the generic /api/maps routes
-app.route('/maps', mapsFileRoutes)
-
-// What a table of the data config does its own way (lib/ownedRepo.ts RepoOverrides)
-const OVERRIDES: Partial<Record<TableName, RepoOverrides>> = { maps: mapsOverrides }
-
-// Every table of the data config, at /api/<its path> (e.g. /api/folders): GET / · GET /:id · POST / · PATCH /:id · DELETE /:id
-// (instructions/data-config.md). A table with something of its own passes overrides to ownedRepo, or adds routes to its router
-for (const name of TABLE_NAMES) {
-  const table = DATA[name]
-  app.route(
-    `/${table.path}`,
-    crudRoutes({ access: table.access, create: table.input, update: table.update, filter: table.filter, repo: ownedRepo(schema[name], table, OVERRIDES[name]) }),
-  )
-}
-
 app.onError((err, c) => {
   if (err instanceof HttpError) return err.getResponse()
   // Hono's own errors (e.g. malformed JSON): same { code, message } shape as every other error
@@ -135,26 +115,41 @@ app.onError((err, c) => {
 })
 app.notFound((c) => c.json(errorBody('NOT_FOUND', 'Route not found'), 404))
 
-// Chained so the route types are kept in AppType (routes that are not plain CRUD: instructions/adding-a-resource.md)
+// Chained so the route types are kept in AppType (instructions/adding-a-resource.md)
 const routes = app
   // The signed-in user's security log: GET /api/me/events (404 while SECURITY_LOG is off)
   .route('/me', me)
-  .route('/images', imagesRoutes)
-  // Sharing and an article's messages (docs/plans/34)
-  .route('/messages', messagesRoutes)
-  // Replies under a message, and comments below an article (docs/plans/37)
-  .route('/message-replies', messageRepliesRoutes)
-  .route('/comments', commentsRoutes)
-  .route('/object-rights', rightsRoutes)
-  .route('/shared', sharedRoutes)
-  .route('/users', usersRoutes)
-  // Following people, and invitations to collaborate (docs/plans/40)
-  .route('/follows', followsRoutes)
-  .route('/invitations', invitationsRoutes)
-  // Everyone's public objects (docs/plans/41)
-  .route('/explore', exploreRoutes)
+  // Map's objects (docs/plans/49, docs/crud.md): GET / · GET /:id · POST / · PATCH /:id · DELETE /:id, only their `operations`.
+  // A map's board file first: its routes are under /api/maps/:id/… (routes/map-files.ts)
+  .route('/maps', mapFileRoutes)
+  .route('/projects', crudRoutes(projects))
+  .route('/notes', crudRoutes(notes))
+  .route('/folders', crudRoutes(folders))
+  .route('/articles', crudRoutes(articles))
+  .route('/maps', crudRoutes(maps))
+  .route('/layouts', crudRoutes(layouts))
+  // Old number ids → new ones, for 60 days after the move to database v2 (docs/plans/49 P4)
+  .route('/legacy-ids', legacyIdRoutes)
+  // Sharing, messages, comments, people, follows, invitations, Explore and images come back with docs/plans/50 (their old code is
+  // in parked/ until then)
 
 export type AppType = typeof routes
+
+/** Every CRUD table by name: apps/web reads row types and operations from here (docs/plans/51) */
+type CrudTables = {
+  projects: typeof projects
+  notes: typeof notes
+  folders: typeof folders
+  articles: typeof articles
+  maps: typeof maps
+  layouts: typeof layouts
+}
+
+/** Rows as the API sends them (JSON: dates as strings) */
+export type CrudRows = { [K in keyof CrudTables]: JSONParsed<OutOf<CrudTables[K]>> }
+
+/** Each table's operations ('list' | 'get' | …) */
+export type CrudOperations = { [K in keyof CrudTables]: OpsOf<CrudTables[K]> }
 
 /**
  * Map: serves R2 images through the Worker for LOCAL development only (production uses the IMAGES_URL domain).

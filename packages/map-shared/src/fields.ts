@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { richText as richTextSchema } from './rich-text'
 
 /**
- * The kinds of field a table can have. Each kind is one column type in the database (apps/api/src/lib/ownedTable.ts), one zod
+ * The kinds of field a table can have. Each kind is one column type in the database (apps/api/src/db/schema.ts), one zod
  * rule here, and one widget in the app's form (FieldRenderer): change a field's kind in data.config.ts and all three follow.
  */
 export type FieldKind = 'text' | 'plainText' | 'richText' | 'int' | 'bool' | 'json'

@@ -32,7 +32,7 @@ export type TableConfig = {
   readonly requireOneOf?: readonly string[]
   /**
  * The row can point at its parent: `objectType` (a key of `types`) + `objectId`, both set or both empty. `types` says which table each
- * type is: `{ project: 'projects' }` (the parent row is checked to exist, be the user's and not make a cycle: ownedRepo)
+ * type is: `{ project: 'projects' }` (the server checks the parent row: apps/api/src/resources)
  */
   readonly link?: { readonly types: Readonly<Record<string, string>> }
   /**

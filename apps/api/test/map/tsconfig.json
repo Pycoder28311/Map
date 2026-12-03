@@ -1,0 +1,5 @@
+{
+  // Map's Workers-runtime tests (vitest.config.ts). BackendFormat's tests in test/ are typechecked in BackendFormat
+  "extends": "../tsconfig.json",
+  "include": ["./**/*.ts", "../env.d.ts", "../helpers.ts"]
+}

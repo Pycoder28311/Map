@@ -108,3 +108,36 @@ The +1 read on sign-up and sign-in happens only when `ADMIN_EMAILS` isn't empty.
 security log on (`SECURITY_LOG: true`), every logged event adds 4 writes. With email confirmation
 on (`EMAIL_VERIFICATION: true`), sign-up writes 6 (no session yet) and opening the link ≈ 5 (the
 email marked confirmed + the session). Refused requests write a line to Workers Logs, never to D1.
+
+## Map's tables (docs/plans/49)
+
+Measured by `apps/api/test/map/request-costs.test.ts` through the real Worker (`src/index.ts`): this user has 30 notes (15 in a
+project), 1 project, 2 folders and 1 map; another user has 20 notes. What Map's own rules add to BackendFormat's:
+- **a new row is placed first** across the five ordered tables: one batch of 5 reads (the first row of each list index)
+- **a note in a project** also reads the project (it must be the caller's)
+- **a folder moved into a folder** reads up the folder chain (one recursive read, the primary key at each level)
+- **a delete** deletes the row's rights and invitations in the same batch (by their indexes)
+- **a map's file**: one read for who may, one batch for the save (the bytes are in R2, which D1 doesn't count)
+- **legacy ids**: one read per kind asked, by primary keys
+
+| Request | Status | Rows read | Rows written | Queries |
+|---|---|---|---|---|
+| **Signed-in user** (session from the cookie copy) | | | | |
+| GET /api/notes (first page, 20) | 200 | 21 | 0 | 1 |
+| GET /api/notes?projectId=… (a project page) | 200 | 16 | 0 | 1 |
+| GET /api/notes?archived=true (the Trash) | 200 | 0 | 0 | 1 |
+| POST /api/notes (placed first: 5 tables) | 201 | 4 | 8 | 6 |
+| POST /api/notes (in a project) | 201 | 5 | 8 | 7 |
+| GET /api/notes/:id | 200 | 1 | 0 | 1 |
+| PATCH /api/notes/:id (text + preview, new version) | 200 | 3 | 1 | 2 |
+| PATCH /api/notes/:id (pin) | 200 | 3 | 4 | 2 |
+| PATCH /api/notes/:id (nothing changes) | 200 | 1 | 0 | 1 |
+| PATCH /api/notes/:id (stale baseVersion → 409) | 409 | 2 | 0 | 2 |
+| DELETE /api/notes/:id (+ rights, invitations) | 204 | 4 | 1 | 3 |
+| PATCH /api/folders/:id (into a project) | 200 | 4 | 3 | 3 |
+| PATCH /api/folders/:id (into a folder: cycle check) | 200 | 7 | 7 | 4 |
+| GET /api/maps/:id/file (never saved) | 204 | 1 | 0 | 1 |
+| PUT /api/maps/:id/file | 200 | 4 | 1 | 3 |
+| GET /api/maps/:id/file | 200 | 1 | 0 | 1 |
+| POST /api/legacy-ids (3 kinds) | 200 | 0 | 0 | 3 |
+| GET /api/layouts | 200 | 0 | 0 | 1 |

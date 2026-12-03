@@ -1,5 +1,10 @@
 # The data config: tables, fields and screens from two files
 
+> **Since docs/plans/49 the API no longer reads this config.** The server's tables are BackendFormat resources
+> (`apps/api/src/db/schema.ts`, `apps/api/src/resources/<table>.ts`, their zod schemas in `packages/map-shared/src/<table>.ts`;
+> how: `docs/crud.md`). The data config still feeds the app's forms, lists and types until docs/plans/51 moves the app to
+> BackendFormat's client; what this page says about the backend (columns, repo, routes) is history until then.
+
 Every table of the app is described **once**, in two config files. Everything else (database columns, list index, contract,
 TypeScript types, repo, API routes, frontend API calls, cached lists, form, sidebar, list page, panel, Dashboard, Create modal, Trash,
 search, Recent) is generic code that reads them. A change to the data structure is an edit of these files, plus a migration.

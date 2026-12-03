@@ -1,9 +1,10 @@
-import type { ValidationIssue as ErrorDetail } from '@map/shared'
+// Map: the codes are typed (packages/map-shared/src/errors.ts)
+import type { ErrorCode, ValidationIssue as ErrorDetail } from '@map/shared'
 import { HttpError } from '../errors'
 
 export { badRequest, forbidden, notFound, unauthorized } from '../errors'
 
-export const conflict = (message: string, code = 'CONFLICT', details?: ErrorDetail[]) => new HttpError(409, code, message, details)
+export const conflict = (message: string, code: ErrorCode = 'CONFLICT', details?: ErrorDetail[]) => new HttpError(409, code, message, details)
 export const validationError = (message: string) => new HttpError(400, 'VALIDATION_ERROR', message)
 
 /**

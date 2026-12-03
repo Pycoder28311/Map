@@ -30,7 +30,7 @@ export class HttpError extends HTTPException {
 export const badRequest = (message = 'Invalid request') => new HttpError(400, 'VALIDATION_FAILED', message)
 export const unauthorized = (message = 'Please sign in') => new HttpError(401, 'UNAUTHORIZED', message)
 export const forbidden = (message = 'You do not have access to this') => new HttpError(403, 'FORBIDDEN', message)
-export const notFound = (message = 'Not found') => new HttpError(404, 'NOT_FOUND', message)
+export const notFound = (message = 'Not found.') => new HttpError(404, 'NOT_FOUND', message)
 
 /** Error code for errors that only carry an HTTP status (e.g. Hono's own HTTPException: malformed JSON) */
 export function codeForStatus(status: number): ErrorCode {

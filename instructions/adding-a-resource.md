@@ -1,5 +1,10 @@
 # Adding a resource (table + API)
 
+> **Since docs/plans/49 the API no longer reads this config.** The server's tables are BackendFormat resources
+> (`apps/api/src/db/schema.ts`, `apps/api/src/resources/<table>.ts`, their zod schemas in `packages/map-shared/src/<table>.ts`;
+> how: `docs/crud.md`). The data config still feeds the app's forms, lists and types until docs/plans/51 moves the app to
+> BackendFormat's client; what this page says about the backend (columns, repo, routes) is history until then.
+
 **A normal table is added through the data config: see [`data-config.md`](data-config.md)** (two config files, one line in
 `schema.ts`, a migration; routes, repo, contract, types and every screen follow). This file keeps what the generic code builds on:
 how the backend is organized, what `crudRoutes()` does, formatted text, relationships, routes that are not plain CRUD and the rules.

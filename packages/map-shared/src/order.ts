@@ -7,7 +7,7 @@ import { positionField } from './position'
  *   { pinned: false, position: true  }   by position
  *   { pinned: true,  position: false }   pinned first, then newest
  *   { pinned: false, position: false }   newest first
- * Change the flags and the contract (here), the table's columns and index, and the list query (apps/api/src/lib/sort.ts) follow.
+ * Change the flags and the contract (here), the table's columns and index, and the list (the table's `lists` in apps/api/src/db/schema.ts) follow.
  */
 export type OrderSpec = { readonly pinned: boolean; readonly position: boolean }
 

@@ -4,6 +4,8 @@
 "shared with me", user lookup, follows, invitations, Explore; and **images become BF files** (B6). The old `/api/images` and the
 GrowMe bucket binding stop being used.
 **Depends on:** 49. **Blocks:** 51. Merges into the integration branch.
+**Starting point (from 49):** the old routes and the backend they were built on are in `apps/api/parked/` (not mounted, built or
+tested): read each with its tests, rewrite it on database v2, then delete the folder.
 **Not in this plan:** the frontend (51).
 
 ## 0 — Each route and where it goes

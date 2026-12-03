@@ -1,8 +1,9 @@
-// THE DATA CONFIG: every table of the app, in one place. The backend makes the table's columns, index, repo and routes from it
-// (apps/api/src/lib/ownedTable.ts, ownedRepo.ts, index.ts), the contract (zod) and the types come from it (table.ts), and the app
-// makes its API calls and lists from it (apps/web/src/resources/createResource.ts). How to change it: instructions/data-config.md.
+// THE DATA CONFIG: every table of the app, in one place, as the APP reads it: the contract (zod) and the types come from it (table.ts),
+// and the app makes its API calls, lists and forms from it (apps/web/src/resources/createResource.ts). How: instructions/data-config.md.
 //
-// After changing a table here: `npx drizzle-kit generate` in apps/api/, read the SQL, apply it (--local, then --remote).
+// The server no longer reads it (docs/plans/49): its tables are apps/api/src/db/schema.ts and apps/api/src/resources/<table>.ts, whose
+// zod schemas (packages/map-shared/src/<table>.ts) take each field's rule from here, so the app and the API check the same rules.
+// docs/plans/51 moves the app to BackendFormat's client and decides what stays here.
 import { autolinkers, EMPTY_AUTOLINKERS } from './autolinkers'
 import { field } from './fields'
 import { EMPTY_INFOBOX, infobox } from './infobox'

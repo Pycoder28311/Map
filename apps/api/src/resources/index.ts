@@ -4,7 +4,13 @@
 // line here, one .route() in src/index.ts, one line in CrudTables there.
 import type { AnyResource } from '../lib/crud'
 import { adminResources } from './admin'
+import { articles } from './articles'
 import { files } from './files'
+import { folders } from './folders'
+import { layouts } from './layouts'
+import { maps } from './maps'
+import { notes } from './notes'
+import { projects } from './projects'
 
 /** Every real resource: the public / own-rows ones at /api/<name> (src/index.ts), the admin ones at /api/admin/<name> */
-export const resources: AnyResource[] = [files, ...adminResources]
+export const resources: AnyResource[] = [projects, notes, folders, articles, maps, layouts, files, ...adminResources]

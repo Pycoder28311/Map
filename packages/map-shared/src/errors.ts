@@ -22,6 +22,11 @@ export const ERROR_CODES = [
   'TOO_MANY_FILES',
   'FILE_TOO_LARGE',
   'UNSUPPORTED_FILE_TYPE',
+  // the CRUD system (docs/plans/49, BackendFormat's lib/crud)
+  'VALIDATION_ERROR', // a body or a list's query the table doesn't take (400)
+  'INVALID_REFERENCE', // a sent id (projectId, attachedMapId, …) points to nothing the caller may link to (400)
+  'ALREADY_EXISTS', // a unique value taken (409)
+  'HAS_RELATED_ITEMS', // a delete refused by a foreign key (409)
   // resources
   'UNKNOWN_IMAGE',
   'UNKNOWN_REFERENCE', // a sent id (postId, plantId, …) points to nothing
