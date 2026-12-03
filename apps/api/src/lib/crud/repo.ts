@@ -9,7 +9,7 @@ import { conflict, constraintError, forbidden, notFound } from './errors'
 import { afterCursor, afterKeys, orderFor, orderForKeys, toPage, toPageKeys, type Page } from './pagination'
 import { parseInclude, parseListQuery } from './query'
 import { checkBelongsTo, checkLinks, hidden, includeExtras, listSelection, loadIncludes, output, selection, type Extras } from './relations'
-import { editableRows, readWithAccess, removeRights } from './share'
+import { editableRows, ownedRow, readWithAccess, removeRights } from './share'
 import { columnsOf } from './table'
 
 type Row = Record<string, unknown>
@@ -280,12 +280,17 @@ export async function remove(res: AnyResource, ctx: CrudCtx, id: string): Promis
     await hooks.beforeRemove(ctx, row as never)
   }
   // links in junction tables and "cascade" children go with it (database rules, same statement);
-  // a shared row's rights go in the same batch, before it (only while the caller owns it)
+  // a shared row's rights and the resource's removeWith rows go in the same batch, before it (only
+  // while the caller owns it)
   const deleted = await guarded('remove', async () => {
     const del = ctx.db.delete(res.table).where(where).returning(selection(res))
-    if (!res.meta.shared) return ((await del) as Row[])[0]
-    const [, rows] = (await ctx.db.batch([removeRights(res, ctx, id), del] as never)) as [unknown, Row[]]
-    return rows[0]
+    const before = [
+      ...(res.meta.shared ? [removeRights(res, ctx, id)] : []),
+      ...(res.removeWith ? res.removeWith(ctx, id, ownedRow(res, ctx, id)) : []),
+    ]
+    if (before.length === 0) return ((await del) as Row[])[0]
+    const results = (await ctx.db.batch([...before, del] as never)) as unknown[]
+    return (results[results.length - 1] as Row[])[0]
   })
   if (!deleted) throw notFound()
   if (hooks?.afterRemove) await hooks.afterRemove(ctx, deleted as never)
