@@ -372,6 +372,14 @@ hooks: {
 
 Anything else a hook adds (not a schema field, not a server field) is dropped.
 
+**Rows deleted with a row** (`removeWith`): rows of other tables that point at it without a foreign
+key (one column can't point at several tables), e.g. the invitations to a shared row. They are
+deleted in the same batch as the row, before it; `owned` keeps them when the remove is refused:
+
+```ts
+removeWith: (ctx, id, owned) => [ctx.db.delete(invitation).where(and(eq(invitation.objectId, id), owned))],
+```
+
 ---
 
 ## Caching

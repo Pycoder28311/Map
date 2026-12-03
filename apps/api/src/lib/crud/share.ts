@@ -70,16 +70,20 @@ export function editableRows(res: AnyResource, ctx: CrudCtx): SQL {
   return or(eq(res.meta.ownerColumn!, me), and(trashKey ? eq(res.meta.allColumns[trashKey]!, false) : undefined, editor))!
 }
 
-/** Deletes the rights of a row, only while the caller owns it (run in the same batch, before the row's delete) */
-export function removeRights(res: AnyResource, ctx: CrudCtx, id: string) {
-  const rc = rightsCols(res)
-  const owned = exists(
+/** "The caller owns row `id`", as a condition for statements on other tables (run before the row's delete) */
+export function ownedRow(res: AnyResource, ctx: CrudCtx, id: string): SQL {
+  return exists(
     ctx.db
       .select({ one: sql`1` })
       .from(res.table)
       .where(and(eq(res.meta.idColumn, id), eq(res.meta.ownerColumn!, ctx.user!.id))),
   )
-  return ctx.db.delete(res.meta.shared!.rights).where(and(eq(rc.resource!, res.name), eq(rc.rowId!, id), owned))
+}
+
+/** Deletes the rights of a row, only while the caller owns it (run in the same batch, before the row's delete) */
+export function removeRights(res: AnyResource, ctx: CrudCtx, id: string) {
+  const rc = rightsCols(res)
+  return ctx.db.delete(res.meta.shared!.rights).where(and(eq(rc.resource!, res.name), eq(rc.rowId!, id), ownedRow(res, ctx, id)))
 }
 
 /**

@@ -1,5 +1,5 @@
 // serverFields (docs/crud.md): columns only hooks write, e.g. a preview made from the text. Clients can't send them; a hook's
-// value is written like any other, and an update that doesn't change it writes nothing for it. Example table: doc
+// value is written like any other. removeWith: rows of other tables deleted in the same batch as a removed row. Example table: doc
 import { createExecutionContext, env } from 'cloudflare:test'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
@@ -8,7 +8,8 @@ import { z } from 'zod'
 import { getAuth } from '../../src/auth'
 import { crudRoutes, defineResource } from '../../src/lib/crud'
 import type { AppEnv } from '../../src/middleware/auth'
-import { doc } from '../fixtures/schema'
+import { and, eq } from 'drizzle-orm'
+import { doc, note } from '../fixtures/schema'
 import { Client } from '../helpers'
 import { json, unique } from './helpers'
 
@@ -18,11 +19,13 @@ const summarized = defineResource({
   name: 'summarized',
   table: doc,
   access: 'owner',
-  operations: ['get', 'create', 'update'],
+  operations: ['get', 'create', 'update', 'remove'],
   create: input,
   update: input.partial(),
   columns: { id: doc.id, title: doc.title, body: doc.body },
   serverFields: ['body'],
+  // the notes named after the doc (no foreign key can point at it) go with it
+  removeWith: (ctx, id, owned) => [ctx.db.delete(note).where(and(eq(note.title, id), owned))],
   hooks: {
     beforeCreate: (_ctx, i) => ({ ...i, body: i.title.toUpperCase(), pinned: true }) as typeof i,
     beforeUpdate: (_ctx, _row, i) => (i.title === undefined ? i : ({ ...i, body: i.title.toUpperCase() } as typeof i)),
@@ -47,10 +50,30 @@ describe('serverFields', () => {
     expect((await patch({ body: 'mine' })).status).toBe(400)
   })
 
+  it('removeWith: deleted in the same batch, only when the remove is allowed', async () => {
+    const make = async () => {
+      const c = new Client(undefined, (r) => app.fetch(r, env, createExecutionContext()))
+      await c.signUp(unique('rw'))
+      const id = ((await (await c.fetch('/api/auth/get-session')).json()) as { user: { id: string } }).user.id
+      return Object.assign(c, { userId: id })
+    }
+    const owner = await make()
+    const other = await make()
+    const d = await json<{ id: string }>(await owner.post('/api/summarized', { title: 'doc' }))
+    await env.DB.prepare('INSERT INTO note (id, user_id, title, created_at, updated_at) VALUES (?, ?, ?, 0, 0)')
+      .bind(crypto.randomUUID(), owner.userId, d.id).run()
+    const left = () => env.DB.prepare('SELECT count(*) AS n FROM note WHERE title = ?').bind(d.id).first('n')
+    expect((await other.fetch(`/api/summarized/${d.id}`, { method: 'DELETE' })).status).toBe(404)
+    expect(await left()).toBe(1)
+    expect((await owner.fetch(`/api/summarized/${d.id}`, { method: 'DELETE' })).status).toBe(204)
+    expect(await left()).toBe(0)
+  })
+
   it('is checked when the resource is defined', () => {
     const base = { ...summarized, cache: undefined, meta: undefined } as never as Parameters<typeof defineResource>[0]
     expect(() => defineResource({ ...base, serverFields: ['nope'] } as never)).toThrow(/not a column/)
     expect(() => defineResource({ ...base, serverFields: ['title'] } as never)).toThrow(/clients would write it/)
     expect(() => defineResource({ ...base, serverFields: ['userId'] } as never)).toThrow(/always set/)
+    expect(() => defineResource({ ...base, operations: ['get', 'create', 'update'], removeWith: () => [] } as never)).toThrow(/removeWith/)
   })
 })

@@ -1,6 +1,7 @@
 // defineResource(): the ONE config a table fills in. Everything else (routes, queries, security)
 // is shared code that reads this config.
 import { cacheOf, site } from '@backendformat/shared'
+import type { SQL } from 'drizzle-orm'
 import type { MiddlewareHandler } from 'hono'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
@@ -162,6 +163,13 @@ export type ResourceConfig<
    */
   serverFields?: readonly string[]
   /**
+   * Rows of other tables deleted in the SAME batch as a removed row, before it: rows that point at it
+   * without a foreign key (one column can't point at several tables), e.g. the invitations to it.
+   * `owned` is the condition "the caller owns the row": put it in each statement's WHERE, so nothing
+   * is deleted when the remove is refused.
+   */
+  removeWith?: (ctx: CrudCtx, id: string, owned: SQL) => unknown[]
+  /**
    * access 'shared' only: how rows are shared (docs/crud.md, Sharing).
    * - rights:       the rights() table (one for every shared resource of the site)
    * - visibility:   a text column: 'public' rows are readable by anyone signed in ('private' = default)
@@ -290,6 +298,7 @@ export function defineResource<
   for (const key of Object.keys(config.hooks ?? {})) {
     if (HOOK_OPS[key] && !has(HOOK_OPS[key])) fail(`hooks.${key}: "${HOOK_OPS[key]}" is not in operations`)
   }
+  if (config.removeWith && !has('remove')) fail('removeWith: "remove" is not in operations')
 
   const info = tableInfo(config.table)
   const allColumns = columnsOf(config.table)
