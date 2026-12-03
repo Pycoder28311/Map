@@ -37,7 +37,14 @@ describe('versioned', () => {
     expect((await patch({ title: 'mine', baseVersion: 0 })).status).toBe(200)
     const stale = await patch({ title: 'theirs', baseVersion: 0 })
     expect(stale.status).toBe(409)
-    expect(await json(stale)).toMatchObject({ code: 'CONFLICT' })
+    // the details say which version the row has now and who saved it (the page shows "Test User saved a newer version")
+    expect(await json(stale)).toMatchObject({
+      code: 'CONFLICT',
+      details: [
+        { path: 'version', message: '1' },
+        { path: 'editedBy', message: 'Test User' },
+      ],
+    })
     expect(await json<Doc>(await u.fetch(`/api/docs/${d.id}`))).toMatchObject({ title: 'mine', version: 1 })
     // a stale base refuses even a change of a non-content field: the client's copy is outdated
     expect((await patch({ pinned: true, baseVersion: 0 })).status).toBe(409)

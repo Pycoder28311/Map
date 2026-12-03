@@ -2,6 +2,7 @@
 // access → (validated input) → before hook → protected fields → query with the owner condition
 // → after hook → serialize. Hooks can't skip or reorder the built-in steps.
 import { and, eq, inArray } from 'drizzle-orm'
+import { user } from '../../db/auth-schema'
 import { assertCanRead, assertCanWrite, changeableRows, visibleRows } from './access'
 import { checkRelations, type AnyResource, type CrudCtx, type RowAccess } from './define'
 import { conflict, constraintError, forbidden, notFound } from './errors'
@@ -34,8 +35,8 @@ function splitInput(res: AnyResource, input: Row) {
   for (const [key, value] of Object.entries(input)) {
     if (value === undefined) continue
     if (res.meta.linkInputs.has(key)) links.set(key, value)
-    else if (res.meta.writableKeys.has(key)) values[key] = value
-    // id, owner and unknown keys (e.g. added by a hook) are never written
+    else if (res.meta.writableKeys.has(key) || res.meta.serverKeys.has(key)) values[key] = value
+    // id, owner and unknown keys (e.g. added by a hook, not in serverFields) are never written
   }
   return { values, links }
 }
@@ -157,7 +158,11 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
 
   // 1 read: the row, only if this user may change it (otherwise 404, not "forbidden")
   const version = res.meta.version
-  const extras = { ...allExtras(res), ...(version ? { __version: hidden(version.column, '__version') } : {}) }
+  const extras = {
+    ...allExtras(res),
+    ...(version ? { __version: hidden(version.column, '__version') } : {}),
+    ...(version?.editedBy ? { __editedBy: hidden(res.meta.allColumns[version.editedBy]!, '__editedBy') } : {}),
+  }
   let access: RowAccess | undefined
   let current: Row | undefined
   if (shared) {
@@ -179,7 +184,7 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
   // versioned: the client edited an older version than the row has → nothing is written
   const currentVersion = version ? Number(current.__version) : null
   if (version && input.baseVersion !== undefined && input.baseVersion !== currentVersion) {
-    throw conflict('Someone else saved a newer version. Reload it, then make your change again.')
+    throw await versionConflict(ctx, currentVersion!, current.__editedBy)
   }
 
   const adjusted = res.hooks?.beforeUpdate ? ((await res.hooks.beforeUpdate(ctx, current as never, input as never)) as Row) : input
@@ -220,15 +225,43 @@ export async function update(res: AnyResource, ctx: CrudCtx, id: string, input: 
     const results = all.length > 1 ? await ctx.db.batch(all as never) : [await (all[0] as Promise<unknown>)]
     return rowWrite.length ? ((results as unknown[])[0] as Row[])[0] : current
   })
-  if (!updated) throw newVersion ? conflict('Someone else saved a newer version. Reload it, then make your change again.') : notFound()
+  if (!updated) {
+    if (!newVersion) throw notFound()
+    // someone saved in between: one read for what they saved (gone meanwhile → 404)
+    const now = (
+      (await ctx.db
+        .select({ v: version!.column, ...(version!.editedBy ? { by: res.meta.allColumns[version!.editedBy]! } : {}) })
+        .from(res.table)
+        .where(eq(res.meta.idColumn, id))
+        .limit(1)) as { v: number; by?: unknown }[]
+    )[0]
+    if (!now) throw notFound()
+    throw await versionConflict(ctx, now.v, now.by)
+  }
   if (res.hooks?.afterUpdate) await res.hooks.afterUpdate(ctx, updated as never, current as never)
   return output(res, updated, ctx, {}, undefined, access)
+}
+
+/**
+ * 409 for a save over an older version. Its details say which version the row has now and the name of
+ * who saved it ('' when unknown or the resource keeps no `editedBy`): the page can say "Ana saved a
+ * newer version". Only people who may change the row get here, so the name is never shown to others
+ */
+async function versionConflict(ctx: CrudCtx, current: number, editedBy: unknown) {
+  const name =
+    typeof editedBy === 'string'
+      ? ((await ctx.db.select({ name: user.name }).from(user).where(eq(user.id, editedBy)).limit(1)) as { name: string }[])[0]?.name
+      : undefined
+  return conflict('Someone else saved a newer version. Reload it, then make your change again.', 'CONFLICT', [
+    { path: 'version', message: String(current) },
+    { path: 'editedBy', message: name ?? '' },
+  ])
 }
 
 /** Every writable column, hidden, so "did it change?" can be decided without returning it */
 function allExtras(res: AnyResource): Extras {
   const extras: Extras = {}
-  for (const k of res.meta.writableKeys) if (!(k in res.columns)) extras[`__col_${k}`] = hidden(res.meta.allColumns[k]!, `__col_${k}`)
+  for (const k of [...res.meta.writableKeys, ...res.meta.serverKeys]) if (!(k in res.columns)) extras[`__col_${k}`] = hidden(res.meta.allColumns[k]!, `__col_${k}`)
   return extras
 }
 

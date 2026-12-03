@@ -251,6 +251,8 @@ versioned: { column: 'version', fields: ['title', 'body'], editedBy: 'editedBy' 
   saves at the same moment can't both win; the loser gets 409 `CONFLICT`.
 - `baseVersion` (optional, in the update body): the version the client edited. If the row has a
   newer one → 409 `CONFLICT`, nothing written, even for non-content fields.
+- A 409 says what was saved: `details: [{ path: 'version', message: '4' }, { path: 'editedBy',
+  message: 'Ana' }]` (the saver's name, `''` without `editedBy`), so a page can say who saved.
 - `version` / `editedBy` are never written by clients (refused at startup if a schema has them).
   `editedBy` is another user's id on a shared row: return it only through `serialize`, e.g.
   `editedByMe: editedBy === ctx.user?.id`.
@@ -355,6 +357,20 @@ Order: global middleware → table middleware → access → validation → befo
 **id/owner re-applied** → query with owner condition → after hook → serialize.
 Hooks get validated input and owner-checked rows; they can refuse or adjust, never skip checks.
 Throw `forbidden()` / `badRequest()` from `src/lib/errors`.
+
+**Columns only the server writes** (`serverFields`): a value a hook computes, e.g. a preview made
+from the text. They are never in the create/update schemas (a client sending one: 400); a hook
+returns them with the input:
+
+```ts
+serverFields: ['preview'],
+hooks: {
+  beforeCreate: (ctx, input) => ({ ...input, preview: previewOf(input.body ?? '') }) as typeof input,
+  beforeUpdate: (ctx, row, input) => (input.body === undefined ? input : ({ ...input, preview: previewOf(input.body) }) as typeof input),
+},
+```
+
+Anything else a hook adds (not a schema field, not a server field) is dropped.
 
 ---
 
