@@ -1,5 +1,5 @@
 // Map's API tests run in Node (vitest run src), not in the Workers runtime. Worker-only modules get a stand-in here.
-// The Workers-runtime tests (test/) run with vitest.config.ts. parked/ (the old routes plan 50 rewrites) is never run.
+// The Workers-runtime tests (test/) run with vitest.config.ts.
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 

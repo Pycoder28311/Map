@@ -17,7 +17,7 @@ export function isSafeLink(raw: string | undefined | null): boolean {
   return !href.startsWith('//')
 }
 
-// Images in the text: only ones the app itself stores (apps/api/src/resources/images). Where they live comes from the
+// Images in the text: only ones the app itself stores (apps/api/src/routes/files.ts, docs/plans/50). Where they live comes from the
 // server's settings, so the backend sets it once per request (setRichTextImageBase) before any text is validated.
 // Not set: no image is kept.
 let imageBase: string | null = null
@@ -27,8 +27,8 @@ export function setRichTextImageBase(base: string | null) {
   imageBase = base
 }
 
-/** An address of a stored image: the base, a uuid and jpg, png or webp (no query, no hash) */
-const IMAGE_FILE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp)$/
+/** An address of a stored image: the base and a file key, a uuid and jpg, png, webp or gif (no query, no hash: packages/shared files.ts) */
+const IMAGE_FILE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|webp|gif)$/
 
 /** Whether an image address may stay in the text */
 export const isSafeImageSrc = (src: string | undefined | null): boolean =>

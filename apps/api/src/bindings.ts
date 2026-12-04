@@ -11,7 +11,6 @@ export type Bindings = {
   ADMIN: RateLimit // 60/min per session: admin routes (/api/admin/*)
 
   // ── Map's own bindings ──────────────────────────────────────────────────────────
-  BUCKET: R2Bucket // images, shared with GrowMe: Map's files live under IMAGES_FOLDER (docs/plans/50 moves them to FILES)
   BOARDS: R2Bucket // each map's board file (docs/plans/38). PRIVATE
   USER_LOOKUP: RateLimit // 20/min per user: the privacy panel's people search (GET /api/users/lookup)
   COMMENTS: RateLimit // 10/min per user: new comments below an article
@@ -35,8 +34,6 @@ export type Bindings = {
 
   // ── Map's own variables ─────────────────────────────────────────────────────────
   APP_SCHEME?: string // the app's URL scheme for Better Auth redirects; empty = none
-  IMAGES_URL: string // the images bucket's public domain
-  IMAGES_FOLDER?: string // Map's folder in the shared images bucket
   MAINTENANCE?: string // "read-only": every change under /api answers 503 (docs/plans/54's switch-over); empty = off
 
   // secrets (dashboard → Variables and Secrets → type Secret; .dev.vars locally)

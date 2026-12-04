@@ -15,16 +15,13 @@
     "jsxImportSource": "hono/jsx"
   },
   // BackendFormat files from the template that this site doesn't use yet (docs/plans/44): each plan that adopts one removes
-  // it from this list (50: admin and files routes). parked/: the old routes plan 50 rewrites (not built, not tested)
+  // it from this list. The admin routes stay out: Map has no admins (docs/plans/43 B10)
   "exclude": [
     "node_modules",
-    "parked",
     "drizzle.test.config.ts",
     "vitest.node.config.ts",
     "src/resources/admin.ts",
-    "src/resources/files.ts",
     "src/routes/admin.ts",
-    "src/routes/files.ts",
     "test",
     // Node programs (docs/plans/48): typechecked with Node's types by tsconfig.node.json
     "scripts/migrate-to-v2.ts",

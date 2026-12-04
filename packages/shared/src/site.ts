@@ -69,10 +69,13 @@ export const site = {
   },
   uploads: {
     /** Largest image, in bytes (0 = no images) */
-    imageMaxBytes: 5 * 1024 * 1024,
+    // Map (docs/plans/50): the old images route's limit
+    imageMaxBytes: 10 * 1024 * 1024,
     /** Largest document (PDF), in bytes (0 = no documents: only images are accepted) */
-    documentMaxBytes: 10 * 1024 * 1024,
+    // Map: images only, as before
+    documentMaxBytes: 0,
     /** Most files one user may have stored (0 = no limit) */
-    maxFilesPerUser: 200,
+    // Map: no limit, as before (every image of every note, article and map is a file)
+    maxFilesPerUser: 0,
   },
 } as const

@@ -42,10 +42,6 @@ export type AppConfig = {
   appScheme: string | undefined
   /** Everything Better Auth may redirect to or accept requests from, besides the site and webOrigins */
   trustedOrigins: string[]
-  /** Map's folder inside the shared images bucket, without slashes; '' = bucket root */
-  imagesFolder: string
-  /** The images bucket's public address (IMAGES_URL) */
-  imagesUrl: string
   /** Every change under /api answers 503 while true (MAINTENANCE = "read-only", docs/plans/54) */
   readOnly: boolean
 }
@@ -93,8 +89,6 @@ export function getConfig(env: Bindings): AppConfig {
       ...(e.APP_SCHEME ? [`${e.APP_SCHEME}://`] : []),
       ...(isDev ? ['exp://'] : []), // Expo Go only while developing locally
     ],
-    imagesFolder: (e.IMAGES_FOLDER ?? '').replace(/^\/+|\/+$/g, ''),
-    imagesUrl: e.IMAGES_URL,
     readOnly: e.MAINTENANCE === 'read-only',
   }
   cache.set(env, config)

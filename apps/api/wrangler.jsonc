@@ -27,11 +27,12 @@
 			"migrations_dir": "drizzle-v2"
 		}
 	],
-	// Shared with GrowMe: Map's files live under IMAGES_FOLDER ("map/")
 	"r2_buckets": [
+		// Uploads (docs/plans/50): the images of notes, articles, maps and profile pictures (src/routes/files.ts). Create it with
+		// `npx wrangler r2 bucket create map-files` (or in the dashboard); optional public domain: FILES_PUBLIC_URL
 		{
-			"binding": "BUCKET",
-			"bucket_name": "growme-images"
+			"binding": "FILES",
+			"bucket_name": "map-files"
 		},
 		// Each map's board file (docs/plans/38). PRIVATE: never give it a public domain or r2.dev access; only /api/maps/:id/file reads it
 		{
@@ -118,8 +119,6 @@
 		"APP_SCHEME": "",
 		"WEB_ORIGINS": "https://map.kopotitore.workers.dev,http://localhost:5173,http://127.0.0.1:5173,tauri://localhost,http://tauri.localhost",
 		"BETTER_AUTH_URL": "https://map.kopotitore.workers.dev",
-		"IMAGES_URL": "https://images.testingggg.lol",
-		"IMAGES_FOLDER": "map",
 		"EMAIL_FROM": "onboarding@resend.dev",
 		// Sign-up confirms the email first. Map has always required it (src/auth.ts); this says so to the public config
 		"EMAIL_VERIFICATION": true,

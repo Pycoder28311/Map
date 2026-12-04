@@ -15,7 +15,6 @@ function env(vars: Partial<Record<keyof Bindings, unknown>> = {}): Bindings {
   return {
     DB: {},
     ASSETS: { fetch: async () => new Response('<html><head></head><body></body></html>', { headers: { 'content-type': 'text/html' } }) },
-    BUCKET: {},
     BOARDS: {},
     AUTH_STRICT: limiter(),
     AUTH_EMAIL: limiter(),
@@ -29,8 +28,6 @@ function env(vars: Partial<Record<keyof Bindings, unknown>> = {}): Bindings {
     BETTER_AUTH_SECRET: 'test-secret-test-secret-test-secret',
     EMAIL_FROM: 'test@example.com',
     RESEND_API_KEY: 're_test',
-    IMAGES_URL: 'https://images.example.com',
-    IMAGES_FOLDER: 'map',
     WEB_ORIGINS: `${SITE},${DESKTOP}`,
     EMAIL_VERIFICATION: 'true',
     // Map's switches (wrangler.jsonc)
@@ -152,7 +149,7 @@ describe('API core', () => {
   })
 
   it('answers a misconfigured deploy with 500 SERVER_MISCONFIGURED', async () => {
-    const res = await call('/api/nothing-here', {}, env({ IMAGES_URL: undefined }))
+    const res = await call('/api/nothing-here', {}, env({ BOARDS: undefined }))
     expect(res.status).toBe(500)
     expect(await res.json()).toMatchObject({ code: 'SERVER_MISCONFIGURED' })
   })
@@ -175,7 +172,7 @@ describe('API core', () => {
     expect(JSON.stringify(config)).not.toContain('secret')
   })
 
-  it('leaves the images route to local development', async () => {
-    expect((await call('/images/map/a.jpg')).status).toBe(404)
+  it('has no old images route: uploads are /api/files (docs/plans/50)', async () => {
+    expect((await call('/api/images', { method: 'POST' })).status).toBe(404)
   })
 })

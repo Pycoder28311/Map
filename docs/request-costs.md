@@ -109,19 +109,24 @@ security log on (`SECURITY_LOG: true`), every logged event adds 4 writes. With e
 on (`EMAIL_VERIFICATION: true`), sign-up writes 6 (no session yet) and opening the link ≈ 5 (the
 email marked confirmed + the session). Refused requests write a line to Workers Logs, never to D1.
 
-## Map's tables (docs/plans/49)
+## Map's tables (docs/plans/49, 50)
 
 Measured by `apps/api/test/map/request-costs.test.ts` through the real Worker (`src/index.ts`): this user has 30 notes (15 in a
-project), 1 project, 2 folders and 1 map; another user has 20 notes. What Map's own rules add to BackendFormat's:
+project), 1 project, 2 folders, 1 map and 1 article; another user has 20 notes. What Map's own rules add to BackendFormat's:
 - **a new row is placed first** across the five ordered tables: one batch of 5 reads (the first row of each list index)
 - **a note in a project** also reads the project (it must be the caller's)
 - **a folder moved into a folder** reads up the folder chain (one recursive read, the primary key at each level)
 - **a delete** deletes the row's rights and invitations in the same batch (by their indexes)
 - **a map's file**: one read for who may, one batch for the save (the bytes are in R2, which D1 doesn't count)
 - **legacy ids**: one read per kind asked, by primary keys
+- **messages, replies and comments** (plan 50): the article's access is read in the same query as the row (primary keys and the
+  caller's right through object_right's unique index); a list is one batch of that read and its page
+- **follows, invitations, "shared with me"** (plan 50): one query each, by their own indexes; an Accept is one read and one batch
+  (the right and the status). Explore is one query: a part per table, each through its explore index
 
 | Request | Status | Rows read | Rows written | Queries |
 |---|---|---|---|---|
+| Request | Status | Rows read | Rows written | Queries |
 | **Signed-in user** (session from the cookie copy) | | | | |
 | GET /api/notes (first page, 20) | 200 | 21 | 0 | 1 |
 | GET /api/notes?projectId=… (a project page) | 200 | 16 | 0 | 1 |
@@ -141,3 +146,22 @@ project), 1 project, 2 folders and 1 map; another user has 20 notes. What Map's 
 | GET /api/maps/:id/file | 200 | 1 | 0 | 1 |
 | POST /api/legacy-ids (3 kinds) | 200 | 0 | 0 | 3 |
 | GET /api/layouts | 200 | 0 | 0 | 1 |
+| POST /api/follows | 201 | 1 | 4 | 1 |
+| GET /api/follows?direction=followers | 200 | 3 | 0 | 1 |
+| GET /api/follows/counts | 200 | 4 | 0 | 1 |
+| POST /api/invitations (collaboration) | 201 | 8 | 4 | 3 |
+| GET /api/invitations/pending-count | 200 | 1 | 0 | 1 |
+| GET /api/invitations?box=inbox | 200 | 5 | 0 | 1 |
+| PATCH /api/invitations/:id (accept) | 200 | 12 | 7 | 4 |
+| GET /api/shared | 200 | 3 | 0 | 1 |
+| GET /api/object-rights (a row's people) | 200 | 5 | 0 | 2 |
+| POST /api/object-rights/apply (public) | 200 | 5 | 2 | 3 |
+| POST /api/messages (an editor) | 201 | 3 | 4 | 2 |
+| GET /api/messages/:id (+ newest replies) | 200 | 3 | 0 | 2 |
+| GET /api/messages?articleId= (Not in the text) | 200 | 3 | 0 | 2 |
+| POST /api/message-replies | 201 | 4 | 3 | 2 |
+| POST /api/comments (top) | 201 | 2 | 4 | 2 |
+| POST /api/comments (a reply) | 201 | 7 | 5 | 3 |
+| GET /api/comments?articleId= | 200 | 4 | 0 | 2 |
+| GET /api/explore (first page) | 200 | 3 | 0 | 1 |
+| GET /api/users/lookup | 404 | 0 | 0 | 1 |

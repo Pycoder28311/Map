@@ -45,10 +45,10 @@ export default defineConfig(async () => {
             TEST_FIXTURE_MIGRATIONS: fixtureMigrations,
           },
           // uploads ON in tests (a local bucket), and Map's board files
-          r2Buckets: ['FILES', 'BOARDS', 'BUCKET'],
+          r2Buckets: ['FILES', 'BOARDS'],
         },
       }),
     ],
-    test: { include: ['test/crud/**/*.test.ts', 'test/map/**/*.test.ts'], setupFiles: ['./test/setup.ts'] },
+    test: { include: ['test/crud/**/*.test.ts', 'test/map/**/*.test.ts', 'test/files.test.ts'], setupFiles: ['./test/setup.ts'] },
   }
 })

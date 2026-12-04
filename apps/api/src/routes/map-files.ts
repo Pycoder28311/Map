@@ -11,17 +11,17 @@
 // replaces, then the old file is deleted (a save that lost deletes its own new file). The file's contents are never read here.
 import { BOARD_FILE_MAX, DATA, FILE_VERSION_HEADER, mapFileCopy, mapFileSave, rowId, type MapFileSaved } from '@map/shared'
 import { and, eq, inArray, sql } from 'drizzle-orm'
-import { Hono, type Context } from 'hono'
+import { Hono } from 'hono'
 import { z } from 'zod'
-import { getDb } from '../db'
 import { maps as t } from '../db/schema'
-import type { CrudCtx, CrudDb } from '../lib/crud/define'
+import type { CrudCtx } from '../lib/crud/define'
 import { hidden, output } from '../lib/crud/relations'
 import { editableRows, readWithAccess } from '../lib/crud/share'
 import { forbidden, HttpError, notFound } from '../lib/errors'
 import { validate } from '../lib/validate'
 import { requireAuth, type AuthedEnv } from '../middleware/auth'
 import { maps } from '../resources/maps'
+import { ctxOf } from './social'
 
 const idParam = z.object({ id: rowId })
 
@@ -39,15 +39,6 @@ async function fileBytes(declared: string | undefined, read: () => Promise<Array
   if (bytes.byteLength > BOARD_FILE_MAX) throw tooBig()
   if (bytes.byteLength === 0) throw new HttpError(400, 'VALIDATION_FAILED', 'Invalid input', [{ path: 'file', message: 'Empty file' }])
   return bytes
-}
-
-function ctxOf(c: Context<AuthedEnv>): CrudCtx {
-  return {
-    db: getDb(c.env) as unknown as CrudDb,
-    env: c.env,
-    user: { id: c.var.user.id },
-    waitUntil: (p) => c.executionCtx.waitUntil(p.catch((e: unknown) => console.error(e))),
-  }
 }
 
 /** The map, its file's key and what the caller may do with it, in one read (the row and their right); null when they may not see it */

@@ -15,6 +15,7 @@
 // served with a Content-Type of their own type only, nosniff, a sandbox CSP, and documents as a
 // download, so an uploaded file can never run as a page of this site.
 import { ACCEPTED_TYPES_TEXT, detectFileType, FILE_HEADER_BYTES, FILE_KEY_PATTERN, fileKey, maxFileBytes, site } from '@backendformat/shared'
+import type { ErrorCode } from '@map/shared'
 import { count, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
@@ -30,7 +31,7 @@ import { files, urlOf } from '../resources/files'
 const FORM_OVERHEAD = 16 * 1024
 const largest = Math.max(site.uploads.imageMaxBytes, site.uploads.documentMaxBytes)
 
-function refuse(req: Request, status: 400 | 409 | 413 | 415, code: string, message: string): never {
+function refuse(req: Request, status: 400 | 409 | 413 | 415, code: ErrorCode, message: string): never {
   logRefusal(req, 'upload_refused', status, { code })
   throw new HttpError(status, code, message)
 }

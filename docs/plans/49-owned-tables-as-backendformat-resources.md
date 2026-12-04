@@ -69,7 +69,7 @@ readers read, editors save) and BF's error shape. The `BOARDS` bucket stays priv
 - **The plan-50 routes are parked.** Sharing, messages, replies, comments, people, follows, invitations, Explore and images were
   written on the old integer-id tables and the old generic backend. Rewriting them is plan 50; keeping them running on the old schema
   next to v2 was not possible (one `DB` binding). They are in `apps/api/parked/` (with that backend and the old `schema.ts`), not
-  mounted, built or tested, so on the integration branch those routes answer 404 until plan 50. The `/images/*` local route and the
+  mounted, built or tested, so on the integration branch those routes answered 404 until plan 50 (done: plan 50 §4). The `/images/*` local route and the
   sanitizer's image base stay as they were (50 moves them to files).
 - **Four generic additions went to BackendFormat first** (B3; on PR Pycoder28311/BackendFormat#2, merged here like plan 47's):
   `serverFields` (columns only hooks write: the preview), the versioned 409's `details` (the version and the saver's name: the app's

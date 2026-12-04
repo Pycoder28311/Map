@@ -1,4 +1,4 @@
-// D1 rows read / written by Map's own requests (docs/plans/49 §4), through the real Worker (src/index.ts) with the same middleware,
+// D1 rows read / written by Map's own requests (docs/plans/49 §4, 50), through the real Worker (src/index.ts) with the same middleware,
 // Better Auth and routes. Prints the table; docs/request-costs.md keeps a copy ("Map's tables"). The limits below catch a change
 // that makes a common request cost more without anyone noticing
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test'
@@ -68,11 +68,40 @@ describe("rows read / written per request (Map's tables)", () => {
     await measure(u, 'POST /api/legacy-ids (3 kinds)', '/api/legacy-ids', send('POST', { keys: ['note:1', 'map:2', 'project:3'] }))
     await measure(u, 'GET /api/layouts', '/api/layouts')
 
+    // ── the social routes (docs/plans/50) ──
+    const meOther = await json<{ user: { id: string } }>(await other.fetch('/api/auth/get-session'))
+    const article = await json<Row>(await u.post('/api/articles', { title: 'A', autolinkers: [] }))
+    await measure(u, 'POST /api/follows', '/api/follows', send('POST', { userId: meOther.user.id }))
+    await other.post('/api/follows', { userId: (await json<{ user: { id: string } }>(await u.fetch('/api/auth/get-session'))).user.id })
+    await measure(u, 'GET /api/follows?direction=followers', '/api/follows?direction=followers')
+    await measure(u, 'GET /api/follows/counts', '/api/follows/counts')
+    const inv = await json<Row>(
+      await measure(u, 'POST /api/invitations (collaboration)', '/api/invitations', send('POST', { type: 'collaboration', recipientId: meOther.user.id, objectType: 'articles', objectId: article.id, payload: { role: 'editor' } })),
+    )
+    await measure(other, 'GET /api/invitations/pending-count', '/api/invitations/pending-count')
+    await measure(other, 'GET /api/invitations?box=inbox', '/api/invitations?box=inbox')
+    await measure(other, 'PATCH /api/invitations/:id (accept)', `/api/invitations/${inv.id}`, send('PATCH', { status: 'accepted' }))
+    await measure(other, 'GET /api/shared', '/api/shared')
+    await measure(u, 'GET /api/object-rights (a row\'s people)', `/api/object-rights?objectType=articles&objectId=${article.id}`)
+    await measure(u, 'POST /api/object-rights/apply (public)', '/api/object-rights/apply', send('POST', { objectType: 'articles', objectId: article.id, visibility: 'public' }))
+    const msg = await json<Row>(await measure(other, 'POST /api/messages (an editor)', '/api/messages', send('POST', { articleId: article.id, title: 'm' })))
+    await measure(u, 'GET /api/messages/:id (+ newest replies)', `/api/messages/${msg.id}`)
+    await measure(u, 'GET /api/messages?articleId= (Not in the text)', `/api/messages?articleId=${article.id}`)
+    await measure(u, 'POST /api/message-replies', '/api/message-replies', send('POST', { messageId: msg.id, content: 'r' }))
+    const top = await json<Row>(await measure(u, 'POST /api/comments (top)', '/api/comments', send('POST', { articleId: article.id, content: 'c' })))
+    await measure(other, 'POST /api/comments (a reply)', '/api/comments', send('POST', { articleId: article.id, content: 'r', parentId: top.id }))
+    await measure(other, 'GET /api/comments?articleId=', `/api/comments?articleId=${article.id}`)
+    await measure(other, 'GET /api/explore (first page)', '/api/explore')
+    await measure(u, 'GET /api/users/lookup', '/api/users/lookup?email=nobody@example.com')
+
     console.log(['', '| Request | Status | Rows read | Rows written | Queries |', '|---|---|---|---|---|', ...rows].join('\n'))
     // reads by index: a page is its rows (+1 for "is there a next page"), never the table
     expect(measured.get('GET /api/notes (first page, 20)')!.read).toBeLessThanOrEqual(21)
     expect(measured.get('GET /api/notes/:id')!.read).toBeLessThanOrEqual(2)
     expect(measured.get('PATCH /api/notes/:id (nothing changes)')!.written).toBe(0)
     expect(measured.get('PATCH /api/notes/:id (stale baseVersion → 409)')!.written).toBe(0)
+    // one row (its primary keys and the caller's right), never the table
+    expect(measured.get('GET /api/messages/:id (+ newest replies)')!.read).toBeLessThanOrEqual(4)
+    expect(measured.get('GET /api/invitations/pending-count')!.read).toBeLessThanOrEqual(2)
   })
 })

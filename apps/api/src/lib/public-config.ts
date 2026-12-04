@@ -39,7 +39,6 @@ export function publicConfigFromVars(vars: Record<string, string | undefined>, b
     API_GENERAL: standIn,
     ADMIN: standIn,
     // Map's own bindings
-    BUCKET: standIn,
     BOARDS: standIn,
     USER_LOOKUP: standIn,
     COMMENTS: standIn,

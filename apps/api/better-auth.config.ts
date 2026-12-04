@@ -28,8 +28,6 @@ export const auth = betterAuth(
       // Map's own settings (lib/config.ts)
       appScheme: undefined,
       trustedOrigins: [],
-      imagesFolder: '',
-      imagesUrl: 'http://localhost:8787/images',
       readOnly: false,
     },
     db: {} as never,

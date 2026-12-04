@@ -68,10 +68,7 @@ const envSchema = z
 
     // ── Map's own ─────────────────────────────────────────────────────────────────
     APP_SCHEME: z.preprocess(emptyAsUndefined, z.string().regex(/^[a-z][a-z0-9+.-]*$/).optional()),
-    IMAGES_URL: z.url(),
-    IMAGES_FOLDER: optionalText, // folder inside the bucket; empty = bucket root
     MAINTENANCE: z.preprocess(emptyAsUndefined, z.enum(['read-only']).optional()),
-    BUCKET: binding,
     BOARDS: binding,
     USER_LOOKUP: binding,
     COMMENTS: binding,

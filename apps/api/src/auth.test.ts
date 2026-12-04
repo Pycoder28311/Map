@@ -42,7 +42,6 @@ const envFor = (google: boolean) =>
   ({
     DB: {},
     ASSETS: {},
-    BUCKET: {},
     BOARDS: {},
     AUTH_STRICT: limiter,
     AUTH_EMAIL: limiter,
@@ -56,7 +55,6 @@ const envFor = (google: boolean) =>
     BETTER_AUTH_SECRET: 'test-secret-test-secret-test-secret',
     EMAIL_FROM: 'no-reply@example.com',
     RESEND_API_KEY: 're_test',
-    IMAGES_URL: 'https://images.example.com',
     WEB_ORIGINS: 'tauri://localhost',
     EMAIL_VERIFICATION: 'true',
     // Map's switches (wrangler.jsonc)

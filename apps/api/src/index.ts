@@ -18,9 +18,18 @@ import { codeForStatus, errorBody, HttpError } from './lib/errors'
 import { publicConfig } from './lib/public-config'
 import { logRefusal } from './lib/refusals'
 import { servePage } from './lib/serve-page'
+import { commentsRoutes } from './routes/comments'
+import { exploreRoutes } from './routes/explore'
+import { fileRoutes } from './routes/files'
+import { followsRoutes } from './routes/follows'
+import { invitationsRoutes } from './routes/invitations'
 import { legacyIdRoutes } from './routes/legacy-ids'
 import { mapFileRoutes } from './routes/map-files'
 import { me } from './routes/me'
+import { messageRepliesRoutes, messagesRoutes } from './routes/messages'
+import { rightsRoutes } from './routes/rights'
+import { sharedRoutes } from './routes/shared'
+import { usersRoutes } from './routes/users'
 import type { AppEnv } from './middleware/auth'
 import { csrfProtection } from './middleware/csrf'
 import { checkEnv } from './middleware/env'
@@ -34,8 +43,7 @@ import { notes } from './resources/notes'
 import { projects } from './resources/projects'
 
 // Every API route lives under /api. The pages (any other path except the built files) are served by
-// servePage(): the React build's index.html with the public config written into it. /images/* is Map's
-// local-development image route (below)
+// servePage(): the React build's index.html with the public config written into it
 const app = new Hono<AppEnv>().basePath('/api')
 
 // Order matters: config check → headers → CORS (WEB_ORIGINS only) → CSRF → rate limits → maintenance (Map) → routes
@@ -60,11 +68,11 @@ app.use(csrfProtection)
 app.use(rateLimit)
 app.use(maintenance)
 
-// Map: rich text keeps <img> only for images this app stored. The shared sanitizer is told where they are; the value
-// comes from IMAGES_URL, the same for every request of a deploy (docs/plans/50 replaces it with the files address)
+// Map: rich text keeps <img> only for images uploaded to this site (docs/plans/45 P6, 50): the shared sanitizer is told where files
+// are served (the public config's filesUrl, the same for every request of a deploy). No FILES bucket: no images are kept
 app.use(async (c, next) => {
-  const { imagesFolder } = getConfig(c.env)
-  setRichTextImageBase(`${c.env.IMAGES_URL}/${imagesFolder ? `${imagesFolder}/` : ''}img/`)
+  const { filesUrl } = getConfig(c.env)
+  setRichTextImageBase(filesUrl ? `${filesUrl}/` : null)
   await next()
 })
 
@@ -130,8 +138,18 @@ const routes = app
   .route('/layouts', crudRoutes(layouts))
   // Old number ids → new ones, for 60 days after the move to database v2 (docs/plans/49 P4)
   .route('/legacy-ids', legacyIdRoutes)
-  // Sharing, messages, comments, people, follows, invitations, Explore and images come back with docs/plans/50 (their old code is
-  // in parked/ until then)
+  // Sharing, people and the social parts (docs/plans/50): Map's own routes on the CRUD system's building blocks (routes/social.ts)
+  .route('/object-rights', rightsRoutes)
+  .route('/shared', sharedRoutes)
+  .route('/users', usersRoutes)
+  .route('/follows', followsRoutes)
+  .route('/invitations', invitationsRoutes)
+  .route('/messages', messagesRoutes)
+  .route('/message-replies', messageRepliesRoutes)
+  .route('/comments', commentsRoutes)
+  .route('/explore', exploreRoutes)
+  // Uploads (images in notes, articles, maps and profile pictures: docs/plans/50 B6): POST /api/files, GET /api/files/:key, your files
+  .route('/files', fileRoutes())
 
 export type AppType = typeof routes
 
@@ -151,35 +169,17 @@ export type CrudRows = { [K in keyof CrudTables]: JSONParsed<OutOf<CrudTables[K]
 /** Each table's operations ('list' | 'get' | …) */
 export type CrudOperations = { [K in keyof CrudTables]: OpsOf<CrudTables[K]> }
 
-/**
- * Map: serves R2 images through the Worker for LOCAL development only (production uses the IMAGES_URL domain).
- * The bucket is shared with other apps, so only keys inside this app's IMAGES_FOLDER are served.
- */
-const devImages = new Hono<AppEnv>()
-devImages.use(checkEnv)
-devImages.get('/images/*', async (c) => {
-  const { isDev, imagesFolder } = getConfig(c.env)
-  const key = c.req.path.slice('/images/'.length)
-  const allowed = isDev && (!imagesFolder || key.startsWith(`${imagesFolder}/`))
-  const object = allowed ? await c.env.BUCKET.get(key) : null
-  if (!object) return c.json(errorBody('NOT_FOUND', 'Image not found'), 404)
-  return new Response(object.body, {
-    headers: { 'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream' },
-  })
-})
-
 const SECURITY_LOG_DAYS = site.securityLog.keepDays
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const isApi = (pathname: string) => pathname === '/api' || pathname.startsWith('/api/')
 
 export default {
-  // /api/* → the Hono app; /images/* → the local image route; the rest → the page (wrangler.jsonc run_worker_first
+  // /api/* → the Hono app; the rest → the page (wrangler.jsonc run_worker_first
   // keeps the built JS / CSS / images away from the Worker: they're served directly)
   fetch: (request: Request, env: Bindings, ctx: ExecutionContext) => {
     const { pathname } = new URL(request.url)
     if (isApi(pathname)) return app.fetch(request, env, ctx)
-    if (pathname.startsWith('/images/')) return devImages.fetch(request, env, ctx)
     return servePage(request, env)
   },
   // Daily (wrangler.jsonc "triggers"): drop security-log rows older than site.securityLog.keepDays
