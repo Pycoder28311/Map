@@ -34,21 +34,27 @@ const ascii = (b: Uint8Array, from: number, to: number) => String.fromCharCode(.
 /** How many first bytes detectFileType needs */
 export const FILE_HEADER_BYTES = 16
 
-/** The file's real type from its first bytes, or null when it isn't an accepted type */
-export function detectFileType(firstBytes: Uint8Array): { kind: FileKind; contentType: string; ext: string } | null {
-  const s = SIGNATURES.find((sig) => sig.matches(firstBytes))
-  return s ? { kind: s.kind, contentType: s.contentType, ext: s.ext } : null
-}
-
-/** The largest accepted file of a kind, in bytes */
+/** The largest accepted file of a kind, in bytes (0: that kind is not accepted at all) */
 export const maxFileBytes = (kind: FileKind): number =>
   kind === 'image' ? site.uploads.imageMaxBytes : site.uploads.documentMaxBytes
 
+/** The types this site accepts: those of every kind whose largest size isn't 0 */
+const ACCEPTED = SIGNATURES.filter((s) => maxFileBytes(s.kind) > 0)
+
+/** The file's real type from its first bytes, or null when it isn't an accepted type */
+export function detectFileType(firstBytes: Uint8Array): { kind: FileKind; contentType: string; ext: string } | null {
+  const s = ACCEPTED.find((sig) => sig.matches(firstBytes))
+  return s ? { kind: s.kind, contentType: s.contentType, ext: s.ext } : null
+}
+
+/** What an upload of another type is told (415) */
+export const ACCEPTED_TYPES_TEXT = maxFileBytes('document') > 0 ? 'Only JPEG, PNG, WebP or GIF images and PDF documents.' : 'Only JPEG, PNG, WebP or GIF images.'
+
 /** For <input type="file" accept>: only a hint for the file picker; the API checks the bytes */
 export const FILE_ACCEPT: Record<FileKind | 'any', string> = {
-  image: SIGNATURES.filter((s) => s.kind === 'image').map((s) => s.contentType).join(','),
-  document: SIGNATURES.filter((s) => s.kind === 'document').map((s) => s.contentType).join(','),
-  any: SIGNATURES.map((s) => s.contentType).join(','),
+  image: ACCEPTED.filter((s) => s.kind === 'image').map((s) => s.contentType).join(','),
+  document: ACCEPTED.filter((s) => s.kind === 'document').map((s) => s.contentType).join(','),
+  any: ACCEPTED.map((s) => s.contentType).join(','),
 }
 
 /**

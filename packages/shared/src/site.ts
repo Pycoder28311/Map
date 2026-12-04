@@ -66,9 +66,9 @@ export const site = {
     filesSeconds: 365 * 24 * 60 * 60,
   },
   uploads: {
-    /** Largest image, in bytes */
+    /** Largest image, in bytes (0 = no images) */
     imageMaxBytes: 5 * 1024 * 1024,
-    /** Largest document, in bytes */
+    /** Largest document (PDF), in bytes (0 = no documents: only images are accepted) */
     documentMaxBytes: 10 * 1024 * 1024,
     /** Most files one user may have stored (0 = no limit) */
     maxFilesPerUser: 200,
