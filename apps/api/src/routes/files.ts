@@ -14,7 +14,7 @@
 // name or what the browser says; sizes and the per-user count come from site.uploads; files are
 // served with a Content-Type of their own type only, nosniff, a sandbox CSP, and documents as a
 // download, so an uploaded file can never run as a page of this site.
-import { detectFileType, FILE_HEADER_BYTES, FILE_KEY_PATTERN, fileKey, maxFileBytes, site } from '@backendformat/shared'
+import { ACCEPTED_TYPES_TEXT, detectFileType, FILE_HEADER_BYTES, FILE_KEY_PATTERN, fileKey, maxFileBytes, site } from '@backendformat/shared'
 import { count, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
@@ -84,7 +84,7 @@ export function fileRoutes() {
         const f = form.get('file')
         if (!(f instanceof File) || f.size === 0) refuse(c.req.raw, 400, 'BAD_REQUEST', 'Choose a file.')
         const type = detectFileType(new Uint8Array(await f.slice(0, FILE_HEADER_BYTES).arrayBuffer()))
-        if (!type) refuse(c.req.raw, 415, 'UNSUPPORTED_FILE_TYPE', 'Only JPEG, PNG, WebP or GIF images and PDF documents.')
+        if (!type) refuse(c.req.raw, 415, 'UNSUPPORTED_FILE_TYPE', ACCEPTED_TYPES_TEXT)
         if (f.size > maxFileBytes(type.kind)) {
           refuse(c.req.raw, 413, 'FILE_TOO_LARGE', `The file is too large (at most ${Math.round(maxFileBytes(type.kind) / 1024 / 1024)} MB).`)
         }
