@@ -1,6 +1,7 @@
 // The ⋯ menu of an item of any resource, and the dialogs its actions open. The same wherever the item shows (a sidebar row, a list
 // row, a Dashboard card, the Trash). What it offers follows from the resource: pin only if the resource has pinned items, a panel
 // only if it can be opened as one.
+import { parentFields } from './parent'
 import { useState, type ReactNode } from 'react'
 import { LuArchive, LuColumns2, LuCopy, LuFolderInput, LuPencil, LuPin, LuPinOff, LuPlus, LuRotateCcw, LuTrash2 } from 'react-icons/lu'
 import ResourceCreateDialog from '../../components/ui/resource/ResourceCreateDialog'
@@ -16,7 +17,7 @@ import type { AnyResource } from '../../resources/types'
 import { useResourceActions } from './hooks'
 
 /** What the menu needs to know of an item (a list item has all of it) */
-export type MenuItem = { id: number | string; title: string; pinned?: boolean }
+export type MenuItem = { id: string; title: string; pinned?: boolean }
 
 type MenuOptions = {
   /** Starts renaming it in place (the row's or card's own editing); without it there is no Rename */
@@ -69,7 +70,7 @@ export function useResourceMenu(resource: AnyResource) {
   const addMenuOf = (item: MenuItem, onDraft?: (kind: AnyResource) => void): TreeMenuGroup[] => {
     const { type, kinds } = kindsIn()
     if (!type || kinds.length === 0) return []
-    return [kinds.map((kind) => ({ label: kind.ui.label, icon: kind.ui.icon, onClick: () => (onDraft && DRAFTED.includes(kind.name) ? onDraft(kind) : setCreating({ kind, initial: { objectType: type, objectId: Number(item.id) } })) }))]
+    return [kinds.map((kind) => ({ label: kind.ui.label, icon: kind.ui.icon, onClick: () => (onDraft && DRAFTED.includes(kind.name) ? onDraft(kind) : setCreating({ kind, initial: parentFields({ type, id: item.id }) })) }))]
   }
 
   const menuOf = (item: MenuItem, { onRename, trashed = false, onTrashed, onArchiving, onDraft, firstPosition }: MenuOptions = {}): TreeMenuGroup[] => {
@@ -91,7 +92,7 @@ export function useResourceMenu(resource: AnyResource) {
         label: kind.ui.label,
         icon: kind.ui.icon,
         onClick: () =>
-          onDraft && DRAFTED.includes(kind.name) ? onDraft(kind) : setCreating({ kind, initial: { objectType: parentType, objectId: Number(item.id), ...(firstPosition ? { position: firstPosition() } : {}) } }),
+          onDraft && DRAFTED.includes(kind.name) ? onDraft(kind) : setCreating({ kind, initial: { ...parentFields({ type: parentType ?? null, id: item.id }), ...(firstPosition ? { position: firstPosition() } : {}) } }),
       })),
     }
     return [

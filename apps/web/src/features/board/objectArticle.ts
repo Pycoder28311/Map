@@ -11,8 +11,8 @@ import type { BoardObject } from './types'
 
 /** The id of the article the object is connected to (none: null) */
 // (a text id comes only from a version 3 board file, written once the app's ids are UUIDs: docs/plans/48, 51)
-export const articleIdOf = (object: BoardObject): number | null =>
-  object.ref?.type === 'articles' && typeof object.ref.id === 'number' ? object.ref.id : null
+export const articleIdOf = (object: BoardObject): string | null =>
+  object.ref?.type === 'articles' && typeof object.ref.id === 'string' && object.ref.id ? object.ref.id : null
 
 /** Only these can have an article (a point has its own form; a text is only a text) */
 export const canHaveArticle = (object: BoardObject) => object.kind === 'line' || object.kind === 'border' || object.kind === 'shape'
@@ -35,9 +35,9 @@ export function articleDraft(object: BoardObject, board: BoardObject[] = []) {
  * leaves it (its Info box, its text, its description; an area keeps its description: it is drawn under its name on the map). One undo
  * step; the connection reaches the server with the next Save
  */
-export async function createArticleFor(mapId: string, object: BoardObject, board: BoardObject[] = []): Promise<number> {
+export async function createArticleFor(mapId: string, object: BoardObject, board: BoardObject[] = []): Promise<string> {
   const articles = resourceByName('articles')!
-  const article = (await actionsOf(articles).create(articleDraft(object, board) as never)) as { id: number }
+  const article = (await actionsOf(articles).create(articleDraft(object, board) as never)) as { id: string }
   updateObject(mapId, object.id, {
     ref: { type: 'articles', id: article.id },
     infobox: undefined,

@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { entityId, queryId } from './common'
 import type { Field, ValueOf } from './fields'
 import { orderFields, type OrderOutput, type OrderSpec } from './order'
 import type { ItemAccess, Visibility } from './rights'
@@ -13,7 +12,7 @@ import type { ItemAccess, Visibility } from './rights'
  */
 export type Access = 'owner' | 'public-owner' | 'public-admin' | 'admin'
 
-/** The equality filters a list can take: `archived` (the Trash or not) and `link` (?objectType=&objectId=, `none` = no parent) */
+/** The equality filters a list can take: `archived` (the Trash or not) and `link` (?projectId= or ?folderId=: one parent's rows) */
 export type ListFilter = 'archived' | 'link'
 
 /**
@@ -31,14 +30,14 @@ export type TableConfig = {
   /** A new row needs one of these fields not empty */
   readonly requireOneOf?: readonly string[]
   /**
- * The row can point at its parent: `objectType` (a key of `types`) + `objectId`, both set or both empty. `types` says which table each
- * type is: `{ project: 'projects' }` (the server checks the parent row: apps/api/src/resources)
- */
+   * The row can be in a parent: one id column per key of `types` (`project` → `projectId`), at most one of them set. `types` says
+   * which table each is: `{ project: 'projects' }` (the server checks the parent row: apps/api/src/resources)
+   */
   readonly link?: { readonly types: Readonly<Record<string, string>> }
   /**
-   * The row can be attached to one thing (docs/plans/38): `attachedType` (a key of `types`) + `attachedId`, both set or both empty, and
-   * for a `map` the node inside it (`attachedNode`, empty: the map itself). Unlike `link` (where the row is in the sidebar), this is
-   * what the row is about; deleting the thing leaves the row as it is
+   * The row can be attached to one thing (docs/plans/38): one id column per key of `types` (`map` → `attachedMapId`), at most one
+   * set, and for a `map` the node inside it (`attachedNode`, empty: the map itself). Unlike `link` (where the row is in the sidebar),
+   * this is what the row is about; deleting the thing clears it
    */
   readonly attach?: { readonly types: Readonly<Record<string, string>> }
   /** The list filters kept first in the table's index (default: archived, and link when the table has one) */
@@ -59,11 +58,15 @@ export type TableConfig = {
 
 type FieldValues<C extends TableConfig> = { -readonly [K in keyof C['fields']]: ValueOf<C['fields'][K]> }
 type LinkTypes<C extends TableConfig> = C extends { link: { types: infer T } } ? keyof T & string : never
-type LinkValues<C extends TableConfig> = [LinkTypes<C>] extends [never] ? unknown : { objectType: LinkTypes<C> | null; objectId: number | null }
+/** A parent type's id column: `project` → `projectId` */
+export type ParentColumn<T extends string> = `${T}Id`
+type LinkValues<C extends TableConfig> = [LinkTypes<C>] extends [never] ? unknown : { [K in LinkTypes<C> as ParentColumn<K>]: string | null }
 type AttachTypes<C extends TableConfig> = C extends { attach: { types: infer T } } ? keyof T & string : never
+/** An attach type's id column: `map` → `attachedMapId` */
+export type AttachColumn<T extends string> = `attached${Capitalize<T>}Id`
 type AttachValues<C extends TableConfig> = [AttachTypes<C>] extends [never]
   ? unknown
-  : { attachedType: AttachTypes<C> | null; attachedId: number | null; attachedNode: number | null }
+  : { [K in AttachTypes<C> as AttachColumn<K>]: string | null } & { attachedNode: number | null }
 type PreviewValue<C extends TableConfig> = C extends { preview: string } ? { preview: string } : unknown
 /**
  * A shared table's row also says its version, whether the caller saved it last (`editedByMe`) and what they may do with it. `visibility` comes only to the owner; a non-owner
@@ -72,7 +75,7 @@ type PreviewValue<C extends TableConfig> = C extends { preview: string } ? { pre
 type ShareValues<C extends TableConfig> = C extends { share: true } ? { version: number; access: ItemAccess; visibility?: Visibility; editedByMe: boolean } : unknown
 
 /** A whole row as the API sends it (GET /:id, and what a write answers) */
-export type ItemOf<C extends TableConfig> = { id: number; archived: boolean; createdAt: string; updatedAt: string } & FieldValues<C> &
+export type ItemOf<C extends TableConfig> = { id: string; archived: boolean; createdAt: string; updatedAt: string } & FieldValues<C> &
   OrderOutput<C['order']> &
   PreviewValue<C> &
   LinkValues<C> &
@@ -89,10 +92,7 @@ export type InputOf<C extends TableConfig> = Partial<FieldValues<C> & { archived
 export type UpdateOf<C extends TableConfig> = InputOf<C> & (C extends { share: true } ? { baseVersion?: number } : unknown)
 
 /** A list's filters, parsed from its query string */
-export type FilterOf<C extends TableConfig> = { archived: boolean } & ([LinkTypes<C>] extends [never]
-  ? unknown
-  : { objectType?: LinkTypes<C> | 'none'; objectId?: number }) &
-  ([AttachTypes<C>] extends [never] ? unknown : { attachedType?: AttachTypes<C>; attachedId?: number; attachedNode?: number | 'none' })
+export type FilterOf<C extends TableConfig> = { archived: boolean } & ([LinkTypes<C>] extends [never] ? unknown : Partial<LinkValues<C>>)
 
 /** A table with everything derived from its config: its names and its zod rules */
 export type Table<C extends TableConfig = TableConfig> = C & {
@@ -107,10 +107,7 @@ export type Table<C extends TableConfig = TableConfig> = C & {
   readonly input: z.ZodType<InputOf<C>>
   /** PATCH body: only the fields that change */
   readonly update: z.ZodType<UpdateOf<C>>
-  /**
-   * GET / query string: ?archived=true|false (default false), for a linked table ?objectType=…|none&objectId=…, and for an attachable
-   * one ?attachedType=…&attachedId=…&attachedNode=…|none
-   */
+  /** GET / query string: ?archived=true|false (default false), and for a linked table one parent: ?projectId=… or ?folderId=… */
   readonly filter: z.ZodType<FilterOf<C>>
 }
 
@@ -121,33 +118,37 @@ export const kebabCase = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.t
 
 const isEmpty = (value: unknown) => value === undefined || value === null || value === ''
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/** A row id (database v2: a UUID) */
+const rowId = z.uuid()
+
 function defineTable(name: string, config: TableConfig): Table {
   const listFilters = config.listFilters ?? (config.link ? ['archived', 'link'] : ['archived'])
-  const linkTypes = config.link ? (Object.keys(config.link.types) as [string, ...string[]]) : undefined
-  const attachTypes = config.attach ? (Object.keys(config.attach.types) as [string, ...string[]]) : undefined
+  const parentColumns = config.link ? Object.keys(config.link.types).map((type) => `${type}Id`) : []
+  const attachColumns = config.attach ? Object.keys(config.attach.types).map((type) => `attached${capitalize(type)}Id`) : []
 
   const shape: Record<string, z.ZodType> = {
     ...Object.fromEntries(Object.entries(config.fields).map(([key, f]) => [key, f.zod])),
     archived: z.boolean(),
     ...(orderFields(config.order) as Record<string, z.ZodType>),
-    ...(linkTypes ? { objectType: z.enum(linkTypes).nullable(), objectId: entityId.nullable() } : {}),
-    ...(attachTypes ? { attachedType: z.enum(attachTypes).nullable(), attachedId: entityId.nullable(), attachedNode: entityId.nullable() } : {}),
+    ...Object.fromEntries(parentColumns.map((column) => [column, rowId.nullable()])),
+    ...(attachColumns.length ? { ...Object.fromEntries(attachColumns.map((column) => [column, rowId.nullable()])), attachedNode: z.number().int().positive().nullable() } : {}),
   }
   const writable = z.object(shape).partial()
-  // Both or none: a parent is a table and an id together
-  const pairOk = (v: Record<string, unknown>) =>
-    !linkTypes || ((v.objectType === undefined) === (v.objectId === undefined) && (v.objectType === null) === (v.objectId === null))
-  const pairRule = { message: 'objectType and objectId go together', path: ['objectId'] }
-  // All three or none; the type and the id both set or both null; a node only inside a map
+  // At most one parent
+  const parentOk = (v: Record<string, unknown>) => parentColumns.filter((column) => !isEmpty(v[column])).length <= 1
+  const parentRule = { message: 'A row is in one parent at most', path: [parentColumns[parentColumns.length - 1] ?? ''] }
+  // All of them or none; one thing at most; a node only inside a map
   const attachOk = (v: Record<string, unknown>) => {
-    if (!attachTypes) return true
-    const sent = [v.attachedType, v.attachedId, v.attachedNode].filter((x) => x !== undefined).length
+    if (!attachColumns.length) return true
+    const all = [...attachColumns, 'attachedNode']
+    const sent = all.filter((column) => v[column] !== undefined).length
     if (sent === 0) return true
-    if (sent !== 3) return false
-    if ((v.attachedType === null) !== (v.attachedId === null)) return false
-    return v.attachedNode === null || v.attachedType === 'map'
+    if (sent !== all.length) return false
+    if (attachColumns.filter((column) => !isEmpty(v[column])).length > 1) return false
+    return isEmpty(v.attachedNode) || !isEmpty(v.attachedMapId)
   }
-  const attachRule = { message: 'attachedType, attachedId and attachedNode go together (a node only in a map)', path: ['attachedId'] }
+  const attachRule = { message: `${[...attachColumns, 'attachedNode'].join(', ')} go together (one thing at most; a node only in a map)`, path: [attachColumns[0] ?? ''] }
 
   const required = config.requireOneOf ?? []
   const input = writable
@@ -155,34 +156,17 @@ function defineTable(name: string, config: TableConfig): Table {
       message: `Needs ${required.join(' or ')}`,
       path: [required[0] ?? ''],
     })
-    .refine(pairOk, pairRule)
+    .refine(parentOk, parentRule)
     .refine(attachOk, attachRule)
-  const update = (config.share ? writable.extend({ baseVersion: z.number().int().min(0).optional() }) : writable).refine(pairOk, pairRule).refine(attachOk, attachRule)
+  const update = (config.share ? writable.extend({ baseVersion: z.number().int().min(0).optional() }) : writable).refine(parentOk, parentRule).refine(attachOk, attachRule)
 
-  const filter = z
-    .object({
-      archived: z
-        .enum(['true', 'false'])
-        .default('false')
-        .transform((value) => value === 'true'),
-      ...(linkTypes ? { objectType: z.enum([...linkTypes, 'none']).optional(), objectId: queryId.optional() } : {}),
-      ...(attachTypes
-        ? { attachedType: z.enum(attachTypes).optional(), attachedId: queryId.optional(), attachedNode: z.union([z.literal('none'), queryId]).optional() }
-        : {}),
-    })
-    // An id only means something with its table
-    .refine((v) => (v as { objectId?: number }).objectId === undefined || !['none', undefined].includes((v as { objectType?: string }).objectType), {
-      message: 'objectId needs an objectType',
-      path: ['objectId'],
-    })
-    // An attached id only means something with its type; a node only in a map
-    .refine(
-      (v) => {
-        const a = v as { attachedType?: string; attachedId?: number; attachedNode?: unknown }
-        return (a.attachedId === undefined || a.attachedType !== undefined) && (a.attachedNode === undefined || (a.attachedType === 'map' && a.attachedId !== undefined))
-      },
-      { message: 'attachedId needs an attachedType (and attachedNode a map)', path: ['attachedId'] },
-    )
+  const filter = z.object({
+    archived: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    ...Object.fromEntries(parentColumns.map((column) => [column, rowId.optional()])),
+  })
 
   return { ...config, name, tableName: snakeCase(name), path: kebabCase(name), listFilters, input, update, filter } as unknown as Table
 }
@@ -195,14 +179,13 @@ export function defineTables<const T extends Record<string, TableConfig>>(tables
 }
 
 /**
- * Whether an item belongs in a list of this filter: each value must be the item's (undefined: any), `objectType: 'none'`
- * means no parent and `attachedNode: 'none'` the map itself. The app's list store uses it to put a written item into the lists it holds without reading them again.
+ * Whether an item belongs in a list of this filter: each value must be the item's (undefined: any; null: the item has none). The app's
+ * list store uses it to put a written item into the lists it holds without reading them again.
  */
 export function matchesFilter(filter: object, item: Record<string, unknown>): boolean {
   return Object.entries(filter).every(([key, value]) => {
     if (value === undefined) return true
-    if (key === 'objectType' && value === 'none') return item.objectType === null || item.objectType === undefined
-    if (key === 'attachedNode' && value === 'none') return item.attachedNode === null || item.attachedNode === undefined
+    if (value === null) return item[key] === null || item[key] === undefined
     return item[key] === value
   })
 }

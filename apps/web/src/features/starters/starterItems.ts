@@ -16,7 +16,7 @@ export type StarterKey = 'character' | 'world' | 'map'
 /** The id of a starter's panel and card: never a number, so it is never taken for an item's id */
 export const starterId = (key: StarterKey) => `starter-${key}`
 
-export const isStarterId = (id: string | number | undefined): boolean => typeof id === 'string' && id.startsWith('starter-')
+export const isStarterId = (id: string | undefined): boolean => typeof id === 'string' && id.startsWith('starter-')
 
 export const starterKeyOf = (id: string): StarterKey | undefined => STARTERS.find((s) => starterId(s.key) === id)?.key
 
@@ -71,7 +71,7 @@ export const starterOf = (key: StarterKey): Starter => STARTERS.find((s) => s.ke
 /** A starter as an item, for its card and its page: the fields of an article or a map, with nothing on the server */
 export function starterItem(starter: Starter): Record<string, unknown> & { id: string; title: string; archived: boolean; createdAt: string; updatedAt: string } {
   const now = new Date().toISOString()
-  const base = { id: starterId(starter.key), title: starter.title, archived: false, pinned: false, createdAt: now, updatedAt: now, objectType: null, objectId: null, access: 'owner' }
+  const base = { id: starterId(starter.key), title: starter.title, archived: false, pinned: false, createdAt: now, updatedAt: now, projectId: null, folderId: null, access: 'owner' }
   if (starter.resource === 'maps') return { ...base, branchOf: 0, position: 'a0' }
   return { ...base, content: starter.content, preview: starter.content.replace(/<[^>]+>/g, ''), infobox: starter.infobox, autolinkers: [], visibility: 'private' }
 }

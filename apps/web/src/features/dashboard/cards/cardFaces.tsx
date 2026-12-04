@@ -23,7 +23,7 @@ function firstImage(item: CardItem): string | null {
 }
 
 
-export type CardItem = Record<string, unknown> & { id: number | string; createdAt?: string }
+export type CardItem = Record<string, unknown> & { id: string; createdAt?: string }
 
 type Props = {
   resource: AnyResource

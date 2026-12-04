@@ -6,6 +6,10 @@ import { invitationInput, invitationsFilter } from './invitations'
 import { messageFilter, messageImport, messageInput, messageUpdate } from './messages'
 import { rightsApply } from './rights'
 
+const A = '00000000-0000-4000-8000-00000000000a'
+const B = '00000000-0000-4000-8000-00000000000b'
+const C = '00000000-0000-4000-8000-00000000000c'
+
 describe('shared tables', () => {
   it('SHAREABLE lists exactly the tables with share: true', () => {
     expect([...SHAREABLE]).toEqual(TABLE_NAMES.filter((name) => (DATA[name] as { share?: true }).share))
@@ -22,7 +26,7 @@ describe('shared tables', () => {
 })
 
 describe('rightsApply', () => {
-  const base = { objectType: 'notes', objectId: 1 }
+  const base = { objectType: 'notes', objectId: A }
   it('defaults the list to empty', () => {
     expect(rightsApply.parse(base)).toEqual({ ...base, remove: [] })
   })
@@ -35,7 +39,7 @@ describe('rightsApply', () => {
 })
 
 describe('invitations', () => {
-  const base = { type: 'collaboration', recipientId: 'u2', objectType: 'articles', objectId: 3, payload: { role: 'editor' } }
+  const base = { type: 'collaboration', recipientId: 'u2', objectType: 'articles', objectId: A, payload: { role: 'editor' } }
   it('INVITABLE is shareable, with maps and without notes', () => {
     for (const name of INVITABLE) expect(SHAREABLE).toContain(name)
     expect(INVITABLE).toContain('maps')
@@ -52,8 +56,8 @@ describe('invitations', () => {
   })
   it('a filter names a box; an item needs its type', () => {
     expect(invitationsFilter.parse({ box: 'inbox' })).toEqual({ box: 'inbox' })
-    expect(invitationsFilter.parse({ box: 'sent', objectType: 'maps', objectId: '4', status: 'pending' })).toEqual({ box: 'sent', objectType: 'maps', objectId: 4, status: 'pending' })
-    expect(invitationsFilter.safeParse({ box: 'sent', objectId: '4' }).success).toBe(false)
+    expect(invitationsFilter.parse({ box: 'sent', objectType: 'maps', objectId: A, status: 'pending' })).toEqual({ box: 'sent', objectType: 'maps', objectId: A, status: 'pending' })
+    expect(invitationsFilter.safeParse({ box: 'sent', objectId: A }).success).toBe(false)
     expect(invitationsFilter.safeParse({ box: 'outbox' }).success).toBe(false)
   })
 })
@@ -67,13 +71,13 @@ describe('follows', () => {
 
 describe('messages', () => {
   it('needs a title or a text', () => {
-    expect(messageInput.safeParse({ articleId: 1 }).success).toBe(false)
-    expect(messageInput.safeParse({ articleId: 1, title: '   ' }).success).toBe(false)
-    expect(messageInput.parse({ articleId: 1, content: 'hi' })).toEqual({ articleId: 1, title: '', content: 'hi' })
+    expect(messageInput.safeParse({ articleId: A }).success).toBe(false)
+    expect(messageInput.safeParse({ articleId: A, title: '   ' }).success).toBe(false)
+    expect(messageInput.parse({ articleId: A, content: 'hi' })).toEqual({ articleId: A, title: '', content: 'hi' })
   })
   it('limits the title and the text', () => {
-    expect(messageInput.safeParse({ articleId: 1, title: 'x'.repeat(101) }).success).toBe(false)
-    expect(messageInput.safeParse({ articleId: 1, content: 'x'.repeat(2001) }).success).toBe(false)
+    expect(messageInput.safeParse({ articleId: A, title: 'x'.repeat(101) }).success).toBe(false)
+    expect(messageInput.safeParse({ articleId: A, content: 'x'.repeat(2001) }).success).toBe(false)
   })
   it('an update cannot empty both', () => {
     expect(messageUpdate.safeParse({ title: '', content: '' }).success).toBe(false)
@@ -81,13 +85,13 @@ describe('messages', () => {
     expect(messageUpdate.parse({ done: true })).toEqual({ done: true })
   })
   it('reads the excluded ids of a filter', () => {
-    expect(messageFilter.parse({ articleId: '4', exclude: '3,1,3' })).toEqual({ articleId: 4, exclude: [3, 1] })
-    expect(messageFilter.parse({ articleId: '4' })).toEqual({ articleId: 4, exclude: [] })
-    expect(messageFilter.safeParse({ articleId: '4', exclude: '1,x' }).success).toBe(false)
+    expect(messageFilter.parse({ articleId: A, exclude: `${C},${B},${C}` })).toEqual({ articleId: A, exclude: [C, B] })
+    expect(messageFilter.parse({ articleId: A })).toEqual({ articleId: A, exclude: [] })
+    expect(messageFilter.safeParse({ articleId: A, exclude: `${B},x` }).success).toBe(false)
   })
   it('imports between 1 and 50 old messages', () => {
-    expect(messageImport.safeParse({ articleId: 1, items: [] }).success).toBe(false)
-    expect(messageImport.parse({ articleId: 1, items: [{ title: 't' }] })).toEqual({ articleId: 1, items: [{ title: 't', content: '' }] })
+    expect(messageImport.safeParse({ articleId: A, items: [] }).success).toBe(false)
+    expect(messageImport.parse({ articleId: A, items: [{ title: 't' }] })).toEqual({ articleId: A, items: [{ title: 't', content: '' }] })
   })
 })
 

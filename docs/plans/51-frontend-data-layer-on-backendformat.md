@@ -6,6 +6,8 @@ store in `lib/resource/*` go. Map's screens (sidebar, dashboard, workspace panel
 (B7). Ids become strings everywhere.
 **Depends on:** 49, 50. **Blocks:** 52, 53. Merges into the integration branch (in several PRs, §3).
 **Not in this plan:** sign-in and account pages (52).
+**Status:** built on `backendformat-migration` (§5 lists what was done differently from §0–§3, and why). The app runs on database v2
+(local: `npm run dev:api` + `npm run dev:web`); ids are UUID strings everywhere.
 
 ## 0 — Decisions
 
@@ -44,3 +46,47 @@ UUIDs), board node refs, the router's params, sorting by id (never compare ids a
 
 Map's frontend tests rewritten on BF's `test/render.tsx` + `fake-api.ts`; `npm run check`; by hand on local v2: every surface of
 `data-config.md`'s surfaces table, a 409 conflict between two tabs, the desktop app.
+
+## 5 — As built
+
+**Kept instead of replaced (§1).** Map's list store (`lib/resource/listStore.ts`, `useResourceList`, `actionsOf`) and its transport
+(`lib/api/client.ts` `request`: desktop bearer, `SITE_URL`) stay; TanStack Query and `crudClient` were not brought in. P2 asks for
+Map's behaviours to stay exactly (optimistic queue with undo, list patching without reading again, reading only the rest after the
+cursor, autosave with drafts and 409s); they are tested here and already speak BF's API (`{items, nextCursor}`, `CONFLICT` details
+`version`/`editedBy`). Replacing them would be a rewrite with the same result. `ApiError` codes now are BF's (`NETWORK_ERROR`, a 400
+is `VALIDATION_ERROR`). The PRs of §3 became one change on the branch.
+
+**Ids as strings (§2).** Every row id, the social APIs (messages, replies, comments, follows, invitations, rights, shared, explore),
+panel keys, `link-href.ts` (`msg` ids and `ROW_ID`: UUIDs), board refs (`ref.id`: string; board files are written as version 3,
+version 2 still read, `boardCodec.ts`). Order never compares ids as numbers: `lib/resource/order.ts` `compareIds` compares them as
+text, like the server's fixed order (`pinned desc, position asc, id asc`). Board object ids and `attachedNode` stay numbers (they are
+the board file's own).
+
+**Parents and attachments.** The parent pair `objectType`/`objectId` became the data config's columns (`projectId`, `folderId`; at
+most one set): `lib/resource/parent.ts` (`parentOf`, `parentFields`, `parentFilter`) is the only place that knows the column names;
+the app still thinks of a parent as `{ type, id }`. The shared `table.ts` makes the columns from `link.types`/`attach.types`, its zod
+checks UUIDs, and `matchesFilter` reads `null` as "has none" (`'none'` is gone). A note's attachment is `attachedMapId` /
+`attachedArticleId` / `attachedNode` (`features/notes/attachedNotes.ts`); the API has no list filter for them, so a thing's notes are
+taken from the list of every live note on the client.
+
+**Files.** Pictures upload to `POST /api/files` (field `file`, answer `UploadedFile`; `lib/api/images.ts`). Duplicate sends the
+source map's UUID (`copyMapFile`).
+
+**Old ids (P4, P5).** `lib/legacyIds.ts` + `features/legacy/LegacyIds.tsx`: before the signed-in frame shows, this browser's Saved,
+Recent, the notes connected on this device, the maps without their background and unsaved drafts are translated once per user
+(`map:legacy-ids-done:<user>`) through `POST /api/legacy-ids`, 100 keys a request; what does not resolve is dropped; a failure leaves
+it all for the next visit. Old workspace addresses (`/workspace?panels=note:5`) are translated when opened
+(`features/legacy/useLegacyAddress.ts`, replace navigation). Map never had `/article/5` or `#/note:5` addresses, so only the workspace
+form is handled. Starters, dashboard columns and row sorts keep no ids.
+
+**Removed.** `lib/api/mockApi.ts` (+ test), `resources/mock.config.ts`; `RESOURCES` come only from the data config's tables.
+`packages/map-shared/src/v2.ts` merged into the shared modules (its test is `social.test.ts`).
+
+**Dev.** `apps/web/vite.config.ts` proxies `/api` to the local API (`http://127.0.0.1:8787`); `API_PROXY=live` (or any address) for
+another one.
+
+**Checks.** `npm run typecheck`, `npm run lint` (warnings only, as before), tests: shared 191, API node 68 + workers 246, web 850 +
+`legacyIds.test.ts`. Two failures that are not this plan's: `buttons.test.ts` (three `<button>`s in files this plan does not touch)
+and the BF tests in `apps/web/test/` (they need a DOM environment: plan 53). On local v2 by request: project → folder → note in the
+folder, a note attached to a map node, a picture upload, `/api/legacy-ids`. Still to do by hand in the browser (§4): every surface,
+a 409 between two tabs, the desktop app.

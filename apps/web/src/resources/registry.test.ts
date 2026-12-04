@@ -1,7 +1,6 @@
 import { DATA, TABLE_NAMES } from '@map/shared'
 import { describe, expect, it } from 'vitest'
 import { FIELD_WIDGETS } from '../components/ui/resource/FieldRenderer'
-import { MOCK_TABLE_NAMES } from './mock.config'
 import { RESOURCES, resourceByName, resourceByPanelType, resourcePages, resourcePanels, resourcesWith } from './registry'
 import { RESOURCE_UI } from './resources.config'
 import { FIELD_WIDGET_NAMES } from './types'
@@ -9,7 +8,7 @@ import { FIELD_WIDGET_NAMES } from './types'
 describe('the resource registry', () => {
   it('has a resource for every table of the data config and every mock table, in the UI config\'s order', () => {
     expect(RESOURCES.map((r) => r.name)).toEqual(Object.keys(RESOURCE_UI))
-    expect([...RESOURCES.map((r) => r.name)].sort()).toEqual([...TABLE_NAMES, ...MOCK_TABLE_NAMES].sort())
+    expect([...RESOURCES.map((r) => r.name)].sort()).toEqual([...TABLE_NAMES].sort())
   })
 
   it('has unique names and panel types', () => {
@@ -38,15 +37,15 @@ describe('the resource registry', () => {
 
   it('names a row by its title, or untitled; its line under it is the preview or the description', () => {
     const notes = resourceByName('notes')!
-    expect(notes.ui.row.title({ id: 1, title: '  ' })).toBe('Untitled note')
-    expect(notes.ui.row.subtitle?.({ id: 1, title: 't', preview: 'first words' })).toBe('first words')
-    expect(resourceByName('folders')!.ui.row.subtitle?.({ id: 1, title: 't', description: 'about' })).toBe('about')
-    expect(notes.ui.row.pinned?.({ id: 1, pinned: true })).toBe(true)
+    expect(notes.ui.row.title({ id: '1', title: '  ' })).toBe('Untitled note')
+    expect(notes.ui.row.subtitle?.({ id: '1', title: 't', preview: 'first words' })).toBe('first words')
+    expect(resourceByName('folders')!.ui.row.subtitle?.({ id: '1', title: 't', description: 'about' })).toBe('about')
+    expect(notes.ui.row.pinned?.({ id: '1', pinned: true })).toBe(true)
   })
 
   it('puts a written item into the lists without the field its preview stands for', () => {
-    expect(resourceByName('articles')!.list!.toItem({ id: 1, title: 't', content: '<p>x</p>', preview: 'x' })).toEqual({ id: 1, title: 't', preview: 'x' })
-    expect(resourceByName('folders')!.list!.toItem({ id: 1, title: 't', description: 'd' })).toEqual({ id: 1, title: 't', description: 'd' })
+    expect(resourceByName('articles')!.list!.toItem({ id: '1', title: 't', content: '<p>x</p>', preview: 'x' })).toEqual({ id: '1', title: 't', preview: 'x' })
+    expect(resourceByName('folders')!.list!.toItem({ id: '1', title: 't', description: 'd' })).toEqual({ id: '1', title: 't', description: 'd' })
     expect(resourceByName('notes')!.list!.order).toEqual(DATA.notes.order)
   })
 

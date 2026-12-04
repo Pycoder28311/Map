@@ -31,3 +31,4 @@ npm-debug.log*
 *.sw?
 apps/web/e2e/out/
 backup*.sql
+app/

@@ -26,7 +26,7 @@ type Props = {
 export default function ResourceRecentRow({ resource, id, entryKey, userId, place, open, afterOpen }: Props) {
   const store = useListStore()
   const known = useSyncExternalStore(store.watchAll, () => store.lookup(resource.name, id))
-  const item = known !== null && typeof known === 'object' ? (known as { id: string | number; archived?: boolean } & Record<string, unknown>) : undefined
+  const item = known !== null && typeof known === 'object' ? (known as { id: string; archived?: boolean } & Record<string, unknown>) : undefined
   const gone = known === 'gone' || item?.archived === true
 
   useEffect(() => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { resourceByName } from '../../resources/registry'
 import { groupByParent, groupByRoot, parentChain, parentTypeOf, rootResources, type Entry } from './tree'
 import { RESOURCES } from '../../resources/registry'
+import { parentFields } from '../../lib/resource/parent'
 
 const projects = resourceByName('projects')!
 const folders = resourceByName('folders')!
@@ -10,9 +11,9 @@ const maps = resourceByName('maps')!
 
 const entry = (resource: typeof folders, id: number, parent?: [string, number]): Entry => ({
   resource,
-  item: { id, objectType: parent?.[0] ?? null, objectId: parent?.[1] ?? null },
+  item: { id: String(id), ...parentFields(parent ? { type: parent[0], id: String(parent[1]) } : null) },
 })
-const roots = (ids: number[]) => [{ resource: projects, items: ids.map((id) => ({ id })) }]
+const roots = (ids: number[]) => [{ resource: projects, items: ids.map((id) => ({ id: String(id) })) }]
 const ids = (list: Entry[]) => list.map((e) => `${e.resource.name}:${e.item.id}`)
 
 describe('rootResources', () => {

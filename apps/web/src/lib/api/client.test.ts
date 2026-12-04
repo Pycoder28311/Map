@@ -81,7 +81,7 @@ describe('request', () => {
 
   it('reports an unreachable server as status 0', async () => {
     const { request } = setup(new TypeError('Failed to fetch'))
-    expect(await request('/api/notes').catch((e) => e)).toMatchObject({ status: 0, code: 'NETWORK' })
+    expect(await request('/api/notes').catch((e) => e)).toMatchObject({ status: 0, code: 'NETWORK_ERROR' })
   })
 
   it('lets a cancelled call through as it is', async () => {

@@ -45,7 +45,7 @@ export type Draft<V> = {
 }
 
 const PREFIX = 'map:draft:'
-export const draftKey = (userId: string, resource: string, id: number | string) => `${PREFIX}${userId}:${resource}:${id}`
+export const draftKey = (userId: string, resource: string, id: string) => `${PREFIX}${userId}:${resource}:${id}`
 
 /** localStorage, or undefined where it is not there or blocked (private windows, blocked site data) */
 export function browserStorage(): DraftStorage | undefined {

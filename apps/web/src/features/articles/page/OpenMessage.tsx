@@ -7,7 +7,7 @@ type Props = {
   /** The open message and its controls (useMessagePanel) */
   panel: MessagePanelState
   text: ArticleText
-  articleId: number
+  articleId: string
   canEdit: boolean
   /** Its Edit: the links row's Message popout opens on its words */
   onEditLink: () => void

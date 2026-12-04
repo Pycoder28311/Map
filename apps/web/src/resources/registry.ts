@@ -3,20 +3,14 @@
 import { DATA, TABLE_NAMES } from '@map/shared'
 import { createElement, lazy } from 'react'
 import type { PanelRegistry } from '../features/workspace/types'
-import { createMockApi } from '../lib/api/mockApi'
 import { createResource } from './createResource'
-import { MOCK_DATA, MOCK_SEED, MOCK_TABLE_NAMES, type MockTableName } from './mock.config'
 import { RESOURCE_UI } from './resources.config'
 import type { AnyResource, Surfaces } from './types'
 
-const isMock = (name: string): name is MockTableName => (MOCK_TABLE_NAMES as string[]).includes(name)
-
-// The UI config's order is the sidebar's, the Dashboard's and the Create modal's. A table of the data config talks to /api; a mock
-// table (mock.config.ts) to its in-memory API
-export const RESOURCES: AnyResource[] = (Object.keys(RESOURCE_UI) as (keyof typeof RESOURCE_UI)[]).flatMap((name) => {
-  if (isMock(name)) return [createResource(MOCK_DATA[name], RESOURCE_UI[name], createMockApi(MOCK_DATA[name], MOCK_SEED[name]) as never)]
-  return TABLE_NAMES.includes(name) ? [createResource(DATA[name], RESOURCE_UI[name])] : []
-})
+// The UI config's order is the sidebar's, the Dashboard's and the Create modal's. Each table talks to /api/<its path>
+export const RESOURCES: AnyResource[] = (Object.keys(RESOURCE_UI) as (keyof typeof RESOURCE_UI)[]).flatMap((name) =>
+  TABLE_NAMES.includes(name) ? [createResource(DATA[name], RESOURCE_UI[name])] : [],
+)
 
 export const resourceByName = (name: string) => RESOURCES.find((r) => r.name === name)
 export const resourceByPanelType = (type: string | undefined) => (type ? RESOURCES.find((r) => r.panelType === type) : undefined)

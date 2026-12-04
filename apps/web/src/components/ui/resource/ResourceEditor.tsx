@@ -69,7 +69,7 @@ function ItemForm({ resource, note, onClose, focusField = 'title', showClose = t
           </Button>
         )}
         {isOwner && isShareable(resource.name) && typeof note.version === 'number' && (
-          <PrivacyButton objectType={resource.name} objectId={Number(note.id)} visibility={(note.visibility as Visibility | undefined) ?? 'private'} what={what} />
+          <PrivacyButton objectType={resource.name} objectId={note.id} visibility={(note.visibility as Visibility | undefined) ?? 'private'} what={what} />
         )}
         {!readOnly && <SaveStatus status={autosave.status} />}
         <span className="ms-auto text-small text-fg-subtle">Created {DAY_MONTH_YEAR.format(new Date(note.createdAt))}</span>

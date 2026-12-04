@@ -3,7 +3,7 @@
 // projects), `type` keeps one table. One query: each table's part through its own explore index (visibility, archived, created_at, id),
 // joined (UNION ALL), ordered and cut to the page. Cached by nobody yet (docs/plans/50 §3: measure after the switch, then maybe 'edge')
 import { EXPLORABLE, exploreFilter, type ExplorableName } from '@map/shared'
-import type { ExploreItem } from '@map/shared/v2'
+import type { ExploreItem } from '@map/shared'
 import { getTableColumns, sql, type SQL } from 'drizzle-orm'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { Hono } from 'hono'

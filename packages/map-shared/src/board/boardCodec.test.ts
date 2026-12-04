@@ -83,7 +83,7 @@ describe('encodeBoard / decodeBoard', () => {
   })
 
   it('keeps a line\'s or shape\'s description and its article (ref); an area and a point keep theirs where they were', () => {
-    const line: BoardObject = { ...base, id: 1, kind: 'line', style: fancy, points: pts([0, 0], [9, 9]), description: 'A road', ref: { type: 'articles', id: 7 } }
+    const line: BoardObject = { ...base, id: 1, kind: 'line', style: fancy, points: pts([0, 0], [9, 9]), description: 'A road', ref: { type: 'articles', id: '0f8fad5b-d9cb-469f-a165-70867728950e' } }
     expect(roundTrip({ nextId: 2, objects: [line] }).objects[0]).toEqual(line)
     // Its article before it is made: the Info box and the text, kept in the file
     const infobox = { image: null, banner: null, name: '', rows: [{ id: 'a', label: 'Length', kind: 'value' as const, value: '12 km' }] }
@@ -106,10 +106,10 @@ describe('encodeBoard / decodeBoard', () => {
     expect(roundTrip({ nextId: 2, objects: [point] }).objects[0]).toEqual(point)
   })
 
-  it('version 2: keeps locked, hidden and what a node is (ref); skips header extras it does not know (docs/plans/38)', () => {
-    const point: BoardObject = { ...base, id: 1, kind: 'point', anchor: { x: 1, y: 2 }, ...POINT_DEFAULT, locked: true, hidden: true, ref: { type: 'objectCards', id: 42 } }
+  it('keeps locked, hidden and what a node is (ref); skips header extras it does not know (docs/plans/38)', () => {
+    const point: BoardObject = { ...base, id: 1, kind: 'point', anchor: { x: 1, y: 2 }, ...POINT_DEFAULT, locked: true, hidden: true, ref: { type: 'objectCards', id: '42' } }
     expect(roundTrip({ nextId: 2, objects: [point] }).objects[0]).toEqual(point)
-    const bytes = encodeBoard({ nextId: 2, objects: [point] })
+    const bytes = encodeBoard({ nextId: 2, objects: [point] }, 2)
     const w = new Writer()
     w.byte(2)
     w.int(2)
@@ -139,20 +139,19 @@ describe('encodeBoard / decodeBoard', () => {
     expect(decodeBoard(Uint8Array.from(w.bytes))).toEqual({ nextId: 5, objects: [{ id: 4, layer: 1, name: 'Old', links: [], kind: 'point', anchor: { x: 10, y: -20 }, ...POINT_DEFAULT }] })
   })
 
-  it('version 3: a node\'s ref id is text (a UUID); versions 1 and 2 still read, and 2 stays the default (docs/plans/48)', () => {
+  it('version 3 (the default): a node\'s ref id is text (a UUID); versions 1 and 2 still read (docs/plans/48, 51)', () => {
     const uuid = '0f8fad5b-d9cb-469f-a165-70867728950e'
     const line: BoardObject = { ...base, id: 1, kind: 'line', style: fancy, points: pts([0, 0], [9, 9]), ref: { type: 'articles', id: uuid } }
     const point: BoardObject = { ...base, id: 2, kind: 'point', anchor: { x: 1, y: 2 }, ...POINT_DEFAULT, links: [{ to: 'board', id: 1 }, { to: 'sidebar', id: `article:${uuid}` }] }
     const board: Board = { nextId: 3, objects: [line, point] }
-    const bytes = encodeBoard(board, 3)
+    const bytes = encodeBoard(board)
     expect(bytes[0]).toBe(3)
     expect(decodeBoard(bytes)).toEqual(board)
-    // a number written as version 3 reads back as its text
-    const old = { ...line, ref: { type: 'articles' as const, id: 7 } }
-    expect(decodeBoard(encodeBoard({ nextId: 2, objects: [old] }, 3)).objects[0]!.ref).toEqual({ type: 'articles', id: '7' })
-    // the default is still version 2, which can't hold a text id
-    expect(encodeBoard({ nextId: 2, objects: [old] })[0]).toBe(2)
-    expect(() => encodeBoard(board)).toThrow(/version 3/)
+    // version 2 keeps a number id, read back as its text; it can't hold a UUID
+    const old = { ...line, ref: { type: 'articles' as const, id: '7' } }
+    expect(encodeBoard({ nextId: 2, objects: [old] }, 2)[0]).toBe(2)
+    expect(decodeBoard(encodeBoard({ nextId: 2, objects: [old] }, 2)).objects[0]!.ref).toEqual({ type: 'articles', id: '7' })
+    expect(() => encodeBoard(board, 2)).toThrow(/version 3/)
   })
 
   it('throws on another version and on truncated files', () => {

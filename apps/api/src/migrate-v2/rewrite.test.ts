@@ -117,7 +117,7 @@ describe('rewriting old ids (database v2)', () => {
     } as unknown as BoardObject
     const old: Board = { nextId: 3, objects: [line], background: `${OLD_IMAGES}${IMG}.jpg` }
     // what the file in R2 holds today: version 2
-    const bytes = encodeBoard(old)
+    const bytes = encodeBoard(old, 2)
     expect(bytes[0]).toBe(2)
     const next = r.board(decodeBoard(bytes), 'map 9')
     const v3 = decodeBoard(encodeBoard(next, 3))

@@ -69,7 +69,7 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
   // The Info box always shows (it had a switch in the ⋯ menu once)
   const infoShown = true
   // Who can see the article (its owner's: the ⋯ menu's Private / Public); the people are read only when its panel opens
-  const privacy = useSharing('articles', Number(item.id), (item.visibility as Visibility | undefined) ?? 'private')
+  const privacy = useSharing('articles', item.id, (item.visibility as Visibility | undefined) ?? 'private')
   const [sharing, setSharing] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   // The link row's open popout
@@ -96,7 +96,7 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
   const role = useArticleRole(item)
   const canEdit = role === 'editor'
   const isOwner = ((item.access as ItemAccess | undefined) ?? 'owner') === 'owner'
-  const articleId = Number(item.id)
+  const articleId = item.id
 
   // What a click on one of the article's links does (useLinkHandlers writes it after every render)
   const handlers = useRef<LinkHandlers>({ onOpen: () => {}, onFind: () => {}, rules: () => [] })

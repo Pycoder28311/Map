@@ -15,8 +15,8 @@ export type ListOptions = {
    * forget the rule that a trashed item shows only in the Trash
    */
   trashed?: boolean
-  /** More filters of the list, e.g. `{ objectType: 'none' }` (the items without a parent): a list of its own in the store */
-  filter?: Record<string, string | number | boolean | undefined>
+  /** More filters of the list, e.g. `{ folderId: '…' }` (one folder's items): a list of its own in the store */
+  filter?: Record<string, string | boolean | null | undefined>
   /** Items per page (default: the API's page size) */
   limit?: number
   /** false: does not load (e.g. a popout that is closed) */
@@ -128,7 +128,7 @@ export type ItemResult<TItem> = {
  */
 export function useResourceItem<TItem, TListItem, TInput, TUpdate, TFilter extends object>(
   resource: ResourceCore<TItem, TListItem, TInput, TUpdate, TFilter>,
-  id: number | string | undefined,
+  id: string | undefined,
 ): ItemResult<TItem> {
   const store = useListStore()
   const key = id === undefined ? '' : itemKey(resource.name, id)
@@ -143,19 +143,19 @@ export function useResourceItem<TItem, TListItem, TInput, TUpdate, TFilter exten
 
 export type ResourceActions<TItem, TInput, TUpdate> = {
   create: (input: TInput) => Promise<TItem>
-  update: (id: number | string, patch: TUpdate, options?: { keepalive?: boolean }) => Promise<TItem>
-  remove: (id: number | string) => Promise<void>
+  update: (id: string, patch: TUpdate, options?: { keepalive?: boolean }) => Promise<TItem>
+  remove: (id: string) => Promise<void>
   /** Into the Trash (archived: true) */
-  trash: (id: number | string) => Promise<TItem>
+  trash: (id: string) => Promise<TItem>
   /** Out of the Trash (archived: false) */
-  restore: (id: number | string) => Promise<TItem>
+  restore: (id: string) => Promise<TItem>
 }
 
 /**
  * The writes of a resource. Each tells the screens what the server answered (the cached lists and an open item take it in, no read)
  * and resolves with that answer. Not a hook: for code that writes to a resource it picks at run time (the Create modal)
  */
-export function actionsOf<TItem extends { id: number | string }, TListItem, TInput, TUpdate extends { archived?: boolean }, TFilter extends object>(
+export function actionsOf<TItem extends { id: string }, TListItem, TInput, TUpdate extends { archived?: boolean }, TFilter extends object>(
   resource: ResourceCore<TItem, TListItem, TInput, TUpdate, TFilter>,
 ): ResourceActions<TItem, TInput, TUpdate> {
   const { name, api } = resource
@@ -165,7 +165,7 @@ export function actionsOf<TItem extends { id: number | string }, TListItem, TInp
    * order they were made. The answer replaces what was shown (with the fields of updates still waiting on top of it, so they do not
    * flicker back). A refusal takes the change back, field by field (undo).
    */
-  const update = async (id: number | string, patch: TUpdate, options?: { keepalive?: boolean }) => {
+  const update = async (id: string, patch: TUpdate, options?: { keepalive?: boolean }) => {
     const key = itemKey(name, id)
     const queue = queues.get(key) ?? { last: Promise.resolve(), ops: [] }
     queues.set(key, queue)
@@ -213,7 +213,7 @@ const queues = new Map<string, { last: Promise<unknown>; ops: Op[] }>()
  * that update's value): it is handed the value this one had, so if that one is refused too the field goes back to what the server has.
  * The others go back to their old value only where they still show this update's value. `rest`: the updates still waiting.
  */
-function undo(name: string, id: number | string, op: Op, rest: Op[]) {
+function undo(name: string, id: string, op: Op, rest: Op[]) {
   const back: Record<string, unknown> = {}
   const expected: Record<string, unknown> = {}
   for (const field of Object.keys(op.fields)) {
@@ -227,11 +227,11 @@ function undo(name: string, id: number | string, op: Op, rest: Op[]) {
   }
   if (Object.keys(back).length === 0) return
   // The item left the lists it was shown in (it went to the Trash, or to another parent): it goes back as it was
-  if (!patchChanged(name, id, back, expected) && op.row) notifyChanged({ name, item: { ...op.row, ...back } as { id: number | string } })
+  if (!patchChanged(name, id, back, expected) && op.row) notifyChanged({ name, item: { ...op.row, ...back } as { id: string } })
 }
 
 /** The writes of a resource (actionsOf), the same object for the component's life */
-export function useResourceActions<TItem extends { id: number | string }, TListItem, TInput, TUpdate extends { archived?: boolean }, TFilter extends object>(
+export function useResourceActions<TItem extends { id: string }, TListItem, TInput, TUpdate extends { archived?: boolean }, TFilter extends object>(
   resource: ResourceCore<TItem, TListItem, TInput, TUpdate, TFilter>,
 ): ResourceActions<TItem, TInput, TUpdate> {
   return useMemo(() => actionsOf(resource), [resource])

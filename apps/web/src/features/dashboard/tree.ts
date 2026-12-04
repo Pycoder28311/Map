@@ -1,15 +1,23 @@
 // Which Dashboard row an item belongs in: the project it is in (as a child, or deeper, inside a folder of it), else the Orphans row.
 // Pure (tree.test.ts). Resources say who can be whose parent (`parents`: the data config's `link`), so nothing here names a table.
+import { parentOf } from '../../lib/resource/parent'
 import type { AnyResource } from '../../resources/types'
 
-type Item = Record<string, unknown> & { id: number | string }
+type Item = Record<string, unknown> & { id: string }
 
 /** An item with the resource it is of */
 export type Entry = { resource: AnyResource; item: Item }
 
-const keyOf = (resource: string, id: number | string) => `${resource}:${id}`
+const keyOf = (resource: string, id: string) => `${resource}:${id}`
 /** How many levels up a folder chain is followed (a cycle cannot be saved, but old data might have one) */
 const MAX_DEPTH = 20
+
+/** The key of an entry's direct parent (`<parent resource>:<id>`); null: it has none (or its type is not one of its resource's parents) */
+export function parentKeyOf(entry: Entry): string | null {
+  const ref = parentOf(entry.item)
+  const parent = ref && entry.resource.parents?.find((p) => p.type === ref.type)
+  return parent && ref ? keyOf(parent.resource, ref.id) : null
+}
 
 /** The resources that are only parents (nothing is their parent, something is theirs): the projects, which get a row each */
 export function rootResources(resources: AnyResource[]): AnyResource[] {
@@ -31,10 +39,8 @@ export function groupByRoot(entries: Entry[], roots: { resource: AnyResource; it
     let current = entry
     let home: string | null = null
     for (let depth = 0; depth < MAX_DEPTH; depth++) {
-      const { objectType, objectId } = current.item
-      const parent = current.resource.parents?.find((p) => p.type === objectType)
-      if (!parent || objectId === null || objectId === undefined) break
-      const parentKey = keyOf(parent.resource, objectId as number)
+      const parentKey = parentKeyOf(current)
+      if (!parentKey) break
       if (rootKeys.has(parentKey)) {
         home = parentKey
         break
@@ -56,16 +62,14 @@ export function groupByRoot(entries: Entry[], roots: { resource: AnyResource; it
 export function groupByParent(entries: Entry[]): Map<string, Entry[]> {
   const byParent = new Map<string, Entry[]>()
   for (const entry of entries) {
-    const { objectType, objectId } = entry.item
-    const parent = entry.resource.parents?.find((p) => p.type === objectType)
-    if (!parent || objectId === null || objectId === undefined) continue
-    const key = keyOf(parent.resource, objectId as number)
+    const key = parentKeyOf(entry)
+    if (!key) continue
     byParent.set(key, [...(byParent.get(key) ?? []), entry])
   }
   return byParent
 }
 
-/** The `objectType` that names this resource as a parent (a key of the data config's `link.types`), when some resource can be its child */
+/** The parent type that names this resource as a parent (a key of the data config's `link.types`), when some resource can be its child */
 export function parentTypeOf(resource: AnyResource, resources: AnyResource[]): string | undefined {
   for (const r of resources) {
     const found = r.parents?.find((p) => p.resource === resource.name)
@@ -84,10 +88,8 @@ export function parentChain(entries: Entry[], start: Entry): Entry[] {
   const chain: Entry[] = []
   let current = start
   for (let depth = 0; depth < MAX_DEPTH; depth++) {
-    const { objectType, objectId } = current.item
-    const parent = current.resource.parents?.find((p) => p.type === objectType)
-    if (!parent || objectId === null || objectId === undefined) break
-    const key = keyOf(parent.resource, objectId as number)
+    const key = parentKeyOf(current)
+    if (!key) break
     const next = index.get(key)
     if (!next || seen.has(key)) break
     seen.add(key)

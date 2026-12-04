@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { authClient } from '../../lib/auth-client'
 import { ResourcesProvider } from '../../lib/resource/ResourcesProvider'
+import LegacyIds from '../../features/legacy/LegacyIds'
 import { FocusModeProvider, useFocusMode } from '../../features/focus/FocusMode'
 import ShareMode from '../../features/share/ShareMode'
 import PageDropZones from '../../features/workspace/PageDropZones'
@@ -23,6 +24,8 @@ import SidebarProvider from './sidebar/SidebarProvider'
 export default function AppLayout() {
     const { data: session } = authClient.useSession()
     return (
+        // The old ids this browser kept are translated first (docs/plans/51): the stores below read them once
+        <LegacyIds userId={session?.user.id}>
         <ResourcesProvider userId={session?.user.id}>
             <WorkspaceProvider panels={PANELS}>
                 {/* What's opened, for the Dashboard's Recent column */}
@@ -38,6 +41,7 @@ export default function AppLayout() {
                 </ItemModalProvider>
             </WorkspaceProvider>
         </ResourcesProvider>
+        </LegacyIds>
     )
 }
 

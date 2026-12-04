@@ -33,7 +33,7 @@ function knownText(range: LinkRange): { title: string; content: string } | null 
  * "Not in the text" (editors): the article's messages whose words are not in the text any more (removed, or the save never came), read
  * only when asked, a page at a time. Each can be deleted, or placed on the words selected in the text
  */
-function NotInText({ editor, articleId, ranges }: { editor: Editor; articleId: number; ranges: LinkRange[] }) {
+function NotInText({ editor, articleId, ranges }: { editor: Editor; articleId: string; ranges: LinkRange[] }) {
   const [items, setItems] = useState<Message[] | null>(null)
   const [cursor, setCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -56,7 +56,7 @@ function NotInText({ editor, articleId, ranges }: { editor: Editor; articleId: n
       setLoading(false)
     }
   }
-  const forget = (id: number) => setItems((old) => old?.filter((m) => m.id !== id) ?? null)
+  const forget = (id: string) => setItems((old) => old?.filter((m) => m.id !== id) ?? null)
 
   if (items === null) {
     return (
@@ -130,7 +130,7 @@ type Props = {
   text: ArticleText
   /** The text's editor, once it was opened ("Not in the text" places a message on its selection) */
   editor: Editor | null
-  articleId: number
+  articleId: string
   /** The user edits the article (they see "Not in the text" and ✎) */
   canEdit: boolean
   /** Shows the message beside the text, at its words */

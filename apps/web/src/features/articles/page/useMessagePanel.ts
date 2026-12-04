@@ -9,7 +9,7 @@ import { INFO_GAP, MESSAGE_HOVER_CLOSE_MS } from './pageConfig'
  * pointer resting on its words, it closes when the pointer leaves them and its panel)
  */
 export type OpenedMessage = {
-  id: number | null
+  id: string | null
   legacy?: { title: string; content: string }
   words: string
   from: number

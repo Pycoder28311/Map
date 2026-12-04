@@ -13,7 +13,7 @@ const Opened = ({ className = '' }: { className?: string }) => <LuLockOpen class
 type Props = {
   /** The row's table and id */
   objectType: ShareableName
-  objectId: number
+  objectId: string
   /** Its visibility as its owner's copy of it says (no read) */
   visibility: Visibility
   /** Its kind, e.g. "article" */

@@ -9,7 +9,7 @@ import { useAutosave } from '../../../lib/resource/useAutosave'
 import type { AnyResource } from '../../../resources/types'
 
 /** What the editor needs of an item of any resource (`version`: a shared table's, docs/plans/34) */
-export type EditedItem = { id: number | string; title: string; archived: boolean; createdAt: string; updatedAt: string; version?: number } & Record<string, unknown>
+export type EditedItem = { id: string; title: string; archived: boolean; createdAt: string; updatedAt: string; version?: number } & Record<string, unknown>
 
 type Options = {
   /** The values edited, as text (default: the resource's form fields, valuesOf). A field that is not text is kept as JSON text */

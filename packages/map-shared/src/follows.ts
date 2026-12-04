@@ -27,7 +27,7 @@ export const followCountsQuery = z.object({ userId: userRef.optional() })
  * the caller and that person follow each other's way too (a follower I follow back; someone I follow who follows me)
  */
 export type FollowItem = {
-  id: number
+  id: string
   user: Author
   since: string
   /** On my lists: whether I follow them (on Followers) or they follow me (on Following) */
@@ -37,4 +37,4 @@ export type FollowItem = {
 export type FollowCounts = { followers: number; following: number }
 
 /** The follow between the caller and one person, as POST answers it */
-export type Follow = { id: number; followerId: string; followeeId: string; since: string }
+export type Follow = { id: string; followerId: string; followeeId: string; since: string }

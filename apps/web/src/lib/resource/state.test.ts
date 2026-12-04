@@ -92,10 +92,10 @@ describe('itemReducer', () => {
 })
 
 describe('isAbout', () => {
-  it('matches the item of the event or the removed id, numbers and strings alike', () => {
-    expect(isAbout({ name: 'notes', item: { id: 5 } }, '5')).toBe(true)
-    expect(isAbout({ name: 'notes', removedId: '5' }, 5)).toBe(true)
-    expect(isAbout({ name: 'notes', item: { id: 6 } }, 5)).toBe(false)
-    expect(isAbout({ name: 'notes' }, 5)).toBe(false)
+  it('matches the item of the event or the removed id', () => {
+    expect(isAbout({ name: 'notes', item: { id: '5' } }, '5')).toBe(true)
+    expect(isAbout({ name: 'notes', removedId: '5' }, '5')).toBe(true)
+    expect(isAbout({ name: 'notes', item: { id: '6' } }, '5')).toBe(false)
+    expect(isAbout({ name: 'notes' }, '5')).toBe(false)
   })
 })

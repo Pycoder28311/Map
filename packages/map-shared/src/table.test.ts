@@ -52,19 +52,18 @@ describe('input', () => {
     expect(DATA.projects.input.safeParse({ title: 't', position: 5 }).success).toBe(false)
     expect(DATA.projects.input.safeParse({ title: 't', position: 'not a key' }).success).toBe(false)
   })
-  it('takes a parent only as a pair of a known table and an id', () => {
-    expect(DATA.folders.input.safeParse({ title: 't', objectType: 'project', objectId: 1 }).success).toBe(true)
-    expect(DATA.folders.input.safeParse({ title: 't', objectType: null, objectId: null }).success).toBe(true)
-    expect(DATA.folders.input.safeParse({ title: 't', objectType: 'project' }).success).toBe(false)
-    expect(DATA.folders.input.safeParse({ title: 't', objectType: 'project', objectId: null }).success).toBe(false)
-    expect(DATA.folders.input.safeParse({ title: 't', objectType: 'note', objectId: 1 }).success).toBe(false)
+  it('takes one parent at most, by its id column', () => {
+    expect(DATA.folders.input.safeParse({ title: 't', projectId: 'a1b2c3d4-0000-4000-8000-000000000001' }).success).toBe(true)
+    expect(DATA.folders.input.safeParse({ title: 't', projectId: null, folderId: null }).success).toBe(true)
+    expect(DATA.folders.input.safeParse({ title: 't', projectId: 'a1b2c3d4-0000-4000-8000-000000000001', folderId: 'a1b2c3d4-0000-4000-8000-000000000002' }).success).toBe(false)
+    expect(DATA.folders.input.safeParse({ title: 't', projectId: 5 }).success).toBe(false)
     // A table without a link drops the fields
-    expect(DATA.projects.input.parse({ title: 't', objectType: 'project', objectId: 1 })).toEqual({ title: 't' })
+    expect(DATA.projects.input.parse({ title: 't', projectId: 'a1b2c3d4-0000-4000-8000-000000000001' })).toEqual({ title: 't' })
   })
-  it('lets an update change any field, the pair together', () => {
+  it('lets an update change any field', () => {
     expect(DATA.notes.update.safeParse({}).success).toBe(true)
     expect(DATA.notes.update.safeParse({ title: '' }).success).toBe(true)
-    expect(DATA.notes.update.safeParse({ objectId: 4 }).success).toBe(false)
+    expect(DATA.notes.update.safeParse({ folderId: 'a1b2c3d4-0000-4000-8000-000000000002' }).success).toBe(true)
   })
 })
 
@@ -73,66 +72,50 @@ describe('filter', () => {
     expect(DATA.projects.filter.parse({})).toEqual({ archived: false })
     expect(DATA.projects.filter.parse({ archived: 'true' })).toEqual({ archived: true })
   })
-  it('filters a linked table by parent, or by having none', () => {
-    expect(DATA.folders.filter.parse({ objectType: 'none' })).toEqual({ archived: false, objectType: 'none' })
-    expect(DATA.folders.filter.parse({ objectType: 'project', objectId: '5' })).toEqual({ archived: false, objectType: 'project', objectId: 5 })
-    expect(DATA.folders.filter.safeParse({ objectId: '5' }).success).toBe(false)
-    expect(DATA.folders.filter.safeParse({ objectType: 'none', objectId: '5' }).success).toBe(false)
-    expect(DATA.folders.filter.safeParse({ objectType: 'note' }).success).toBe(false)
+  it('filters a linked table by one parent', () => {
+    expect(DATA.folders.filter.parse({ projectId: 'a1b2c3d4-0000-4000-8000-000000000001' })).toEqual({ archived: false, projectId: 'a1b2c3d4-0000-4000-8000-000000000001' })
+    expect(DATA.folders.filter.safeParse({ projectId: '5' }).success).toBe(false)
   })
 })
 
 describe('attach (docs/plans/38)', () => {
   it('a note is attached to one map (or a node of it) or one article: the three fields together', () => {
     const ok = (v: object) => DATA.notes.update.safeParse(v).success
-    expect(ok({ attachedType: 'map', attachedId: 3, attachedNode: 7 })).toBe(true)
-    expect(ok({ attachedType: 'map', attachedId: 3, attachedNode: null })).toBe(true)
-    expect(ok({ attachedType: 'article', attachedId: 3, attachedNode: null })).toBe(true)
-    expect(ok({ attachedType: null, attachedId: null, attachedNode: null })).toBe(true)
-    expect(ok({ attachedType: 'article', attachedId: 3, attachedNode: 7 })).toBe(false)
-    expect(ok({ attachedType: 'map', attachedId: null, attachedNode: null })).toBe(false)
-    expect(ok({ attachedType: 'map', attachedId: 3 })).toBe(false)
-    expect(ok({ attachedType: 'folder', attachedId: 3, attachedNode: null })).toBe(false)
+    expect(ok({ attachedMapId: 'a1b2c3d4-0000-4000-8000-000000000001', attachedArticleId: null, attachedNode: 7 })).toBe(true)
+    expect(ok({ attachedMapId: 'a1b2c3d4-0000-4000-8000-000000000001', attachedArticleId: null, attachedNode: null })).toBe(true)
+    expect(ok({ attachedMapId: null, attachedArticleId: 'a1b2c3d4-0000-4000-8000-000000000001', attachedNode: null })).toBe(true)
+    expect(ok({ attachedMapId: null, attachedArticleId: null, attachedNode: null })).toBe(true)
+    expect(ok({ attachedMapId: null, attachedArticleId: 'a1b2c3d4-0000-4000-8000-000000000001', attachedNode: 7 })).toBe(false)
+    expect(ok({ attachedMapId: 'a1b2c3d4-0000-4000-8000-000000000001', attachedArticleId: 'a1b2c3d4-0000-4000-8000-000000000002', attachedNode: null })).toBe(false)
+    expect(ok({ attachedMapId: 'a1b2c3d4-0000-4000-8000-000000000001' })).toBe(false)
     // Only notes have it
-    expect(DATA.articles.input.parse({ title: 't', attachedType: 'map', attachedId: 1, attachedNode: null })).toEqual({ title: 't' })
-  })
-  it('filters by what a note is attached to', () => {
-    expect(DATA.notes.filter.parse({ attachedType: 'map', attachedId: '3' })).toEqual({ archived: false, attachedType: 'map', attachedId: 3 })
-    expect(DATA.notes.filter.parse({ attachedType: 'map', attachedId: '3', attachedNode: 'none' })).toMatchObject({ attachedNode: 'none' })
-    expect(DATA.notes.filter.parse({ attachedType: 'map', attachedId: '3', attachedNode: '9' })).toMatchObject({ attachedNode: 9 })
-    expect(DATA.notes.filter.safeParse({ attachedId: '3' }).success).toBe(false)
-    expect(DATA.notes.filter.safeParse({ attachedType: 'article', attachedId: '3', attachedNode: '9' }).success).toBe(false)
-  })
-  it('matches the map itself with attachedNode none', () => {
-    const note = { archived: false, attachedType: 'map', attachedId: 3, attachedNode: null }
-    expect(matchesFilter({ attachedType: 'map', attachedId: 3, attachedNode: 'none' }, note)).toBe(true)
-    expect(matchesFilter({ attachedType: 'map', attachedId: 3, attachedNode: 'none' }, { ...note, attachedNode: 2 })).toBe(false)
-    expect(matchesFilter({ attachedType: 'map', attachedId: 3 }, { ...note, attachedNode: 2 })).toBe(true)
+    expect(DATA.articles.input.parse({ title: 't', attachedMapId: 'a1b2c3d4-0000-4000-8000-000000000001', attachedArticleId: null, attachedNode: null })).toEqual({ title: 't' })
   })
 })
 
 describe('matchesFilter', () => {
-  const item = { archived: false, objectType: null, objectId: null }
-  it('matches every given value; none = no parent', () => {
+  const item = { archived: false, projectId: null, folderId: null }
+  it('matches every given value; null = none', () => {
     expect(matchesFilter({ archived: false }, item)).toBe(true)
     expect(matchesFilter({ archived: true }, item)).toBe(false)
-    expect(matchesFilter({ archived: false, objectType: 'none' }, item)).toBe(true)
-    expect(matchesFilter({ archived: false, objectType: 'none' }, { ...item, objectType: 'folder', objectId: 2 })).toBe(false)
-    expect(matchesFilter({ objectType: 'folder', objectId: 2 }, { ...item, objectType: 'folder', objectId: 2 })).toBe(true)
-    expect(matchesFilter({ objectType: undefined }, item)).toBe(true)
+    expect(matchesFilter({ archived: false, folderId: null }, item)).toBe(true)
+    expect(matchesFilter({ archived: false, folderId: null }, { ...item, folderId: 'a1b2c3d4-0000-4000-8000-000000000002' })).toBe(false)
+    expect(matchesFilter({ folderId: 'a1b2c3d4-0000-4000-8000-000000000002' }, { ...item, folderId: 'a1b2c3d4-0000-4000-8000-000000000002' })).toBe(true)
+    expect(matchesFilter({ folderId: undefined }, item)).toBe(true)
   })
 })
 
 describe('types', () => {
   it('derives each table\'s item, list item, input and filter', () => {
-    expectTypeOf<Item<'folders'>>().toMatchTypeOf<{ id: number; title: string; description: string; pinned: boolean; position: string; objectType: 'project' | 'folder' | null }>()
+    expectTypeOf<Item<'folders'>>().toMatchTypeOf<{ id: string; title: string; description: string; pinned: boolean; position: string; projectId: string | null; folderId: string | null }>()
     expectTypeOf<Item<'folders'>>().not.toHaveProperty('preview')
     expectTypeOf<Item<'articles'>>().toHaveProperty('content')
     expectTypeOf<ListItem<'articles'>>().not.toHaveProperty('content')
     expectTypeOf<ListItem<'articles'>>().toHaveProperty('preview')
-    expectTypeOf<Item<'projects'>>().not.toHaveProperty('objectType')
-    expectTypeOf<Input<'notes'>>().toMatchTypeOf<{ title?: string; objectId?: number | null }>()
-    expectTypeOf<Filter<'folders'>>().toMatchTypeOf<{ archived: boolean; objectType?: 'project' | 'folder' | 'none' }>()
+    expectTypeOf<Item<'projects'>>().not.toHaveProperty('projectId')
+    expectTypeOf<Item<'notes'>>().toMatchTypeOf<{ attachedMapId: string | null; attachedArticleId: string | null; attachedNode: number | null }>()
+    expectTypeOf<Input<'notes'>>().toMatchTypeOf<{ title?: string; folderId?: string | null }>()
+    expectTypeOf<Filter<'folders'>>().toMatchTypeOf<{ archived: boolean; projectId?: string | null; folderId?: string | null }>()
   })
   it('works for any config', () => {
     const tables = defineTables({ tags: { access: 'owner', order: { pinned: false, position: false }, fields: { name: field.text(20) } } })

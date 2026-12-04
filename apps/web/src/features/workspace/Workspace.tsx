@@ -10,6 +10,7 @@ import SwapButtons from './SwapButtons'
 import { percent, useSplit } from './split'
 import { usePaneRearrange } from './usePaneRearrange'
 import { useWorkspace } from './useWorkspace'
+import { useLegacyAddress } from '../legacy/useLegacyAddress'
 
 // From lg up: the panes are boxes placed from the split lines (--split-x / --split-y, and in a 2×2
 // layout --split-x2 / --split-y2 for a line whose halves differ), changed live by ResizeHandles.
@@ -33,7 +34,10 @@ export default function Workspace() {
   const split = splitFor(layout?.template ?? '1', storedSplit)
   // Panes glide to their new places when the layout (or its preview) changes
   usePaneFlip(gridRef, layout ? workspaceHref(layout) : '')
+  // An old address (number ids) is replaced with its new one first
+  const translating = useLegacyAddress(saved)
 
+  if (translating) return null
   if (!layout) return <Navigate to="/dashboard" replace />
   if (layout.panels.length === 1) return <PanelPage panel={layout.panels[0]} />
 

@@ -8,7 +8,7 @@ import type { TreeMenuGroup } from '../tree/types'
 type Props = {
   resource: AnyResource
   /** A list item */
-  item: Record<string, unknown> & { id: number | string }
+  item: Record<string, unknown> & { id: string }
   /** Keeps drag ids unique where the row is shown (e.g. "notes-page") */
   place: string
   onOpen?: () => void

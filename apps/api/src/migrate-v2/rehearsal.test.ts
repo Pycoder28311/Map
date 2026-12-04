@@ -95,7 +95,7 @@ const oldBoard: Board = {
   nextId: 3,
   background: `${IMAGES}/${IMG_KEY}`,
   objects: [
-    { ...line, id: 1, links: [{ to: 'board', id: 2 }, { to: 'sidebar', id: 'note:10' }], ref: { type: 'articles', id: 6 } } as BoardObject,
+    { ...line, id: 1, links: [{ to: 'board', id: 2 }, { to: 'sidebar', id: 'note:10' }], ref: { type: 'articles', id: '6' } } as BoardObject,
     {
       layer: 1,
       name: 'Pin',
@@ -122,7 +122,7 @@ beforeAll(() => {
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, bytes)
   }
-  put(join(out, 'old-files', 'map-boards', 'boards/old-7.bin'), brotliCompressSync(encodeBoard(oldBoard)))
+  put(join(out, 'old-files', 'map-boards', 'boards/old-7.bin'), brotliCompressSync(encodeBoard(oldBoard, 2)))
   put(join(out, 'old-files', 'growme-images', IMG_KEY), Uint8Array.from([0xff, 0xd8, 0xff, 0xe0]))
   const run = (...args: string[]) =>
     execFileSync(join(API, '..', '..', 'node_modules', '.bin', 'tsx'), [join(API, 'scripts', 'migrate-to-v2.ts'), ...args, '--out', out, '--local'], { cwd: API, encoding: 'utf8' })

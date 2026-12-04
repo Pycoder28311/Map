@@ -14,7 +14,7 @@ type Props = {
   kept: Set<SidePart>
   text: ArticleText
   editor: Editor | null
-  articleId: number
+  articleId: string
   canEdit: boolean
   /** Messages: a message clicked (it opens beside its words), and its Edit */
   onOpenMessage: (range: LinkRange) => void

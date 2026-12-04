@@ -93,12 +93,12 @@ describe('the table row', () => {
       panelC: 'dashboard',
       panelD: '',
     })
-    expect(fromRow({ id: 5, ...fields, archived: false })).toEqual({ id: '5', ...saved, archived: false })
+    expect(fromRow({ id: '5', ...fields, archived: false })).toEqual({ id: '5', ...saved, archived: false })
   })
 
   it('keeps the uneven halves of a 2×2 layout through the row, and a line within a hair of its value', () => {
     const four = toSaved({ template: '4', panels: ['a', 'b', 'c', 'd'].map((type) => ({ type })) }, { x: 0.333, y: 0.5, y2: 0.7 })
-    const back = fromRow({ id: 1, ...toFields(four), archived: false })
+    const back = fromRow({ id: '1', ...toFields(four), archived: false })
     expect(back.split).toEqual({ x: 0.333, y: 0.5, y2: 0.7 })
     expect(back.panels).toEqual(['a', 'b', 'c', 'd'])
     expect(sameLayout(back, { template: '4', panels: ['a', 'b', 'c', 'd'].map((type) => ({ type })) }, { x: 0.3334, y: 0.5, y2: 0.7 })).toBe(true)
@@ -125,7 +125,7 @@ describe('changes (one request each)', () => {
   it('updates a layout with its new panes and lines, and drops its kept changes', async () => {
     keepChanges('7', layout, split)
     await updateLayout('7', { template: '2-rows', panels: layout.panels.slice(0, 2) }, { x: 0.5, y: 0.3 })
-    expect(actions.update).toHaveBeenCalledWith(7, expect.objectContaining({ template: '2-rows', panelA: 'map:1', panelB: 'note:2', panelC: '', splitX: 500, splitY: 300 }))
+    expect(actions.update).toHaveBeenCalledWith('7', expect.objectContaining({ template: '2-rows', panelA: 'map:1', panelB: 'note:2', panelC: '', splitX: 500, splitY: 300 }))
     expect(getLayoutsUi().pending).toEqual({})
   })
 
@@ -139,10 +139,10 @@ describe('changes (one request each)', () => {
   it('archives (deselects) and restores through the resource', async () => {
     selectLayout('7')
     await archiveLayout('7')
-    expect(actions.trash).toHaveBeenCalledWith(7)
+    expect(actions.trash).toHaveBeenCalledWith('7')
     expect(getLayoutsUi().selectedId).toBeNull()
     await restoreLayout('7')
-    expect(actions.restore).toHaveBeenCalledWith(7)
+    expect(actions.restore).toHaveBeenCalledWith('7')
   })
 
   it('deletes for good, and only then forgets the selection and the kept changes', async () => {
@@ -152,7 +152,7 @@ describe('changes (one request each)', () => {
     await expect(deleteLayout('7')).rejects.toThrow('refused')
     expect(getLayoutsUi().selectedId).toBe('7')
     await deleteLayout('7')
-    expect(actions.remove).toHaveBeenLastCalledWith(7)
+    expect(actions.remove).toHaveBeenLastCalledWith('7')
     expect(getLayoutsUi()).toMatchObject({ selectedId: null, pending: {} })
   })
 })

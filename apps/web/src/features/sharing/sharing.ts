@@ -29,7 +29,7 @@ export const collaboratorsIn = (people: Collaborator[] | null) => (people ?? [])
  * A row's sharing, for its owner's privacy panel: the visibility (from the row, no read) and, read when `load` is called (the panel
  * opened), its people and its pending invitations. Each change is one request and updates the state from its answer, with no new read
  */
-export function useSharing(objectType: ShareableName, objectId: number, visibility: Visibility) {
+export function useSharing(objectType: ShareableName, objectId: string, visibility: Visibility) {
   const [state, setState] = useState<State>({ visibility, people: null, pending: null, loading: false, error: null })
   const invitable = isInvitable(objectType)
 

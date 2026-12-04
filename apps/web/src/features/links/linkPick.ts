@@ -50,9 +50,9 @@ export function toggleSidebarLink(mapId: string, objectId: number, id: string) {
 /* ─────────────── Notes (docs/plans/38): a note is attached to the node itself, not linked in the file ─────────────── */
 
 /** Whether the note is attached to this node of the map */
-export const isNoteLinked = (mapId: string, objectId: number, note: Note) => isAttachedTo(note, { type: 'map', id: Number(mapId), node: objectId })
+export const isNoteLinked = (mapId: string, objectId: number, note: Note) => isAttachedTo(note, { type: 'map', id: mapId, node: objectId })
 
 /** Attaches the note to the node (it leaves wherever it was: one thing at a time), or detaches it when it was this node's. One update of the note, not an undo step of the map */
 export function toggleNoteLink(mapId: string, objectId: number, note: Note) {
-  return attachNote(note.id, isNoteLinked(mapId, objectId, note) ? null : { type: 'map', id: Number(mapId), node: objectId })
+  return attachNote(note.id, isNoteLinked(mapId, objectId, note) ? null : { type: 'map', id: mapId, node: objectId })
 }

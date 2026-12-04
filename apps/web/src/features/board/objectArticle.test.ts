@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { addObject, getBoard, resetBoards } from './boardStore'
 import { DEFAULT_STYLE } from './style'
 
-const create = vi.hoisted(() => vi.fn(async (draft: { title: string; content: string }) => ({ id: 42, ...draft })))
+const create = vi.hoisted(() => vi.fn(async (draft: { title: string; content: string }) => ({ id: '42', ...draft })))
 vi.mock('../../lib/resource/hooks', () => ({ actionsOf: () => ({ create }) }))
 vi.mock('../../resources/registry', () => ({ resourceByName: () => ({ name: 'articles' }) }))
 vi.mock('../../lib/api/maps', () => ({ getMapFile: vi.fn(), saveMapFile: vi.fn() }))
@@ -31,10 +31,10 @@ describe('an article made for an object', () => {
 
   it('connects the object to it and moves its description there, as one undo step; an area keeps its description', async () => {
     const id = addObject('m', { ...line, description: 'A road' })
-    expect(await createArticleFor('m', getBoard('m').objects[0])).toBe(42)
+    expect(await createArticleFor('m', getBoard('m').objects[0])).toBe('42')
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Line', content: '<p>A road</p>' }))
     const made = getBoard('m').objects.find((o) => o.id === id)!
-    expect(articleIdOf(made)).toBe(42)
+    expect(articleIdOf(made)).toBe('42')
     expect(made.description).toBe('')
     expect(made.infobox).toBeUndefined()
     expect(made.articleText).toBeUndefined()
@@ -42,7 +42,7 @@ describe('an article made for an object', () => {
 
     const area = addObject('m', { kind: 'border', name: 'Hills', links: [], style: DEFAULT_STYLE, fill: null, description: 'Green', points: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }] })
     await createArticleFor('m', getBoard('m').objects.find((o) => o.id === area)!)
-    expect(getBoard('m').objects.find((o) => o.id === area)).toMatchObject({ description: 'Green', ref: { type: 'articles', id: 42 } })
+    expect(getBoard('m').objects.find((o) => o.id === area)).toMatchObject({ description: 'Green', ref: { type: 'articles', id: '42' } })
   })
 })
 

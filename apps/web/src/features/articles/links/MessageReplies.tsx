@@ -47,7 +47,7 @@ export default function MessageReplies({ message }: { message: Message }) {
   // The server's order is newest first
   const replies = [...(message.replies ?? [])].reverse()
   const [draft, setDraft] = useState('')
-  const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (replies.length === 0 && !message.can.reply) return null

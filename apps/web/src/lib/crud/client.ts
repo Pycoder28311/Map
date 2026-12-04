@@ -15,7 +15,7 @@ import { queryString, request } from './request'
 export type Page<T> = { items: T[]; nextCursor: string | null }
 
 /** Filter values as the API reads them: equality only; null = "empty" */
-export type FilterValue = string | number | boolean | null | undefined
+export type FilterValue = string | boolean | null | undefined
 export type ListQuery<F> = { sort?: string; limit?: number } & F
 
 /** What every list-like hook returns, so the list components work with all of them */

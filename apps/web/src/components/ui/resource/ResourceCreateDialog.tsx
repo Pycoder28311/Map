@@ -16,10 +16,10 @@ const MAX_TITLE = 200
 type Props = {
   resource: AnyResource
   onClose: () => void
-  /** More fields the new item starts with (a parent: `{ objectType, objectId }`) */
+  /** More fields the new item starts with (a parent: `{ projectId }` or `{ folderId }`) */
   initial?: Record<string, unknown>
   /** Called with the created item */
-  onCreated?: (item: Record<string, unknown> & { id: number | string }) => void
+  onCreated?: (item: Record<string, unknown> & { id: string }) => void
 }
 
 /**

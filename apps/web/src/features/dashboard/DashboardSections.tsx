@@ -1,3 +1,4 @@
+import { parentFields } from '../../lib/resource/parent'
 import { useDroppable } from '@dnd-kit/core'
 import { PAGE_SIZE_DEFAULT } from '@map/shared/page-size'
 import { useMemo, useRef, useState } from 'react'
@@ -24,7 +25,7 @@ import RowHeader from './RowHeader'
 import { SectionCardLook } from './SectionCard'
 import { sortByDate } from './sortByDate'
 import { CHILDREN, ROOTS } from './childResources'
-import { groupByParent, groupByRoot, parentTypeOf, type Entry } from './tree'
+import { groupByParent, groupByRoot, parentKeyOf, parentTypeOf, type Entry } from './tree'
 import { useRowSort } from './useRowSort'
 import { LuPlus, LuTrash2 } from 'react-icons/lu'
 import { authClient } from '../../lib/auth-client'
@@ -40,7 +41,7 @@ const ORPHANS = 'orphans'
 /** Notes (like any resource with a sidebar section of its own) are not shown in the Orphans row, nor offered by its Add button */
 const inOrphans = (r: AnyResource) => !r.surfaces.sidebar
 
-type Item = Record<string, unknown> & { id: number | string; createdAt?: string }
+type Item = Record<string, unknown> & { id: string; createdAt?: string }
 const titleFieldOf = (resource: AnyResource) => resource.ui.fields.find((f) => f.heading)?.name
 type Creating = { resource: AnyResource; initial?: Record<string, unknown> }
 /** A draft card in a row: not in the database until its Create button is pressed (`key` tells drafts apart) */
@@ -95,8 +96,8 @@ export default function DashboardSections() {
   // (its tiles), not beside it
   const kidKeys = useMemo(() => new Set(kids.lists.flatMap(({ resource, items }) => items.map((item) => `${resource.name}:${item.id}`))), [kids.lists])
   const inFolder = (entry: Entry) => {
-    const parent = entry.resource.parents?.find((p) => p.type === entry.item.objectType)
-    return parent !== undefined && kidKeys.has(`${parent.resource}:${entry.item.objectId}`)
+    const key = parentKeyOf(entry)
+    return key !== null && kidKeys.has(key)
   }
 
   // The rows: the orphans first, then a project each, in the projects' order (the sidebar's: pinned, position). In a row, the items of
@@ -145,7 +146,7 @@ export default function DashboardSections() {
           if (!resource) return
           const parent = row.root && resource.parents?.find((p) => p.resource === row.root.resource.name)
           const initial = {
-            ...(parent && row.root ? { objectType: parent.type, objectId: row.root.item.id } : {}),
+            ...(parent && row.root ? parentFields({ type: parent.type, id: row.root.item.id }) : {}),
             // At the start of the row. Every list is loaded from its first item on (the server's order), so what is not loaded yet
             // comes after what is: a key before the row's first loaded item is before all of them
             position: positionAtStart(row.entries),
@@ -222,7 +223,7 @@ export default function DashboardSections() {
                         onDraftIn={(kind) => {
                           const type = parentTypeOf(entry.resource, RESOURCES)
                           const key = `${entry.resource.name}:${item.id}`
-                          if (type) setFolderDraft({ folderKey: key, resource: kind, initial: { objectType: type, objectId: item.id, position: positionAtStart(contents.get(key) ?? []) } })
+                          if (type) setFolderDraft({ folderKey: key, resource: kind, initial: { ...parentFields({ type, id: item.id }), position: positionAtStart(contents.get(key) ?? []) } })
                         }}
                         onOpen={() => openItem(entry.resource, String(item.id))}
                         place={sort ? undefined : { kind: 'card', rowId: row.id, entry, list, parent, into: intoOf(entry) }}

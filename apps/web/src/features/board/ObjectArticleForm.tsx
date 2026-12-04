@@ -20,7 +20,7 @@ import NodeNotes from './sidebar/common/NodeNotes'
 /** How long after the last change of the Info box it is sent (it changes with every letter) */
 const SAVE_DELAY = 800
 
-type Article = { id: number; title: string; content: string; infobox?: Infobox }
+type Article = { id: string; title: string; content: string; infobox?: Infobox }
 
 /** The frame of the left element: a white card at the column's height, the content scrolling inside */
 function Frame({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
@@ -101,7 +101,7 @@ function ArticleFields({ article, mapId, objectId, onClose, onOpenFull }: { arti
  * its title, its Info box (the article page's own, without its cracked edge) and its text, edited in the real article. An article that
  * is gone shows that, and lets the object forget it
  */
-export default function ObjectArticleForm({ mapId, objectId, articleId, onClose }: { mapId: string; objectId: number; articleId: number; onClose: () => void }) {
+export default function ObjectArticleForm({ mapId, objectId, articleId, onClose }: { mapId: string; objectId: number; articleId: string; onClose: () => void }) {
   const articles = resourceByName('articles')!
   const { item, notFound } = useResourceItem(articles, articleId)
   const workspace = useWorkspace()

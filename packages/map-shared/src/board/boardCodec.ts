@@ -48,8 +48,8 @@ import {
   REF_TYPES,
 } from './types'
 
-/** What encodeBoard writes unless asked: 2 while the app's ids are numbers, 3 once they are UUIDs (docs/plans/51) */
-export const BOARD_VERSION = 2
+/** What encodeBoard writes unless asked: 3, a node's ref id as text (the app's ids are UUIDs since docs/plans/51) */
+export const BOARD_VERSION = 3
 /** The newest version this code reads and writes */
 export const LATEST_BOARD_VERSION = 3
 const LOCKED = 1
@@ -341,8 +341,8 @@ function writeNode(w: Writer, o: BoardObject, version: number) {
   )
   if (o.ref) {
     w.byte(REF_TYPES.indexOf(o.ref.type) + 1)
-    if (version >= 3) w.str(String(o.ref.id))
-    else if (typeof o.ref.id === 'number') w.int(o.ref.id)
+    if (version >= 3) w.str(o.ref.id)
+    else if (/^[1-9]\d{0,14}$/.test(o.ref.id)) w.int(Number(o.ref.id))
     else throw new RangeError('A text ref id needs board file version 3')
   }
   if (description) w.str(description)
@@ -354,7 +354,7 @@ function writeNode(w: Writer, o: BoardObject, version: number) {
 function readNode(r: Reader, version: number): Pick<BoardObject, 'locked' | 'hidden' | 'ref' | 'infobox' | 'articleText' | 'articleType'> & { description?: string } {
   const flags = r.byte()
   const type = flags & HAS_REF ? REF_TYPES[r.byte() - 1] : undefined
-  const ref = flags & HAS_REF ? { type, id: version >= 3 ? r.str() : r.int() } : undefined
+  const ref = flags & HAS_REF ? { type, id: version >= 3 ? r.str() : String(r.int()) } : undefined
   if (ref && !ref.type) throw new RangeError('Unknown ref type')
   const description = flags & HAS_NODE_DESCRIPTION ? r.str() : ''
   // Damaged JSON is left out (the left element starts empty again)

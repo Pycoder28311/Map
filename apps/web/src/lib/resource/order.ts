@@ -1,10 +1,13 @@
 // The order a list comes in from the server, as a comparison, so a written item can be put where the server would list it.
-// The same rule as apps/api/src/lib/sort.ts (pure, order.test.ts): pinned first, then position, then id (ascending when there is a
-// position, newest first when there is not).
+// The same rule as the server's fixed order (apps/api/src/lib/crud/table.ts fixedOrder; pure, order.test.ts): pinned first, then
+// position, then id compared as text like SQLite does (ascending when there is a position, descending when there is not).
 import { comparePositions } from '@map/shared'
 import type { ListOrder } from './types'
 
-type Row = { id: number | string; pinned?: unknown; position?: unknown }
+type Row = { id: string; pinned?: unknown; position?: unknown }
+
+/** Two ids by code units (the server's text order of its UUIDs) */
+export const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 /** < 0 when `a` is listed before `b` */
 export function compareFor(order: ListOrder): (a: Row, b: Row) => number {
@@ -18,6 +21,7 @@ export function compareFor(order: ListOrder): (a: Row, b: Row) => number {
       const byPosition = comparePositions(String(a.position ?? ''), String(b.position ?? ''))
       if (byPosition !== 0) return byPosition
     }
-    return order.position ? Number(a.id) - Number(b.id) : Number(b.id) - Number(a.id)
+    const byId = compareIds(a.id, b.id)
+    return order.position ? byId : -byId
   }
 }

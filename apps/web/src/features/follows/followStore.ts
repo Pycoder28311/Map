@@ -80,7 +80,7 @@ export async function unfollow(personId: string) {
 }
 
 /** Take one of my followers away */
-export async function removeFollower(followId: number) {
+export async function removeFollower(followId: string) {
   await followsApi.remove(followId)
   const gone = state.followers.items.find((f) => f.id === followId)
   set({

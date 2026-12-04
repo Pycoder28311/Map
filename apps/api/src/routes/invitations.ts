@@ -8,7 +8,7 @@
 //   PATCH  /api/invitations/:id { status }                            the recipient answers a pending one
 //   DELETE /api/invitations/:id                                       the sender unsends a pending one
 import { INVITABLE, INVITATION_PAYLOADS, invitationAnswer, rowId, type InvitableName, type InvitationStatus, type InvitationType } from '@map/shared'
-import { invitationInput, invitationsFilter, type InvitationInput, type InvitationItem } from '@map/shared/v2'
+import { invitationInput, invitationsFilter, type InvitationInput, type InvitationItem } from '@map/shared'
 import { and, eq, exists, getTableColumns, or, sql, type SQL } from 'drizzle-orm'
 import { alias, type AnySQLiteColumn, type SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { Hono } from 'hono'

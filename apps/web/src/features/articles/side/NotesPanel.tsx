@@ -13,7 +13,7 @@ import { useOptionalItemModal } from '../../items/ItemModal'
 import CardFace from '../../dashboard/cards/cardFaces'
 import { ON_HOVER } from '../../dashboard/cards/cardStyles'
 import { fold } from '../../search/search'
-import { attachFields, attachNote, useAttachedNotes, type Note } from '../../notes/attachedNotes'
+import { attachFields, attachNote, isAttached, useAttachedNotes, type Note } from '../../notes/attachedNotes'
 import { useWorkspace } from '../../workspace/useWorkspace'
 type Row = { id: string; title: string }
 
@@ -51,7 +51,7 @@ function CardRow({ children }: { children: ReactNode }) {
  */
 export default function NotesPanel({ articleId }: { articleId: string }) {
   const notes = resourceByName('notes')!
-  const target = { type: 'article' as const, id: Number(articleId) }
+  const target = { type: 'article' as const, id: articleId }
   const attached = useAttachedNotes(target)
   const connected = attached.items as Note[]
   const ids = connected.map((note) => String(note.id))
@@ -162,7 +162,7 @@ export default function NotesPanel({ articleId }: { articleId: string }) {
                   [
                     { label: 'Open', icon: LuExternalLink, onClick: () => open(row.id) },
                     // One thing at a time: a note attached somewhere else leaves it
-                    { label: item.attachedType ? 'Connect (moves it here)' : 'Connect', icon: LuLink, onClick: () => connect(row.id) },
+                    { label: isAttached(item as Note) ? 'Connect (moves it here)' : 'Connect', icon: LuLink, onClick: () => connect(row.id) },
                   ],
                   [{ label: 'Delete', icon: LuTrash2, danger: true, onClick: () => setDeleting(row) }],
                 ]}

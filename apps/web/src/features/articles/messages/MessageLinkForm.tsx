@@ -8,7 +8,7 @@ import { createMessage, loadMessage, updateMessage, useMessage } from './message
 
 type Props = {
   editor: Editor
-  articleId: number
+  articleId: string
   /** The message link the selection is on, if it is one */
   link: Extract<ArticleLink, { kind: 'msg' }> | null
   /** The form is done (it closes) */
@@ -21,7 +21,7 @@ type Props = {
  * Puts a message link on words that were selected when the form opened: they must still be there (the text may change while the message
  * is being saved). Otherwise the message is kept, and found under "Not in the text"
  */
-function placeOn(editor: Editor, at: { from: number; to: number; words: string }, id: number) {
+function placeOn(editor: Editor, at: { from: number; to: number; words: string }, id: string) {
   const { doc } = editor.state
   if (at.to > doc.content.size || doc.textBetween(at.from, at.to, ' ') !== at.words) {
     throw new Error('The words changed while the message was being saved. It is kept: place it from "Not in the text" in Messages.')

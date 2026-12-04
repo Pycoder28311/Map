@@ -12,7 +12,7 @@ import { useCommentsStore } from './commentsStore'
  * the top comments as cards (newest first) and "Show more". Nothing is read until the section comes near the screen: a reader who never
  * scrolls to it costs no request
  */
-export default function CommentsSection({ articleId }: { articleId: number }) {
+export default function CommentsSection({ articleId }: { articleId: string }) {
   const [store, state] = useCommentsStore(articleId)
   const [target, setTarget] = useState<CommentTarget | null>(null)
   const [deleting, setDeleting] = useState<Comment | null>(null)

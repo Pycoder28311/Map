@@ -2,7 +2,8 @@
 // check when it is sent and what to write when it is accepted. Only `collaboration` exists now: the creator of an item invites a person
 // they follow to be a collaborator on it with a role; accepting makes them one.
 import { z } from 'zod'
-import { entityId, queryId, type Author } from './common'
+import type { Author } from './common'
+import { rowId } from './objects'
 import { INVITABLE, type InvitableName } from './data.config'
 import { ROLES, type Role } from './rights'
 
@@ -26,7 +27,7 @@ export const invitationInput = z.discriminatedUnion('type', [
     type: z.literal('collaboration'),
     recipientId: userRef,
     objectType: z.enum(INVITABLE),
-    objectId: entityId,
+    objectId: rowId,
     payload: INVITATION_PAYLOADS.collaboration,
   }),
 ])
@@ -43,14 +44,14 @@ export const invitationsFilter = z
     status: z.enum(INVITATION_STATUSES).optional(),
     type: z.enum(INVITATION_TYPES).optional(),
     objectType: z.enum(INVITABLE).optional(),
-    objectId: queryId.optional(),
+    objectId: rowId.optional(),
   })
   .refine((f) => f.objectId === undefined || f.objectType !== undefined, { message: 'objectId needs objectType', path: ['objectId'] })
 export type InvitationsFilter = z.infer<typeof invitationsFilter>
 
 /** One invitation as both people see it */
 export type InvitationItem = {
-  id: number
+  id: string
   type: InvitationType
   status: InvitationStatus
   createdAt: string
@@ -58,7 +59,7 @@ export type InvitationItem = {
   from: Author
   to: Author
   /** What it is about: its title as it is now ('' when untitled); null for kinds about no item */
-  object: { type: InvitableName; id: number; title: string } | null
+  object: { type: InvitableName; id: string; title: string } | null
   payload: CollaborationPayload
 }
 

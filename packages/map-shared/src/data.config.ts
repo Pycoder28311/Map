@@ -22,7 +22,7 @@ const LINE = field.int({ min: 200, max: 800, default: 500 })
 /** The bottom row's / right column's own line of a 2×2 layout: the same range, or 0 for "joined with the other half" */
 const HALF_LINE = field.int({ min: 0, max: 800, default: 0 })
 
-/** What a linked row can point at as its parent: its `objectType`, and the table that type is (ownedRepo checks the parent there) */
+/** What a linked row can be in: each type's id column (`project` → `projectId`) and the table it is */
 const PARENT = { types: { project: 'projects', folder: 'folders' } } as const
 
 export const DATA = defineTables({
@@ -76,8 +76,8 @@ export const DATA = defineTables({
     share: true,
     explore: true,
     order: ORDERED,
-    // branchOf: the first map of its branch group (0: not a branch); set by the branch route (features/board/branches.ts)
-    fields: { title: field.text(200), branchOf: field.int() },
+    // branchOf: the first map of its branch group ('': not a branch); set by the branch route (features/board/branches.ts)
+    fields: { title: field.text(200), branchOf: field.text(36) },
     requireOneOf: ['title'],
   },
   // A saved pane layout (the sidebar's Layouts section): its shape, its up to four panes and its lines. Newest first. Archived = in the

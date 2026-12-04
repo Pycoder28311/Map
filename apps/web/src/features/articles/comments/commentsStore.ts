@@ -9,7 +9,7 @@ import type { ResourceApi } from '../../../lib/api/resource'
 
 /** One level of comments: the top ones (newest first) or a comment's replies (oldest first) */
 export type Thread = {
-  ids: number[]
+  ids: string[]
   /** The next page's cursor (null: none, or not read yet) */
   cursor: string | null
   /** Its first page was read */
@@ -19,26 +19,33 @@ export type Thread = {
 }
 
 export type CommentsState = {
-  comments: Record<number, Comment>
+  comments: Record<string, Comment>
   top: Thread
   /** By the id of the comment they answer */
-  replies: Record<number, Thread>
+  replies: Record<string, Thread>
   /** The comments whose replies are shown */
-  open: Record<number, boolean>
+  open: Record<string, boolean>
   /** The article can no longer be read (a 404): the section closes */
   gone: boolean
 }
 
-type Api = ResourceApi<Comment, Comment, CommentInput, CommentUpdate, { articleId: number; parentId?: number }>
+type Api = ResourceApi<Comment, Comment, CommentInput, CommentUpdate, { articleId: string; parentId?: string }>
 
 export const EMPTY_THREAD: Thread = { ids: [], cursor: null, loaded: false, loading: false, error: null }
 
-/** Ids grow with time: the top comments newest first, replies oldest first, whatever order they were read or written in */
-const sorted = (ids: number[], top: boolean) => [...new Set(ids)].sort((a, b) => (top ? b - a : a - b))
+/**
+ * The top comments newest first, replies oldest first, whatever order they were read or written in: by when they were written, then
+ * by id (the server's order: `(created_at, id)`)
+ */
+function sorted(ids: string[], top: boolean, comments: Record<string, Comment>) {
+  const key = (id: string) => comments[id]?.createdAt ?? ''
+  const older = (a: string, b: string) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a < b ? -1 : a > b ? 1 : 0)
+  return [...new Set(ids)].sort((a, b) => (top ? older(b, a) : older(a, b)))
+}
 
 const message = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong')
 
-export function createCommentsStore(articleId: number, api: Api = commentsApi) {
+export function createCommentsStore(articleId: string, api: Api = commentsApi) {
   let state: CommentsState = { comments: {}, top: EMPTY_THREAD, replies: {}, open: {}, gone: false }
   const listeners = new Set<() => void>()
   // What is being written in the modal, by what it answers ('new', 'reply:12', 'edit:12'): kept while it is closed
@@ -48,12 +55,12 @@ export function createCommentsStore(articleId: number, api: Api = commentsApi) {
     state = next
     listeners.forEach((listener) => listener())
   }
-  const threadOf = (parentId: number | null) => (parentId === null ? state.top : (state.replies[parentId] ?? EMPTY_THREAD))
-  const withThread = (s: CommentsState, parentId: number | null, thread: Thread): CommentsState =>
+  const threadOf = (parentId: string | null) => (parentId === null ? state.top : (state.replies[parentId] ?? EMPTY_THREAD))
+  const withThread = (s: CommentsState, parentId: string | null, thread: Thread): CommentsState =>
     parentId === null ? { ...s, top: thread } : { ...s, replies: { ...s.replies, [parentId]: thread } }
 
   /** Reads the next page of a level (its first, when not read yet); nothing when it is being read or has no more */
-  async function load(parentId: number | null) {
+  async function load(parentId: string | null) {
     const thread = threadOf(parentId)
     if (thread.loading || (thread.loaded && !thread.cursor) || state.gone) return
     set(withThread(state, parentId, { ...thread, loading: true, error: null }))
@@ -61,7 +68,7 @@ export function createCommentsStore(articleId: number, api: Api = commentsApi) {
       const page = await api.list(parentId === null ? { articleId } : { articleId, parentId }, { cursor: thread.cursor, limit: COMMENTS_PAGE })
       const current = threadOf(parentId)
       const comments = { ...state.comments, ...Object.fromEntries(page.items.map((c) => [c.id, c])) }
-      const ids = sorted([...current.ids, ...page.items.map((c) => c.id)], parentId === null)
+      const ids = sorted([...current.ids, ...page.items.map((c) => c.id)], parentId === null, comments)
       set(withThread({ ...state, comments }, parentId, { ids, cursor: page.nextCursor, loaded: true, loading: false, error: null }))
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) set({ ...state, gone: true })
@@ -70,7 +77,7 @@ export function createCommentsStore(articleId: number, api: Api = commentsApi) {
   }
 
   /** Every comment under one, all levels (what goes with it when it is deleted) */
-  function under(id: number): number[] {
+  function under(id: string): string[] {
     const children = state.replies[id]?.ids ?? []
     return children.flatMap((child) => [child, ...under(child)])
   }
@@ -91,9 +98,9 @@ export function createCommentsStore(articleId: number, api: Api = commentsApi) {
     /** The top comments: their first page (the section came into view), or the next ("Show more") */
     loadTop: () => load(null),
     /** A comment's replies: the next page */
-    loadReplies: (parentId: number) => load(parentId),
+    loadReplies: (parentId: string) => load(parentId),
     /** Shows or hides a comment's replies; shown the first time, their first page is read */
-    toggle(id: number) {
+    toggle(id: string) {
       const open = !state.open[id]
       set({ ...state, open: { ...state.open, [id]: open } })
       if (open && !threadOf(id).loaded && (state.comments[id]?.replyCount ?? 0) > 0) void load(id)
@@ -103,7 +110,7 @@ export function createCommentsStore(articleId: number, api: Api = commentsApi) {
       const made = await api.create({ articleId, content, ...(parent ? { parentId: parent.id } : {}) })
       const comments = { ...state.comments, [made.id]: made }
       if (made.parentId === null) {
-        set({ ...state, comments, top: { ...state.top, ids: sorted([made.id, ...state.top.ids], true) } })
+        set({ ...state, comments, top: { ...state.top, ids: sorted([made.id, ...state.top.ids], true, comments) } })
         return made
       }
       // (a reply to the last level went under that comment's parent)
@@ -114,12 +121,12 @@ export function createCommentsStore(articleId: number, api: Api = commentsApi) {
       // Its only reply: the list is known without reading it. Others not read yet: they are read now, with it
       const known = thread.loaded || before === 0
       const next = { ...state, comments, open: { ...state.open, [under]: true } }
-      set(known ? withThread(next, under, { ...thread, ids: sorted([...thread.ids, made.id], false), loaded: true }) : next)
+      set(known ? withThread(next, under, { ...thread, ids: sorted([...thread.ids, made.id], false, comments), loaded: true }) : next)
       if (!known) void load(under)
       return made
     },
     /** Changes a comment's text (its author) */
-    async edit(id: number, content: string): Promise<Comment> {
+    async edit(id: string, content: string): Promise<Comment> {
       const changed = await api.update(id, { content })
       set({ ...state, comments: { ...state.comments, [id]: changed } })
       return changed
@@ -151,7 +158,7 @@ export function createCommentsStore(articleId: number, api: Api = commentsApi) {
 export type CommentsStore = ReturnType<typeof createCommentsStore>
 
 /** The comments store of an article page (made once), and what it holds now */
-export function useCommentsStore(articleId: number): [CommentsStore, CommentsState] {
+export function useCommentsStore(articleId: string): [CommentsStore, CommentsState] {
   const [store] = useState(() => createCommentsStore(articleId))
   return [store, useSyncExternalStore(store.subscribe, store.get)]
 }

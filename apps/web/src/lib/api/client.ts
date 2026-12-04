@@ -6,7 +6,7 @@ import { getToken } from '../session-token'
 export class ApiError extends Error {
   status: number
   code: string
-  /** Per-field problems of a 400 VALIDATION_FAILED answer */
+  /** Per-field problems of a 400 answer, or a 409 CONFLICT's `version` and `editedBy` */
   details: { path: string; message: string }[]
 
   constructor(status: number, code: string, message: string, details: { path: string; message: string }[] = []) {
@@ -34,7 +34,7 @@ export type RequestConfig = {
   onUnauthorized?: () => void
 }
 
-const CODE_FOR_STATUS: Record<number, string> = { 400: 'VALIDATION_FAILED', 401: 'UNAUTHORIZED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 429: 'TOO_MANY_REQUESTS' }
+const CODE_FOR_STATUS: Record<number, string> = { 400: 'VALIDATION_ERROR', 401: 'UNAUTHORIZED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 429: 'TOO_MANY_REQUESTS' }
 
 /** The `request` function for a configuration (a function so tests can give their own fetch) */
 export function createRequest(config: RequestConfig) {
@@ -57,7 +57,7 @@ export function createRequest(config: RequestConfig) {
       })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') throw error // a cancelled call is not a failure
-      throw new ApiError(0, 'NETWORK', 'Could not reach the server. Check your connection and try again.')
+      throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Check your connection and try again.')
     }
 
     if (raw && res.ok) return res as T

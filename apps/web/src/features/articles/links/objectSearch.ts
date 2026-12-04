@@ -13,7 +13,7 @@ export const PICKER_KINDS: { type: ObjectType; resource: string }[] = [
   { type: 'project', resource: 'projects' },
 ]
 
-type Item = Record<string, unknown> & { id: number | string }
+type Item = Record<string, unknown> & { id: string }
 
 /** One kind as the picker reads it: its list call and how an item is named */
 export type ObjectSource = {

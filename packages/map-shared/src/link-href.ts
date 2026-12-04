@@ -17,7 +17,7 @@ export type ArticleLink =
    * A message (a row of the server's messages), by its id. `legacy`: a message from before they were rows, its title and text in the
    * href (`id` null): read as it is, and made a row when an editor opens the article (useLegacyMessages)
    */
-  | { kind: 'msg'; id: number; legacy?: undefined }
+  | { kind: 'msg'; id: string; legacy?: undefined }
   | { kind: 'msg'; id: null; legacy: { title: string; content: string } }
   /** `to`: 'a:<anchor id>' or 'h:<heading index>:<slug>' (jumpTargets.ts) */
   | { kind: 'jump'; to: string; rule?: Rule }
@@ -34,8 +34,8 @@ export const LINK_PREFIX = '#mapl:'
 export const LIMITS = { title: 100, content: 2000, url: 500, ruleText: 100 } as const
 
 const ID = /^[\w-]{1,40}$/
-/** A row's id (a message's) */
-const ROW_ID = /^[1-9]\d{0,14}$/
+/** A row's id (a message's: a UUID) */
+const ROW_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const JUMP = /^(?:a:[\w-]{1,40}|h:\d{1,4}:[\w-]{0,60})$/
 
 /** An outside address a link may open: http or https, and safe */
@@ -57,7 +57,7 @@ export function toHref(link: ArticleLink): string {
       p.set('id', link.id)
       break
     case 'msg':
-      if (link.id !== null) p.set('id', String(link.id))
+      if (link.id !== null) p.set('id', link.id)
       else {
         p.set('ti', link.legacy.title.slice(0, LIMITS.title))
         p.set('c', link.legacy.content.slice(0, LIMITS.content))
@@ -107,7 +107,7 @@ export function fromHref(href: string | null | undefined): ArticleLink | null {
     }
     case 'msg': {
       const id = get('id')
-      if (ROW_ID.test(id)) return { kind: 'msg', id: Number(id) }
+      if (ROW_ID.test(id)) return { kind: 'msg', id: id.toLowerCase() }
       const title = get('ti')
       const content = get('c')
       return title.length <= LIMITS.title && content.length <= LIMITS.content && (title || content) ? { kind: 'msg', id: null, legacy: { title, content } } : null

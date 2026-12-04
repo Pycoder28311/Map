@@ -217,7 +217,7 @@ describe('createListStore', () => {
 
     it('never puts someone else\'s shared note into the user\'s lists (an editor saved it)', async () => {
       const { store, list } = await loaded(3)
-      store.apply({ name: 'notes', item: { id: 7, archived: false, title: 'theirs', access: 'editor' } as never })
+      store.apply({ name: 'notes', item: { id: '7', archived: false, title: 'theirs', access: 'editor' } as never })
       expect(ids(store)).toEqual([1, 2, 3])
       store.apply({ name: 'notes', item: note(8, { access: 'owner' } as never) as never })
       expect(ids(store)).toEqual([1, 2, 3, 8])
@@ -226,7 +226,7 @@ describe('createListStore', () => {
 
     it('removes a deleted note', async () => {
       const { store, list } = await loaded(3)
-      store.apply({ name: 'notes', removedId: 2 })
+      store.apply({ name: 'notes', removedId: '2' })
       expect(ids(store)).toEqual([1, 3])
       expect(list).toHaveBeenCalledTimes(1)
     })
@@ -270,14 +270,14 @@ describe('createListStore', () => {
       const store = createListStore()
       const { source, list } = notesServer(3)
       store.subscribe(key, source, filter, 20, noop)
-      store.apply({ name: 'notes', removedId: 2 })
+      store.apply({ name: 'notes', removedId: '2' })
       await flush()
       expect(list).toHaveBeenCalledTimes(2)
     })
 
     it('does nothing for a list that was never read', () => {
       const store = createListStore()
-      store.apply({ name: 'notes', removedId: 2 })
+      store.apply({ name: 'notes', removedId: '2' })
       expect(store.snapshot(key).items).toEqual([])
     })
 
@@ -286,7 +286,7 @@ describe('createListStore', () => {
       const { source, list } = server(3)
       store.subscribe(key, source, filter, 20, noop)
       await flush()
-      store.apply({ name: 'notes', item: { id: 4 } })
+      store.apply({ name: 'notes', item: { id: '4' } })
       await flush()
       expect(list).toHaveBeenCalledTimes(2)
       store.apply({ name: 'notes' })
@@ -296,14 +296,14 @@ describe('createListStore', () => {
   })
 
   describe('items', () => {
-    const itemSource = (get = vi.fn(async (id: number | string) => ({ id, title: `n${id}`, content: 'x' }))) => ({ source: { name: 'notes', api: { get } } as unknown as ItemSource, get })
-    const k = itemKey('notes', 1)
+    const itemSource = (get = vi.fn(async (id: string) => ({ id, title: `n${id}`, content: 'x' }))) => ({ source: { name: 'notes', api: { get } } as unknown as ItemSource, get })
+    const k = itemKey('notes', '1')
 
     it('reads one item once for screens that show it at the same time', async () => {
       const store = createListStore()
       const { source, get } = itemSource()
-      store.subscribeItem(source, 1, noop)
-      store.subscribeItem(source, 1, noop)
+      store.subscribeItem(source, '1', noop)
+      store.subscribeItem(source, '1', noop)
       await flush()
       expect(get).toHaveBeenCalledTimes(1)
       expect(store.itemSnapshot(k).status).toBe('ready')
@@ -312,12 +312,12 @@ describe('createListStore', () => {
     it('shares the read when a screen comes right back, and while another screen still reads it', async () => {
       const store = createListStore()
       const { source, get } = itemSource()
-      store.subscribeItem(source, 1, noop)()
-      store.subscribeItem(source, 1, noop)
+      store.subscribeItem(source, '1', noop)()
+      store.subscribeItem(source, '1', noop)
       await flush()
       expect(get).toHaveBeenCalledTimes(1)
-      store.subscribeItem(source, 1, noop)()
-      store.subscribeItem(source, 1, noop)
+      store.subscribeItem(source, '1', noop)()
+      store.subscribeItem(source, '1', noop)
       await flush()
       expect(get).toHaveBeenCalledTimes(1) // still read by the first of these two
     })
@@ -325,11 +325,11 @@ describe('createListStore', () => {
     it('opens on what the server has now: an item nobody reads is not kept', async () => {
       const store = createListStore()
       const { source, get } = itemSource()
-      const stop = store.subscribeItem(source, 1, noop)
+      const stop = store.subscribeItem(source, '1', noop)
       await flush()
       stop()
       expect(store.itemSnapshot(k).item).toBeNull()
-      store.subscribeItem(source, 1, noop)
+      store.subscribeItem(source, '1', noop)
       await flush()
       expect(get).toHaveBeenCalledTimes(2)
     })
@@ -338,11 +338,11 @@ describe('createListStore', () => {
       const store = createListStore()
       const { source, get } = itemSource()
       store.seedItem(source, { id: 1, title: 'made' } as never)
-      const stop = store.subscribeItem(source, 1, noop)
+      const stop = store.subscribeItem(source, '1', noop)
       await flush()
       expect(get).not.toHaveBeenCalled()
       expect((store.itemSnapshot(k).item as { title: string }).title).toBe('made')
-      store.apply({ name: 'notes', item: { id: 1, title: 'typed' } as never })
+      store.apply({ name: 'notes', item: { id: '1', title: 'typed' } as never })
       expect((store.itemSnapshot(k).item as { title: string }).title).toBe('typed')
       stop()
       expect(store.itemSnapshot(k).item).toBeNull()
@@ -351,7 +351,7 @@ describe('createListStore', () => {
     it('does not seed over an item that is already held', async () => {
       const store = createListStore()
       const { source } = itemSource()
-      store.subscribeItem(source, 1, noop)
+      store.subscribeItem(source, '1', noop)
       await flush()
       store.seedItem(source, { id: 1, title: 'other' } as never)
       expect((store.itemSnapshot(k).item as { title: string }).title).toBe('n1')
@@ -360,65 +360,65 @@ describe('createListStore', () => {
     it('takes the server version of a write, and is gone when deleted, without reading', async () => {
       const store = createListStore()
       const { source, get } = itemSource()
-      store.subscribeItem(source, 1, noop)
+      store.subscribeItem(source, '1', noop)
       await flush()
-      store.apply({ name: 'notes', item: { id: 1, title: 'new' } as never })
+      store.apply({ name: 'notes', item: { id: '1', title: 'new' } as never })
       expect((store.itemSnapshot(k).item as { title: string }).title).toBe('new')
-      store.apply({ name: 'notes', removedId: 1 })
+      store.apply({ name: 'notes', removedId: '1' })
       expect(store.itemSnapshot(k).status).toBe('notFound')
       expect(get).toHaveBeenCalledTimes(1)
     })
   })
 
   describe('filters and lookup', () => {
-    type Row = { id: number; archived: boolean; objectType: string | null; objectId: number | null; pinned: boolean; position: number }
-    const row = (id: number, extra: Partial<Row> = {}): Row => ({ id, archived: false, objectType: null, objectId: null, pinned: false, position: 0, ...extra })
+    type Row = { id: string; archived: boolean; projectId: string | null; folderId: string | null; pinned: boolean; position: number }
+    const row = (id: number, extra: Partial<Row> = {}): Row => ({ id: String(id), archived: false, projectId: null, folderId: null, pinned: false, position: 0, ...extra })
     function folders(rows: Row[]) {
       const list = vi.fn(async (f: Record<string, unknown>) => ({
-        items: rows.filter((r) => r.archived === f.archived && (f.objectType !== 'none' || r.objectType === null)),
+        items: rows.filter((r) => r.archived === f.archived && (f.projectId === undefined || r.projectId === f.projectId)),
         nextCursor: null,
       }))
       const source = { name: 'folders', api: { list }, list: { order: { pinned: true, position: true }, toItem: (i: Row) => i } } as unknown as ListSource
       return { source, list }
     }
 
-    it('keeps a filtered list apart, and moves a written item out of it when it gets a parent', async () => {
+    it('keeps a filtered list apart, and moves a written item out of it when it leaves the parent', async () => {
       const store = createListStore()
-      const { source, list } = folders([row(1), row(2, { objectType: 'project', objectId: 5 })])
-      const orphans = { archived: false, objectType: 'none' }
-      const orphansKey = listKey('folders', orphans)
-      store.subscribe(orphansKey, source, orphans, 20, noop)
+      const { source, list } = folders([row(1), row(2, { projectId: '5' })])
+      const inProject = { archived: false, projectId: '5' }
+      const inProjectKey = listKey('folders', inProject)
+      store.subscribe(inProjectKey, source, inProject, 20, noop)
       store.subscribe(listKey('folders', filter), source, filter, 20, noop)
       await flush()
       expect(list).toHaveBeenCalledTimes(2)
-      expect(store.snapshot(orphansKey).items.map((i) => (i as Row).id)).toEqual([1])
-      store.apply({ name: 'folders', item: row(1, { objectType: 'folder', objectId: 9 }) as never })
-      expect(store.snapshot(orphansKey).items).toEqual([])
-      store.apply({ name: 'folders', item: row(2) as never })
-      expect(store.snapshot(orphansKey).items.map((i) => (i as Row).id)).toEqual([2])
+      expect(store.snapshot(inProjectKey).items.map((i) => (i as Row).id)).toEqual(['2'])
+      store.apply({ name: 'folders', item: row(2, { folderId: '9' }) as never })
+      expect(store.snapshot(inProjectKey).items).toEqual([])
+      store.apply({ name: 'folders', item: row(1, { projectId: '5' }) as never })
+      expect(store.snapshot(inProjectKey).items.map((i) => (i as Row).id)).toEqual(['1'])
       expect(list).toHaveBeenCalledTimes(2)
     })
 
     it('looks an item up in the lists it holds, without a request', async () => {
       const store = createListStore()
-      expect(store.lookup('folders', 1)).toBeNull()
+      expect(store.lookup('folders', '1')).toBeNull()
       const { source } = folders([row(1)])
       const all = listKey('folders', filter)
       store.subscribe(all, source, filter, 20, noop)
-      expect(store.lookup('folders', 1)).toBe('wait')
+      expect(store.lookup('folders', '1')).toBe('wait')
       await flush()
-      expect(store.lookup('folders', 1)).toMatchObject({ id: 1 })
+      expect(store.lookup('folders', '1')).toMatchObject({ id: '1' })
       // The whole live list is loaded and complete: an item it lacks is gone
-      expect(store.lookup('folders', 7)).toBe('gone')
+      expect(store.lookup('folders', '7')).toBe('gone')
     })
 
     it('does not call an item gone from a filtered list only', async () => {
       const store = createListStore()
       const { source } = folders([row(1)])
-      const orphans = { archived: false, objectType: 'none' }
-      store.subscribe(listKey('folders', orphans), source, orphans, 20, noop)
+      const inProject = { archived: false, projectId: '5' }
+      store.subscribe(listKey('folders', inProject), source, inProject, 20, noop)
       await flush()
-      expect(store.lookup('folders', 7)).toBeNull()
+      expect(store.lookup('folders', '7')).toBeNull()
     })
   })
 })

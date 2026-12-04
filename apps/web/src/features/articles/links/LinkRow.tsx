@@ -30,7 +30,7 @@ type Props = {
   /** The article itself (`article:<id>`): not offered as a target */
   self: string
   /** The article's id (its messages are written on it) */
-  articleId: number
+  articleId: string
   /** Shown even with nothing selected (the toolbar's Link types is pressed) */
   expanded: boolean
   /**

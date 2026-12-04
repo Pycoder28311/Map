@@ -230,7 +230,7 @@ export default function MapTitleBar({ mapId, save, form, editorWidth, panel, onP
         {/* Who can see it: its owner's lock (docs/plans/40); a collaborator sees what they may do */}
         {!starter && owner && object && typeof (opened as { version?: unknown } | null)?.version === 'number' && (
           <div className={`pointer-events-auto flex h-11 shrink-0 items-center self-center p-1 ${PIECE}`}>
-            <PrivacyButton objectType="maps" objectId={Number(object.id)} visibility={((opened as { visibility?: Visibility } | null)?.visibility) ?? 'private'} what="map" />
+            <PrivacyButton objectType="maps" objectId={object.id} visibility={((opened as { visibility?: Visibility } | null)?.visibility) ?? 'private'} what="map" />
           </div>
         )}
         {!owner && (

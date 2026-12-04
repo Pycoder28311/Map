@@ -1,11 +1,13 @@
 // Where a moved item goes in an ordered list, as keys (shared/position.ts): the one place the Dashboard rows and the sidebar work
 // out a drop. A list may mix resources (a project's articles, folders, notes…): keys of every table compare with each other.
 // Pure (reorder.test.ts), except moveItem, which sends the result through the resource's update (shown at once, undone on refusal).
+import { compareIds } from './order'
+import { parentFields } from './parent'
 import { comparePositions, isPosition, positionAfter, positionBefore, positionBetween, positionsBetween } from '@map/shared'
 import type { AnyResource } from '../../resources/types'
 import { actionsOf } from './hooks'
 
-type Item = Record<string, unknown> & { id: number | string }
+type Item = Record<string, unknown> & { id: string }
 /** An item with the resource it is of */
 export type Entry = { resource: AnyResource; item: Item }
 
@@ -20,7 +22,7 @@ export function compareEntries(a: Entry, b: Entry): number {
     Number(pinnedOf(b)) - Number(pinnedOf(a)) ||
     comparePositions(keyOf(a) ?? '', keyOf(b) ?? '') ||
     a.resource.name.localeCompare(b.resource.name) ||
-    Number(a.item.id) - Number(b.item.id)
+    compareIds(a.item.id, b.item.id)
   )
 }
 
@@ -91,8 +93,8 @@ export const positionAtStart = (list: Entry[]) => positionBefore(keyOf(list[0]))
  * Moves an item: one update of its position (and its parent, when `parent` is given: null = none), and of the tied items when
  * there are fixes. Each is shown at once and taken back if the server refuses (useResourceActions' update)
  */
-export function moveItem(moved: Entry, { position, fixes }: MovePlan, parent?: { type: string; id: number } | null) {
-  const patch = { ...(position !== undefined ? { position } : {}), ...(parent !== undefined ? { objectType: parent?.type ?? null, objectId: parent?.id ?? null } : {}) }
+export function moveItem(moved: Entry, { position, fixes }: MovePlan, parent?: { type: string; id: string } | null) {
+  const patch = { ...(position !== undefined ? { position } : {}), ...(parent !== undefined ? parentFields(parent) : {}) }
   const sent = [
     actionsOf(moved.resource).update(moved.item.id, patch as never),
     ...fixes.map(({ entry, position: key }) => actionsOf(entry.resource).update(entry.item.id, { position: key } as never)),

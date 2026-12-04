@@ -1,3 +1,4 @@
+import { parentFilter } from '../../../lib/resource/parent'
 import { PAGE_SIZE_DEFAULT } from '@map/shared/page-size'
 import { useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
@@ -98,7 +99,7 @@ function FolderItems({ folder, local, onOpen }: { folder: Entry; local: Entry[] 
 
 function FolderResourceItems({ folder, resource, local, onOpen }: { folder: Entry; resource: AnyResource; local: Entry[] | null; onOpen: Open }) {
   const type = resource.parents!.find((p) => p.resource === folder.resource.name)!.type
-  const read = useResourceList(resource, { filter: { objectType: type, objectId: Number(folder.item.id) }, enabled: local === null })
+  const read = useResourceList(resource, { filter: parentFilter({ type, id: folder.item.id }), enabled: local === null })
   const items = local ? local.map((e) => e.item) : (read.items as Item[])
   return (
     <>

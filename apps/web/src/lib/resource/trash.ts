@@ -7,7 +7,7 @@ import { notifyChanged } from './changes'
 import { listKey } from './listStore'
 import { useListStore } from './listStoreContext'
 
-export type TrashedItem = Record<string, unknown> & { id: number | string }
+export type TrashedItem = Record<string, unknown> & { id: string }
 
 export type TrashSection = {
   resource: AnyResource
@@ -49,7 +49,7 @@ export function useTrashedItems(resources: AnyResource[], enabled = true) {
  * throws it; what was deleted before stays deleted. Tells the lists on screen what was deleted once at the end
  */
 export async function emptyTrashSections(sections: TrashSection[]): Promise<void> {
-  const deleted: { name: string; id: number | string }[] = []
+  const deleted: { name: string; id: string }[] = []
   try {
     for (const { resource, items } of sections) {
       for (const item of items) {

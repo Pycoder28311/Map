@@ -23,14 +23,14 @@ export type ItemSource = { name: string; api: { get(id: never, signal?: AbortSig
 
 type ItemEntry = {
   source: ItemSource
-  id: number | string
+  id: string
   state: ItemState<unknown>
   readers: Set<{ onChange: () => void }>
   controller: AbortController | null
 }
 
-type Row = Record<string, unknown> & { id: number | string }
-const sameId = (a: Row, id: number | string) => String(a.id) === String(id)
+type Row = Record<string, unknown> & { id: string }
+const sameId = (a: Row, id: string) => String(a.id) === String(id)
 /** Whether an item is the user's own: every item but a shared one someone else owns (its `access` says so) */
 const isOwnItem = (item: Row) => item.access === undefined || item.access === 'owner'
 
@@ -66,7 +66,7 @@ export const NO_LIST: ListState<never> = initialList<never>()
 export const NO_ITEM: ItemState<never> = initialItem<never>()
 
 /** The key of one item */
-export const itemKey = (name: string, id: number | string) => `${name}/${encodeURIComponent(String(id))}`
+export const itemKey = (name: string, id: string) => `${name}/${encodeURIComponent(String(id))}`
 
 export function createListStore({ now = Date.now, staleMs = STALE_MS }: { now?: () => number; staleMs?: number } = {}) {
   const entries = new Map<string, Entry>()
@@ -212,7 +212,7 @@ export function createListStore({ now = Date.now, staleMs = STALE_MS }: { now?: 
       // A read running may have been answered before the write: read again (a change shown ahead of the server's answer is not worth a read)
       if (entry.controller || entry.more) return optimistic ? undefined : refresh(key, entry)
       const held = entry.state.items as Row[]
-      const without = held.filter((row) => !sameId(row, (event.removedId ?? item!.id) as number | string))
+      const without = held.filter((row) => !sameId(row, (event.removedId ?? item!.id) as string))
       let next = without
       // A shared item that is not the user's (docs/plans/34) is never in their lists: its owner's place for it is not theirs
       if (event.removedId === undefined && isOwnItem(item!) && matchesFilter(entry.filter, item!)) {
@@ -256,7 +256,7 @@ export function createListStore({ now = Date.now, staleMs = STALE_MS }: { now?: 
      * A screen reads one item. The first one reads it; the others share that read and its answer. When the last one stops
      * the item is dropped (after its read, if it is still running, so a screen that comes right back shares it)
      */
-    subscribeItem(source: ItemSource, id: number | string, onChange: () => void) {
+    subscribeItem(source: ItemSource, id: string, onChange: () => void) {
       const key = itemKey(source.name, id)
       let entry = items.get(key)
       if (!entry) {
@@ -275,7 +275,7 @@ export function createListStore({ now = Date.now, staleMs = STALE_MS }: { now?: 
      * Puts an item the server has just answered with (a create) where an editor opening on it finds it: it is not read again. Held like an
      * item being read: dropped when the last screen showing it stops (or kept as the answer until one does). Not on top of a held one
      */
-    seedItem(source: ItemSource, item: { id: number | string }) {
+    seedItem(source: ItemSource, item: { id: string }) {
       const key = itemKey(source.name, item.id)
       if (items.has(key)) return
       items.set(key, { source, id: item.id, state: itemReducer(initialItem<unknown>(), { type: 'set', item }), readers: new Set(), controller: null })
@@ -297,7 +297,7 @@ export function createListStore({ now = Date.now, staleMs = STALE_MS }: { now?: 
      * What the lists already hold about one item, without asking the server: the item (from a live list), 'gone' (a whole live list
      * is loaded and complete without it), 'wait' (a list of its resource is loading: it may come) or null (nothing known)
      */
-    lookup(name: string, id: number | string): Record<string, unknown> | 'gone' | 'wait' | null {
+    lookup(name: string, id: string): Record<string, unknown> | 'gone' | 'wait' | null {
       let loading = false
       for (const entry of entries.values()) {
         if (entry.source.name !== name || (entry.filter as { archived?: boolean }).archived !== false) continue
@@ -328,7 +328,7 @@ export function createListStore({ now = Date.now, staleMs = STALE_MS }: { now?: 
      * value, so a change that is taken back does not undo a newer one. Gives the values the fields had and the item as it was, or
      * null when the store holds the item nowhere (there is nothing to show yet).
      */
-    patch(name: string, id: number | string, fields: Record<string, unknown>, onlyIf?: Record<string, unknown>): { before: Record<string, unknown>; row: Row } | null {
+    patch(name: string, id: string, fields: Record<string, unknown>, onlyIf?: Record<string, unknown>): { before: Record<string, unknown>; row: Row } | null {
       let base = items.get(itemKey(name, id))?.state.item as Row | null | undefined
       if (!base) {
         for (const entry of entries.values()) {

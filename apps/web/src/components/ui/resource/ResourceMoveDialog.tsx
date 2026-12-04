@@ -1,3 +1,4 @@
+import { parentFields, parentOf } from '../../../lib/resource/parent'
 import { useMemo, useState } from 'react'
 import { LuUnlink } from 'react-icons/lu'
 import { CHILDREN } from '../../../features/dashboard/childResources'
@@ -11,14 +12,14 @@ import Modal from '../overlays/Modal'
 
 type Props = {
   resource: AnyResource
-  item: { id: number | string; title: string }
+  item: { id: string; title: string }
   onClose: () => void
 }
 
 /**
  * "Move <item> to": the places it can go (every item of the resources it can have as a parent: projects, folders) as a tree, folders below
  * their project or folder, and "No parent".
- * A pick changes its parent (objectType + objectId) and puts it first among its new parent's items (its place in the old list means nothing in the new one), with one update; the server checks the parent is the user's and is not a cycle (a
+ * A pick changes its parent (its projectId or folderId) and puts it first among its new parent's items (its place in the old list means nothing in the new one), with one update; the server checks the parent is the user's and is not a cycle (a
  * folder in itself), and says so here if not. The lists are the ones the Dashboard and sidebar hold (read only if none does).
  */
 export default function ResourceMoveDialog({ resource, item, onClose }: Props) {
@@ -30,15 +31,15 @@ export default function ResourceMoveDialog({ resource, item, onClose }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const move = async (parent: { type: string; id: number | string; resource?: string } | null) => {
+  const move = async (parent: { type: string; id: string; resource?: string } | null) => {
     setBusy(true)
     setError(null)
     try {
       // First among the items of its new parent (none: among those with no parent), not counting itself
-      const there = (parent && parent.resource ? (groupByParent(entries).get(`${parent.resource}:${parent.id}`) ?? []) : entries.filter((e) => e.item.objectType == null))
+      const there = (parent && parent.resource ? (groupByParent(entries).get(`${parent.resource}:${parent.id}`) ?? []) : entries.filter((e) => parentOf(e.item) === null))
         .filter((e) => !(e.resource.name === resource.name && String(e.item.id) === String(item.id)))
         .sort(compareEntries)
-      await actionsOf(resource).update(item.id, { objectType: parent?.type ?? null, objectId: parent ? Number(parent.id) : null, ...(kids.ready ? { position: positionAtStart(there) } : {}) })
+      await actionsOf(resource).update(item.id, { ...parentFields(parent), ...(kids.ready ? { position: positionAtStart(there) } : {}) })
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not move it.')
@@ -48,15 +49,16 @@ export default function ResourceMoveDialog({ resource, item, onClose }: Props) {
 
   // The places as a tree: each project (or folder with no parent) with its folders below it, and theirs below them. Not the item
   // itself (nor what is inside it: a folder cannot go into its own children)
-  type Place = { target: AnyResource; type: string; id: number; title: string; depth: number }
+  type Place = { target: AnyResource; type: string; id: string; title: string; depth: number }
   const places = useMemo(() => {
-    type Node = { target: AnyResource; item: Record<string, unknown> & { id: number | string } }
+    type Node = { target: AnyResource; item: Record<string, unknown> & { id: string } }
     const kids = new Map<string, Node[]>()
     const roots: Node[] = []
     for (const { resource: target, items } of lists) {
       for (const item of items as Node['item'][]) {
-        const parent = target.parents?.find((p) => p.type === item.objectType)
-        const key = parent && item.objectId !== null && item.objectId !== undefined ? `${parent.resource}:${item.objectId}` : null
+        const ref = parentOf(item)
+        const parent = ref && target.parents?.find((p) => p.type === ref.type)
+        const key = parent && ref ? `${parent.resource}:${ref.id}` : null
         if (key) kids.set(key, [...(kids.get(key) ?? []), { target, item }])
         else roots.push({ target, item })
       }
@@ -66,7 +68,7 @@ export default function ResourceMoveDialog({ resource, item, onClose }: Props) {
       const type = resource.parents?.find((p) => p.resource === node.target.name)?.type
       const self = node.target.name === resource.name && String(node.item.id) === String(item.id)
       if (self) return
-      if (type) out.push({ target: node.target, type, id: node.item.id as number, title: node.target.ui.row.title(node.item as never), depth })
+      if (type) out.push({ target: node.target, type, id: node.item.id, title: node.target.ui.row.title(node.item as never), depth })
       for (const child of kids.get(`${node.target.name}:${node.item.id}`) ?? []) walk(child, depth + 1)
     }
     for (const root of roots) walk(root, 0)

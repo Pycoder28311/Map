@@ -1,8 +1,9 @@
 // Who else may read or edit a shared row (docs/plans/34): the owner is the row's own user; other people have a row in object_rights
 // with a role; a public row can be read by everyone signed in. Rights are not inherited (a right on a folder is not one on its items).
 import { z } from 'zod'
-import { entityId, queryId, type Author } from './common'
+import type { Author } from './common'
 import { SHAREABLE } from './data.config'
+import { rowId } from './objects'
 
 /** What an allowed person can do: only read the row, or edit it too (editing needs reading) */
 export type Role = 'reader' | 'editor'
@@ -27,21 +28,21 @@ const userRef = z.string().min(1).max(100)
  */
 export const rightsApply = z.object({
   objectType: z.enum(SHAREABLE),
-  objectId: entityId,
+  objectId: rowId,
   visibility: z.enum(VISIBILITIES).optional(),
   remove: z.array(userRef).max(RIGHTS_CHANGE_MAX).default([]),
 })
 export type RightsApply = z.infer<typeof rightsApply>
 
 /** GET /api/object-rights?objectType=&objectId=: the people of one row (its creator or one of its collaborators asks) */
-export const rightsFilter = z.object({ objectType: z.enum(SHAREABLE), objectId: queryId })
+export const rightsFilter = z.object({ objectType: z.enum(SHAREABLE), objectId: rowId })
 export type RightsFilter = z.infer<typeof rightsFilter>
 
 /** A person allowed on a row */
-export type Right = { id: number; user: Author; role: Role }
+export type Right = { id: string; user: Author; role: Role }
 
 /** A row's people as its collaborators see them: the creator first (no right of their own: `id` null, role `owner`), then the others */
-export type Collaborator = { id: number | null; user: Author; role: ItemAccess }
+export type Collaborator = { id: string | null; user: Author; role: ItemAccess }
 
 /** A row's sharing, as its owner sees it (after an Apply) */
 export type Sharing = { visibility: Visibility; rights: Right[] }
@@ -53,9 +54,9 @@ export type SharedFilter = z.infer<typeof sharedFilter>
 /** A row shared with the caller ("Shared with me") */
 export type SharedItem = {
   /** The right's id (the list's order: newest first) */
-  id: number
+  id: string
   objectType: (typeof SHAREABLE)[number]
-  objectId: number
+  objectId: string
   title: string
   role: Role
   owner: { name: string } | null

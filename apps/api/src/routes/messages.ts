@@ -11,7 +11,7 @@
 //   GET    /api/message-replies?messageId=&cursor=           a message's earlier replies, newest first
 //   POST · PATCH /:id · DELETE /:id                          editors write; the author edits; the author or the article's owner deletes
 import { MESSAGE_REPLIES_PAGE, messageReplyUpdate, messageUpdate, rowId, type Author, type ItemAccess } from '@map/shared'
-import { messageFilter, messageImport, messageInput, messageReplyFilter, messageReplyInput, type Message, type MessageReply } from '@map/shared/v2'
+import { messageFilter, messageImport, messageInput, messageReplyFilter, messageReplyInput, type Message, type MessageReply } from '@map/shared'
 import { and, eq, notInArray, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'

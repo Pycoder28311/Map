@@ -1,7 +1,7 @@
 // Which maps are branches of each other, and which maps are presented together. Pure (branches.test.ts).
 import type { MapItem } from '../maps/maps'
 
-const sameId = (a: number | string, b: number | string) => String(a) === String(b)
+const sameId = (a: string, b: string) => String(a) === String(b)
 
 /** The maps of the current map's branch group, in the order they were made (the map alone when it has no branches) */
 export function branchList(maps: MapItem[], mapId: string): MapItem[] {
@@ -9,7 +9,7 @@ export function branchList(maps: MapItem[], mapId: string): MapItem[] {
   if (!map) return []
   const root = map.branchOf || map.id
   const group = maps.filter((m) => !m.archived && (m.id === root || m.branchOf === root))
-  return group.some((m) => sameId(m.id, mapId)) ? group.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id) : [map]
+  return group.some((m) => sameId(m.id, mapId)) ? group.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)) : [map]
 }
 
 /** "Branch 2": the first number that is not a name in the group yet */
@@ -32,7 +32,7 @@ export type MapNode = { map: MapItem; branches: MapItem[] }
 
 /** The maps as a tree: each branch group once, its first map on top and the others under it; lone maps have no branches */
 export function mapTree(maps: MapItem[]): MapNode[] {
-  const nodes = new Map<number, MapNode>()
+  const nodes = new Map<string, MapNode>()
   for (const map of maps) {
     const root = map.branchOf || map.id
     const node = nodes.get(root)
@@ -40,6 +40,6 @@ export function mapTree(maps: MapItem[]): MapNode[] {
     else if (map.id === root) nodes.set(root, { map, branches: [node.map, ...node.branches] })
     else node.branches.push(map)
   }
-  const byDate = (a: MapItem, b: MapItem) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id
+  const byDate = (a: MapItem, b: MapItem) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
   return [...nodes.values()].map((n) => ({ ...n, branches: [...n.branches].sort(byDate) }))
 }

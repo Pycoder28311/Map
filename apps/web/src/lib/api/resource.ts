@@ -9,11 +9,11 @@ export type PageOptions = { limit?: number; cursor?: string | null }
 // Method syntax on purpose: a resource with its own types (Item<'notes'>…) fits the registry's general type (parameters are checked loosely)
 export type ResourceApi<TItem, TListItem, TInput, TUpdate, TFilter> = {
   list(filter: TFilter, page?: PageOptions, signal?: AbortSignal): Promise<Page<TListItem>>
-  get(id: number | string, signal?: AbortSignal): Promise<TItem>
+  get(id: string, signal?: AbortSignal): Promise<TItem>
   create(input: TInput): Promise<TItem>
   /** `keepalive`: the call may finish after the page is gone (the browser limits its body to 64 KB) */
-  update(id: number | string, patch: TUpdate, options?: { keepalive?: boolean }): Promise<TItem>
-  remove(id: number | string): Promise<void>
+  update(id: string, patch: TUpdate, options?: { keepalive?: boolean }): Promise<TItem>
+  remove(id: string): Promise<void>
 }
 
 /** ?a=1&b=true from an object: undefined, null and '' are left out */
@@ -35,7 +35,7 @@ export function createResourceApi<TItem, TListItem, TInput, TUpdate, TFilter ext
   path: string,
   call: RequestFn = request,
 ): ResourceApi<TItem, TListItem, TInput, TUpdate, TFilter> {
-  const one = (id: number | string) => `${path}/${encodeURIComponent(String(id))}`
+  const one = (id: string) => `${path}/${encodeURIComponent(String(id))}`
   return {
     list: (filter, page = {}, signal) => call<Page<TListItem>>(`${path}${toQuery({ ...filter, limit: page.limit, cursor: page.cursor })}`, { signal }),
     get: (id, signal) => call<TItem>(one(id), { signal }),

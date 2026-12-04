@@ -8,7 +8,7 @@
 //   PATCH  /api/comments/:id { content }                      its author
 //   DELETE /api/comments/:id                                  its author or the article's owner
 import { COMMENT_DEPTH, commentUpdate, rowId, type Author, type ItemAccess } from '@map/shared'
-import { commentFilter, commentInput, type Comment } from '@map/shared/v2'
+import { commentFilter, commentInput, type Comment } from '@map/shared'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'

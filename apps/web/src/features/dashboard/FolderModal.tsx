@@ -8,7 +8,7 @@ import ItemCard from './ItemCard'
 
 type Props = {
   resource: AnyResource
-  item: Record<string, unknown> & { id: number | string }
+  item: Record<string, unknown> & { id: string }
   /** Everything directly in the folder, in the rows' order */
   entries: Entry[]
   /** What is directly in any folder (a folder card inside shows its tiles) */

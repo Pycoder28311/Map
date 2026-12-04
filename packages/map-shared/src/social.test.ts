@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { commentFilter, commentInput, invitationInput, invitationsFilter, messageFilter, messageImport, messageInput, rightsApply } from './v2'
+import { commentFilter, commentInput, invitationInput, invitationsFilter, messageFilter, messageImport, messageInput, rightsApply } from './index'
 
 const A = '00000000-0000-4000-8000-00000000000a'
 const B = '00000000-0000-4000-8000-00000000000b'
 const C = '00000000-0000-4000-8000-00000000000c'
 
-describe('v2: every row id is a UUID', () => {
+describe('social routes: every row id is a UUID', () => {
   it('rights: Apply takes a UUID, defaults the list to empty, adds nobody, refuses tables that are not shareable', () => {
     expect(rightsApply.parse({ objectType: 'notes', objectId: A })).toEqual({ objectType: 'notes', objectId: A, remove: [] })
     expect(rightsApply.parse({ objectType: 'notes', objectId: A, set: [{ userId: 'a', role: 'reader' }] })).toEqual({ objectType: 'notes', objectId: A, remove: [] })

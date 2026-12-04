@@ -19,7 +19,7 @@ describe('autolinkers', () => {
 
   it('refuses a link an autolinker cannot make: a message, an anchor, one with a rule, something else', () => {
     for (const href of [
-      toHref({ kind: 'msg', id: 4 }),
+      toHref({ kind: 'msg', id: '0b1e2f3a-4c5d-4e6f-8a9b-0c1d2e3f4a5b' }),
       toHref({ kind: 'anchor', id: 'x1' }),
       toHref({ kind: 'object', type: 'article', id: '1', rule: { id: 'r', text: 'x' } }),
       'javascript:alert(1)',

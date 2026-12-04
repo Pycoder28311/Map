@@ -3,7 +3,7 @@
 // its row (its title, whether it is in its owner's Trash) and the owner's name. Rows in the Trash, or gone, are left out.
 // `objectType`: one table's rows only (the articles I am on, docs/plans/40)
 import { SHAREABLE, sharedFilter, type Role, type ShareableName } from '@map/shared'
-import type { SharedItem } from '@map/shared/v2'
+import type { SharedItem } from '@map/shared'
 import { and, eq, getTableColumns, sql, type SQL } from 'drizzle-orm'
 import { alias, type AnySQLiteColumn, type SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { Hono } from 'hono'

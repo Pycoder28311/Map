@@ -84,8 +84,8 @@ export type Base = {
   locked?: boolean
   /** Not drawn (no UI yet) */
   hidden?: boolean
-  /** The node is this article: its content lives there (the later conversion; no UI yet). A number in board files up to version 2, text (a UUID) from version 3 */
-  ref?: { type: RefType; id: number | string }
+  /** The node is this article: its content lives there (the later conversion; no UI yet). Its id: a number in board files up to version 2 (read as text), a UUID from version 3 */
+  ref?: { type: RefType; id: string }
   /**
    * A line's or a shape's description (the sidebar's textarea under its text or name); the article made for it starts with it. An area keeps
    * its own (`BorderObject.description`, drawn under its name on the map), a point its text in its left form; a text has none

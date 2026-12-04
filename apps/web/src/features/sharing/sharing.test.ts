@@ -5,7 +5,7 @@ import { collaboratorsIn, initialsOf, invitableFrom } from './sharing'
 const person = (id: string) => ({ id, name: id, image: null })
 const people: Collaborator[] = [
   { id: null, role: 'owner', user: person('me') },
-  { id: 1, role: 'editor', user: person('ann') },
+  { id: '1', role: 'editor', user: person('ann') },
 ]
 const pending = [{ id: 5, to: person('bob') }] as unknown as InvitationItem[]
 

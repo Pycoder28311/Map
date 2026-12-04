@@ -45,7 +45,7 @@ export type Surfaces = {
 /** A field with its name forgotten to a plain string (what the generic form components take) */
 export type AnyField = Omit<FieldDef<Record<string, never>>, 'name'> & { name: string }
 
-type Identified = { id: number | string }
+type Identified = { id: string }
 
 /**
  * Everything the app's generic screens know about a table, in one object per table (resources/<table>/<table>.resource.ts), listed once in
@@ -63,7 +63,7 @@ export type ResourceDefinition<
   panelType: string
   /** The panel component, loaded when first shown */
   loadPanel: () => Promise<{ default: ComponentType<PanelProps> }>
-  /** Its items can have a parent (objectType + objectId: the data config's `link`): which types, and the resource each one is */
+  /** Its items can have a parent (projectId / folderId: the data config's `link`): which types, and the resource each one is */
   parents?: { type: string; resource: string }[]
   /** Whether its items can have a parent */
   linked?: boolean

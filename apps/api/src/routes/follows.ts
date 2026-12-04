@@ -7,7 +7,7 @@
 //   POST   /api/follows { userId }                         follow (following them already changes nothing). SOCIAL_WRITES: 30 a minute
 //   DELETE /api/follows/:id                                unfollow (with the invitations to them still pending), or remove a follower
 import { followCountsQuery, followInput, followsFilter, rowId, SHAREABLE, type FollowCounts } from '@map/shared'
-import type { Follow, FollowItem } from '@map/shared/v2'
+import type { Follow, FollowItem } from '@map/shared'
 import { and, eq, exists, getTableColumns, inArray, or, sql } from 'drizzle-orm'
 import { alias, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { Hono } from 'hono'

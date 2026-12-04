@@ -5,7 +5,7 @@ import type { PanelProps } from '../features/workspace/types'
 import type { ResourceUi } from './resources.config'
 import type { AnyField, AnyResource, FieldWidget } from './types'
 
-type Item = Record<string, unknown> & { id: number | string }
+type Item = Record<string, unknown> & { id: string }
 
 /** The form widget of each field kind (fields.ts); the others (numbers, flags) have none unless the UI config gives one */
 const WIDGET_OF: Partial<Record<string, FieldWidget>> = { text: 'text', plainText: 'textarea', richText: 'richText' }

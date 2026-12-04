@@ -11,12 +11,12 @@ import { DAY_MONTH_YEAR } from '../../../lib/dates'
 
 type Props = {
   /** The message's id; null for an old message, whose title and text are in its link (`legacy`) */
-  id: number | null
+  id: string | null
   legacy?: { title: string; content: string }
   /** The words of the text the message is on (its header) */
   words: string
   /** The article it is opened in: a link to another article's message opens nothing */
-  articleId: number
+  articleId: string
   /** The user can edit the article (they can then take a deleted message's link out) */
   canEditArticle: boolean
   /** How far from the text's top it opens: level with the clicked words */

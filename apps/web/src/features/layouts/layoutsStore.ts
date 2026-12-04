@@ -66,7 +66,7 @@ export function sameLayout(saved: Pick<SavedLayout, 'template' | 'panels' | 'spl
 
 /* ─────────────── The table's row ─────────────── */
 
-type Row = Record<string, unknown> & { id: number | string }
+type Row = Record<string, unknown> & { id: string }
 const PANE_FIELDS = ['panelA', 'panelB', 'panelC', 'panelD'] as const
 /** The lines are stored in thousandths (integers); 0 for a 2×2 half that is joined with its partner */
 const thousandths = (value: number | undefined) => (value === undefined ? 0 : Math.round(value * 1000))
@@ -172,7 +172,7 @@ export async function updateLayout(id: string, layout: WorkspaceLayout, split: S
   const held = ui.pending[id]
   dropChanges(id)
   try {
-    await actionsOf(layoutsResource).update(Number(id), toFields(toSaved(layout, split)) as never)
+    await actionsOf(layoutsResource).update(id, toFields(toSaved(layout, split)) as never)
   } catch (error) {
     if (held) keepChanges(id, held.layout, held.split)
     throw error
@@ -183,16 +183,16 @@ export async function updateLayout(id: string, layout: WorkspaceLayout, split: S
 export function archiveLayout(id: string) {
   if (ui.selectedId === id) selectLayout(null)
   return actionsOf(layoutsResource)
-    .trash(Number(id))
+    .trash(id)
     .catch((error) => console.error('Could not move the layout to the Trash', error))
 }
 
 /** Takes a layout out of the Trash */
-export const restoreLayout = (id: string) => actionsOf(layoutsResource).restore(Number(id))
+export const restoreLayout = (id: string) => actionsOf(layoutsResource).restore(id)
 
 /** Deletes a layout for good. Fails with the server's error */
 export async function deleteLayout(id: string) {
-  await actionsOf(layoutsResource).remove(Number(id))
+  await actionsOf(layoutsResource).remove(id)
   if (ui.selectedId === id) selectLayout(null)
   dropChanges(id)
 }

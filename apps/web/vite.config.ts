@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { SITE_URL } from './src/config.ts'
 
+const apiTarget = process.env.API_PROXY === 'live' ? SITE_URL : (process.env.API_PROXY ?? 'http://127.0.0.1:8787')
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -17,10 +19,11 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true, // fail instead of moving to another port (Tauri expects 5173)
-    // Dev only: the website calls its own origin (/api/...), forwarded to the live Worker.
-    // In production the Worker serves the website itself, so /api is the same origin there too.
+    // Dev only: the website calls its own origin (/api/...), forwarded to the local API (`npm run dev:api`: database v2,
+    // docs/plans/51), or to API_PROXY (e.g. the live site's address: API_PROXY=live). In production the Worker serves the website
+    // itself, so /api is the same origin there too.
     proxy: {
-      '/api': { target: SITE_URL, changeOrigin: true },
+      '/api': { target: apiTarget, changeOrigin: true },
     },
   },
 })

@@ -1,15 +1,15 @@
 import { request } from './client'
 
-/** One stored picture, as the server answers an upload (apps/api/src/resources/images/images.routes.ts) */
-type Stored = { id: number; url: string }
+/** One stored file, as the server answers an upload (apps/api/src/routes/files.ts; `UploadedFile` of the shared package) */
+type Stored = { id: string; key: string; url: string }
 
 /**
- * Stores one picture (JPEG, PNG or WebP, under 10 MB: the server checks) and answers with its address, the only kind of picture
- * rich text and an article's Info box keep
+ * Stores one picture (the server checks its type from its bytes and its size: site.uploads) and answers with its address, the only kind
+ * of picture rich text and an article's Info box keep (docs/plans/51)
  */
 export async function uploadImage(file: File): Promise<string> {
   const body = new FormData()
-  body.append('files', file)
-  const [stored] = await request<Stored[]>('/api/images', { method: 'POST', body })
+  body.append('file', file)
+  const stored = await request<Stored>('/api/files', { method: 'POST', body })
   return stored.url
 }

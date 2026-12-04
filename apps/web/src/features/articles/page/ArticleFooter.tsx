@@ -9,7 +9,7 @@ type Props = {
   canEdit: boolean
   createdAt: string
   /** The article's id: its collaborators show here (docs/plans/40) */
-  articleId: number
+  articleId: string
 }
 
 /** At the bottom of the article: the save status (or why it can no longer be saved), when it was made, and its collaborators */

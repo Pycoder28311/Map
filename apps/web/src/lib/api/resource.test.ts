@@ -21,7 +21,7 @@ describe('createResourceApi', () => {
   })
 
   it('gets one by id', async () => {
-    await api.get(5)
+    await api.get('5')
     expect(last()[0]).toBe('/api/notes/5')
   })
 
@@ -33,7 +33,7 @@ describe('createResourceApi', () => {
   it('updates with PATCH and removes with DELETE', async () => {
     await api.update('7', { title: 'b' })
     expect(last()).toEqual(['/api/notes/7', { method: 'PATCH', json: { title: 'b' } }])
-    await api.remove(7)
+    await api.remove('7')
     expect(last()).toEqual(['/api/notes/7', { method: 'DELETE' }])
   })
 })

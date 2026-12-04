@@ -11,14 +11,14 @@ const notes = resourceByName('notes')!
 
 const entry = (resource: typeof articles, id: number, position: string, extra: Record<string, unknown> = {}): Entry => ({
   resource,
-  item: { id, position, pinned: false, objectType: null, objectId: null, ...extra },
+  item: { id: String(id), position, pinned: false, projectId: null, folderId: null, ...extra },
 })
-const moved = (resource: typeof articles, id: number, pinned = false): Entry => ({ resource, item: { id, pinned } })
-const project5 = { type: 'project', resource: 'projects', id: 5 }
+const moved = (resource: typeof articles, id: number, pinned = false): Entry => ({ resource, item: { id: String(id), pinned } })
+const project5 = { type: 'project', resource: 'projects', id: '5' }
 
 // A project's row: an article and a folder of project 5
-const a1 = entry(articles, 1, 'a0', { objectType: 'project', objectId: 5 })
-const f2 = entry(folders, 2, 'a1', { objectType: 'project', objectId: 5 })
+const a1 = entry(articles, 1, 'a0', { projectId: '5' })
+const f2 = entry(folders, 2, 'a1', { projectId: '5' })
 const row = (extra: Partial<PlaceTarget> = {}): PlaceTarget => ({ kind: 'card', rowId: 'projects:5', list: () => [a1, f2], parent: project5, ...extra })
 
 describe('sideOf', () => {
@@ -71,13 +71,13 @@ describe('resolvePlace', () => {
 
   it('refuses a parent the item cannot have, and itself', () => {
     expect(resolvePlace(row({ entry: a1 }), 'before', moved(projects, 3))).toBeNull()
-    const intoFolder = { kind: 'node' as const, list: () => [], into: { parent: { type: 'folder', resource: 'folders', id: 2 }, list: () => [] } }
+    const intoFolder = { kind: 'node' as const, list: () => [], into: { parent: { type: 'folder', resource: 'folders', id: '2' }, list: () => [] } }
     expect(resolvePlace(intoFolder, 'into', moved(folders, 2))).toBeNull()
-    expect(resolvePlace(intoFolder, 'into', moved(folders, 7))!.parent).toEqual({ type: 'folder', resource: 'folders', id: 2 })
+    expect(resolvePlace(intoFolder, 'into', moved(folders, 7))!.parent).toEqual({ type: 'folder', resource: 'folders', id: '2' })
   })
 
   it('keeps a sidebar section to its own resource, and its items\' parents', () => {
-    const n1 = entry(notes, 1, 'a0', { objectType: 'project', objectId: 5 })
+    const n1 = entry(notes, 1, 'a0', { projectId: '5' })
     const n2 = entry(notes, 2, 'a1')
     const section: PlaceTarget = { kind: 'node', entry: n2, list: () => [n1, n2], only: 'notes' }
     expect(resolvePlace(section, 'after', moved(articles, 4))).toBeNull()
@@ -111,7 +111,7 @@ describe('resolvePlace', () => {
       only: 'projects',
       into: { parent: project5, list: () => [a1, f2] },
     }
-    const inProject5 = { type: 'project', id: 5 }
+    const inProject5 = { type: 'project', id: '5' }
     for (const side of ['before', 'after'] as const) {
       const result = resolvePlace(project, side, moved(notes, 8), inProject5)!
       // Only the parent changes: the item keeps its place
@@ -119,8 +119,8 @@ describe('resolvePlace', () => {
       expect(result.place.position).toBeUndefined()
     }
     // The middle of another project's row puts it inside that one; the middle of its own does nothing
-    expect(resolvePlace(project, 'into', moved(notes, 8), { type: 'project', id: 9 })!.parent).toEqual(project5)
-    const withIt = { ...project, into: { parent: project5, list: () => [a1, f2, entry(notes, 8, 'a2', { objectType: 'project', objectId: 5 })] } }
+    expect(resolvePlace(project, 'into', moved(notes, 8), { type: 'project', id: '9' })!.parent).toEqual(project5)
+    const withIt = { ...project, into: { parent: project5, list: () => [a1, f2, entry(notes, 8, 'a2', { projectId: '5' })] } }
     expect(resolvePlace(withIt, 'into', moved(notes, 8), inProject5)).toBeNull()
     // An item with no parent has nothing to leave: the edge puts it inside, like the middle
     expect(resolvePlace(project, 'before', moved(notes, 8), { type: null, id: null })!.side).toBe('into')
@@ -133,7 +133,7 @@ describe('resolvePlace', () => {
     const top = [p1, orphan, p2]
     const accepts = ['projects', 'articles', 'folders']
     const row = (e: Entry): PlaceTarget => ({ kind: 'node', entry: e, list: () => top, parent: null, accepts, into: { parent: { type: 'project', resource: 'projects', id: e.item.id }, list: () => [] } })
-    const inProject5 = { type: 'project', id: 5 }
+    const inProject5 = { type: 'project', id: '5' }
     // Let go by the top edge of the second project: between the orphan and it, with no parent
     const result = resolvePlace(row(p2), 'before', moved(articles, 9), inProject5)!
     expect(result.parent).toBeNull()
@@ -146,13 +146,13 @@ describe('resolvePlace', () => {
     expect(project.parent).toBeUndefined()
     expect(comparePositions('a1', project.place.position!)).toBeLessThan(0)
     // The middle of a project row still puts it inside
-    expect(resolvePlace(row(p2), 'into', moved(articles, 9), inProject5)!.parent).toEqual({ type: 'project', resource: 'projects', id: 2 })
+    expect(resolvePlace(row(p2), 'into', moved(articles, 9), inProject5)!.parent).toEqual({ type: 'project', resource: 'projects', id: '2' })
     // A note has a section of its own: not among them
     expect(resolvePlace(row(p2), 'before', moved(notes, 8), inProject5)!.side).toBe('out')
   })
 
   it('keeps pinned items among the pinned', () => {
-    const pinned = entry(articles, 3, 'a0', { pinned: true, objectType: 'project', objectId: 5 })
+    const pinned = entry(articles, 3, 'a0', { pinned: true, projectId: '5' })
     const target = row({ list: () => [pinned, a1, f2], entry: pinned })
     expect(resolvePlace(target, 'before', moved(articles, 9))).toBeNull()
     expect(resolvePlace(target, 'after', moved(articles, 9))).not.toBeNull()

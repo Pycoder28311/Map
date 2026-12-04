@@ -112,7 +112,7 @@ export default function BoardEditor({ mapId, starter }: { mapId: string; starter
   // Save (the title bar's button, Ctrl/⌘+S): the only way the board reaches the server
   const saver = useMapSave(mapId)
   // Notes this device connected to the map before the server kept them: attached there now, once
-  useMoveLocalNotes('map', Number(mapId))
+  useMoveLocalNotes('map', mapId)
   const root = useRef<HTMLDivElement>(null)
   const outer = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)

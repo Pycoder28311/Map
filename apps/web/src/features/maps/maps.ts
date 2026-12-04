@@ -10,8 +10,8 @@ import { boardToFile } from '../projects/compress'
 
 export const mapsResource = resourceByName('maps')!
 
-/** A map as its resource holds it. `branchOf`: the first map of its branch group (0: not a branch) */
-export type MapItem = { id: number; title: string; branchOf: number; archived: boolean; pinned: boolean; position: string; createdAt: string }
+/** A map as its resource holds it. `branchOf`: the first map of its branch group ('': not a branch) */
+export type MapItem = { id: string; title: string; branchOf: string; archived: boolean; pinned: boolean; position: string; createdAt: string }
 
 /** Every live map, in the list's order (pinned, position, id) */
 export function useMaps(): MapItem[] {
@@ -45,11 +45,11 @@ export async function createBranch(maps: MapItem[], mapId: string, name: string)
 }
 
 /** The maps in this order: each gets a new key (shared/position.ts), in this order */
-export async function reorderMaps(ids: (number | string)[]) {
+export async function reorderMaps(ids: string[]) {
   const { update } = actionsOf(mapsResource)
   const keys = positionsBetween(null, null, ids.length) ?? []
   await Promise.all(ids.map((id, i) => update(id, { position: keys[i] })))
 }
 
 /** Renames a map */
-export const renameMap = (id: number | string, title: string) => actionsOf(mapsResource).update(id, { title })
+export const renameMap = (id: string, title: string) => actionsOf(mapsResource).update(id, { title })

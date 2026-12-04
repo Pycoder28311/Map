@@ -10,7 +10,7 @@ import Avatar from '../people/Avatar'
 
 type Props = {
   objectType: ShareableName
-  objectId: number
+  objectId: string
   /** Its kind in a sentence, e.g. "article" */
   what: string
 }

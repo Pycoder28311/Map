@@ -60,7 +60,7 @@ export function useLinkInfo(link: ArticleLink, doc: PMNode | null, words = ''): 
       const icon = resource?.ui.icon ?? LuFolderOpen
       if (!resource || notFound) return { icon, title: 'This is gone', missing: true }
       if (!item) return { icon, title: error ? 'Could not be read' : 'Loading…', missing: !!error }
-      const record = item as Record<string, unknown> & { id: number | string }
+      const record = item as Record<string, unknown> & { id: string }
       const content = String(record.content ?? record.description ?? '')
       const infobox = record.infobox as Infobox | undefined
       const image = infobox?.image ?? infobox?.banner ?? firstImage(content)

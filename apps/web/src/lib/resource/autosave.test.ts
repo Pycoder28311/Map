@@ -69,7 +69,7 @@ describe('retryDelay and keepalive', () => {
 })
 
 describe('drafts', () => {
-  const key = draftKey('u1', 'notes', 5)
+  const key = draftKey('u1', 'notes', '5')
   const draft = { values: { title: 'a', content: '<p>b</p>' }, baseUpdatedAt: '2026-10-20T10:00:00.000Z', savedAt: 1 }
 
   it('builds a key per user, resource and item', () => {
@@ -96,13 +96,13 @@ describe('drafts', () => {
   })
   it('clears only one user\'s drafts', () => {
     const storage = new FakeStorage()
-    writeDraft(storage, draftKey('u1', 'notes', 1), draft)
-    writeDraft(storage, draftKey('u1', 'notes', 2), draft)
-    writeDraft(storage, draftKey('u2', 'notes', 1), draft)
+    writeDraft(storage, draftKey('u1', 'notes', '1'), draft)
+    writeDraft(storage, draftKey('u1', 'notes', '2'), draft)
+    writeDraft(storage, draftKey('u2', 'notes', '1'), draft)
     storage.setItem('other', 'x')
     clearUserDrafts(storage, 'u1')
     expect(storage.length).toBe(2)
-    expect(readDraft(storage, draftKey('u2', 'notes', 1))).toEqual(draft)
+    expect(readDraft(storage, draftKey('u2', 'notes', '1'))).toEqual(draft)
   })
 })
 

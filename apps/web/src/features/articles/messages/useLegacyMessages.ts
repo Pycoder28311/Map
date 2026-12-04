@@ -24,7 +24,7 @@ export function legacyLinks(doc: PMNode) {
  * editor opens it (docs/plans/34): one request per 50 of them, then each link is rewritten to its message's id in one step and saved
  * at once. A failure leaves them as they are (they still open from their link) until the next time
  */
-export function useLegacyMessages(text: ArticleText, articleId: number, canEdit: boolean, save: () => Promise<void>) {
+export function useLegacyMessages(text: ArticleText, articleId: string, canEdit: boolean, save: () => Promise<void>) {
   const done = useRef(false)
   useEffect(() => {
     if (!canEdit || done.current) return
@@ -34,7 +34,7 @@ export function useLegacyMessages(text: ArticleText, articleId: number, canEdit:
     if (old.length === 0) return
     void (async () => {
       try {
-        const ids = new Map<string, number>()
+        const ids = new Map<string, string>()
         for (let i = 0; i < old.length; i += MESSAGE_IMPORT_MAX) {
           const batch = old.slice(i, i + MESSAGE_IMPORT_MAX)
           const made = await importOldMessages(articleId, batch.map(({ title, content }) => ({ title, content })))

@@ -8,7 +8,7 @@ import { useResourceList } from '../../lib/resource/hooks'
 import { resourceByName } from '../../resources/registry'
 import type { AnyResource } from '../../resources/types'
 import { useOptionalItemModal } from '../items/ItemModal'
-import { attachNote, byNode, useAttachedNotes, type Note } from '../notes/attachedNotes'
+import { attachNote, byNode, isAttached, useAttachedNotes, type Note } from '../notes/attachedNotes'
 import { fold } from '../search/search'
 import { useWorkspace } from '../workspace/useWorkspace'
 import { FLOAT } from './floating'
@@ -46,7 +46,7 @@ function NoteRow({ notes, item, menu, onOpen }: { notes: AnyResource; item: Note
 export default function MapNotesPanel({ mapId, onClose }: { mapId: string; onClose: () => void }) {
   const notes = resourceByName('notes')!
   const board = useBoard(mapId)
-  const map = { type: 'map' as const, id: Number(mapId) }
+  const map = { type: 'map' as const, id: mapId }
   const attached = useAttachedNotes(map)
   const mine = attached.items as Note[]
   const others = useResourceList(notes, { limit: 20 })
@@ -106,7 +106,7 @@ export default function MapNotesPanel({ mapId, onClose }: { mapId: string; onClo
                 menu={[
                   [
                     // One thing at a time: a note attached somewhere else leaves it
-                    { label: item.attachedType ? 'Connect (moves it here)' : 'Connect', icon: LuLink, onClick: () => void attachNote(item.id, { ...map, node: null }) },
+                    { label: isAttached(item as Note) ? 'Connect (moves it here)' : 'Connect', icon: LuLink, onClick: () => void attachNote(item.id, { ...map, node: null }) },
                     { label: 'Open', icon: LuExternalLink, onClick: () => open(String(item.id)) },
                   ],
                 ]}

@@ -19,7 +19,7 @@ import type { ZoneHandler } from './objectDrop'
 export const PLACE_ZONE = 'place'
 
 /** A parent of a list: what an item coming from another list takes (null: none, the Orphans row) */
-export type PlaceParent = { type: string; resource: string; id: number | string } | null
+export type PlaceParent = { type: string; resource: string; id: string } | null
 
 /** What a place in a list says about itself (its droppable's data, through placeDropData) */
 export type PlaceTarget = {
@@ -86,7 +86,7 @@ export function sideOf(
 function movedOf(item: ObjectDragInfo | undefined): Entry | null {
   const resource = resourceByPanelType(item?.kind)
   if (!item?.objectId || !resource) return null
-  return { resource, item: { id: Number(item.objectId), pinned: item.pinned === true } }
+  return { resource, item: { id: item.objectId, pinned: item.pinned === true } }
 }
 
 /**
@@ -124,7 +124,7 @@ export function resolvePlace(
   if (!inList && parent !== undefined) {
     if (parent === null ? !moved.resource.parents?.length : !moved.resource.parents?.some((p) => p.type === parent.type)) return null
     if (parent && parent.resource === moved.resource.name && String(parent.id) === String(moved.item.id)) return null
-    const same = current !== undefined && current.type === (parent?.type ?? null) && current.id === (parent ? Number(parent.id) : null)
+    const same = current !== undefined && current.type === (parent?.type ?? null) && current.id === (parent ? parent.id : null)
     newParent = same ? undefined : parent
   }
 
@@ -188,7 +188,7 @@ export const placeZone: ZoneHandler = {
     const falls = iconKey !== undefined && float !== null && icon !== null && !open
     if (falls) fallInto(float, iconKey, { lifted: true })
     const key = `${object.kind}:${object.objectId}`
-    const parent = value.parent === undefined ? undefined : value.parent && { type: value.parent.type, id: Number(value.parent.id) }
+    const parent = value.parent === undefined ? undefined : value.parent && { type: value.parent.type, id: value.parent.id }
     const send = () =>
       moveItem(value.moved, value.place, parent).catch((error) => console.error(`Could not move the ${value.moved.resource.ui.label.toLowerCase()}`, error))
 

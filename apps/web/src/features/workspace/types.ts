@@ -20,7 +20,7 @@ export type ObjectDragInfo = {
   icon?: ButtonIcon
   source: 'sidebar' | 'pane'
   /** The parent it is in now (a project or folder item has one): a drop on that same parent changes nothing; unknown: any drop may */
-  parent?: { type: string | null; id: number | null }
+  parent?: { type: string | null; id: string | null }
   /** Pinned items stay among the pinned (a drop keeps it in its group) */
   pinned?: boolean
 }

@@ -11,7 +11,7 @@ export const SEARCH_MAX_ITEMS = 5 * PAGE_SIZE_MAX
 const LIVE = { archived: false }
 
 /** A resource's item as the search sees it: its title, and the subtitle (a note's preview) to find it by */
-export const toSearchItem = (resource: AnyResource, item: Record<string, unknown> & { id: number | string }): SearchItem => ({
+export const toSearchItem = (resource: AnyResource, item: Record<string, unknown> & { id: string }): SearchItem => ({
   id: String(item.id),
   kind: resource.panelType,
   name: resource.ui.row.title(item),
@@ -35,7 +35,7 @@ export function useSearchItems(resources: AnyResource[], enabled: boolean): { it
 
   const states = useSyncExternalStore(store.watchAll, () => store.snapshotMany(keys))
   const items = useMemo(
-    () => states.flatMap((state, i) => (state.items as (Record<string, unknown> & { id: number | string })[]).map((item) => toSearchItem(resources[i], item))),
+    () => states.flatMap((state, i) => (state.items as (Record<string, unknown> & { id: string })[]).map((item) => toSearchItem(resources[i], item))),
     [states, resources],
   )
   const loading = enabled && states.some((s) => !s.loaded || s.loadingMore)

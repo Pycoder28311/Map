@@ -38,7 +38,7 @@ export function makeStarterArticle(key: StarterKey, values: FormValues, own: str
     const made = await actionsOf(resource).create(patch)
     store.seedItem(resource, made)
     dropStarter(userId, key)
-    return String((made as { id: number | string }).id)
+    return String((made as { id: string }).id)
   })()
   making.set(key, run)
   // A failure can be tried again by the next change
@@ -54,7 +54,7 @@ export function makeStarterMap(title: string, userId: string, store: ListStore):
     const resource = resourceByName('maps')!
     const made = await actionsOf(resource).create({ title })
     store.seedItem(resource, made)
-    const id = String((made as { id: number | string }).id)
+    const id = String((made as { id: string }).id)
     // Its (empty) file first, so the board is saved over the version the server has
     await loadBoard(id)
     copyBoard(starterId('map'), id)

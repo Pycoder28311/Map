@@ -21,7 +21,7 @@ export type ExploreFilter = z.infer<typeof exploreFilter>
 /** One public object: what its card shows, and who made it */
 export type ExploreItem = {
   type: ExplorableName
-  id: number
+  id: string
   title: string
   /** The first words of its text (articles and projects; '' for the others) */
   preview: string

@@ -6,7 +6,7 @@ import Modal from '../overlays/Modal'
 
 type Props = {
   resource: AnyResource
-  item: { id: number | string; title: string }
+  item: { id: string; title: string }
   onClose: () => void
   /** Called after it was deleted */
   onDeleted?: () => void

@@ -5,7 +5,7 @@ import type { ListResult } from '../../../lib/resource/hooks'
 type Props<T> = {
   list: Pick<ListResult<T>, 'items' | 'status' | 'error' | 'hasMore' | 'loadingMore' | 'loadMore' | 'refresh'>
   renderItem: (item: T) => ReactNode
-  keyOf: (item: T) => string | number
+  keyOf: (item: T) => string
   /** Shown when there is nothing */
   empty: ReactNode
   /** Only the first rows are shown (e.g. the sidebar's five); "load more" is then not offered */

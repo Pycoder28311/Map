@@ -4,7 +4,6 @@
 import type { TableName } from '@map/shared'
 import type { ComponentType } from 'react'
 import type { PanelProps } from '../features/workspace/types'
-import type { MockTableName } from './mock.config'
 import { LuFileText, LuFolder, LuFolderClosed, LuLayoutTemplate, LuMap, LuStickyNote } from 'react-icons/lu'
 import type { PlainIcon } from '../components/ui/icons/IconSlot'
 import type { FieldWidget } from './types'
@@ -55,7 +54,7 @@ export type ResourceUi = {
 const EVERYWHERE: UiSurfaces = { page: true, panel: true, search: true, recent: true, trash: true, dashboard: true, create: true }
 
 /** In this order in the sidebar, on the Dashboard and in the Create modal */
-export const RESOURCE_UI: Record<TableName | MockTableName, ResourceUi> = {
+export const RESOURCE_UI: Record<TableName, ResourceUi> = {
   projects: {
     panelType: 'project',
     label: 'Project',

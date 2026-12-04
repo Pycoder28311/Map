@@ -5,7 +5,7 @@ import { nextToLoad, ObjectPages, PAGE, PAGES_PER_SEARCH, type ObjectSource } fr
 function source(type: ObjectSource['type'], name: string, count: number) {
   const list = vi.fn(async ({ limit, cursor }: { limit: number; cursor: string | null }) => {
     const start = Number(cursor ?? 0)
-    const items = Array.from({ length: Math.max(0, Math.min(limit, count - start)) }, (_, i) => ({ id: start + i, title: `${name} ${start + i}` }))
+    const items = Array.from({ length: Math.max(0, Math.min(limit, count - start)) }, (_, i) => ({ id: String(start + i), title: `${name} ${start + i}` }))
     return { items, nextCursor: start + limit < count ? String(start + limit) : null }
   })
   return { type, list, title: (item: Record<string, unknown>) => String(item.title) } satisfies ObjectSource

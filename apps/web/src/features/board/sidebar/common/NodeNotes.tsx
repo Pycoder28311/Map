@@ -8,7 +8,7 @@ import SearchInput from '../../../../components/ui/fields/SearchInput'
 import { useResourceList } from '../../../../lib/resource/hooks'
 import { useOptionalItemModal } from '../../../items/ItemModal'
 import { toggleNoteLink } from '../../../links/linkPick'
-import { byNode, notesResource, useAttachedNotes, type Note } from '../../../notes/attachedNotes'
+import { byNode, isAttached, notesResource, useAttachedNotes, type Note } from '../../../notes/attachedNotes'
 import { fold } from '../../../search/search'
 import { useWorkspace } from '../../../workspace/useWorkspace'
 
@@ -21,7 +21,7 @@ const PICK_MAX = 8
  */
 export default function NodeNotes({ mapId, objectId, extra, centered = false }: { mapId: string; objectId: number; extra?: ReactNode; centered?: boolean }) {
   const notes = notesResource()
-  const attached = useAttachedNotes({ type: 'map', id: Number(mapId) })
+  const attached = useAttachedNotes({ type: 'map', id: mapId })
   const mine = byNode(attached.items as Note[]).get(objectId) ?? []
   const [picking, setPicking] = useState(false)
   const [query, setQuery] = useState('')
@@ -69,7 +69,7 @@ export default function NodeNotes({ mapId, objectId, extra, centered = false }: 
             }}
           />
           {found.map((note) => (
-            <Button tone="gray" key={String(note.id)} size="sm" icon={LuStickyNote} onClick={() => void toggleNoteLink(mapId, objectId, note)} title={note.attachedType ? 'Moves it here from where it is' : undefined}>
+            <Button tone="gray" key={String(note.id)} size="sm" icon={LuStickyNote} onClick={() => void toggleNoteLink(mapId, objectId, note)} title={isAttached(note) ? 'Moves it here from where it is' : undefined}>
               {title(note)}
             </Button>
           ))}

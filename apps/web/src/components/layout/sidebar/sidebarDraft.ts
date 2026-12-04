@@ -7,7 +7,7 @@ export type SidebarDraft = {
   /** The row it is in: `<resource>:<id>` of the parent, and its node id (to open it) */
   parentKey: string
   parentNodeId: string
-  parent: { type: string; id: number | string }
+  parent: { type: string; id: string }
   /** The draft row's own node id (the tree's editing id) */
   nodeId: string
   /** What opens the parent's folder (a new object each draft) */

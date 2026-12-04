@@ -5,7 +5,7 @@ import { emptyTrashSections, type TrashSection } from './trash'
 
 function section(name: string, ids: number[], remove = vi.fn(async () => {})): TrashSection & { remove: typeof remove } {
   const resource = { name, api: { remove } } as unknown as AnyResource
-  return { resource, items: ids.map((id) => ({ id })), more: false, remove }
+  return { resource, items: ids.map((id) => ({ id: String(id) })), more: false, remove }
 }
 
 describe('emptyTrashSections', () => {
@@ -16,12 +16,12 @@ describe('emptyTrashSections', () => {
     const b = section('posts', [7])
     await emptyTrashSections([a, b])
     stop()
-    expect(a.remove.mock.calls).toEqual([[1], [2]])
-    expect(b.remove.mock.calls).toEqual([[7]])
+    expect(a.remove.mock.calls).toEqual([['1'], ['2']])
+    expect(b.remove.mock.calls).toEqual([['7']])
     expect(events).toEqual([
-      { name: 'notes', removedId: 1 },
-      { name: 'notes', removedId: 2 },
-      { name: 'posts', removedId: 7 },
+      { name: 'notes', removedId: '1' },
+      { name: 'notes', removedId: '2' },
+      { name: 'posts', removedId: '7' },
     ])
   })
 
@@ -35,7 +35,7 @@ describe('emptyTrashSections', () => {
     await expect(emptyTrashSections([a])).rejects.toThrow('boom')
     stop()
     expect(a.remove).toHaveBeenCalledTimes(2)
-    expect(events).toEqual([{ name: 'notes', removedId: 1 }])
+    expect(events).toEqual([{ name: 'notes', removedId: '1' }])
   })
 
   it('does nothing for an empty Trash', async () => {

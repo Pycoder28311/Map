@@ -1,3 +1,4 @@
+import { parentOf } from '../../lib/resource/parent'
 import type { TreeMenuGroup } from '../../components/ui/tree/types'
 import IconMenu from '../../components/ui/tree/IconMenu'
 import TreeMenu from '../../components/ui/tree/TreeMenu'
@@ -41,7 +42,7 @@ const ON_COVER = {
 
 type Props = {
   resource: AnyResource
-  item: Record<string, unknown> & { id: number | string; createdAt?: string }
+  item: Record<string, unknown> & { id: string; createdAt?: string }
   /** The ⋯ menu's groups (useResourceMenu().menuOf) */
   menu: TreeMenuGroup[]
   onOpen: () => void
@@ -74,7 +75,7 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
       kind: resource.panelType,
       icon: Icon,
       source: 'pane',
-      parent: resource.parents?.length ? { type: (item.objectType as string | null | undefined) ?? null, id: (item.objectId as number | null | undefined) ?? null } : undefined,
+      parent: resource.parents?.length ? (parentOf(item) ?? { type: null, id: null }) : undefined,
       pinned: item.pinned === true,
     },
   })

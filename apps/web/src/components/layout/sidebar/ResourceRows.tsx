@@ -1,3 +1,4 @@
+import { parentFields, parentOf as parentOfItem } from '../../../lib/resource/parent'
 import { PAGE_SIZE_DEFAULT } from '@map/shared/page-size'
 import { Fragment, useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { LuChevronsDown, LuChevronsUp, LuGlobe, LuLoaderCircle, LuPin, LuSave, LuTrash2, LuUnlink, LuX } from 'react-icons/lu'
@@ -26,12 +27,12 @@ import { fallAway } from './fallAway'
 import { useSidebarDrop } from './sidebarDropState'
 import { useChildMenus } from './useChildMenus'
 
-type Item = Record<string, unknown> & { id: number | string }
+type Item = Record<string, unknown> & { id: string }
 
 const NONE: AnyResource[] = []
 /** The parent an item is in (what a drop on that same parent leaves as it is) */
 const parentOf = (item: Item | undefined) =>
-  item ? { type: (item.objectType as string | null | undefined) ?? null, id: (item.objectId as number | null | undefined) ?? null } : undefined
+  item ? (parentOfItem(item) ?? { type: null, id: null }) : undefined
 /** How many levels of folders are followed under a project (a cycle cannot be saved, but old data might have one) */
 const MAX_DEPTH = 20
 /** The projects' section also shows the orphans (items with no parent) among the projects; false leaves them to the Dashboard's Orphans row */
@@ -104,7 +105,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
     if (!withKids || !ORPHANS_IN_SIDEBAR) return own
     const orphans = kids.lists.flatMap(({ resource: r, items: rows }) =>
       // (a map has no parent: every map is one)
-      !r.surfaces.sidebar ? rows.filter((row) => row.objectType == null).map((item) => ({ resource: r, item }) as Entry) : [],
+      !r.surfaces.sidebar ? rows.filter((row) => parentOfItem(row) === null).map((item) => ({ resource: r, item }) as Entry) : [],
     )
     return [...own, ...orphans].sort(compareEntries)
   }, [items, resource, withKids, kids.lists])
@@ -304,7 +305,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
         const position = positionAtStart(kidsOf.get(draft.parentKey) ?? [])
         setSidebarDraft({ ...draft, saving: name })
         void made.actions
-          .create({ objectType: draft.parent.type, objectId: Number(draft.parent.id), position, [heading]: name })
+          .create({ ...parentFields(draft.parent), position, [heading]: name })
           .catch((e) => made.attempt('create it', () => Promise.reject(e)))
           .finally(() => setSidebarDraft(null))
         return

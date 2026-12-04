@@ -12,7 +12,7 @@ import type { BoardObject } from '../../types'
 /** How many matching articles the import lists */
 const PICK_MAX = 8
 
-type Article = Record<string, unknown> & { id: number | string }
+type Article = Record<string, unknown> & { id: string }
 
 /**
  * Under a line's or a closed area's text (once it is clicked), or under a shape's or an open area's name: a description, and the buttons
@@ -32,7 +32,7 @@ export default function ObjectArticleSection({ mapId, object, onOpenArticle }: {
   const words = fold(query).split(/\s+/).filter(Boolean)
   const found = (list.items as Article[]).filter((a) => words.every((w) => fold(`${articles.ui.row.title(a)} ${String(a.preview ?? '')}`).includes(w))).slice(0, PICK_MAX)
 
-  const importArticle = (id: number) => {
+  const importArticle = (id: string) => {
     updateObject(mapId, object.id, { ref: { type: 'articles', id } })
     setImporting(false)
     onOpenArticle(object.id)
@@ -90,7 +90,7 @@ export default function ObjectArticleSection({ mapId, object, onOpenArticle }: {
             }}
           />
           {found.map((a) => (
-            <Button variant="underline" key={String(a.id)} size="sm" className="justify-start" onClick={() => importArticle(Number(a.id))}>
+            <Button variant="underline" key={String(a.id)} size="sm" className="justify-start" onClick={() => importArticle(a.id)}>
               {articles.ui.row.title(a)}
             </Button>
           ))}

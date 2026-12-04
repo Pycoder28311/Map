@@ -9,7 +9,7 @@
 //
 // Anyone else gets 404, the same as for a row that does not exist.
 import { ROLES, rowId, type Role, type ShareableName, type Visibility } from '@map/shared'
-import { rightsApply, rightsFilter, type Collaborator, type Right, type Sharing } from '@map/shared/v2'
+import { rightsApply, rightsFilter, type Collaborator, type Right, type Sharing } from '@map/shared'
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'

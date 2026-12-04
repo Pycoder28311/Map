@@ -8,7 +8,7 @@ const folders = resourceByName('folders')!
 
 const entry = (id: number, position: string, extra: Record<string, unknown> = {}, resource = articles): Entry => ({
   resource,
-  item: { id, position, pinned: false, ...extra },
+  item: { id: String(id), position, pinned: false, ...extra },
 })
 const between = (key: string, low: string | null, high: string | null) =>
   (low === null || comparePositions(low, key) < 0) && (high === null || comparePositions(key, high) < 0)
@@ -55,7 +55,7 @@ describe('placement', () => {
     const keyOf = (e: Entry) => (e === moved ? result.position : (result.fixes.find((f) => f.entry === e)?.position ?? (e.item.position as string)))
     const keys = order.map(keyOf)
     for (let i = 1; i < keys.length; i++) expect(comparePositions(keys[i - 1], keys[i])).toBeLessThan(0)
-    expect(result.fixes.map((f) => f.entry.item.id)).toEqual([2, 3, 4])
+    expect(result.fixes.map((f) => f.entry.item.id)).toEqual(['2', '3', '4'])
   })
 })
 
