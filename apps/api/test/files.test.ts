@@ -1,11 +1,14 @@
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test'
-import { site } from '@backendformat/shared'
+import { maxFileBytes, site } from '@backendformat/shared'
 import { describe, expect, it } from 'vitest'
 import worker from '../src/index'
 import { cleanFileName } from '../src/routes/files'
 import { Client, STRONG_PASSWORD } from './helpers'
 
-// Uploads (src/routes/files.ts) with a local R2 bucket (vitest.config.ts → r2Buckets).
+// Uploads (src/routes/files.ts) with a local R2 bucket (vitest.config.ts → r2Buckets). The cases follow site.uploads: a site that
+// takes no documents (documentMaxBytes 0) or has no per-user limit (maxFilesPerUser 0) skips those, and checks PDFs are refused
+
+const documents = maxFileBytes('document') > 0
 
 const uniqueEmail = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}@example.com`
 const handlerFor = (e: typeof env) => async (req: Request) => {
@@ -54,7 +57,7 @@ describe('uploads', () => {
     expect(got.headers.get('content-disposition')).toBe('inline')
   })
 
-  it('the type comes from the bytes, never from the name: a PDF named .png is a document, downloaded', async () => {
+  it.skipIf(!documents)('the type comes from the bytes, never from the name: a PDF named .png is a document, downloaded', async () => {
     const c = await user()
     const f = (await (await upload(c, PDF, 'not-really.png', 'image/png')).json()) as Uploaded
     expect(f).toMatchObject({ kind: 'document', contentType: 'application/pdf', key: `${f.id}.pdf` })
@@ -92,7 +95,7 @@ describe('uploads', () => {
     expect((await new Client().fetch(path(f))).status).toBe(404)
   })
 
-  it(`at most site.uploads.maxFilesPerUser (${site.uploads.maxFilesPerUser}) files per user`, async () => {
+  it.skipIf((site.uploads.maxFilesPerUser as number) === 0)(`at most site.uploads.maxFilesPerUser (${site.uploads.maxFilesPerUser}) files per user`, async () => {
     const c = await user('many')
     const userId = await c.userId()
     const stmt = env.DB.prepare("INSERT INTO file (id, user_id, kind, content_type, size, name, created_at) VALUES (?, ?, 'image', 'image/png', 1, 'x', ?)")
@@ -127,11 +130,20 @@ describe('uploads', () => {
     // what R2 sends from its custom domain: the headers stored with the object
     const obj = await env.FILES!.head(f.key)
     expect(obj?.httpMetadata).toMatchObject({ contentType: 'image/png', contentDisposition: 'inline', cacheControl: `public, max-age=${site.cache.filesSeconds}, immutable` })
-    const pdf = (await (await upload(c, PDF, 'y.pdf')).json()) as Uploaded
-    expect((await env.FILES!.head(pdf.key))?.httpMetadata?.contentDisposition).toMatch(/^attachment/)
+    if (documents) {
+      const pdf = (await (await upload(c, PDF, 'y.pdf')).json()) as Uploaded
+      expect((await env.FILES!.head(pdf.key))?.httpMetadata?.contentDisposition).toMatch(/^attachment/)
+    }
     // the page's Content-Security-Policy allows images from that domain
     const page = await new Client(undefined, handlerFor(cdn)).fetch('/')
     expect(page.headers.get('content-security-policy')).toMatch(/img-src [^;]*https:\/\/files\.example\.com/)
+  })
+
+  it.skipIf(documents)('a site that takes no documents refuses a PDF (415), whatever its name', async () => {
+    const c = await user('nopdf')
+    const res = await upload(c, PDF, 'paper.png', 'image/png')
+    expect(res.status).toBe(415)
+    expect(await res.json()).toMatchObject({ code: 'UNSUPPORTED_FILE_TYPE' })
   })
 
   it('cleans file names', () => {
