@@ -69,3 +69,13 @@ describe('rows read / written per function (note table: 5 secondary indexes)', (
     console.log('\n' + report.join('\n'))
   })
 })
+
+describe('measuredD1', () => {
+  it('keeps every column of a join whose tables share column names (raw rows), and still counts the reads', async () => {
+    const seen: QueryCost[] = []
+    const db = measuredD1(env.DB, (q) => seen.push(q))
+    const rows = await db.prepare("SELECT a.v, b.v FROM (SELECT 1 AS v) a JOIN (SELECT 2 AS v) b").raw()
+    expect(rows).toEqual([[1, 2]])
+    expect(seen).toHaveLength(1)
+  })
+})

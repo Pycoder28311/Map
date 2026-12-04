@@ -31,9 +31,15 @@ export function measuredD1(db: D1Database, onQuery: (q: QueryCost) => void): D1D
           }
         }
         if (k === 'raw') {
-          // raw() has no counters: run once with all() and return the rows as arrays
-          // (selected names are always unique: hidden helper columns are aliased)
+          // raw() has no counters. A read runs twice: raw() for the rows (all() would merge two columns
+          // of the same name, e.g. two joined tables' `id`), all() for the counters. A write runs once,
+          // with all() (its RETURNING names are one table's, so unique)
           return async (o?: { columnNames?: boolean }) => {
+            if (/^\s*select\b/i.test(sql)) {
+              const rows = await (o?.columnNames ? t.raw({ columnNames: true }) : t.raw())
+              track(sql, await t.all())
+              return rows
+            }
             const r = await t.all<Record<string, unknown>>()
             track(sql, r)
             const rows = r.results.map((x) => Object.values(x))
