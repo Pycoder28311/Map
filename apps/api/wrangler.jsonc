@@ -19,10 +19,10 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			// Database v2 (docs/plans/48, 49), created 2026-12-05; empty until the switch-over (docs/plans/54) loads it. The old
-			// `map-db` (0d18e1b5-…) is what `main` serves until then; a command for it names it: `map-db`, never `DB`
-			"database_name": "map-db-v2",
-			"database_id": "c1715e63-4a7f-458f-8c9e-e533c588dcc8",
+			// Map's database. Since the switch-over (docs/plans/54, 2026-12-05) it holds the v2 tables (docs/plans/48, 49):
+			// the old ones were replaced in place, and their export is the backup (D1 Time Travel can also go back 30 days)
+			"database_name": "map-db",
+			"database_id": "0d18e1b5-e36c-4b02-a521-a09705e62589",
 			"migrations_dir": "drizzle-v2"
 		}
 	],

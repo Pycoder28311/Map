@@ -1,6 +1,6 @@
-// Map's database (docs/plans/48, 49): the D1 database `map-db-v2`, written BackendFormat's way (lib/crud/table.ts): UUID text ids,
-// WITHOUT ROWID, indexes generated from the lists the pages use. Migrations: ./drizzle-v2 (`npm run db:generate`). The old database
-// (integer ids, `map-db`, its migrations in ./drizzle) is what `main` runs until the switch-over (docs/plans/54)
+// Map's database (docs/plans/48, 49): the D1 database `map-db`, written BackendFormat's way (lib/crud/table.ts): UUID text ids,
+// WITHOUT ROWID, indexes generated from the lists the pages use. Migrations: ./drizzle-v2 (`npm run db:generate`). These tables
+// replaced the old ones (integer ids, migrations in ./drizzle) in place at the switch-over (docs/plans/54, 2026-12-05)
 //
 // What changed against the old database, and only this:
 //  - every id and every reference to one is a UUID (text); `scripts/migrate-to-v2.ts` writes the new ids and keeps the old ones

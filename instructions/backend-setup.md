@@ -24,12 +24,12 @@ to write it into).
 
 | Resource | Name / id | Binding | Notes |
 |---|---|---|---|
-| D1 | `map-db-v2` | `DB` | migrations: `apps/api/drizzle-v2` (`npm run db:migrate:local`; the deploy applies them remotely). The old `map-db` (integer ids) is kept for 30 days after the switch-over (docs/plans/54) |
+| D1 | `map-db` | `DB` | migrations: `apps/api/drizzle-v2` (`npm run db:migrate:local`; the deploy applies them remotely). Its tables were replaced in place by the v2 ones on 2026-12-05 (docs/plans/54) |
 | R2, uploads | `map-files` | `FILES` | pictures of notes, articles, maps, profiles (`/api/files`); public through the Worker, or `FILES_PUBLIC_URL` |
 | R2, map boards | `map-boards` | `BOARDS` | **private**, never a custom domain or `r2.dev`; one file per map, only through `GET`/`PUT /api/maps/:id/file` |
 | Rate limits | `3001`–`3007` | `AUTH_STRICT`, `AUTH_EMAIL`, `API_GENERAL`, `ADMIN`, `USER_LOOKUP`, `COMMENTS`, `SOCIAL_WRITES` | ids are account-wide: GrowMe uses `1001`/`1002`, the BackendFormat template `2001`–`2004`; never reuse another Worker's |
 
-Create them once (in `apps/api`): `npx wrangler d1 create map-db-v2` (its id into `wrangler.jsonc`),
+Create them once (in `apps/api`): `npx wrangler d1 create map-db` (its id into `wrangler.jsonc`),
 `npx wrangler r2 bucket create map-files`, `npx wrangler r2 bucket create map-boards`.
 
 ## Map's settings
@@ -68,7 +68,7 @@ the database and needs a passkey sign-in to use them:
 | Item | Action | Changes in |
 |---|---|---|
 | Login | `npx wrangler logout`, `npx wrangler login` with the new account | — |
-| D1 | old: `npx wrangler d1 export DB --remote --output map.sql`; new: `d1 create map-db-v2`, `d1 execute map-db-v2 --remote --file map.sql` | `wrangler.jsonc` `database_id` |
+| D1 | old: `npx wrangler d1 export DB --remote --output map.sql`; new: `d1 create map-db`, `d1 execute map-db --remote --file map.sql` | `wrangler.jsonc` `database_id` |
 | R2 | copy `map-files` and `map-boards` **with the same keys** (rclone or Cloudflare's R2 data migration) | `wrangler.jsonc` `bucket_name` if renamed |
 | Rate limits | ids are per account: `3001`–`3007` can stay | — |
 | Secrets | `npm run secrets:production -w apps/api` | — |

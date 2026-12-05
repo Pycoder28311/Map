@@ -8,7 +8,7 @@ import { defineConfig } from 'vitest/config'
 // with the plans that adopt those parts (docs/plans/50 uploads, 52 auth pages)
 export default defineConfig(async () => {
   mkdirSync('../web/dist', { recursive: true }) // wrangler.jsonc's assets folder must exist
-  // Map's database (map-db-v2)
+  // Map's database (map-db, v2 tables)
   const migrations = await readD1Migrations('./drizzle-v2')
   // TEST-ONLY example tables for the CRUD system (never applied by a deploy)
   const fixtureMigrations = await readD1Migrations('./test/fixtures/drizzle')

@@ -1,17 +1,17 @@
-// Map's move to database v2 (docs/plans/48): from an export of today's `map-db` to the content of `map-db-v2`, on your computer.
+// Map's move to database v2 (docs/plans/48): from an export of today's `map-db` to the v2 tables (put in place in `map-db`, docs/plans/54), on your computer.
 // Nothing here talks to Cloudflare: it reads files and writes files, and the commands that read or write R2 are written into shell
 // scripts that you read and run yourself (docs/plans/54 says when).
 //
 //   1. npx wrangler d1 export map-db --remote --output=migration/old.sql        (keep it off git: migration/ is ignored)
-//      By NAME: on this branch the binding `DB` is map-db-v2, so `export DB` would export the new (empty) database
 //   2. npm run migrate:v2 -- plan  --out migration                              → migration/download.sh
 //      sh migration/download.sh                                                   (board files and images → migration/old-files/)
 //   3. npm run migrate:v2 -- build --out migration --site https://map.example.com --images-url https://images.example.com
 //         --images-folder map [--files-url https://files.example.com]           → migration/v2/*.sql, migration/new-files/,
 //                                                                                   migration/upload.sh, migration/report.md
 //      The build checks itself: it loads the result into a fresh copy of v2's schema (drizzle-v2/) and fails on a broken reference.
-//   4. npx wrangler d1 migrations apply map-db-v2 --remote, then each migration/v2/*.sql in order with
-//      npx wrangler d1 execute map-db-v2 --remote --file=<part>, then sh migration/upload.sh
+//   4. Into a NEW database: npx wrangler d1 migrations apply <db> --remote, then each migration/v2/*.sql in order with
+//      npx wrangler d1 execute <db> --remote --file=<part>, then sh migration/upload.sh. Map did it IN PLACE in map-db
+//      (docs/plans/54 §5): the old tables dropped first (migration/drop-old.sql), then the same steps
 //
 // A rehearsal on real data: `plan` WITHOUT `--local` (download.sh reads the real buckets: reads only), `build` WITH `--local`
 // (upload.sh writes the local buckets), then load migration/v2 into a local D1 and run `wrangler dev` on it.
