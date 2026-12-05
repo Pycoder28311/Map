@@ -2,7 +2,8 @@
 // Nothing here talks to Cloudflare: it reads files and writes files, and the commands that read or write R2 are written into shell
 // scripts that you read and run yourself (docs/plans/54 says when).
 //
-//   1. npx wrangler d1 export DB --remote --output=migration/old.sql            (keep it off git: migration/ is ignored)
+//   1. npx wrangler d1 export map-db --remote --output=migration/old.sql        (keep it off git: migration/ is ignored)
+//      By NAME: on this branch the binding `DB` is map-db-v2, so `export DB` would export the new (empty) database
 //   2. npm run migrate:v2 -- plan  --out migration                              → migration/download.sh
 //      sh migration/download.sh                                                   (board files and images → migration/old-files/)
 //   3. npm run migrate:v2 -- build --out migration --site https://map.example.com --images-url https://images.example.com

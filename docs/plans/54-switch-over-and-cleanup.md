@@ -5,6 +5,11 @@
 describe the new commands.
 **Depends on:** 43–53. **Blocks:** nothing.
 **Not in this plan:** new features (plan 42's server part comes after this).
+**Status:** the parts that need no live access are done on `backendformat-migration` (§4). §0, §1 and §2's dated items need the
+live account and are run by you, step by step (§1 has the exact commands).
+
+**Safety:** on the integration branch the binding `DB` is `map-db-v2`. A command for the OLD database names it: `map-db`. A
+`wrangler d1 ... DB --remote` there would act on the new one.
 
 ## 0 — Before the day (you, with the plan's checklist)
 
@@ -23,10 +28,15 @@ describe the new commands.
 ## 1 — The window (runbook)
 
 1. `MAINTENANCE = "read-only"` on the live Worker (dashboard var): writes answer 503, reading and signing in work.
-2. Note the time (Time Travel bookmark of `map-db`); `wrangler d1 export DB --remote --output=old.sql`.
-3. Run 48's script → `v2.sql` + report. **Stop** if the report shows unexpected losses.
-4. `npx wrangler d1 migrations apply map-db-v2 --remote`, then `npx wrangler d1 execute map-db-v2 --remote --file=v2.sql`.
-5. Board files and images are copied by the script (48 §2 step 5); check the report's counts.
+2. Note the time, then export the OLD database by name (in `apps/api`, on the integration branch):
+   `npx wrangler d1 time-travel info map-db` (the bookmark), `npx wrangler d1 export map-db --remote --output=migration/old.sql`.
+3. Run 48's script (`apps/api/scripts/migrate-to-v2.ts`, details at its top):
+   `npm run migrate:v2 -- plan --out migration` → `sh migration/download.sh` (old board files and images), then
+   `npm run migrate:v2 -- build --out migration --site https://map.kopotitore.workers.dev --images-url https://images.testingggg.lol --images-folder map`
+   → `migration/v2/*.sql`, `migration/upload.sh`, `migration/report.md`. **Stop** if the report shows unexpected losses.
+4. `npx wrangler d1 migrations apply map-db-v2 --remote`, then each `migration/v2/*.sql` in order:
+   `npx wrangler d1 execute map-db-v2 --remote --file=<part>`.
+5. `sh migration/upload.sh` (board files → `map-boards`, images → `map-files`); check the report's counts.
 6. Merge the integration branch into `main` → Workers Builds deploys the new Worker bound to `map-db-v2` (its migrations are
    already applied: the migrate step does nothing).
 7. Smoke test (10 min): sign in with an existing account (session still valid), each object kind opens, an image shows, a map
@@ -49,3 +59,19 @@ never written, so nothing is lost but what was written on v2 since step 8.
 ## 3 — Done when
 
 43 §5 is true, and a week passes with no data issue reported.
+
+## 4 — Done before the day (on the integration branch)
+
+| What | Where |
+|---|---|
+| `COMMANDS.md` → BackendFormat's commands (`dev:api`, `dev:web`, `check`, `db:generate`, `db:migrate:local`, deploy by push), plus Map's (`tauri`, `e2e`, `update-template`) | `COMMANDS.md` |
+| `adding-a-resource.md` → BackendFormat's `docs/crud.md` + the `add-table` skill, keeping only Map's options (shared objects, parents, order, Explore, preview) | `instructions/adding-a-resource.md` |
+| `data-config.md`: says it feeds the app only (plan 51 kept Map's client); database steps are BF's (`db:generate`, local, deploy) | `instructions/data-config.md` |
+| `backend-setup.md` → the README's sections, keeping Map's resources, settings, outside services and the account move | `instructions/backend-setup.md` |
+| A `CLAUDE.md` with these rules (never `--remote`, template code, tables, Map's look, checks) | `CLAUDE.md` |
+| `npm run update-template -- --check` works ("Up to date") | — |
+| The OLD database is named in every command (`map-db`), here and in the script's header | §1, `scripts/migrate-to-v2.ts` |
+
+Moved to "+30 days": `.dev.vars.example`'s `IMAGES_URL` / `IMAGES_FOLDER` (the code no longer reads them; only the migration
+script takes them, as arguments) and the old migrations folder `apps/api/drizzle` (the old database's; v2's are `drizzle-v2`).
+

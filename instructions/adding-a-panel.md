@@ -118,6 +118,6 @@ useDropZone('link', linkZone)   // features/links/linkNode.ts; 'row' and 'trash'
 ## Check
 
 ```
-npm run test --workspace app      # layout rules
-npm run build --workspace app
+npm run test -w apps/web      # layout rules
+npm run build -w apps/web
 ```

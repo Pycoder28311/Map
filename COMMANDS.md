@@ -1,29 +1,33 @@
 # Commands
 
-The 5 commands you need most. Paths are relative to the repo root (`Map/`).
+The commands you need most, all run at the repo root (`Map/`). Since docs/plans/54 they are BackendFormat's (the template's
+README has the long version: "Development", "Database", "Deploying", "Backups", "Checks").
 
-| # | What | Where | Command |
-|---|---|---|---|
-| 1 | Install everything (app, backend, shared) | `Map/` | `npm install` |
-| 2 | Run the website (or the desktop app) | `Map/apps/web/` | `npm run dev` → http://localhost:5173 <br> desktop: `npm run tauri dev` |
-| 3 | Run the API locally (optional) | `Map/apps/api/` | `npm run dev` → http://localhost:8787 |
-| 4 | Update the database after changing `apps/api/src/db/schema.ts` | `Map/apps/api/` | `npx drizzle-kit generate` <br> `npx wrangler d1 migrations apply map-db --local` <br> `npx wrangler d1 migrations apply map-db --remote` |
-| 5 | Deploy (website + API) | `Map/` | `npm run build --workspace app && npm run deploy --workspace backend` |
+| # | What | Command |
+|---|---|---|
+| 1 | Install everything (once, and after a pull that changed a `package.json`) | `npm install` |
+| 2 | Run the API locally (local D1 + R2) | `npm run dev:api` → http://localhost:8787 |
+| 3 | Run the website (in a second terminal) | `npm run dev:web` → http://localhost:5173 (`/api` goes to the local API) |
+| 4 | Run the desktop app | `npm run tauri dev` (not while `dev:web` is running: both use port 5173) |
+| 5 | Change the database | edit `apps/api/src/db/schema.ts` → `npm run db:generate` → read the new SQL in `apps/api/drizzle-v2/` → `npm run db:migrate:local` |
+| 6 | Checks (typecheck + lint + every test) | `npm run check` |
+| 7 | End-to-end run in a real browser | see the top of `apps/web/e2e/map.e2e.ts`, then `npm run e2e -w apps/web` |
+| 8 | Deploy | push to `main` (Workers Builds) |
+| 9 | Template updates (BackendFormat) | `npm run update-template -- --check`, then `npm run update-template` |
 
-- **1:** run it again after pulling changes or after editing a `package.json`. Add packages with
-  `npm install <pkg> --workspace backend` (or `--workspace app`), never inside the folders.
-- **2:** the website uses the **live** API: `/api` is proxied to `https://map.kopotitore.workers.dev`,
-  so no local backend is needed (data and sign-ups are real). Google sign-in only works on the live site.
-  The desktop app must not be started while `npm run dev` is already running on port 5173.
-- **3:** only for backend work. Needs `apps/api/.dev.vars` filled in (copy `apps/api/.dev.vars.example`), otherwise every
-  `/api` request answers `500 SERVER_MISCONFIGURED`.
-- **4:** read the new SQL file in `apps/api/drizzle/` before the `--remote` line, and apply it
-  before deploying code that uses the new table.
-- **Once, before the first deploy with maps on the server:** `npx wrangler r2 bucket create map-boards` in `Map/apps/api/` (the
-  private bucket of the map files; never give it a public domain).
-- **5:** pushing to GitHub does the same automatically through Workers Builds, once its settings
-  point to the repo root (see `instructions/backend-setup.md` §6).
+- **1:** add packages to one workspace, never inside its folder: `npm install <pkg> -w apps/web` (or `-w apps/api`).
+- **2:** needs `apps/api/.dev.vars` (copy `apps/api/.dev.vars.example`; a random `BETTER_AUTH_SECRET`), and the local tables once:
+  `npm run db:migrate:local`. Without it every `/api` request answers `500 SERVER_MISCONFIGURED`.
+- **3:** `API_PROXY=live npm run dev:web` uses the live site's API instead (real data and real sign-ups).
+- **5:** the deploy applies new migrations to the real database first (its deploy command runs `db:migrate:remote`), so never run
+  `--remote` by hand. A migration that deletes or renames: `npx wrangler d1 export DB --remote --output=backup.sql` in `apps/api`
+  first, and note the time (D1 Time Travel can go back to it; README "Backups").
+- **6:** the build doesn't run the checks unless asked: `npm run build:tested` / `deploy:tested` locally, or `[run tests]` in the
+  last commit message of a push.
+- **8:** Workers Builds settings: root directory `/`, build `npm run build`, deploy
+  `npm run db:migrate:remote && npx wrangler deploy --config apps/api/wrangler.jsonc`. By hand: `npm run deploy`.
+- **Production secrets:** fill `apps/api/.secrets.production.json` (git-ignored), then `npm run secrets:production -w apps/api`.
 
-More: [`instructions/backend-setup.md`](instructions/backend-setup.md) (setup, secrets, domains),
-[`instructions/data-config.md`](instructions/data-config.md) (tables, fields and screens: the config files) and
-[`instructions/adding-a-resource.md`](instructions/adding-a-resource.md) (backend rules, relations, routes that are not CRUD).
+More: [`README.md`](README.md) (setup, deploy, backups, checks), [`apps/api/README.md`](apps/api/README.md) (every variable and
+secret), [`docs/crud.md`](docs/crud.md) (tables and their API), [`instructions/adding-a-resource.md`](instructions/adding-a-resource.md)
+(what Map adds to it) and [`instructions/backend-setup.md`](instructions/backend-setup.md) (Map's own Cloudflare resources).

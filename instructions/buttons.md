@@ -134,6 +134,6 @@ Copy new colours into the `:root` block at the top. Everything after "Map: addit
 ## Check
 
 ```
-npm run test --workspace app
-npm run build --workspace app
+npm run test -w apps/web
+npm run build -w apps/web
 ```

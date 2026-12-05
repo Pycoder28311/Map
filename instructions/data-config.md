@@ -1,9 +1,10 @@
 # The data config: tables, fields and screens from two files
 
-> **Since docs/plans/49 the API no longer reads this config.** The server's tables are BackendFormat resources
+> **The API doesn't read this config (since docs/plans/49): the app does.** The server's tables are BackendFormat resources
 > (`apps/api/src/db/schema.ts`, `apps/api/src/resources/<table>.ts`, their zod schemas in `packages/map-shared/src/<table>.ts`;
-> how: `docs/crud.md`). The data config still feeds the app's forms, lists and types until docs/plans/51 moves the app to
-> BackendFormat's client; what this page says about the backend (columns, repo, routes) is history until then.
+> how: `docs/crud.md` and `adding-a-resource.md`). The app kept its own client (docs/plans/51), so this config still feeds its field
+> kinds, forms, lists, types and screens. What this page says about the server (`ownedTable`, `ownedRepo`, the `link` pair, the
+> columns it makes) is history: today a server-side change is made in the resource, then mirrored here for the app.
 
 Every table of the app is described **once**, in two config files. Everything else (database columns, list index, contract,
 TypeScript types, repo, API routes, frontend API calls, cached lists, form, sidebar, list page, panel, Dashboard, Create modal, Trash,
@@ -282,20 +283,19 @@ and apply the migration, deploy. The app then calls `/api/<path>` instead of `cr
 
 ## Database
 
-Dev uses the **live** API (the Vite proxy sends `/api` to the Worker), so the live database must have the migration before the app
-can use a new table or field.
+Dev uses the **local** API (`npm run dev:api`, the local D1; docs/plans/51), so a migration is applied locally first; the real
+database gets it from the deploy (its deploy command runs `db:migrate:remote` before the new code goes live).
 
 ```
-cd backend
-npx drizzle-kit generate                              # writes drizzle/NNNN_*.sql from schema.ts
-npx wrangler d1 migrations apply map-db --local
-npx wrangler d1 migrations apply map-db --remote      # production: only after reading the SQL
-npm run deploy                                        # (or: npm run build --workspace app && npm run deploy --workspace backend)
+npm run db:generate          # writes apps/api/drizzle-v2/NNNN_*.sql from schema.ts
+npm run db:migrate:local
+git push                     # to main: Workers Builds applies the migration, then deploys
 ```
 
 Always read the generated SQL. It must never recreate or alter a table you did not change.
 
-A table that gets a `preview` while it has rows: `npm run backfill:previews -- --remote --table <table> --column <field>`.
+A table that gets a `preview` while it has rows: `npm run backfill:previews -w apps/api -- --local --table <table> --column <field>`
+(and `--remote` once, after the deploy, when asked).
 
 ## Check
 
