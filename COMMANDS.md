@@ -6,8 +6,8 @@ README has the long version: "Development", "Database", "Deploying", "Backups", 
 | # | What | Command |
 |---|---|---|
 | 1 | Install everything (once, and after a pull that changed a `package.json`) | `npm install` |
-| 2 | Run the API locally (local D1 + R2) | `npm run dev:api` → http://localhost:8787 |
-| 3 | Run the website (in a second terminal) | `npm run dev:web` → http://localhost:5173 (`/api` goes to the local API) |
+| 2 | Run the website on the **live** data | `npm run dev:web` → http://localhost:5173 (`/api` goes to the live site) |
+| 3 | …or on local data: the local API, then the website (two terminals) | `npm run dev:api` (http://localhost:8787), then `API_PROXY=local npm run dev:web` |
 | 4 | Run the desktop app | `npm run tauri dev` (not while `dev:web` is running: both use port 5173) |
 | 5 | Change the database | edit `apps/api/src/db/schema.ts` → `npm run db:generate` → read the new SQL in `apps/api/drizzle-v2/` → `npm run db:migrate:local` |
 | 6 | Checks (typecheck + lint + every test) | `npm run check` |
@@ -16,9 +16,9 @@ README has the long version: "Development", "Database", "Deploying", "Backups", 
 | 9 | Template updates (BackendFormat) | `npm run update-template -- --check`, then `npm run update-template` |
 
 - **1:** add packages to one workspace, never inside its folder: `npm install <pkg> -w apps/web` (or `-w apps/api`).
-- **2:** needs `apps/api/.dev.vars` (copy `apps/api/.dev.vars.example`; a random `BETTER_AUTH_SECRET`), and the local tables once:
+- **2:** real accounts and real data: what you change in the local website is changed on the live site.
+- **3:** needs `apps/api/.dev.vars` (copy `apps/api/.dev.vars.example`; a random `BETTER_AUTH_SECRET`), and the local tables once:
   `npm run db:migrate:local`. Without it every `/api` request answers `500 SERVER_MISCONFIGURED`.
-- **3:** `API_PROXY=live npm run dev:web` uses the live site's API instead (real data and real sign-ups).
 - **5:** the deploy applies new migrations to the real database first (its deploy command runs `db:migrate:remote`), so never run
   `--remote` by hand. A migration that deletes or renames: `npx wrangler d1 export DB --remote --output=backup.sql` in `apps/api`
   first, and note the time (D1 Time Travel can go back to it; README "Backups").

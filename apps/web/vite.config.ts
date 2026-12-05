@@ -35,7 +35,17 @@ function publicConfigInPage(): Plugin {
   return {
     name: 'public-config-in-page',
     apply: 'serve',
-    transformIndexHtml(html) {
+    async transformIndexHtml(html) {
+      // Proxied to the live site (the default): its own config, so the files' address and the sign-in options are the live ones
+      if (useLive) {
+        try {
+          const res = await fetch(`${SITE_URL}/api/public-config`)
+          if (!res.ok) throw new Error(`status ${res.status}`)
+          return html.replace('</head>', `  ${publicConfigTag(await res.json())}\n  </head>`)
+        } catch (err) {
+          console.error(`The live site's config could not be read (${err instanceof Error ? err.message : String(err)}): using apps/api/.dev.vars`)
+        }
+      }
       const wrangler = readFileSync(apiFile('wrangler.jsonc'), 'utf8')
       const APP_NAME = wrangler.match(/"APP_NAME"\s*:\s*"([^"]*)"/)?.[1]
       // the switches in wrangler.jsonc "vars" (true / false), and whether the uploads bucket is bound
@@ -54,7 +64,13 @@ function publicConfigInPage(): Plugin {
   }
 }
 
-const apiTarget = process.env.API_PROXY === 'live' ? SITE_URL : (process.env.API_PROXY ?? 'http://127.0.0.1:8787')
+/**
+ * Where the dev server sends /api: the LIVE site by default (real data and real accounts: what you change is changed for real);
+ * `API_PROXY=local` → the local API (`npm run dev:api`, the local D1); any other value is used as the address
+ */
+const proxy = process.env.API_PROXY ?? 'live'
+const useLive = proxy === 'live'
+const apiTarget = useLive ? SITE_URL : proxy === 'local' ? 'http://127.0.0.1:8787' : proxy
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -66,9 +82,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true, // fail instead of moving to another port (Tauri expects 5173)
-    // Dev only: the website calls its own origin (/api/...), forwarded to the local API (`npm run dev:api`: database v2,
-    // docs/plans/51), or to API_PROXY (e.g. the live site's address: API_PROXY=live). In production the Worker serves the website
-    // itself, so /api is the same origin there too.
+    // Dev only: the website calls its own origin (/api/...), forwarded to `apiTarget` (above: the live site unless
+    // API_PROXY=local). In production the Worker serves the website itself, so /api is the same origin there too.
     proxy: {
       '/api': { target: apiTarget, changeOrigin: true },
     },
