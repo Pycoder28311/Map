@@ -19,11 +19,10 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			// Database v2 (docs/plans/48, 49). Not created yet: the switch-over (docs/plans/54) creates it with
-			// `npx wrangler d1 create map-db-v2` and puts its id here. Until then this all-zero id points at no database, so a
-			// `--remote` command fails instead of reaching the live `map-db` (0d18e1b5-…, still served by `main`)
+			// Database v2 (docs/plans/48, 49), created 2026-12-05; empty until the switch-over (docs/plans/54) loads it. The old
+			// `map-db` (0d18e1b5-…) is what `main` serves until then; a command for it names it: `map-db`, never `DB`
 			"database_name": "map-db-v2",
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "c1715e63-4a7f-458f-8c9e-e533c588dcc8",
 			"migrations_dir": "drizzle-v2"
 		}
 	],

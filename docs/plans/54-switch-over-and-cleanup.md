@@ -75,3 +75,9 @@ never written, so nothing is lost but what was written on v2 since step 8.
 Moved to "+30 days": `.dev.vars.example`'s `IMAGES_URL` / `IMAGES_FOLDER` (the code no longer reads them; only the migration
 script takes them, as arguments) and the old migrations folder `apps/api/drizzle` (the old database's; v2's are `drizzle-v2`).
 
+**Rehearsal on real data (2026-12-05).** A fresh export of `map-db` (25 KB) → `plan` (4 files read from the real R2) → `build
+--local` → loaded into a separate local D1 with `wrangler dev`: every check passed, every row kept (2 users, 2 projects, 4 notes,
+2 folders, 2 articles, 1 map, 2 layouts, 3 images → `file`, 16 legacy ids), no address left unresolved. In the browser, a reader of
+every live row opened each one (the map's board file 200), the old `article:5` address reached its article, and the 3 images were
+served (no row uses them: uploads never placed). Building took under a second; the window is mostly the smoke test.
+

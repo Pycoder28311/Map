@@ -13,7 +13,8 @@
 //   4. npx wrangler d1 migrations apply map-db-v2 --remote, then each migration/v2/*.sql in order with
 //      npx wrangler d1 execute map-db-v2 --remote --file=<part>, then sh migration/upload.sh
 //
-// `--local` on plan/build writes the R2 commands for the local buckets instead (a rehearsal with `wrangler dev`).
+// A rehearsal on real data: `plan` WITHOUT `--local` (download.sh reads the real buckets: reads only), `build` WITH `--local`
+// (upload.sh writes the local buckets), then load migration/v2 into a local D1 and run `wrangler dev` on it.
 // What the build rewrites, and why: src/migrate-v2/rewrite.ts. Never deletes anything: the old database and files stay as they are.
 import { fileKey } from '@backendformat/shared'
 import { decodeBoard, encodeBoard } from '@map/shared/board/boardCodec'
