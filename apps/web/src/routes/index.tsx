@@ -1,54 +1,59 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
-import GuestOnly from '../features/auth/GuestOnly'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from '../components/layout/AppLayout'
+import { RequireAuth } from '../components/RequireAuth'
+import { MOVED_AUTH_PAGES, MovedTo, NotFound } from '../components/Routing'
+import ResourceListPage from '../components/ui/resource/ResourceListPage'
 import { WORKSPACE_PATH } from '../features/workspace/layout'
 import Workspace from '../features/workspace/Workspace'
-import RequireAuth from '../features/auth/RequireAuth'
-import HomePage from '../pages/Home/HomePage'
-import DashboardPage from '../pages/Dashboard/DashboardPage'
-import ProfilePage from '../pages/Profile/ProfilePage'
-import InboxPage from '../pages/Inbox/InboxPage'
-import ExplorePage from '../pages/Explore/ExplorePage'
-import ResourceListPage from '../components/ui/resource/ResourceListPage'
-import { resourcesWith } from '../resources/registry'
-import SignInPage from '../pages/SignIn/SignInPage'
-import SignUpPage from '../pages/SignUp/SignUpPage'
-import ForgotPasswordPage from '../pages/ForgotPassword/ForgotPasswordPage'
-import ResetPasswordPage from '../pages/ResetPassword/ResetPasswordPage'
 import { isDesktop } from '../lib/platform'
+import DashboardPage from '../pages/Dashboard/DashboardPage'
+import ExplorePage from '../pages/Explore/ExplorePage'
+import HomePage from '../pages/Home/HomePage'
+import InboxPage from '../pages/Inbox/InboxPage'
+import ProfilePage from '../pages/Profile/ProfilePage'
+import { resourcesWith } from '../resources/registry'
+import Account from './auth/account'
+import ForgotPassword from './auth/forgot-password'
+import ResetPassword from './auth/reset-password'
+import SignIn from './auth/sign-in'
+import SignUp from './auth/sign-up'
 
 export default function AppRoutes() {
-    return (
-        <Routes>
-            <Route
-                path="/"
-                element={isDesktop ? <Navigate to="/dashboard" replace /> : <HomePage />}
-            />
+  return (
+    <Routes>
+      <Route path="/" element={isDesktop ? <Navigate to="/dashboard" replace /> : <HomePage />} />
 
-            {/* Signed-in users only, inside the navbar + sidebar frame */}
-            <Route element={<RequireAuth />}>
-                <Route element={<AppLayout />}>
-                    <Route path="/dashboard" element={<DashboardPage />} />
-                    <Route path="/profile" element={<ProfilePage />} />
-                    <Route path="/inbox" element={<InboxPage />} />
-                    <Route path="/explore" element={<ExplorePage />} />
-                    {/* Each resource's list page (/projects, /notes, /folders…) */}
-                    {resourcesWith('page').map((resource) => (
-                        <Route key={resource.name} path={resource.surfaces.page} element={<ResourceListPage resource={resource} />} />
-                    ))}
-                    <Route path={WORKSPACE_PATH} element={<Workspace />} />
-                </Route>
-            </Route>
+      {/* Signed-in users only, inside the navbar + sidebar frame (RequireAuth: others go to /auth/sign-in?next=…) */}
+      <Route
+        element={
+          <RequireAuth>
+            <AppLayout />
+          </RequireAuth>
+        }
+      >
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/inbox" element={<InboxPage />} />
+        <Route path="/explore" element={<ExplorePage />} />
+        {/* Each resource's list page (/projects, /notes, /folders…) */}
+        {resourcesWith('page').map((resource) => (
+          <Route key={resource.name} path={resource.surfaces.page} element={<ResourceListPage resource={resource} />} />
+        ))}
+        <Route path={WORKSPACE_PATH} element={<Workspace />} />
+        <Route path="/auth/account" element={<Account />} />
+      </Route>
 
-            {/* Guests only */}
-            <Route element={<GuestOnly />}>
-                <Route path="/sign-in" element={<SignInPage />} />
-                <Route path="/sign-up" element={<SignUpPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            </Route>
+      {/* BackendFormat's sign-in pages (docs/plans/52). The reset link must open even when signed in on this device */}
+      <Route path="/auth" element={<Navigate to="/auth/sign-in" replace />} />
+      <Route path="/auth/sign-in" element={<SignIn />} />
+      <Route path="/auth/sign-up" element={<SignUp />} />
+      <Route path="/auth/forgot-password" element={<ForgotPassword />} />
+      <Route path="/auth/reset-password" element={<ResetPassword />} />
+      {MOVED_AUTH_PAGES.map((page) => (
+        <Route key={page} path={`/${page}`} element={<MovedTo path={`/auth/${page}`} />} />
+      ))}
 
-            {/* Everyone: the email link must open even when signed in on this device */}
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-        </Routes>
-    )
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
 }

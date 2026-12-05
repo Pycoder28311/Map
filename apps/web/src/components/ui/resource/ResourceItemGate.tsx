@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { useResourceActions, useResourceItem } from '../../../lib/resource/hooks'
 import type { AnyResource } from '../../../resources/types'
+import { ApiErrorPage } from '../../ApiErrorPage'
+import { ErrorPage } from '../../ErrorPage'
 import Button from '../buttons/Button'
 import type { EditedItem } from './useItemAutosave'
 
@@ -23,16 +25,22 @@ export default function ResourceItemGate({ resource, id, children }: Props) {
   const { restore } = useResourceActions(resource)
   const [restoring, setRestoring] = useState(false)
 
-  if (notFound) return <p className="p-4 text-body text-fg-muted">This {what} is gone.</p>
+  // BackendFormat's error page, inside the panel (docs/plans/53): "not found" also for what is no longer shared with the user
+  if (notFound) {
+    return (
+      <div className="p-4">
+        <ErrorPage status={404} inline title={`This ${what} is gone`} />
+      </div>
+    )
+  }
   if (status === 'error' && !loaded) {
     return (
-      <div className="flex flex-col items-start gap-2 p-4">
-        <p role="alert" className="text-body text-danger">
-          {error?.message ?? `Could not load the ${what}.`}
-        </p>
-        <Button variant="underline" onClick={refresh}>
-          Try again
-        </Button>
+      <div className="p-4">
+        <ApiErrorPage error={error}>
+          <Button variant="underline" className="self-start" onClick={refresh}>
+            Try again
+          </Button>
+        </ApiErrorPage>
       </div>
     )
   }

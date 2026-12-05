@@ -1,9 +1,7 @@
 /* oxlint-disable react/only-export-components -- test helpers, not app code */
-import { QueryClientProvider } from '@tanstack/react-query'
 import { render, renderHook } from '@testing-library/react'
 import { useState, type ReactNode } from 'react'
 import { createMemoryRouter, Link, RouterProvider, useLocation } from 'react-router'
-import { queryClient } from '../src/lib/query'
 
 /** Shows where the router is, so tests can check redirects; and a link to leave the page */
 function Where() {
@@ -34,11 +32,8 @@ export function Providers({ children, route = '/page' }: { children: ReactNode; 
       { initialEntries: [route] },
     ),
   )
-  return (
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  )
+  // (Map: no query cache around it: docs/plans/51)
+  return <RouterProvider router={router} />
 }
 
 export const renderWithProviders = (ui: ReactNode, route?: string) => render(<Providers route={route}>{ui}</Providers>)

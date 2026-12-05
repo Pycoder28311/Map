@@ -1,3 +1,4 @@
+import { LoadMore, toLoadMore } from '../../crud/LoadMore'
 import type { ReactNode } from 'react'
 import Button from '../buttons/Button'
 import type { ListResult } from '../../../lib/resource/hooks'
@@ -37,11 +38,7 @@ export default function ResourceList<T>({ list, renderItem, keyOf, empty, limit,
           <li key={keyOf(item)}>{renderItem(item)}</li>
         ))}
       </ul>
-      {!limit && list.hasMore && (
-        <Button tone="gray" className="mt-1" onClick={list.loadMore} disabled={list.loadingMore}>
-          {list.loadingMore ? 'Loading…' : 'Load more'}
-        </Button>
-      )}
+      {!limit && <LoadMore list={toLoadMore(list)} className="mt-1" />}
     </>
   )
 }

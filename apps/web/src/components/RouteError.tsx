@@ -1,4 +1,4 @@
-import { isRouteErrorResponse, useRouteError } from 'react-router'
+import { isRouteErrorResponse, useRouteError } from 'react-router-dom'
 import { isApiError } from '../lib/crud/request'
 import { ErrorPage } from './ErrorPage'
 

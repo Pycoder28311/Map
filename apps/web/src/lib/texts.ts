@@ -53,6 +53,15 @@ export const texts = {
     noAccount: 'No account?',
     createOne: 'Create one',
     forgotPassword: 'Forgot your password?',
+    // Map's email code (EMAIL_CODES): a 6-digit code instead of the password, for an existing account
+    withCode: 'Sign in with an email code',
+    usePassword: 'Use the password instead',
+    sendCode: 'Send code',
+    sending: 'Sending…',
+    codeSent: (email: string) => `If an account exists for ${email}, we sent it a 6-digit code.`,
+    code: '6-digit code',
+    newCode: 'Send a new code',
+    signingIn: 'Signing in…',
   },
 
   signUp: {
@@ -142,6 +151,11 @@ export const texts = {
     deleteNeedsRecentSignIn: `For safety, deleting needs a sign-in from the last ${site.session.freshMinutes} minutes. If it fails, sign out and in again.`,
     confirmDelete: 'Delete your account and all its data? This cannot be undone.',
     deleteAccount: 'Delete my account',
+    // Map's: an account made with Google has no password; a reset link sets one (the reset page works while signed in)
+    noPasswordYet: 'You sign in with Google, so this account has no password yet. We can email you a link to set one, then you can also sign in with your email.',
+    emailMeALink: 'Email me a link',
+    linkSent: (email: string) => `Sent to ${email}. The link works for ${site.account.resetLinkMinutes} minutes.`,
+    back: 'Back to your profile',
   },
 
   admin: {
@@ -222,6 +236,9 @@ export const texts = {
       PASSWORD_TOO_LONG: `The password must have at most ${site.account.passwordMax} characters.`,
       PASSWORD_COMPROMISED: 'This password appeared in a data leak. Choose another one.',
       INVALID_TOKEN: 'This link is invalid or has expired.',
+      INVALID_OTP: 'Wrong code. Check it, or send a new one.',
+      OTP_EXPIRED: 'This code has expired. Send a new one.',
+      TOO_MANY_ATTEMPTS: 'Too many wrong codes. Send a new one.',
       TOKEN_EXPIRED: 'This link is invalid or has expired.',
       SESSION_EXPIRED: 'Sign in again (within the last few minutes) to do this.',
       SESSION_NOT_FRESH: `Sign in again (within the last ${site.session.freshMinutes} minutes) to change your passkeys.`,

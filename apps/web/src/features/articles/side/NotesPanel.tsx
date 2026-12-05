@@ -1,7 +1,7 @@
+import { LoadMore, toLoadMore } from '../../../components/crud/LoadMore'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { LuExternalLink, LuLink, LuPlus, LuStickyNote, LuTrash2, LuUnlink } from 'react-icons/lu'
 import Button from '../../../components/ui/buttons/Button'
-import LinkButton from '../../../components/ui/buttons/LinkButton'
 import SearchInput from '../../../components/ui/fields/SearchInput'
 import ResourceDeleteDialog from '../../../components/ui/resource/ResourceDeleteDialog'
 import TreeMenu from '../../../components/ui/tree/TreeMenu'
@@ -172,11 +172,7 @@ export default function NotesPanel({ articleId }: { articleId: string }) {
           {others.status === 'loading' && <p className="px-2 py-1 text-small text-fg-subtle">Loading…</p>}
           {others.status !== 'loading' && rest.length === 0 && !others.hasMore && <p className="px-2 py-1 text-small text-fg-subtle">{query ? 'Nothing found.' : 'No other notes.'}</p>}
         </CardRow>
-        {others.hasMore && (
-          <LinkButton onClick={others.loadMore} className="ms-1 self-start">
-            {others.loadingMore ? 'Loading…' : 'Load more'}
-          </LinkButton>
-        )}
+        <LoadMore list={toLoadMore(others)} className="ms-1 self-start" />
       </div>
       {deleting && <ResourceDeleteDialog resource={notes} item={deleting} onClose={() => setDeleting(null)} />}
     </section>

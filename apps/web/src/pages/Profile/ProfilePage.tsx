@@ -1,12 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { LuLogOut } from 'react-icons/lu'
+import { LuLogOut, LuShieldCheck } from 'react-icons/lu'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../../components/ui/buttons/Button'
+import ButtonLink from '../../components/ui/buttons/ButtonLink'
 import Card from '../../components/ui/Card'
 import ErrorText from '../../components/ui/fields/ErrorText'
 import AvatarEditor from '../../features/profile/AvatarEditor'
-import NameForm from '../../features/profile/NameForm'
-import PasswordForm from '../../features/profile/PasswordForm'
 import PeopleCard from '../../features/follows/PeopleCard'
 import MyCollaborations from '../../features/collaborators/MyCollaborations'
 import ProfileBanner from '../../features/profile/ProfileBanner'
@@ -16,7 +15,7 @@ import { DAY_MONTH_YEAR } from '../../lib/dates'
 // No <main> here: AppLayout provides it
 /**
  * The signed-in user's page (/profile, from the navbar's profile picture): a dark fantasy banner, the
- * picture (camera button: change it) and name over its bottom edge, then cards: the name, the password, the people (followers and
+ * picture (camera button: change it) and name over its bottom edge, then cards: the account (a link to /auth/account), the people (followers and
  * following, find people) and the articles I collaborate on; Sign out (red) at the bottom.
  */
 export default function ProfilePage() {
@@ -36,7 +35,7 @@ export default function ProfilePage() {
   const signOut = async () => {
     setSigningOut(true)
     await authClient.signOut()
-    navigate('/sign-in', { replace: true })
+    navigate('/auth/sign-in', { replace: true })
   }
 
   return (
@@ -65,11 +64,11 @@ export default function ProfilePage() {
         <ErrorText>{avatarError}</ErrorText>
 
         <div className="grid items-start gap-6 md:grid-cols-2">
-          <Section title="Profile" description="The name other people see on what you share.">
-            <NameForm name={user.name} />
-          </Section>
-          <Section title="Password" description="Used to sign in with your email.">
-            <PasswordForm email={user.email} />
+          {/* Every account setting is on the account page (docs/plans/52) */}
+          <Section title="Account" description="Your name, password, passkeys, signed-in devices, security activity, and deleting the account.">
+            <ButtonLink to="/auth/account" icon={LuShieldCheck} className="self-start">
+              Account settings
+            </ButtonLink>
           </Section>
           <Section id="people" title="People" description="Who follows you and who you follow. Only you and your collaborators see these lists.">
             <PeopleCard />

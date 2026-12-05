@@ -2,6 +2,7 @@ import { appConfig } from '../lib/app-config'
 import { authClient, captchaHeaders } from '../lib/auth-client'
 import { useAction } from '../lib/use-action'
 import { Messages } from './Messages'
+import Button from './ui/buttons/Button'
 import { texts } from '../lib/texts'
 
 /**
@@ -29,11 +30,9 @@ export function ResendVerification({
   }
   return (
     <>
-      <p>
-        <button type="button" onClick={onResend} disabled={a.busy || (!!appConfig.turnstileSiteKey && !captchaToken)}>
-          {texts.verifyEmail.sendAgain}
-        </button>
-      </p>
+      <Button variant="underline" onClick={onResend} disabled={a.busy || (!!appConfig.turnstileSiteKey && !captchaToken)}>
+        {texts.verifyEmail.sendAgain}
+      </Button>
       <Messages error={a.error} info={a.info} />
     </>
   )

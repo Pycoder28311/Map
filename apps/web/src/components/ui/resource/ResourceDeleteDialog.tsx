@@ -3,6 +3,7 @@ import { useResourceActions } from '../../../lib/resource/hooks'
 import type { AnyResource } from '../../../resources/types'
 import Button from '../buttons/Button'
 import Modal from '../overlays/Modal'
+import { CrudError } from '../../crud/CrudError'
 
 type Props = {
   resource: AnyResource
@@ -19,7 +20,7 @@ type Props = {
 export default function ResourceDeleteDialog({ resource, item, onClose, onDeleted, onDeleting, onFailed }: Props) {
   const { remove } = useResourceActions(resource)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const confirm = async () => {
     setBusy(true)
@@ -30,7 +31,7 @@ export default function ResourceDeleteDialog({ resource, item, onClose, onDelete
       onDeleted?.()
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not delete.')
+      setError(e)
       setBusy(false)
       onFailed?.()
     }
@@ -54,11 +55,8 @@ export default function ResourceDeleteDialog({ resource, item, onClose, onDelete
       }
     >
       <p className="text-body">Delete "{item.title || resource.ui.untitled}" for good? This can't be undone.</p>
-      {error && (
-        <p role="alert" className="mt-2 text-small text-danger">
-          {error}
-        </p>
-      )}
+      {/* BackendFormat's message by error code (HAS_RELATED_ITEMS, a lost connection…) */}
+      <CrudError error={error} />
     </Modal>
   )
 }

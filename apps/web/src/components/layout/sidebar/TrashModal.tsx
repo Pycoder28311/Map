@@ -7,16 +7,16 @@ import { deleteLayout, fromRow, restoreLayout, type SavedLayout } from '../../..
 import { useResourceActions } from '../../../lib/resource/hooks'
 import { emptyTrashSections, type TrashedItem, type useTrashedItems } from '../../../lib/resource/trash'
 import type { AnyResource } from '../../../resources/types'
-import ResourceDeleteDialog from '../../ui/resource/ResourceDeleteDialog'
+import { ConfirmDelete } from '../../crud/ConfirmDelete'
 import Button from '../../ui/buttons/Button'
 import IconButton from '../../ui/buttons/IconButton'
 import Modal from '../../ui/overlays/Modal'
 
 const ROW = 'flex items-center gap-2 rounded-(--btn-radius) px-2 py-1.5 hover-fill'
 
-/** A resource's item in the Trash (a note): restore it, or delete it for good (the parent asks first) */
-function ResourceTrashRow({ resource, item, onDelete }: { resource: AnyResource; item: TrashedItem; onDelete: () => void }) {
-  const { restore } = useResourceActions(resource)
+/** A resource's item in the Trash (a note): restore it, or delete it for good (ConfirmDelete asks first, in the row: docs/plans/53) */
+function ResourceTrashRow({ resource, item }: { resource: AnyResource; item: TrashedItem }) {
+  const { restore, remove } = useResourceActions(resource)
   const [error, setError] = useState<string | null>(null)
   const Icon = resource.ui.icon
   const title = resource.ui.row.title(item)
@@ -32,7 +32,7 @@ function ResourceTrashRow({ resource, item, onDelete }: { resource: AnyResource;
           restore(item.id).catch((e) => setError(e instanceof Error ? e.message : 'Could not restore it.'))
         }}
       />
-      <IconButton icon={LuTrash2} label={`Delete ${title} for good`} className="text-danger" onClick={onDelete} />
+      <ConfirmDelete remove={{ mutateAsync: remove }} id={item.id} label={title} icon={LuTrash2} buttonLabel={`Delete ${title} for good`} />
       {error && (
         <p role="alert" className="basis-full ps-8 text-small text-danger">
           {error}
@@ -54,7 +54,6 @@ export default function TrashModal({ trashed, onClose }: { trashed: ReturnType<t
   const total = trashed.total
   const [layoutError, setLayoutError] = useState<string | null>(null)
   const [deletingLayout, setDeletingLayout] = useState<SavedLayout | null>(null)
-  const [deletingItem, setDeletingItem] = useState<{ resource: AnyResource; item: TrashedItem } | null>(null)
   const [emptying, setEmptying] = useState(false)
   const [emptyBusy, setEmptyBusy] = useState(false)
   const [emptyError, setEmptyError] = useState<string | null>(null)
@@ -107,7 +106,7 @@ export default function TrashModal({ trashed, onClose }: { trashed: ReturnType<t
             })}
             {sections.flatMap(({ resource, items }) =>
               items.map((item) => (
-                <ResourceTrashRow key={`${resource.name}:${item.id}`} resource={resource} item={item} onDelete={() => setDeletingItem({ resource, item })} />
+                <ResourceTrashRow key={`${resource.name}:${item.id}`} resource={resource} item={item}/>
               )),
             )}
           </ul>
@@ -151,13 +150,6 @@ export default function TrashModal({ trashed, onClose }: { trashed: ReturnType<t
         </Modal>
       )}
 
-      {deletingItem && (
-        <ResourceDeleteDialog
-          resource={deletingItem.resource}
-          item={{ id: deletingItem.item.id, title: deletingItem.resource.ui.row.title(deletingItem.item) }}
-          onClose={() => setDeletingItem(null)}
-        />
-      )}
       {emptying && (
         <Modal
           open

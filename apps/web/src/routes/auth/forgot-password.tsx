@@ -1,14 +1,18 @@
 import { emailSchema } from '@backendformat/shared'
 import { useCallback, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import AuthLayout from '../../components/layout/AuthLayout'
 import { Messages } from '../../components/Messages'
 import { Turnstile } from '../../components/Turnstile'
+import Button from '../../components/ui/buttons/Button'
+import TextField from '../../components/ui/fields/TextField'
+import HoverLink from '../../components/ui/links/HoverLink'
 import { appConfig as config } from '../../lib/app-config'
 import { authClient, captchaHeaders } from '../../lib/auth-client'
-import { useAction } from '../../lib/use-action'
 import { texts } from '../../lib/texts'
+import { appUrl } from '../../lib/urls'
+import { useAction } from '../../lib/use-action'
 
-/** /auth/forgot-password — emails a reset link (only when email is configured) */
+/** /auth/forgot-password — BackendFormat's (docs/plans/52): emails a reset link (only when email is configured) */
 export default function ForgotPassword() {
   const a = useAction()
   const [sent, setSent] = useState(false)
@@ -18,13 +22,10 @@ export default function ForgotPassword() {
 
   if (!config.email)
     return (
-      <main>
-        <h1>{texts.forgotPassword.title}</h1>
-        <p>{texts.forgotPassword.unavailable}</p>
-        <p>
-          <Link to="/auth/sign-in">{texts.common.backToSignIn}</Link>
-        </p>
-      </main>
+      <AuthLayout title={texts.forgotPassword.title}>
+        <p className="text-body text-fg-muted">{texts.forgotPassword.unavailable}</p>
+        <HoverLink to="/auth/sign-in">{texts.common.backToSignIn}</HoverLink>
+      </AuthLayout>
     )
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -34,7 +35,8 @@ export default function ForgotPassword() {
     const err = await a.run(() =>
       authClient.requestPasswordReset({
         email: parsed.data,
-        redirectTo: '/auth/reset-password', // the emailed link opens this page with ?token=…
+        // the emailed link opens this page with ?token=… (on the desktop: the website's, email links open in the browser)
+        redirectTo: appUrl('/auth/reset-password'),
         fetchOptions: captchaHeaders(token),
       }),
     )
@@ -43,33 +45,21 @@ export default function ForgotPassword() {
   }
 
   return (
-    <main>
-      <p>
-        <Link to="/">{texts.common.home}</Link>
-      </p>
-      <h1>{texts.forgotPassword.title}</h1>
+    <AuthLayout title={texts.forgotPassword.title}>
       {sent ? (
         // The same answer whether or not the account exists, so nobody can test which emails are registered
-        <p>{texts.forgotPassword.sent}</p>
+        <p className="text-body text-fg-muted">{texts.forgotPassword.sent}</p>
       ) : (
-        <form onSubmit={onSubmit}>
-          <p>
-            <label>
-              {texts.common.email} <input name="email" type="email" autoComplete="email" required />
-            </label>
-          </p>
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+          <TextField label={texts.common.email} name="email" type="email" autoComplete="email" required />
           <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
-          <p>
-            <button type="submit" disabled={a.busy || (!!config.turnstileSiteKey && !token)}>
-              {texts.forgotPassword.submit}
-            </button>
-          </p>
+          <Messages error={a.error} />
+          <Button type="submit" disabled={a.busy || (!!config.turnstileSiteKey && !token)}>
+            {texts.forgotPassword.submit}
+          </Button>
         </form>
       )}
-      <Messages error={a.error} />
-      <p>
-        <Link to="/auth/sign-in">{texts.common.backToSignIn}</Link>
-      </p>
-    </main>
+      <HoverLink to="/auth/sign-in">{texts.common.backToSignIn}</HoverLink>
+    </AuthLayout>
   )
 }

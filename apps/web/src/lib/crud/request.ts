@@ -2,18 +2,10 @@
 // session cookie goes along (credentials: 'include'; JavaScript never sees it), errors become
 // ApiError with the server's { code, message }.
 
-export class ApiError extends Error {
-  constructor(
-    /** HTTP status (0 = the request never reached the server) */
-    public status: number,
-    /** The server's error code, e.g. VALIDATION_ERROR, NOT_FOUND, ADMIN_REAUTH_REQUIRED */
-    public code: string,
-    message: string,
-  ) {
-    super(message)
-    this.name = 'ApiError'
-  }
-}
+// Map (docs/plans/53): one ApiError for the whole app, Map's (lib/api/client.ts: the same status, code and message, plus the
+// details of a 400 or a 409), so BackendFormat's error helpers (errors.ts, CrudError, ErrorPage) read Map's requests' errors too
+import { ApiError } from '../api/client'
+export { ApiError }
 
 export const isApiError = (err: unknown): err is ApiError => err instanceof ApiError
 

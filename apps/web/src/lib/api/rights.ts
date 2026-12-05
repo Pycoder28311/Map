@@ -2,9 +2,12 @@ import type { Collaborator, Right, RightsApply, Role, ShareableName, Sharing } f
 import { request } from './client'
 import { toQuery } from './resource'
 
-/** A row's creator and collaborators (its creator or one of its collaborators asks), the creator first */
+/**
+ * A row's creator and collaborators (its creator or one of its collaborators asks), the creator first. The answer is a list in
+ * BackendFormat's shape (`{ items, nextCursor }`, docs/plans/50), always one page
+ */
 export const listRights = (objectType: ShareableName, objectId: string) =>
-  request<Collaborator[]>(`/api/object-rights${toQuery({ objectType, objectId })}`)
+  request<{ items: Collaborator[] }>(`/api/object-rights${toQuery({ objectType, objectId })}`).then((page) => page.items)
 
 /** The creator changes a collaborator's role */
 export const updateRight = (id: string, role: Role) => request<Right>(`/api/object-rights/${id}`, { method: 'PATCH', json: { role } })

@@ -1,7 +1,7 @@
 // CRUD errors → what the user reads. Only the server's own `message` (never internals) or a fixed
 // text is shown. 401 and "sign in again with a passkey" are handled by useCrudErrorHandler.
 import { useCallback } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { markAdminReauthRequired } from '../admin-status'
 import { useSession } from '../auth-client'
 import { safeNext } from '../next'

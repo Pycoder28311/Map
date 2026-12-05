@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { Link, Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAdminStatus } from '../lib/admin-status'
 import { appConfig } from '../lib/app-config'
 import { useSession } from '../lib/auth-client'

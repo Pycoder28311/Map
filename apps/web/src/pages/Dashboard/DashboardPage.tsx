@@ -35,7 +35,7 @@ export default function DashboardPage() {
 
     const signOut = async () => {
         await authClient.signOut()
-        navigate('/sign-in', { replace: true })
+        navigate('/auth/sign-in', { replace: true })
     }
 
     return (

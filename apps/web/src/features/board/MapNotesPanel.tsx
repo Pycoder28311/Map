@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LuExternalLink, LuLink, LuStickyNote, LuUnlink } from 'react-icons/lu'
-import LinkButton from '../../components/ui/buttons/LinkButton'
+import { LoadMore, toLoadMore } from '../../components/crud/LoadMore'
 import SearchInput from '../../components/ui/fields/SearchInput'
 import TreeMenu from '../../components/ui/tree/TreeMenu'
 import type { TreeMenuGroup } from '../../components/ui/tree/types'
@@ -115,7 +115,7 @@ export default function MapNotesPanel({ mapId, onClose }: { mapId: string; onClo
             {rest.length === 0 && <li className={`p-4 text-body text-fg-muted ${FLOAT}`}>{others.status === 'loading' ? 'Loading…' : `No other note matches “${query.trim()}”.`}</li>}
             {others.hasMore && (
               <li>
-                <LinkButton onClick={others.loadMore}>{others.loadingMore ? 'Loading…' : 'Load more'}</LinkButton>
+                <LoadMore list={toLoadMore(others)} />
               </li>
             )}
           </>

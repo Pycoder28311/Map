@@ -1,3 +1,4 @@
+import { safeHref } from './safe-url'
 import { SITE_URL } from '../config'
 import { isDesktop } from './platform'
 
@@ -11,5 +12,14 @@ export const appUrl = (path: string) => `${isDesktop ? SITE_URL : window.locatio
 /** "https://" in front of an address typed without a scheme */
 export const withScheme = (url: string) => (/^[a-z][a-z0-9+.-]*:/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`)
 
-/** Opens an outside address in a new tab, which cannot reach back to this page */
-export const openInNewTab = (url: string) => void window.open(url, '_blank', 'noopener,noreferrer')
+/**
+ * Opens an address a person wrote (a link in an article, a profile's links) in a new tab, which cannot reach back to this page. Only
+ * what SafeLink would make a link (BackendFormat's safeHref, docs/plans/53): http(s) and this site's paths; `javascript:`, `data:`
+ * and the like open nothing. Answers whether it opened
+ */
+export function openInNewTab(url: string): boolean {
+  const target = safeHref(url)
+  if (!target) return false
+  window.open(target.kind === 'external' ? target.href : target.path, '_blank', 'noopener,noreferrer')
+  return true
+}

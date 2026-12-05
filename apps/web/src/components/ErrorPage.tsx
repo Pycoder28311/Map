@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router-dom'
+import Card from './ui/Card'
+import Button from './ui/buttons/Button'
+import ButtonLink from './ui/buttons/ButtonLink'
 import { errorPageContent } from '../lib/error-page'
 import { safeNext } from '../lib/next'
 import { texts } from '../lib/texts'
@@ -28,33 +31,40 @@ export function ErrorPage({ status = 500, title, message, children, inline = fal
   const Heading = inline ? 'h2' : 'h1'
   const body = (
     <>
-      <Heading>{title ?? content.title}</Heading>
-      <p>{message ?? content.message}</p>
-      {status > 0 && <p aria-hidden="true">{texts.common.errorCode(status)}</p>}
-      <p>
-        {content.signIn && (
-          <>
-            <Link to={`/auth/sign-in?next=${encodeURIComponent(here)}`}>{texts.common.signIn}</Link>{' '}
-          </>
-        )}
-        {content.retry && (
-          <>
-            <button type="button" onClick={() => window.location.reload()}>
-              {texts.common.tryAgain}
-            </button>{' '}
-          </>
-        )}
+      <Heading className={inline ? 'text-heading font-semibold' : 'text-3xl font-semibold tracking-tight'}>{title ?? content.title}</Heading>
+      <p className="text-body text-fg-muted">{message ?? content.message}</p>
+      {status > 0 && (
+        <p aria-hidden="true" className="text-small text-fg-subtle">
+          {texts.common.errorCode(status)}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2 pt-2">
+        {content.signIn && <ButtonLink to={`/auth/sign-in?next=${encodeURIComponent(here)}`}>{texts.common.signIn}</ButtonLink>}
+        {content.retry && <Button onClick={() => window.location.reload()}>{texts.common.tryAgain}</Button>}
         {window.history.length > 1 && (
-          <>
-            <button type="button" onClick={() => navigate(-1)}>
-              {texts.common.goBack}
-            </button>{' '}
-          </>
+          <Button variant="underline" onClick={() => navigate(-1)}>
+            {texts.common.goBack}
+          </Button>
         )}
-        <Link to="/">{texts.common.home}</Link>
-      </p>
+        <ButtonLink variant="underline" to="/">
+          {texts.common.home}
+        </ButtonLink>
+      </div>
       {children}
     </>
   )
-  return inline ? <section role="alert">{body}</section> : <main>{body}</main>
+  // Map's look (docs/plans/53): a card, centred on a whole page; inside another page, the card alone
+  return inline ? (
+    <section role="alert">
+      <Card variant="white" className="flex flex-col gap-2 p-6">
+        {body}
+      </Card>
+    </section>
+  ) : (
+    <main className="mx-auto flex w-full max-w-[28rem] flex-col px-4 py-16">
+      <Card variant="white" className="flex flex-col gap-2 p-6">
+        {body}
+      </Card>
+    </main>
+  )
 }

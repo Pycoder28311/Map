@@ -22,8 +22,8 @@ export default function HomePage() {
       </ButtonLink>
 
       <div className="flex gap-2">
-        <ButtonLink to="/sign-in">Sign in</ButtonLink>
-        <ButtonLink variant="underline" to="/sign-up">
+        <ButtonLink to="/auth/sign-in">Sign in</ButtonLink>
+        <ButtonLink variant="underline" to="/auth/sign-up">
           Sign up
         </ButtonLink>
       </div>

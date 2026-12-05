@@ -75,7 +75,7 @@ function ProfileMenu({ user, onClose }: { user: { id: string; name: string; emai
     setSigningOut(true)
     await authClient.signOut()
     onClose()
-    navigate('/sign-in', { replace: true })
+    navigate('/auth/sign-in', { replace: true })
   }
 
   return (

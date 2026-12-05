@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom'
 import { authClient } from '../../lib/auth-client'
 import { ResourcesProvider } from '../../lib/resource/ResourcesProvider'
 import LegacyIds from '../../features/legacy/LegacyIds'
+import SignOutOnUnauthorized from '../../features/auth/SignOutOnUnauthorized'
 import { FocusModeProvider, useFocusMode } from '../../features/focus/FocusMode'
 import ShareMode from '../../features/share/ShareMode'
 import PageDropZones from '../../features/workspace/PageDropZones'
@@ -28,6 +29,8 @@ export default function AppLayout() {
         <LegacyIds userId={session?.user.id}>
         <ResourcesProvider userId={session?.user.id}>
             <WorkspaceProvider panels={PANELS}>
+                {/* A 401 from the API: the session ended on the server, so sign out here too */}
+                <SignOutOnUnauthorized />
                 {/* What's opened, for the Dashboard's Recent column */}
                 <RecordRecent />
                 {/* The navbar's Share: the screen dims except what can be shared */}

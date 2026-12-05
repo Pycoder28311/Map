@@ -1,6 +1,7 @@
 // The generic error page, by HTTP status. One table for every error the site shows
 // as a whole page: an address that doesn't exist, no permission, a failed load, a crash.
-import { isApiError } from './crud/request'
+// (Map's API errors: lib/api/client.ts, docs/plans/51)
+import { ApiError } from './api/client'
 import { texts } from './texts'
 
 export type ErrorPageContent = {
@@ -33,4 +34,4 @@ export function errorPageContent(status: number): ErrorPageContent {
 }
 
 /** The status to show for any error (an API error's own status, else 500) */
-export const statusOf = (error: unknown): number => (isApiError(error) ? error.status : 500)
+export const statusOf = (error: unknown): number => (error instanceof ApiError ? error.status : 500)

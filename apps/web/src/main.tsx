@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import '@fontsource-variable/inter'
 // The Panel button's font (the floating Create button, styles/buttons.css)
 import '@fontsource/jacquard-24'
@@ -7,6 +7,7 @@ import '@fontsource/jacquard-24'
 import '@fontsource/pixelify-sans/500.css'
 import { AppProvider } from './context/AppContext'
 import './index.css'
+import { RouteError } from './components/RouteError'
 import AppRoutes from './routes'
 import { applyRockEdge } from './components/ui/buttons/rockEdge'
 import { installNumberScrub } from './components/ui/fields/numberScrub'
@@ -17,10 +18,12 @@ applyTheme()
 applyRockEdge()
 installNumberScrub()
 
+// A data router (docs/plans/53): one route holds the app's <Routes>, and its errorElement is BackendFormat's error page for any page
+// that crashes while rendering (details to the console only)
+const router = createBrowserRouter([{ path: '*', element: <AppRoutes />, errorElement: <RouteError /> }])
+
 createRoot(document.getElementById('root')!).render(
   <AppProvider>
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <RouterProvider router={router} />
   </AppProvider>,
 )

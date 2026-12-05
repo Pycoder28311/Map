@@ -126,7 +126,6 @@ project), 1 project, 2 folders, 1 map and 1 article; another user has 20 notes. 
 
 | Request | Status | Rows read | Rows written | Queries |
 |---|---|---|---|---|
-| Request | Status | Rows read | Rows written | Queries |
 | **Signed-in user** (session from the cookie copy) | | | | |
 | GET /api/notes (first page, 20) | 200 | 21 | 0 | 1 |
 | GET /api/notes?projectId=… (a project page) | 200 | 16 | 0 | 1 |
@@ -165,3 +164,29 @@ project), 1 project, 2 folders, 1 map and 1 article; another user has 20 notes. 
 | GET /api/comments?articleId= | 200 | 4 | 0 | 2 |
 | GET /api/explore (first page) | 200 | 3 | 0 | 1 |
 | GET /api/users/lookup | 404 | 0 | 0 | 1 |
+
+## Page opens (docs/plans/53)
+
+What each main screen asks for when it is loaded in full (a reload or a link from outside; moving inside the app asks for less:
+the sidebar's lists and the session stay in memory). Counted by `apps/web/e2e/map.e2e.ts` in a real browser (it prints this
+table); the rows read come from the per-request table above and BackendFormat's tables (a list page reads its rows + 1).
+
+| Screen (full load) | Requests | Rows read (about) | What it asks for |
+|---|---|---|---|
+| Dashboard | 9 | ≤ 57 | session, invitations badge, layouts, the five sidebar lists (10 each), a picture |
+| An article (owner) | 12 | ≤ 67 | the same 8 + the article (1), its people (5), its comments (≈ 4), a picture |
+| An article (shared, reader) | 12 | ≤ 68 | as the owner's; the article's read also checks the reader's right (+1) |
+| A map | 10 | ≤ 58 | the same 8 + the map (1) and its file (1; the bytes are in R2) |
+| A note | 9 | ≤ 57 | the same 8 + the note (1) |
+
+- **The session costs 0 rows** on almost every request: Better Auth's cookie copy (`get-session`, 2 rows at most once every 30 s).
+- **The five sidebar lists are most of it** (projects, notes, folders, articles, maps: ≤ 11 rows each, by index). They are read
+  once per full load; opening another item inside the app reads only that item.
+- **Pictures** (`/api/files/…`) read no D1 rows: the address is the R2 key, and the Cache API answers repeats.
+
+**Before (main, the old `backend/`)**: not measured. The old Worker had no cost counter (`measuredD1` came with BackendFormat), and
+measuring it now would mean running the old stack on its old database. What is known from its plans (34, 37, 38): it also cached
+the session in a cookie (5 minutes), read an item by primary key (1 row; 2 for a shared one), and loaded the same sidebar lists,
+so a full load was of the same order. What changed in the move is measured above per request (`request-costs.test.ts`): every
+list reads by index and never the table, and an unchanged save writes nothing.
+
