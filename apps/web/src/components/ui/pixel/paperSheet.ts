@@ -1,7 +1,7 @@
 import { COLOUR_STYLES } from '../../../styles/colourStyles'
 import { darker, isDark, mix } from '../fields/colour'
 // A sheet of old parchment drawn in pixels: its colours, its worn outline with a dog-ear (a CSS clip-path), the dog-ear's back and a few stains.
-// The Dashboard's note input (QuickCreate, tall) and an article's Info box (InfoBox). Pure.
+// The Dashboard's note input (QuickCreate, tall), its note cards (cardFaces) and an article's Info box (InfoBox). Pure.
 
 /** The note's sheet in a colour (the app's: brown_paper): its border, fold, lines and words follow it */
 export function noteSheet(bg: string = COLOUR_STYLES.brown_paper) {
@@ -23,6 +23,19 @@ export function noteSheet(bg: string = COLOUR_STYLES.brown_paper) {
 }
 
 export type NoteSheet = ReturnType<typeof noteSheet>
+
+/** The words' and lines' colours on a sheet, as the variables to set on it */
+export const sheetInk = (sheet: NoteSheet) =>
+  ({
+    '--fg': sheet.fg,
+    '--fg-subtle': sheet.subtle,
+    '--fg-muted': sheet.muted,
+    '--line': sheet.line,
+    '--color-fg': sheet.fg,
+    '--color-fg-subtle': sheet.subtle,
+    '--color-fg-muted': sheet.muted,
+    '--color-line': sheet.line,
+  }) as Record<string, string>
 
 type Sheet = {
   /** its pixel (px): the outline goes in steps of this */

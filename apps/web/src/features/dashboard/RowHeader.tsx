@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import { ExpandIcon, MoreIcon, EditIcon, AddIcon } from '../../components/ui/icons/icons'
+import { useState, useId, type CSSProperties } from 'react'
+import { ExpandIcon, AddIcon, EditIcon, MoreIcon } from '../../components/ui/icons/icons'
 import ExtendMenu, { type ExtendMenuItem } from '../../components/ui/overlays/ExtendMenu'
 import { SORT_LABEL, type CardSort } from './sortByDate'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
+import IconOutline from '../../components/ui/icons/IconOutline'
 
 type SortChoice = CardSort | 'manual'
 const SORTS: ExtendMenuItem<SortChoice>[] = (Object.keys(SORT_LABEL) as CardSort[]).map((value) => ({ value, label: SORT_LABEL[value] }))
@@ -28,11 +29,12 @@ type Props = {
 
 /**
  * A Dashboard row's header: its name on the left (a project's opens it on a click; the ✎ on its right, on hover, renames it in place), Sort by (an Underline button; it extends:
- * ExtendMenu grows to show its options) and a green "Add +" on the right that makes an item in the row (a menu of kinds), as big as a
+ * ExtendMenu grows to show its options) and a green "Add +" on the right that makes an item in the row (a menu of kinds, popping up under it), as big as a
  * sidebar row.
  */
 export default function RowHeader({ name, reflowId, onRename, onOpen, sort, onSort, sortByLabel, create }: Props) {
   const [only] = create.kinds
+  const outlineId = `${useId()}outline`
   const [editing, setEditing] = useState(false)
   return (
     <div data-reflow={reflowId} className="flex items-center justify-between gap-3">
@@ -55,16 +57,16 @@ export default function RowHeader({ name, reflowId, onRename, onOpen, sort, onSo
               if (next && next !== name) onRename(next)
               setEditing(false)
             }}
-            className="min-w-0 flex-1 rounded-(--corner-sm) bg-transparent text-[36px] font-(family-name:--font-pixel) font-medium tracking-wide outline-2 outline-accent [field-sizing:content]"
+            className="min-w-0 flex-1 rounded-(--corner-sm) bg-transparent text-[36px] font-medium tracking-wide [text-shadow:2px_2px_0_#000] outline-2 outline-accent [field-sizing:content]"
           />
         ) : (
           <>
             {onOpen ? (
-              <button type="button" onClick={onOpen} title={`Open ${name}`} className="min-w-0 cursor-pointer truncate rounded-(--corner-sm) text-start text-[36px] font-(family-name:--font-pixel) font-medium tracking-wide focus-visible:outline-2 focus-visible:outline-accent">
+              <button type="button" onClick={onOpen} title={`Open ${name}`} className="min-w-0 cursor-pointer truncate rounded-(--corner-sm) text-start text-[36px] font-medium tracking-wide [text-shadow:2px_2px_0_#000] focus-visible:outline-2 focus-visible:outline-accent">
                 {name}
               </button>
             ) : (
-              <h2 className="min-w-0 truncate text-[36px] font-(family-name:--font-pixel) font-medium tracking-wide">{name}</h2>
+              <h2 className="min-w-0 truncate text-[36px] font-medium tracking-wide [text-shadow:2px_2px_0_#000]">{name}</h2>
             )}
             {/* On the name's right, on hover: ✎ renames it in place; ⋯ has no menu yet */}
             {onRename && (
@@ -74,20 +76,21 @@ export default function RowHeader({ name, reflowId, onRename, onOpen, sort, onSo
                   label={`Rename ${name}`}
                   bigIcon
                   onClick={() => setEditing(true)}
-                  className="ms-2 shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
+                  className="ui-title-tool ms-2 shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
                 />
                 <IconButton
                   icon={MoreIcon}
                   label={`More for ${name}`}
                   bigIcon
-                  className="shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
+                  className="ui-title-tool shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
                 />
               </>
             )}
           </>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-base">
+      <div className="ui-plain-font flex shrink-0 items-center gap-lg" style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
+        <IconOutline id={outlineId} />
         <ExtendMenu
           variant="underline"
           label={`Sort ${name}`}

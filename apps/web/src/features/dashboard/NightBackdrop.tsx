@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import sky from '../../assets/dashboard-sky.jpg'
 import DeskProps, { type DeskPropsSet } from './DeskProps'
-import { BACKDROP, horizonStyle, LOOK, SKY_DIM, SKY_FADE_FROM, SKY_RATIO, woodStyle } from './nightBackdrop'
+import { horizonStyle, SKY_DIM, SKY_FADE_FROM, SKY_RATIO } from './nightBackdrop'
+import { textureStyle, useTexture } from './textures'
 
 /**
  * The Dashboard's background in the dark theme (nightBackdrop.ts): the night sky over the distant castle across the top of the page, as
- * wide as the page and a little darkened, ending at a dark horizon of hills and trees; below it a dark wooden table, equally light
- * all the way down, a few things lying on it in the margins (DeskProps, with LOOK 'desk').
+ * wide as the page and a little darkened, ending at a dark horizon of hills and trees; below it the picked texture pack
+ * (textures.ts: wood, stone…), equally light all the way down, a few things lying on it in the margins (DeskProps).
  * It fills its parent (the page, `relative`)
  * behind the content, which follows it in the page; the light theme keeps its plain background. Also behind an article's page (ArticlePanel),
  * darker, with no sky and nothing on the desk.
@@ -26,13 +27,14 @@ export default function NightBackdrop({
   /** the picture across the top (default: the Dashboard's; a project's page has its own) */
   skyImage?: string
 }) {
-  const wood = useMemo(() => woodStyle(), [])
-  const horizon = useMemo(() => horizonStyle(), [])
+  const texture = useTexture()
+  const surface = useMemo(() => textureStyle(texture), [texture])
+  const horizon = useMemo(() => horizonStyle(texture.base), [texture])
   const fade = `linear-gradient(to bottom, black ${SKY_FADE_FROM * 100}%, transparent 100%)`
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block" style={{ backgroundColor: BACKDROP.base }}>
-      {/* The wooden table, under the sky */}
-      <div className="absolute inset-0" style={wood} />
+    <div aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block" style={{ backgroundColor: texture.base }}>
+      {/* The table (the picked texture pack), under the sky */}
+      <div className="absolute inset-0" style={surface} />
       {/* The sky, ending at the horizon: the hills' silhouette lies over its fading foot, solid below into the table */}
       {withSky && (
         <div className="absolute inset-x-0 top-0" style={{ aspectRatio: String(SKY_RATIO) }}>
@@ -45,15 +47,15 @@ export default function NightBackdrop({
             }}
           />
           <div className="absolute inset-x-0" style={{ ...horizon, top: `${SKY_FADE_FROM * 100 - 4}%` }} />
-          {/* Under the hills, down to the sky's foot: the table's colour, easing into the wood below */}
+          {/* Under the hills, down to the sky's foot: the table's colour, easing into the texture below */}
           <div
             className="absolute inset-x-0 bottom-0"
-            style={{ top: `calc(${SKY_FADE_FROM * 100 - 4}% + ${horizon.height})`, backgroundImage: `linear-gradient(${BACKDROP.base}, ${BACKDROP.base} 40%, transparent)` }}
+            style={{ top: `calc(${SKY_FADE_FROM * 100 - 4}% + ${horizon.height})`, backgroundImage: `linear-gradient(${texture.base}, ${texture.base} 40%, transparent)` }}
           />
         </div>
       )}
-      {/* The things on the desk, in the margins (LOOK 'desk') */}
-      {LOOK === 'desk' && props && <DeskProps set={props} />}
+      {/* The things on the desk, in the margins */}
+      {props && <DeskProps set={props} />}
       {dim > 0 && <div className="absolute inset-0" style={{ backgroundColor: `rgb(0 0 0 / ${dim})` }} />}
     </div>
   )

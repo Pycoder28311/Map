@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/react'
-import { dogEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, type NoteSheet } from '../../components/ui/pixel/paperSheet'
+import { dogEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk } from '../../components/ui/pixel/paperSheet'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import Button from '../../components/ui/buttons/Button'
 import RichTextToolbar from '../../components/ui/editors/RichTextToolbar'
@@ -59,19 +59,6 @@ const TOOL_SIZE = '[&_[role=toolbar]]:gap-0 [&_button]:aspect-auto [&_button]:h-
 const CREATE_LOOK =
   '[--btn-font:var(--font-pixel)] [--btn-font-size:20px] [--btn-line-height:20px] [--btn-font-weight:700] [--btn-letter-spacing:0.5px] [--btn-underline-thickness:0px] [--btn-hover-text:var(--fg)] [--btn-text:var(--fg-muted)] ' +
   '[-webkit-font-smoothing:none] !transition-[translate,color] enabled:hover:-translate-y-0.5'
-
-/** The words' and lines' colours inside the tall box */
-const inkOf = (sheet: NoteSheet) =>
-  ({
-    '--fg': sheet.fg,
-    '--fg-subtle': sheet.subtle,
-    '--fg-muted': sheet.muted,
-    '--line': sheet.line,
-    '--color-fg': sheet.fg,
-    '--color-fg-subtle': sheet.subtle,
-    '--color-fg-muted': sheet.muted,
-    '--color-line': sheet.line,
-  }) as Record<string, string>
 
 /** `tall`: notes only (no Note / Article choice), its text area three lines tall, folded or not, and its bottom bar (format
  *  buttons, Create) always shown as a second row; a sheet of parchment with square corners, the top right one folded over, as on the Dashboard over its big buttons; else one line, and the bar only while open */
@@ -241,7 +228,7 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
                 ['--input-bg' as string]: TALL.bg,
                 ['--input-bg-now' as string]: TALL.bg,
                 ['--row-border-width' as string]: '0px',
-                ...inkOf(TALL),
+                ...sheetInk(TALL),
                 // dark paper: the Text size menu's list opens dark too, so its pale words read
                 colorScheme: TALL.dark ? 'dark' : 'light',
               } as CSSProperties)

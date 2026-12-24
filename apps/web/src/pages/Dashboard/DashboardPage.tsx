@@ -6,6 +6,7 @@ import NightBackdrop from '../../features/dashboard/NightBackdrop'
 import { STONE_PIXEL } from '../../features/dashboard/stoneButton'
 import DashboardSections from '../../features/dashboard/DashboardSections'
 import SkyHeader from '../../features/dashboard/SkyHeader'
+import TexturePicker from '../../features/dashboard/TexturePicker'
 import TypedTitle from '../../features/dashboard/TypedTitle'
 import QuickCreate from '../../features/notes/QuickCreate'
 import { authClient } from '../../lib/auth-client'
@@ -38,7 +39,7 @@ export default function DashboardPage() {
         <div className="relative min-h-full">
             {/* The pixel-art dusk behind it all (dark theme), under a dark overlay */}
             <NightBackdrop dim={0.35} sky={false} />
-            {/* The sky picture and its wooden border, with the greeting, the input and the Create buttons on it */}
+            {/* The sky picture and its border, with the greeting, the input and the Create buttons on it */}
             <SkyHeader dim={0.35}>
                 <div className="mx-auto max-w-[65rem] px-4 pt-40 pb-12">
                     {/* The input and the Create buttons share one narrower width, centred over the sections */}
@@ -64,6 +65,8 @@ export default function DashboardPage() {
             </SkyHeader>
             {/* 48px under the border (pt-12) */}
             <div className="relative mx-auto flex max-w-[65rem] flex-col gap-12 px-4 pt-12 pb-24">
+                {/* The background's texture packs, in the gap under the border (it moves nothing) */}
+                <TexturePicker className="absolute top-2 right-4" />
                 <DashboardSections />
 
                 <footer className="flex items-center justify-between gap-4 border-t border-line pt-4">

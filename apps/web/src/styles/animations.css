@@ -311,9 +311,9 @@
   /* the dot of the i: thrown up, falls back, one small bounce */
   @keyframes dot-hop {
     0% { translate: 0 0; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
-    40% { translate: 0 -12px; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+    40% { translate: 0 -6px; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
     75% { translate: 0 0; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
-    87% { translate: 0 -2px; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+    87% { translate: 0 -1px; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
     100% { translate: 0 0; }
   }
 

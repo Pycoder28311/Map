@@ -1,9 +1,10 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { NoImageIcon } from '../../../components/ui/icons/icons'
 import ButtonLook from '../../../components/ui/buttons/ButtonLook'
+import { dogEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk } from '../../../components/ui/pixel/paperSheet'
 import type { AnyResource } from '../../../resources/types'
 import type { Entry } from '../../../lib/resource/reorder'
-import { CARD_SIZE, cardOf } from './cardStyles'
+import { CARD_SIZE } from './cardStyles'
 import { BOOK, BOOK_FRAME, BOOK_SIZE, BOOK_TITLE, bookAt } from './book'
 import BookArt from './BookArt'
 import PixelRects from './PixelRects'
@@ -22,6 +23,18 @@ function firstImage(item: CardItem): string | null {
   return /<img\b[^>]*\bsrc="([^"]+)"/i.exec(html)?.[1] ?? infobox?.image ?? infobox?.banner ?? null
 }
 
+/** A plain card's sheet: the take-a-note box's (features/notes/QuickCreate.tsx), in its pixels, worn edge, dog-ear and colours */
+const PX = 2
+const FOLD = 8 * PX
+const SHEET = noteSheet()
+const SHEET_LOOK = {
+  clipPath: paperOutline({ px: PX, fold: FOLD, seed: 11, across: 24, down: 24 }),
+  backgroundColor: SHEET.bg,
+  backgroundImage: PAPER_STAINS,
+  boxShadow: SHEET.edge,
+  color: SHEET.fg,
+  ...sheetInk(SHEET),
+} as CSSProperties
 
 export type CardItem = Record<string, unknown> & { id: string; createdAt?: string }
 
@@ -47,7 +60,7 @@ type Props = {
 }
 
 /**
- * The look of a Dashboard card, by its resource's `ui.card`: `plain`, like a comment: a square paper card, its title and date on top, its preview quoted below
+ * The look of a Dashboard card, by its resource's `ui.card`: `plain`, a sheet like the take-a-note box's (paperSheet.ts): square, its title and date on top, its preview quoted below
  * behind a thin bar, fading out where it's cut; `image`, a picture on top (a placeholder made from its id: the list has no images), its
  * its title, on the cover of a square pixel-art leather book (book.ts: the picture in a one-pixel outline on it, the title under it, the name on the frame's edge, the pages and a ribbon below); `map`, its preview printed on pixel-art old paper in a thin pixel-art wooden frame filling the card (mapFrame.ts), its title in a narrower box hanging below it, centred on its bottom edge; `folder`,
  * a simple wooden file folder (folderArt.ts), its name on its tab and its first four items as paper tiles in its tray. Only what is inside the box: the real card (ResourceCard) adds drag, menu and zoom, a draft (DraftCard) blurs it.
@@ -145,16 +158,23 @@ export default function CardFace({ resource, item, title, contents, dropping, pe
   }
 
   return (
-    <div {...box} className={`${cardOf(CARD_SIZE)} bg-note ${className}`}>
-      <div data-card-body className="flex items-center gap-2 px-0.5 pe-8 pt-0.5">
-        <ButtonLook data-card-title-box size="sm" icon={Icon} className="min-w-0">
-          <span data-card-title className="min-w-0 truncate">
-            {title}
-          </span>
-        </ButtonLook>
-        {date}
+    <div {...box} className={`group/card relative shrink-0 snap-start text-start ${CARD_SIZE} ${className}`}>
+      {/* The border follows the sheet's clipped outline, so it is drawn round it by a wrapper */}
+      <div className="size-full" style={{ filter: pixelOutline(PX, SHEET.border) }}>
+        <div className="relative flex size-full flex-col gap-2 overflow-hidden p-3" style={SHEET_LOOK}>
+          {/* the dog-ear's back, the corner folded down onto the sheet */}
+          <div aria-hidden className="pointer-events-none absolute top-0 right-0" style={{ width: FOLD, height: FOLD, backgroundColor: SHEET.fold, clipPath: dogEar(PX, FOLD) }} />
+          <div data-card-body className="flex items-center gap-2 pe-8">
+            <ButtonLook data-card-title-box size="sm" icon={Icon} className="min-w-0">
+              <span data-card-title className="min-w-0 truncate">
+                {title}
+              </span>
+            </ButtonLook>
+            {date}
+          </div>
+          <p data-card-body className="line-clamp-4 border-s-2 border-line ps-2 text-body text-fg-muted [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">{subtitle}</p>
+        </div>
       </div>
-      <p data-card-body className="line-clamp-4 border-s-2 border-fg/20 ps-2 text-body text-fg-muted [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">{subtitle}</p>
       {marks}
     </div>
   )

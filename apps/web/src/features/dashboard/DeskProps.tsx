@@ -73,7 +73,7 @@ function Sprite({ name }: { name: DeskSpriteName }) {
 /**
  * Things lying on the Dashboard's desk in its margins (deskProps.ts): a candle with its own small glow,
  * the corner of an old map and a bronze sundial coming in from off the page. Behind the content and faint; only on wide
- * screens (lg; those beside the cards 2xl), where there is room beside the middle; the page (NightBackdrop) cuts what goes past its edges. Part of NightBackdrop (LOOK 'desk').
+ * screens (lg; those beside the cards 2xl), where there is room beside the middle; the page (NightBackdrop) cuts what goes past its edges. Part of NightBackdrop.
  */
 export default function DeskProps({ set = 'dashboard' }: { set?: DeskPropsSet }) {
   return (

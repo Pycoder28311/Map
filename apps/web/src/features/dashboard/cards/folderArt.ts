@@ -8,16 +8,16 @@ import { seededRandom } from '../../../lib/seededRandom'
 // ── The colours to change ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 export const FOLDER = {
   outline: '#1c1009',
-  wood: '#8b5a2e',
-  grainDark: '#7a4d26',
-  grainLight: '#9b6736',
-  lit: '#b07842',
-  shade: '#623d1d',
+  wood: '#543e2b',
+  grainDark: '#493524',
+  grainLight: '#5d4731',
+  lit: '#6b523b',
+  shade: '#3b2b1c',
   /** the tray: its floor, its grain, and its rim (its top and left in shadow, its bottom and right catching the light) */
-  tray: '#4a2e18',
-  trayGrain: '#432914',
-  trayShadow: '#2c1a0d',
-  trayLip: '#a06a38',
+  tray: '#2d2116',
+  trayGrain: '#281d13',
+  trayShadow: '#1a120d',
+  trayLip: '#604933',
   /** the name on the tab */
   ink: '#f1e2c4',
 } as const

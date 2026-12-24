@@ -13,12 +13,12 @@ export const FRAME = {
   /** The planks' dark outline */
   outline: '#0d0806',
   /** The wood: its two tones, its grain (darker and lighter streaks), knots, and the shadow a horizontal plank casts on a vertical one */
-  wood: '#9a5a31',
-  woodAlt: '#884f29',
-  grainDark: '#683f1c',
-  grainLight: '#bc723b',
+  wood: '#5c402d',
+  woodAlt: '#503727',
+  grainDark: '#3e2c1d',
+  grainLight: '#705038',
   knot: '#140c06',
-  joint: '#553418',
+  joint: '#322418',
   /** The nails at the crossings: their light top left, and the rest of their head */
   nailLight: '#9b9994',
   nail: '#494642',

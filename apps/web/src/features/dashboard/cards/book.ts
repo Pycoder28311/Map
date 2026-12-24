@@ -13,25 +13,25 @@ export const BOOK = {
   /** The hard outline round everything */
   outline: '#0d0806',
   /** The back cover, seen along the left, its ridges and their shade, and its stitches */
-  spine: '#562917',
-  ridge: '#954b28',
+  spine: '#311e16',
+  ridge: '#573627',
   ridgeShade: '#100905',
   stitch: '#6e5f4c',
   /** The front cover: its face, the light line along its top and the shade along its right and bottom */
-  cover: '#7e3922',
-  coverLight: '#9a492d',
-  coverShade: '#612a18',
+  cover: '#482a20',
+  coverLight: '#593529',
+  coverShade: '#382018',
   /** The faint shapes on the cover: its grain (darker and lighter streaks), small diamonds, scratches and worn specks */
-  grainDark: '#6d301e',
-  grainLight: '#8e4229',
-  motif: '#8b3f28',
-  scratch: '#a95332',
-  wear: '#b75f3b',
+  grainDark: '#3e241c',
+  grainLight: '#523026',
+  motif: '#502e25',
+  scratch: '#623c2e',
+  wear: '#6b4434',
   /** The debossed border round the cover: its pressed line and the light line beside it */
-  deboss: '#562513',
-  emboss: '#94472c',
+  deboss: '#311b13',
+  emboss: '#563428',
   /** The hinge, where the cover meets the spine, and its rivets */
-  hinge: '#612a18',
+  hinge: '#382018',
   rivet: '#8d8b86',
   rivetShade: '#3b3936',
   /** The metal corners */

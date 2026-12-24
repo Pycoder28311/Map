@@ -33,16 +33,16 @@
   --color-gold-dark: #9a6f22;
   --color-bone: #ece2c8;
   --color-bone-dim: #9d90b0;
-  /* Venom (pastel teal cyan): face, bevels, hover, pressed, hover label */
-  --color-venom: #5dbfba;
-  --color-venom-light: #a6e8e3;
-  --color-venom-dark: #3b8e8a;
-  --color-venom-hover: #74d2cd;
-  --color-venom-light-hover: #c2f2ee;
-  --color-venom-dark-hover: #449c97;
-  --color-venom-face-press: #4aa7a2;
-  --color-venom-light-press: #82d6d1;
-  --color-venom-dark-press: #3f9590;
+  /* Venom (pastel emerald green): face, bevels, hover, pressed, hover label */
+  --color-venom: #4fbf86;
+  --color-venom-light: #a3e8c4;
+  --color-venom-dark: #338e62;
+  --color-venom-hover: #66d29a;
+  --color-venom-light-hover: #c0f2d8;
+  --color-venom-dark-hover: #3c9c6d;
+  --color-venom-face-press: #41a774;
+  --color-venom-light-press: #7fd6ab;
+  --color-venom-dark-press: #37956a;
   --color-bone-hover: #fffff0;
   /* Stone: face, hover, light/dark bevel, row above strip, strip */
   --color-stone: #464646;
@@ -55,8 +55,6 @@
      alike (on the page it is about that grey). THE hover of Shade, of Sort by and of an open dropdown's button */
   --color-shade: #2a2a2a;
   --color-shade-hover: rgb(255 255 255 / 0.08);
-  /* the open "Sort by" menu's background: change this to try another colour */
-  --color-sort-menu: #3b2a1f;
   /* Panel hover: label/frame, inner rule, fill, top band */
   --color-gold-hover: #ffdd59;
   --color-gold-dark-hover: #b98529;
@@ -79,6 +77,13 @@
   --btn-md-lh: 1.2;
   --btn-md-pad-y: calc(var(--px) * 4);
   --btn-md-h: calc(var(--btn-md-font) * var(--btn-md-lh) + var(--btn-md-pad-y) * 2);
+}
+
+/* where the glint is across a green primary button (C1) */
+@property --gem-sweep {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -20%;
 }
 
 @layer components {
@@ -147,6 +152,12 @@
   .ui-btn:is([aria-current='page'], [aria-pressed='true'], .ui-btn-selected) {
     --_text: var(--btn-hover-text, var(--btn-text));
     --_bg: var(--btn-hover-bg, var(--btn-bg));
+  }
+
+  /* an icon beside text is as bold as the text: its line (lucide's, on a 24 grid) follows --btn-font-weight, so that it is drawn
+     about as thick as a letter's stem (0.0002em a weight unit). Icon-only buttons keep the icons' own line */
+  .ui-btn:not(.ui-btn-square) svg[fill='none'] {
+    stroke-width: calc(var(--btn-font-weight) * 0.0048 / var(--btn-icon-ratio));
   }
 
   /* the icon before the label (ButtonContent): size = text size x ratio. --_pull = how much closer icon and text get on hover */
@@ -235,10 +246,16 @@
   /* C0. The frame Primary and Secondary share (defined once): the metal frame in pixel art, 19 x 19 art pixels (--vpx each): a
      9-pixel cap each side, one middle column that stretches; the panel inside it (art columns 5.. from each side, rows 3..14);
      the label in the pixel font with a dark outline. sm / xs: art pixels of 1.5px */
+  /* the pixel frame: of the framed buttons, and of an open dropdown (E1) */
+  .ui-btn-primary,
+  .ui-btn-secondary,
+  .ui-btn.ui-extend {
+    --btn-frame-art: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='19' height='19' viewBox='0 0 19 19' shape-rendering='crispEdges'><path fill='%23050203' d='M6 0h7v1h-7zM5 1h1v1h-1zM13 1h1v1h-1zM4 2h1v1h-1zM7 2h5v1h-5zM14 2h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM13 6h1v1h-1zM16 6h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM2 9h1v1h-1zM5 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM13 11h1v1h-1zM16 11h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM13 12h1v1h-1zM16 12h1v1h-1zM2 13h1v1h-1zM5 13h1v1h-1zM13 13h1v1h-1zM16 13h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM4 15h1v1h-1zM7 15h5v1h-5zM14 15h1v1h-1zM5 16h1v1h-1zM13 16h1v1h-1zM6 17h7v1h-7z'/><path fill='%23a89a91' d='M6 1h7v1h-7zM5 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM14 3h1v1h-1zM3 4h1v1h-1zM15 4h1v1h-1zM3 5h1v1h-1zM15 5h1v1h-1zM3 6h1v1h-1zM15 6h1v1h-1zM3 7h1v1h-1zM15 7h1v1h-1zM3 8h1v1h-1zM15 8h1v1h-1z'/><path fill='%238a7b74' d='M6 2h1v1h-1zM12 2h1v1h-1zM5 3h1v1h-1zM13 3h1v1h-1zM4 4h1v1h-1zM14 4h1v1h-1zM4 5h1v1h-1zM14 5h1v1h-1zM4 6h1v1h-1zM14 6h1v1h-1zM4 7h1v1h-1zM14 7h1v1h-1zM4 8h1v1h-1zM14 8h1v1h-1z'/><path fill='rgba(255,255,255,0.14)' d='M7 3h5v1h-5zM6 4h1v1h-1zM12 4h1v1h-1zM6 5h1v1h-1zM12 5h1v1h-1zM6 6h1v1h-1zM12 6h1v1h-1zM6 7h1v1h-1zM12 7h1v1h-1zM6 8h1v1h-1zM12 8h1v1h-1zM6 9h1v1h-1zM12 9h1v1h-1zM6 10h1v1h-1zM12 10h1v1h-1zM6 11h1v1h-1zM12 11h1v1h-1zM6 12h1v1h-1zM12 12h1v1h-1zM6 13h1v1h-1zM12 13h1v1h-1zM7 14h5v1h-5z'/><path fill='rgba(0,0,0,0.22)' d='M7 4h1v1h-1zM11 4h1v1h-1zM7 5h1v1h-1zM11 5h1v1h-1zM7 6h1v1h-1zM11 6h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM7 8h1v1h-1zM11 8h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM7 10h1v1h-1zM11 10h1v1h-1zM7 11h1v1h-1zM11 11h1v1h-1zM7 12h1v1h-1zM11 12h1v1h-1zM7 13h1v1h-1zM11 13h1v1h-1z'/><path fill='%236c5c56' d='M3 9h1v1h-1zM15 9h1v1h-1zM3 10h1v1h-1zM15 10h1v1h-1zM3 11h1v1h-1zM15 11h1v1h-1zM3 12h1v1h-1zM15 12h1v1h-1zM3 13h1v1h-1zM15 13h1v1h-1zM4 14h1v1h-1zM14 14h1v1h-1zM5 15h1v1h-1zM13 15h1v1h-1z'/><path fill='%234a3d3c' d='M4 9h1v1h-1zM14 9h1v1h-1zM4 10h1v1h-1zM14 10h1v1h-1zM4 11h1v1h-1zM14 11h1v1h-1zM4 12h1v1h-1zM14 12h1v1h-1zM4 13h1v1h-1zM14 13h1v1h-1zM5 14h1v1h-1zM13 14h1v1h-1zM6 15h1v1h-1zM12 15h1v1h-1z'/><path fill='rgba(0,0,0,0.35)' d='M2 14h1v1h-1zM16 14h1v1h-1zM3 15h1v1h-1zM15 15h1v1h-1zM4 16h1v1h-1zM14 16h1v1h-1zM5 17h1v1h-1zM13 17h1v1h-1zM6 18h7v1h-7z'/><path fill='%23625758' d='M6 16h7v1h-7z'/></svg>");
+  }
+
   .ui-btn-primary,
   .ui-btn-secondary {
     --vpx: var(--px);
-    --btn-frame-art: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='19' height='19' viewBox='0 0 19 19' shape-rendering='crispEdges'><path fill='%23050203' d='M6 0h7v1h-7zM5 1h1v1h-1zM13 1h1v1h-1zM4 2h1v1h-1zM7 2h5v1h-5zM14 2h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM13 6h1v1h-1zM16 6h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM2 9h1v1h-1zM5 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM13 11h1v1h-1zM16 11h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM13 12h1v1h-1zM16 12h1v1h-1zM2 13h1v1h-1zM5 13h1v1h-1zM13 13h1v1h-1zM16 13h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM4 15h1v1h-1zM7 15h5v1h-5zM14 15h1v1h-1zM5 16h1v1h-1zM13 16h1v1h-1zM6 17h7v1h-7z'/><path fill='%23a89a91' d='M6 1h7v1h-7zM5 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM14 3h1v1h-1zM3 4h1v1h-1zM15 4h1v1h-1zM3 5h1v1h-1zM15 5h1v1h-1zM3 6h1v1h-1zM15 6h1v1h-1zM3 7h1v1h-1zM15 7h1v1h-1zM3 8h1v1h-1zM15 8h1v1h-1z'/><path fill='%238a7b74' d='M6 2h1v1h-1zM12 2h1v1h-1zM5 3h1v1h-1zM13 3h1v1h-1zM4 4h1v1h-1zM14 4h1v1h-1zM4 5h1v1h-1zM14 5h1v1h-1zM4 6h1v1h-1zM14 6h1v1h-1zM4 7h1v1h-1zM14 7h1v1h-1zM4 8h1v1h-1zM14 8h1v1h-1z'/><path fill='rgba(255,255,255,0.14)' d='M7 3h5v1h-5zM6 4h1v1h-1zM12 4h1v1h-1zM6 5h1v1h-1zM12 5h1v1h-1zM6 6h1v1h-1zM12 6h1v1h-1zM6 7h1v1h-1zM12 7h1v1h-1zM6 8h1v1h-1zM12 8h1v1h-1zM6 9h1v1h-1zM12 9h1v1h-1zM6 10h1v1h-1zM12 10h1v1h-1zM6 11h1v1h-1zM12 11h1v1h-1zM6 12h1v1h-1zM12 12h1v1h-1zM6 13h1v1h-1zM12 13h1v1h-1zM7 14h5v1h-5z'/><path fill='rgba(0,0,0,0.22)' d='M7 4h1v1h-1zM11 4h1v1h-1zM7 5h1v1h-1zM11 5h1v1h-1zM7 6h1v1h-1zM11 6h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM7 8h1v1h-1zM11 8h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM7 10h1v1h-1zM11 10h1v1h-1zM7 11h1v1h-1zM11 11h1v1h-1zM7 12h1v1h-1zM11 12h1v1h-1zM7 13h1v1h-1zM11 13h1v1h-1z'/><path fill='%236c5c56' d='M3 9h1v1h-1zM15 9h1v1h-1zM3 10h1v1h-1zM15 10h1v1h-1zM3 11h1v1h-1zM15 11h1v1h-1zM3 12h1v1h-1zM15 12h1v1h-1zM3 13h1v1h-1zM15 13h1v1h-1zM4 14h1v1h-1zM14 14h1v1h-1zM5 15h1v1h-1zM13 15h1v1h-1z'/><path fill='%234a3d3c' d='M4 9h1v1h-1zM14 9h1v1h-1zM4 10h1v1h-1zM14 10h1v1h-1zM4 11h1v1h-1zM14 11h1v1h-1zM4 12h1v1h-1zM14 12h1v1h-1zM4 13h1v1h-1zM14 13h1v1h-1zM5 14h1v1h-1zM13 14h1v1h-1zM6 15h1v1h-1zM12 15h1v1h-1z'/><path fill='rgba(0,0,0,0.35)' d='M2 14h1v1h-1zM16 14h1v1h-1zM3 15h1v1h-1zM15 15h1v1h-1zM4 16h1v1h-1zM14 16h1v1h-1zM5 17h1v1h-1zM13 17h1v1h-1zM6 18h7v1h-7z'/><path fill='%23625758' d='M6 16h7v1h-7z'/></svg>");
     --_panel: calc(var(--vpx) * 5) calc(var(--vpx) * 3) / calc(100% - var(--vpx) * 10) calc(var(--vpx) * 12) no-repeat;
     --btn-font: var(--font-pixel);
     --btn-letter-spacing: 0.5px;
@@ -281,8 +298,25 @@
     min-width: 52px;
   }
 
+  /* primary: 2px more at each side of its label and above and below it. The frame's 19 rows keep their pixels: the 9 at the top and the bottom are
+     drawn as they are, and only the middle row stretches */
+  .ui-btn-primary {
+    --btn-pad-x: 20px;
+    height: calc(var(--vpx) * 19 + 4px);
+    --_panel: calc(var(--vpx) * 5) calc(var(--vpx) * 3) / calc(100% - var(--vpx) * 10) calc(var(--vpx) * 12 + 4px) no-repeat;
+  }
+
+  .ui-btn-primary::before {
+    border-width: calc(var(--vpx) * 9);
+    border-image: var(--btn-frame-art) 9 fill / calc(var(--vpx) * 9) / 0 stretch;
+  }
+
+  .ui-btn-primary:is(.ui-btn-sm, .ui-btn-xs) {
+    --btn-pad-x: 23px;
+  }
+
   /* C1. PRIMARY: the frame with its panel always there; the bone label. Hovered or chosen: a lighter panel; pressed: down an art
-     pixel, darker. Tones: gray (no class), green (.ui-tone-green: a soft teal glow inside the panel), red (.ui-tone-red) */
+     pixel, darker. Tones: gray (no class), green (.ui-tone-green: a pixel emerald, and a glint), red (.ui-tone-red) */
   .ui-btn-primary {
     --btn-bg: var(--color-stone);
     --btn-hover-bg: var(--color-stone-hover);
@@ -301,27 +335,46 @@
     transform: translateY(var(--vpx));
   }
 
+  /* green: emerald. From the top, all on the panel: a glint that crosses it once when pointed at (--gem-sweep), the state's
+     tint (--_tint), the same two steps at each end, and flat bands of green from light to dark */
   .ui-btn-primary.ui-tone-green {
-    --_glow: 93 191 186;
-    --_glow-a: 0.55;
-    --_glowl:
-      linear-gradient(to bottom, rgb(var(--_glow) / calc(var(--_glow-a) * 1)), rgb(var(--_glow) / calc(var(--_glow-a) * 0.62)) 22%, rgb(var(--_glow) / calc(var(--_glow-a) * 0.3)) 50%, rgb(var(--_glow) / calc(var(--_glow-a) * 0.1)) 75%, transparent) left calc(var(--vpx) * 5) top calc(var(--vpx) * 3) / calc(100% - var(--vpx) * 10) calc(var(--vpx) * 6) no-repeat,
-      linear-gradient(to top, rgb(var(--_glow) / calc(var(--_glow-a) * 1)), rgb(var(--_glow) / calc(var(--_glow-a) * 0.62)) 22%, rgb(var(--_glow) / calc(var(--_glow-a) * 0.3)) 50%, rgb(var(--_glow) / calc(var(--_glow-a) * 0.1)) 75%, transparent) left calc(var(--vpx) * 5) bottom calc(var(--vpx) * 4) / calc(100% - var(--vpx) * 10) calc(var(--vpx) * 6) no-repeat,
-      linear-gradient(to right, rgb(var(--_glow) / calc(var(--_glow-a) * 1)), rgb(var(--_glow) / calc(var(--_glow-a) * 0.62)) 22%, rgb(var(--_glow) / calc(var(--_glow-a) * 0.3)) 50%, rgb(var(--_glow) / calc(var(--_glow-a) * 0.1)) 75%, transparent) left calc(var(--vpx) * 5) top calc(var(--vpx) * 3) / calc(var(--vpx) * 15) calc(var(--vpx) * 12) no-repeat,
-      linear-gradient(to left, rgb(var(--_glow) / calc(var(--_glow-a) * 1)), rgb(var(--_glow) / calc(var(--_glow-a) * 0.62)) 22%, rgb(var(--_glow) / calc(var(--_glow-a) * 0.3)) 50%, rgb(var(--_glow) / calc(var(--_glow-a) * 0.1)) 75%, transparent) right calc(var(--vpx) * 5) top calc(var(--vpx) * 3) / calc(var(--vpx) * 15) calc(var(--vpx) * 12) no-repeat;
-    background: var(--_glowl), linear-gradient(var(--_bg), var(--_bg)) var(--_panel);
+    --_tint: transparent;
+    background:
+      linear-gradient(115deg, transparent calc(var(--gem-sweep) - 9%), rgb(255 255 255 / 0.5) 0 var(--gem-sweep), transparent 0) var(--_panel),
+      linear-gradient(var(--_tint), var(--_tint)) var(--_panel),
+      linear-gradient(to right, rgb(255 255 255 / 0.22) 0 calc(var(--vpx) * 2), rgb(255 255 255 / 0.1) 0 calc(var(--vpx) * 4), transparent 0 calc(100% - var(--vpx) * 4), rgb(255 255 255 / 0.1) 0 calc(100% - var(--vpx) * 2), rgb(255 255 255 / 0.22) 0) var(--_panel),
+      linear-gradient(to bottom, #6ff5a4 0 calc(var(--vpx) * 1), #41e47c 0 calc(var(--vpx) * 3), #14c956 0 50%, #10b84d 0 calc(100% - var(--vpx) * 3), #009a35 0 calc(100% - var(--vpx)), #007a2a 0) var(--_panel);
+    transition:
+      transform 0.12s steps(3),
+      color 0.15s steps(2),
+      --gem-sweep 0s;
   }
 
   .ui-btn-primary.ui-tone-green:is(:hover:not(:disabled), [aria-current='page'], [aria-pressed='true'], .ui-btn-selected) {
-    --_glow-a: 0.8;
+    --_tint: rgb(255 255 255 / 0.12);
+  }
+
+  .ui-btn-primary.ui-tone-green:hover:not(:disabled) {
+    --gem-sweep: 120%;
+    transition:
+      transform 0.12s steps(3),
+      color 0.15s steps(2),
+      --gem-sweep 0.55s ease-out;
   }
 
   .ui-btn-primary.ui-tone-green:active:not(:disabled) {
-    --_glow-a: 0.4;
+    --_tint: rgb(0 0 0 / 0.22);
   }
 
   .ui-btn-primary.ui-tone-green:disabled {
-    --_glow-a: 0.3;
+    --_tint: rgb(45 45 45 / 0.6);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-btn-primary.ui-tone-green:hover:not(:disabled) {
+      transition: none;
+      --gem-sweep: -20%;
+    }
   }
 
   .ui-btn-primary.ui-tone-red {
@@ -394,8 +447,8 @@
     --_ul-w: 0%;
     padding: calc(var(--btn-pad-y) + var(--btn-underline-offset)) calc(var(--btn-pad-x) + var(--px)) calc(var(--btn-pad-y) + var(--btn-underline-offset)) var(--btn-pad-x);
     background:
-      linear-gradient(var(--btn-underline-color), var(--btn-underline-color)) left 0 bottom var(--px) / var(--_ul-w) var(--btn-underline-thickness) no-repeat,
-      linear-gradient(var(--btn-underline-shadow-color), var(--btn-underline-shadow-color)) left var(--px) bottom 0 / var(--_ul-w) var(--btn-underline-thickness) no-repeat,
+      linear-gradient(var(--btn-underline-color), var(--btn-underline-color)) left 0 bottom calc(var(--px) + 2px) / var(--_ul-w) var(--btn-underline-thickness) no-repeat,
+      linear-gradient(var(--btn-underline-shadow-color), var(--btn-underline-shadow-color)) left var(--px) bottom 2px / var(--_ul-w) var(--btn-underline-thickness) no-repeat,
       var(--btn-bg);
     transition: color 0.2s ease-out, background-size var(--btn-underline-speed) ease-out;
   }
@@ -873,6 +926,11 @@
   }
 
   /* plain: Shade without its brackets (every icon-only Shade) */
+  /* the tools beside a section's title (✎ ⋯): hovered, the icon brightens with no background behind it */
+  .ui-btn.ui-btn-shade.ui-title-tool {
+    --btn-hover-bg: transparent;
+  }
+
   .ui-btn.ui-btn-plain {
     --btn-bracket-gap: 0px;
     --btn-bracket-len-x: 0px;
@@ -931,18 +989,22 @@
     --_bg: var(--color-shade);
   }
 
-  /* the metal band round the open box (a 9-slice border-image, so it grows with the box): shows at once on opening, stays while it
-     folds back (0.2s) */
+  .ui-btn.ui-extend:is([data-open='true'], [data-closing='true']):is(*, :hover) {
+    background: linear-gradient(var(--_bg), var(--_bg)) calc(var(--px) * 5) calc(var(--px) * 3) / calc(100% - var(--px) * 10) calc(100% - var(--px) * 7) no-repeat;
+  }
+
+  /* the framed button's own frame round the open box (a 9-slice border-image of the same art at the same pixel size, so its
+     rounded corners are the closed button's and it grows with the box): shows at once on opening, stays while it folds back (0.2s) */
   .ui-btn.ui-extend::before {
     content: '';
     position: absolute;
-    inset: 0 0 calc(var(--vpx) * -2);
+    inset: 0;
     z-index: 1;
     pointer-events: none;
     border-style: solid;
     border-color: transparent;
-    border-width: calc(var(--vpx) * 8) calc(var(--vpx) * 8) calc(var(--vpx) * 10);
-    border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='17' height='19' viewBox='0 0 17 19' shape-rendering='crispEdges'><path fill='%23050203' d='M4 0h9v1h-9zM3 1h1v1h-1zM13 1h1v1h-1zM2 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM15 3h1v1h-1zM0 4h1v1h-1zM7 4h3v1h-3zM16 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM16 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM11 6h1v1h-1zM16 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM12 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM12 8h1v1h-1zM16 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM12 9h1v1h-1zM16 9h1v1h-1zM0 10h1v1h-1zM5 10h1v1h-1zM11 10h1v1h-1zM16 10h1v1h-1zM0 11h1v1h-1zM6 11h1v1h-1zM10 11h1v1h-1zM16 11h1v1h-1zM0 12h1v1h-1zM7 12h3v1h-3zM16 12h1v1h-1zM1 13h1v1h-1zM15 13h1v1h-1zM2 14h1v1h-1zM14 14h1v1h-1zM3 15h1v1h-1zM13 15h1v1h-1zM4 16h9v1h-9z'/><path fill='%23a89a91' d='M4 1h9v1h-9zM3 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM15 4h1v1h-1zM1 5h1v1h-1zM15 5h1v1h-1zM1 6h1v1h-1zM15 6h1v1h-1zM1 7h1v1h-1zM15 7h1v1h-1zM1 8h1v1h-1zM15 8h1v1h-1zM1 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM15 10h1v1h-1zM1 11h1v1h-1zM15 11h1v1h-1zM1 12h1v1h-1zM15 12h1v1h-1zM2 13h1v1h-1zM14 13h1v1h-1z'/><path fill='%238a7b74' d='M4 2h9v1h-9zM3 3h1v1h-1zM13 3h1v1h-1z'/><path fill='%236c5c56' d='M4 3h9v1h-9zM2 4h1v1h-1zM4 4h3v1h-3zM10 4h3v1h-3zM14 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM2 6h1v1h-1zM14 6h1v1h-1zM2 7h1v1h-1zM14 7h1v1h-1zM2 8h1v1h-1zM14 8h1v1h-1zM2 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM14 10h1v1h-1zM2 11h1v1h-1zM14 11h1v1h-1zM2 12h1v1h-1zM14 12h1v1h-1z'/><path fill='%234a3d3c' d='M3 4h1v1h-1zM13 4h1v1h-1zM3 5h2v1h-2zM12 5h2v1h-2zM3 6h2v1h-2zM12 6h2v1h-2zM3 7h1v1h-1zM13 7h1v1h-1zM3 8h1v1h-1zM13 8h1v1h-1zM3 9h1v1h-1zM13 9h1v1h-1zM3 10h2v1h-2zM12 10h2v1h-2zM3 11h2v1h-2zM12 11h2v1h-2zM3 12h1v1h-1zM13 12h1v1h-1zM3 13h1v1h-1zM13 13h1v1h-1zM4 14h9v1h-9z'/><path fill='%23625758' d='M5 11h1v1h-1zM11 11h1v1h-1zM4 12h3v1h-3zM10 12h3v1h-3zM4 13h9v1h-9z'/><path fill='%23392d31' d='M3 14h1v1h-1zM13 14h1v1h-1zM4 15h9v1h-9z'/><path fill='rgba(0,0,0,0.35)' d='M3 17h11v1h-11zM5 18h7v1h-7z'/></svg>") 8 8 10 8 / calc(var(--vpx) * 8) calc(var(--vpx) * 8) calc(var(--vpx) * 10) / 0 stretch;
+    border-width: calc(var(--px) * 9);
+    border-image: var(--btn-frame-art) 9 / calc(var(--px) * 9) / 0 stretch;
     image-rendering: pixelated;
     opacity: 0;
     transition: opacity 0s 0.2s;
@@ -951,15 +1013,6 @@
   .ui-btn.ui-extend[data-open='true']::before {
     opacity: 1;
     transition: none;
-  }
-
-  /* underline ("Sort by"): the open box is the dark grey panel alone, no metal band */
-  .ui-extend.ui-extend-plain::before {
-    display: none;
-  }
-
-  .ui-btn.ui-extend.ui-extend-plain[data-open='true']:is(*, :hover) {
-    --_bg: var(--color-sort-menu);
   }
 
   /* underline's button, closed (and its measured copy): the text as a Secondary's (white bold pixel font) and as tall */
@@ -973,9 +1026,95 @@
     -webkit-font-smoothing: none;
   }
 
+  /* "Sort by" itself, closed and open: 16px, and 8px seen between its text and its arrow (5px here: the arrow's icon has 3px of
+     room on its sides) */
+  .ui-extend-wrap-plain .ui-btn:not(.ui-extend) {
+    --btn-font-size: 16px;
+    --btn-gap: 5px;
+  }
+
+  .ui-extend-wrap-plain .ui-btn:not(.ui-extend)>svg {
+    margin-left: 0;
+    /* its arrow's line as thick as the letters' (0.146em in this bold font, on lucide's 24 grid) */
+    stroke-width: 3.5;
+  }
+
+  /* "Sort by"'s menu (the box looks as a sidebar object, ExtendMenu) pops up under the button */
+  .ui-sort-popup {
+    transform-origin: top center;
+    animation: ui-menu-pop 0.18s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+
+  /* the box is no row to click: it does not light up with the pointer on it, its options do */
+  .ui-sort-popup.ui-field-row:is(:hover, :has(:focus-visible)) {
+    --input-bg-now: var(--input-bg);
+  }
+
+  /* (transform, not translate: the box is centred with translate) */
+  @keyframes ui-menu-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.8);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-sort-popup {
+      animation: none;
+    }
+  }
+
+  /* "Sort by"'s line ends where its arrow does (the arrow's icon has room past the arrow, and the button 2px past the icon) */
+  .ui-extend-wrap-plain .ui-btn.ui-btn-underline:is(:hover, :focus-visible) {
+    --_ul-w: calc(100% - 5px);
+  }
+
+  /* with its menu open there is no line: it goes at once, not sliding out */
+  .ui-extend-wrap-plain .ui-btn.ui-btn-underline[aria-expanded='true'] {
+    --_ul-w: 0%;
+    transition: color 0.2s ease-out;
+  }
+
+  /* a row header's Add (a button or a dropdown): as bold as Sort by, its + too, and the same 8px between them. (--add-gap is set so
+     that 8px is seen: the + has its own room inside its icon) */
+  .ui-plain-font> :not(.ui-extend-wrap-plain) .ui-btn:not(.ui-extend),
+  .ui-plain-font>.ui-btn {
+    --add-gap: 6px;
+    --btn-font-size: 16px;
+    --btn-font-weight: 700;
+    --btn-gap: var(--add-gap);
+    --btn-icon-gap: var(--add-gap);
+  }
+
+  .ui-plain-font> :not(.ui-extend-wrap-plain) .ui-btn:not(.ui-extend) svg[fill='none'],
+  .ui-plain-font>.ui-btn svg[fill='none'] {
+    /* as thick as the letters' line, as Sort by's arrow; and outlined in black as they are */
+    stroke-width: 3.5;
+    filter: var(--icon-outline);
+  }
+
+  /* (the label keeps the room of "None": it stands by the icon, not in the middle of that room) */
+  .ui-plain-font .ui-extend-labels>* {
+    text-align: right;
+  }
+
+  .ui-plain-font .ui-extend-turn>svg {
+    margin-inline: 0;
+  }
+
+  /* a row header's Sort by and Add: the app's smooth font, not the pixel one */
+  .ui-plain-font .ui-btn.ui-btn,
+  .ui-plain-font .ui-btn.ui-extend {
+    --btn-font: var(--font-body);
+    -webkit-font-smoothing: auto;
+  }
+
   /* its options clear of the band */
+  /* (inside the frame, the options' hover background too) */
   .ui-extend .ui-extend-item {
-    padding-inline: calc(var(--vpx) * 10);
+    width: auto;
+    margin-inline: calc(var(--px) * 5);
+    padding-inline: calc(var(--px) * 6);
   }
 
   /* (on the last option, not the list: ExtendMenu measures the options alone to size the box) */
@@ -1023,7 +1162,7 @@
     transition: rotate 0.2s ease-out;
   }
 
-  .ui-extend[data-open='true'] .ui-extend-turn>svg {
+  [aria-expanded='true'] .ui-extend-turn>svg {
     rotate: 45deg;
   }
 
@@ -1032,7 +1171,7 @@
     transition: rotate 0.2s ease-out;
   }
 
-  .ui-extend[data-open='true'] .ui-extend-flip {
+  [aria-expanded='true'] .ui-extend-flip {
     rotate: -180deg;
   }
 
