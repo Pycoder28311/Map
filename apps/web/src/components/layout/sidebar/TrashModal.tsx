@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuRotateCcw, LuTrash2 } from 'react-icons/lu'
+import { ResetIcon, DeleteIcon } from '../../ui/icons/icons'
 import LayoutThumb from '../../../features/layouts/LayoutThumb'
 import { parsePanelKey } from '../../../features/workspace/layout'
 import { usePanelRegistry } from '../../../features/workspace/registryContext'
@@ -25,14 +25,14 @@ function ResourceTrashRow({ resource, item }: { resource: AnyResource; item: Tra
       <Icon className="size-(--btn-icon-size) shrink-0 text-fg-subtle" />
       <span className="min-w-0 flex-1 truncate text-body">{title}</span>
       <IconButton
-        icon={LuRotateCcw}
+        icon={ResetIcon}
         label={`Restore ${title}`}
         onClick={() => {
           setError(null)
           restore(item.id).catch((e) => setError(e instanceof Error ? e.message : 'Could not restore it.'))
         }}
       />
-      <ConfirmDelete remove={{ mutateAsync: remove }} id={item.id} label={title} icon={LuTrash2} buttonLabel={`Delete ${title} for good`} />
+      <ConfirmDelete remove={{ mutateAsync: remove }} id={item.id} label={title} icon={DeleteIcon} buttonLabel={`Delete ${title} for good`} />
       {error && (
         <p role="alert" className="basis-full ps-8 text-small text-danger">
           {error}
@@ -72,7 +72,7 @@ export default function TrashModal({ trashed, onClose }: { trashed: ReturnType<t
         title="Trash"
         footer={
           total > 0 && (
-            <Button variant="underline" className="text-danger" icon={LuTrash2} onClick={() => setEmptying(true)}>
+            <Button variant="underline" className="text-danger" icon={DeleteIcon} onClick={() => setEmptying(true)}>
               Empty trash
             </Button>
           )
@@ -93,14 +93,14 @@ export default function TrashModal({ trashed, onClose }: { trashed: ReturnType<t
                     Layout <span className="text-fg-subtle">· {names.join(', ')}</span>
                   </span>
                   <IconButton
-                    icon={LuRotateCcw}
+                    icon={ResetIcon}
                     label="Restore layout"
                     onClick={() => {
                       setLayoutError(null)
                       restoreLayout(layout.id).catch((e) => setLayoutError(e instanceof Error ? e.message : 'Could not restore it.'))
                     }}
                   />
-                  <IconButton icon={LuTrash2} label="Delete layout for good" className="text-danger" onClick={() => setDeletingLayout(layout)} />
+                  <IconButton icon={DeleteIcon} label="Delete layout for good" className="text-danger" onClick={() => setDeletingLayout(layout)} />
                 </li>
               )
             })}

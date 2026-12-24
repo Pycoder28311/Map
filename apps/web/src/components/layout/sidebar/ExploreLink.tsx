@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { LuCompass } from 'react-icons/lu'
+import { ExploreIcon } from '../../ui/icons/icons'
 import { NavLink } from 'react-router-dom'
 import { SIDEBAR_ROW, TREE_ROW_LOOK } from '../../ui/rowStyles'
 
@@ -24,7 +24,7 @@ export default function ExploreLink({ compact }: { compact: boolean }) {
         className={`${SIDEBAR_ROW} w-full justify-start text-fg-muted`}
       >
         <span className="ms-(--btn-icon-offset-start) flex shrink-0">
-          <LuCompass aria-hidden className="size-(--tree-row-icon) transition-[width,height] duration-(--sidebar-duration) ease-out motion-reduce:transition-none" />
+          <ExploreIcon aria-hidden className="size-(--tree-row-icon) transition-[width,height] duration-(--sidebar-duration) ease-out motion-reduce:transition-none" />
         </span>
         {/* Closed sidebar: only the icon (the label fades out and takes no space) */}
         <span

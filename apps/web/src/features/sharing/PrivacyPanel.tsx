@@ -1,6 +1,6 @@
 import { ROLE_LABEL, type Collaborator, type Role } from '@map/shared'
 import { useEffect, useState } from 'react'
-import { LuCheck, LuGlobe, LuLock, LuSend, LuX } from 'react-icons/lu'
+import { CheckIcon, PublicIcon, PrivateIcon, SendIcon, CloseIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
 import SearchInput from '../../components/ui/fields/SearchInput'
@@ -12,9 +12,9 @@ import { collaboratorsIn, invitableFrom, type Sharing, type Visibility } from '.
 
 export { default as Avatar } from '../people/Avatar'
 
-const CHOICES: { value: Visibility; label: string; text: string; icon: typeof LuLock }[] = [
-  { value: 'private', label: 'Private', text: 'Only you and your collaborators', icon: LuLock },
-  { value: 'public', label: 'Public', text: 'Everyone signed in with the link can read it', icon: LuGlobe },
+const CHOICES: { value: Visibility; label: string; text: string; icon: typeof PrivateIcon }[] = [
+  { value: 'private', label: 'Private', text: 'Only you and your collaborators', icon: PrivateIcon },
+  { value: 'public', label: 'Public', text: 'Everyone signed in with the link can read it', icon: PublicIcon },
 ]
 
 /** A small heading of one part of the panel */
@@ -34,7 +34,7 @@ function CollaboratorRow({ person, busy, onRole, onRemove }: { person: Collabora
       <div className="flex min-h-7 items-center gap-2">
         <Avatar person={person.user} />
         <span className="min-w-0 flex-1 truncate text-body">{person.user.name}</span>
-        <IconButton icon={LuX} label={`Remove ${person.user.name}`} size="sm" disabled={busy} onClick={onRemove} />
+        <IconButton icon={CloseIcon} label={`Remove ${person.user.name}`} size="sm" disabled={busy} onClick={onRemove} />
       </div>
       <div className="ps-8">
         <RoleChoice label={`${person.user.name}'s role`} value={person.role as Role} disabled={busy} onChange={onRole} />
@@ -99,7 +99,7 @@ function Invite({ sharing, what }: { sharing: Sharing; what: string }) {
                   <span className="flex min-w-0 flex-1 items-center gap-2">
                     <Avatar person={f.user} size="size-5" />
                     <span className="truncate">{f.user.name}</span>
-                    {chosen === f.user.id && <LuCheck aria-hidden className="ms-auto size-4" />}
+                    {chosen === f.user.id && <CheckIcon aria-hidden className="ms-auto size-4" />}
                   </span>
                 </Button>
               </li>
@@ -109,7 +109,7 @@ function Invite({ sharing, what }: { sharing: Sharing; what: string }) {
           </ul>
           <div className="flex items-center justify-between gap-2">
             <RoleChoice value={role} onChange={setRole} />
-            <Button size="sm" icon={LuSend} disabled={!person || sending} onClick={() => void send()}>
+            <Button size="sm" icon={SendIcon} disabled={!person || sending} onClick={() => void send()}>
               {sending ? 'Sending…' : 'Invite'}
             </Button>
           </div>

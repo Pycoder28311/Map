@@ -1,6 +1,6 @@
 import { isShareable, type ItemAccess, type Visibility } from '@map/shared'
 import { useState } from 'react'
-import { LuTrash2 } from 'react-icons/lu'
+import { DeleteIcon } from '../icons/icons'
 import PrivacyButton from '../../../features/sharing/PrivacyButton'
 import Button from '../buttons/Button'
 import ItemConflictModal from './ItemConflictModal'
@@ -64,7 +64,7 @@ function ItemForm({ resource, note, onClose, focusField = 'title', showClose = t
       )}
       <div className="mt-2 flex items-center gap-2">
         {isOwner && (
-          <Button tone="gray" icon={LuTrash2} className="text-danger" onClick={() => setDeleting(true)}>
+          <Button tone="gray" icon={DeleteIcon} className="text-danger" onClick={() => setDeleting(true)}>
             Delete
           </Button>
         )}

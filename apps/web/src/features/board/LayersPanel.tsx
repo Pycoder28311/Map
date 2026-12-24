@@ -1,4 +1,4 @@
-import { LuX } from 'react-icons/lu'
+import { CloseIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { useBoard } from './boardStore'
 import { FLOAT } from './floating'
@@ -20,7 +20,7 @@ export default function LayersPanel({ mapId, onPick, onClose }: { mapId: string;
     <section aria-label="Everything on this map" className={`pointer-events-auto flex min-h-0 flex-1 flex-col p-2 ${FLOAT}`}>
       <div className="flex items-center gap-2 ps-2">
         <h2 className="min-w-0 flex-1 text-small text-fg-subtle">Layers · {objects.length}</h2>
-        <IconButton icon={LuX} label="Close the layers" size="sm" onClick={onClose} />
+        <IconButton icon={CloseIcon} label="Close the layers" size="sm" onClick={onClose} />
       </div>
       {objects.length === 0 ? (
         <p className="px-2 py-6 text-center text-body text-fg-muted">Nothing on this map yet.</p>

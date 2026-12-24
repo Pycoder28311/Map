@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuCornerUpRight } from 'react-icons/lu'
+import { ForwardLinkIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import HoverInfo from '../../components/ui/overlays/HoverInfo'
 import { useWorkspace } from '../workspace/useWorkspace'
@@ -31,7 +31,7 @@ export default function ForwardLink({ object, onShowBoardObject, board }: Props 
   return (
     <span className="relative">
       <HoverInfo title="See linked object" text={links.length === 1 ? <LinkName link={links[0]} board={board} /> : `${links.length} linked objects`} side="bottom">
-        <IconButton icon={LuCornerUpRight} label="See linked object" aria-expanded={links.length > 1 ? list : undefined} onClick={() => (links.length === 1 ? go(links[0]) : setList(!list))} />
+        <IconButton icon={ForwardLinkIcon} label="See linked object" aria-expanded={links.length > 1 ? list : undefined} onClick={() => (links.length === 1 ? go(links[0]) : setList(!list))} />
       </HoverInfo>
       {list && (
         <ul className="absolute end-0 top-full z-10 mt-1 flex min-w-40 flex-col rounded-(--card-radius) border border-line bg-surface p-1 shadow-lg">

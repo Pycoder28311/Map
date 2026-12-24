@@ -1,4 +1,4 @@
-import { LuHexagon, LuMapPin, LuMousePointer2, LuSpline, LuType } from 'react-icons/lu'
+import { RegionIcon, PointIcon, SelectIcon, LineIcon, TextToolIcon } from '../../components/ui/icons/icons'
 import type { PlainIcon } from '../../components/ui/icons/IconSlot'
 
 export type ToolId = 'mouse' | 'line' | 'border' | 'text' | 'point'
@@ -17,11 +17,11 @@ export type Tool = {
 
 /** The tool panel, top to bottom */
 export const TOOLS: Tool[] = [
-  { id: 'mouse', label: 'Mouse', icon: LuMousePointer2, key: 'v', enabled: true },
-  { id: 'line', label: 'Line', icon: LuSpline, key: 'l', enabled: true },
-  { id: 'border', label: 'Border', icon: LuHexagon, key: 'b', enabled: true },
-  { id: 'text', label: 'Text', icon: LuType, key: 't', enabled: true },
-  { id: 'point', label: 'Point', icon: LuMapPin, key: 'p', enabled: true },
+  { id: 'mouse', label: 'Mouse', icon: SelectIcon, key: 'v', enabled: true },
+  { id: 'line', label: 'Line', icon: LineIcon, key: 'l', enabled: true },
+  { id: 'border', label: 'Border', icon: RegionIcon, key: 'b', enabled: true },
+  { id: 'text', label: 'Text', icon: TextToolIcon, key: 't', enabled: true },
+  { id: 'point', label: 'Point', icon: PointIcon, key: 'p', enabled: true },
 ]
 
 /** The tool a key picks, if it is built */

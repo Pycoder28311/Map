@@ -16,7 +16,7 @@ export default function PanelPage({ panel }: { panel: PanelRef }) {
     // An item's page can be picked to share (features/share): its panel key, e.g. note:5
     <div data-share-id={panel.id ? panelKey(panel) : undefined} className={registry[panel.type].fill ? 'relative h-full' : 'relative min-h-full pb-20'}>
       <PanelContent component={registry[panel.type].component} id={panel.id} />
-      <DropZones slot="a" />
+      <DropZones slot="a" onPage />
     </div>
   )
 }

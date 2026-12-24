@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { LuLink } from 'react-icons/lu'
+import { LinkIcon } from '../icons/icons'
 
 // Long names fade out at the end instead of "…". flex-1: the label fills the row up to the right
 // icons, so the fade sits at the row's end and short names (which don't reach it) stay untouched.
@@ -63,7 +63,7 @@ export default function TreeLabel({ children, badge, onStartEdit, editing }: Pro
       </span>
       {!!badge && (
         <span title={`${badge} linked`} className="ms-1.5 inline-flex items-center gap-0.5 align-middle text-small text-fg-subtle">
-          <LuLink className="size-3" aria-hidden />
+          <LinkIcon className="size-3" aria-hidden />
           {badge}
         </span>
       )}

@@ -1,7 +1,7 @@
 import { MESSAGE_EXCLUDE_MAX, previewOf, type Message } from '@map/shared'
 import { useEditorState, type Editor } from '@tiptap/react'
 import { useState } from 'react'
-import { LuMessageSquareText, LuPencil, LuPlus, LuTrash2 } from 'react-icons/lu'
+import { MessageIcon, EditIcon, AddIcon, DeleteIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import TreeMenu from '../../../components/ui/tree/TreeMenu'
 import { messagesApi } from '../../../lib/api/messages'
@@ -85,7 +85,7 @@ function NotInText({ editor, articleId, ranges }: { editor: Editor; articleId: s
                         [
                           {
                             label: 'Place on the selected words',
-                            icon: LuPlus,
+                            icon: AddIcon,
                             onClick: () => {
                               setArticleLink(editor, { kind: 'msg', id: m.id })
                               forget(m.id)
@@ -99,7 +99,7 @@ function NotInText({ editor, articleId, ranges }: { editor: Editor; articleId: s
                         [
                           {
                             label: 'Delete',
-                            icon: LuTrash2,
+                            icon: DeleteIcon,
                             danger: true,
                             onClick: () =>
                               void removeMessage(m.id).then(
@@ -150,7 +150,7 @@ export default function MessagesList({ text, editor, articleId, canEdit, onOpen,
   return (
     <section aria-label="Messages" className="flex flex-col gap-1 rounded-(--card-radius) border border-line bg-surface p-2 shadow-sm">
       <h2 className="flex items-center gap-1.5 px-1 text-small font-medium text-fg-muted">
-        <LuMessageSquareText className="size-4" />
+        <MessageIcon className="size-4" />
         Messages ({messages.length})
       </h2>
       {messages.length === 0 ? (
@@ -167,7 +167,7 @@ export default function MessagesList({ text, editor, articleId, canEdit, onOpen,
                   <Button variant="underline" size="sm" className="min-w-0 flex-1 justify-start" onClick={() => onOpen(m)}>
                     <span className="min-w-0 truncate">“{m.text}”</span>
                   </Button>
-                  {canEdit && <TreeMenu label={`More: ${m.text}`} groups={[[{ label: 'Edit', icon: LuPencil, onClick: () => onEdit(m) }]]} />}
+                  {canEdit && <TreeMenu label={`More: ${m.text}`} groups={[[{ label: 'Edit', icon: EditIcon, onClick: () => onEdit(m) }]]} />}
                 </div>
                 {known?.content && <p className="line-clamp-2 px-2 pb-1 text-small text-fg-subtle">{previewOf(known.content, 90)}</p>}
               </li>

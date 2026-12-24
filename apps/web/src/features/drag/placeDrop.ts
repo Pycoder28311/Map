@@ -35,6 +35,8 @@ export type PlaceTarget = {
   only?: string
   /** Only these resources sit in the list (the sidebar's projects and orphans); the others go inside a row or out of their parent */
   accepts?: string[]
+  /** These resources may not land here at all, nor inside it (the sidebar's Projects section: the notes, which have their own) */
+  refuses?: string[]
   /** A row or card that can be a parent: dropped in its middle, the item becomes its last child */
   into?: { parent: NonNullable<PlaceParent>; list: () => Entry[] }
   /** The sidebar row (its highlight and the fall-in effect) */
@@ -102,6 +104,7 @@ export function resolvePlace(
   current?: ObjectDragInfo['parent'],
   intoOpen = false,
 ): Omit<PlaceValue, 'key' | 'mark' | 'nodeId'> | null {
+  if (target.refuses?.includes(moved.resource.name)) return null
   // A row of a section that takes only its own resource (the Projects) takes any other one inside it: its middle is "into". An item that
   // is inside a parent and is let go by the row's top or bottom edge (between two parents, not between children) leaves its parent
   const sits = target.accepts ?? (target.only ? [target.only] : undefined)

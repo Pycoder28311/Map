@@ -1,4 +1,4 @@
-import { LuMinus, LuPlus } from 'react-icons/lu'
+import { RemoveIcon, AddIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { FLOAT, usePeekShift } from './floating'
 import Button from '../../components/ui/buttons/Button'
@@ -10,11 +10,11 @@ export default function ZoomControls({ scale, onZoom, onFit }: Props) {
   const shift = usePeekShift()
   return (
     <div className={`absolute start-3 bottom-3 flex items-center gap-0.5 p-1 ${FLOAT} ${shift}`}>
-      <IconButton icon={LuMinus} label="Zoom out (−)" onClick={() => onZoom(1 / 1.25)} />
+      <IconButton icon={RemoveIcon} label="Zoom out (−)" onClick={() => onZoom(1 / 1.25)} />
       <Button tone="gray" size="sm" title="Fit the board (0)" onClick={onFit} className="min-w-14 tabular-nums">
         {Math.round(scale * 100)}%
       </Button>
-      <IconButton icon={LuPlus} label="Zoom in (+)" onClick={() => onZoom(1.25)} />
+      <IconButton icon={AddIcon} label="Zoom in (+)" onClick={() => onZoom(1.25)} />
     </div>
   )
 }

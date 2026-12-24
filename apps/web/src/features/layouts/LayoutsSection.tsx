@@ -1,5 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { LuChevronsDown, LuChevronsUp, LuLayoutTemplate, LuPlus, LuSave, LuTrash2, LuX } from 'react-icons/lu'
+import {
+  ExpandAllIcon,
+  CollapseAllIcon,
+  LayoutIcon,
+  AddIcon,
+  SaveIcon,
+  DeleteIcon,
+  CloseIcon,
+} from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import IconSlot from '../../components/ui/icons/IconSlot'
 import { SIDEBAR_ROW, TREE_ROW_LOOK } from '../../components/ui/rowStyles'
@@ -65,12 +73,12 @@ const cssPx = (name: string) => {
   return px
 }
 
-/** A panel still exists: its type is registered and, if it's an item, its id is a resource's (a number; whether it is still there shows in the panel) */
+/** A panel still exists: its type is registered and, if it's an item, of a resource (any id: whether it is still there shows in the panel) */
 function useExists() {
   const registry = usePanelRegistry()
   return {
     isKnown: (type: string) => type in registry,
-    exists: (panel: PanelRef) => panel.type in registry && (!panel.id || (resourceByPanelType(panel.type) !== undefined && /^\d+$/.test(panel.id))),
+    exists: (panel: PanelRef) => panel.type in registry && (!panel.id || resourceByPanelType(panel.type) !== undefined),
     title: (panel: PanelRef) => registry[panel.type]?.title(panel.id) ?? 'Missing',
   }
 }
@@ -189,7 +197,7 @@ export default function LayoutsSection({ compact }: { compact: boolean }) {
   const changed = changedNow
 
   // The divider's +: a new saved layout (the first Create button only opens panes: createRandom())
-  const create = { icon: LuPlus, label: 'New layout', onClick: () => createRandom(true) }
+  const create = { icon: AddIcon, label: 'New layout', onClick: () => createRandom(true) }
 
   const namesOf = (layout: Pick<SavedLayout, 'panels'>) =>
     layout.panels.map((key) => {
@@ -226,16 +234,16 @@ export default function LayoutsSection({ compact }: { compact: boolean }) {
     return (
       <>
         {layout.id === selectedId && changed && (
-          <TileAction icon={LuSave} label="Save changes" tone="highlight" onClick={() => attempt('save the layout', () => updateLayout(layout.id, workspace.layout!, split))} />
+          <TileAction icon={SaveIcon} label="Save changes" tone="highlight" onClick={() => attempt('save the layout', () => updateLayout(layout.id, workspace.layout!, split))} />
         )}
         {/* Changes kept after its panes were left: save them, or drop them (✕) */}
         {held && (
           <>
-            <TileAction icon={LuSave} label="Save changes" tone="highlight" onClick={() => attempt('save the layout', () => updateLayout(layout.id, held.layout, held.split))} />
-            <TileAction icon={LuX} label="Discard changes" onClick={() => dropChanges(layout.id)} />
+            <TileAction icon={SaveIcon} label="Save changes" tone="highlight" onClick={() => attempt('save the layout', () => updateLayout(layout.id, held.layout, held.split))} />
+            <TileAction icon={CloseIcon} label="Discard changes" onClick={() => dropChanges(layout.id)} />
           </>
         )}
-        <TileAction icon={LuTrash2} label="Delete layout" tone="danger" onClick={() => setDeleting(layout)} />
+        <TileAction icon={DeleteIcon} label="Delete layout" tone="danger" onClick={() => setDeleting(layout)} />
       </>
     )
   }
@@ -273,8 +281,8 @@ export default function LayoutsSection({ compact }: { compact: boolean }) {
                   actions={
                     !compact && (
                       <>
-                        <TileAction icon={LuSave} label="Save layout" tone="highlight" onClick={() => attempt('save the layout', () => saveLayout(draft!, split))} />
-                        <TileAction icon={LuX} label="Close" onClick={() => setDismissed(currentKey)} />
+                        <TileAction icon={SaveIcon} label="Save layout" tone="highlight" onClick={() => attempt('save the layout', () => saveLayout(draft!, split))} />
+                        <TileAction icon={CloseIcon} label="Close" onClick={() => setDismissed(currentKey)} />
                       </>
                     )
                   }
@@ -313,7 +321,7 @@ export default function LayoutsSection({ compact }: { compact: boolean }) {
               aria-label={expanded ? 'Show less' : `Show ${hidden} more`}
               className={`${SIDEBAR_ROW} ${TREE_ROW_LOOK} mt-sm w-full justify-start overflow-hidden text-fg-muted transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${compact ? BUTTON_COMPACT : 'max-w-full'}`}
             >
-              <IconSlot icon={expanded ? LuChevronsUp : LuChevronsDown} />
+              <IconSlot icon={expanded ? CollapseAllIcon : ExpandAllIcon} />
               {/* Not drawn while the sidebar is closed (the sidebar clips it while it opens) */}
               {!compact && <span className="whitespace-nowrap">{expanded ? 'Show less' : `Show more (${hidden})`}</span>}
             </button>
@@ -368,7 +376,7 @@ function CreateButton({ compact, onClick, className = '' }: { compact: boolean; 
     <Button variant="underline"
      
      
-      icon={LuLayoutTemplate}
+      icon={LayoutIcon}
       onClick={onClick}
       title="Create layout"
       className={`w-full justify-start overflow-hidden whitespace-nowrap transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${BUTTON_TALL} ${compact ? `${BUTTON_COMPACT} ${BUTTON_SQUARE}` : 'max-w-full'} ${className}`}

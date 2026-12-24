@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import CheckField from '../../../../components/ui/fields/CheckField'
-import { LuEllipsis } from 'react-icons/lu'
+import { MoreIcon } from '../../../../components/ui/icons/icons'
 import Dropdown from '../../../../components/ui/overlays/Dropdown'
 import SidebarSection from '../common/SidebarSection'
 import type { TextSource } from './textSource'
@@ -68,7 +68,7 @@ export default function TextSizeSection({ source }: Props) {
         />
         <Dropdown
           label="Common font sizes"
-          triggerIcon={LuEllipsis}
+          triggerIcon={MoreIcon}
           value={String(size)}
           options={SIZES.map((n) => ({ value: String(n), label: String(n) }))}
           onChange={(n) => onCommit(Number(n))}

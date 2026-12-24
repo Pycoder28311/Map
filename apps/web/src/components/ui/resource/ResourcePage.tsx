@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { LuPlus } from 'react-icons/lu'
+import { AddIcon } from '../icons/icons'
 import { useDragSurface } from '../../../features/drag/surfaces'
 import { ObjectRowLook } from '../../../features/objects/ObjectRow'
 import { useResourceMenu } from '../../../lib/resource/actions'
@@ -37,7 +37,7 @@ export default function ResourcePage({ resource, description, onOpenItem }: Prop
           <h1 className="text-title">{resource.ui.plural}</h1>
           {description && <p className="text-body text-fg-muted">{description}</p>}
         </div>
-        <Button icon={LuPlus} onClick={() => setCreating(true)}>
+        <Button icon={AddIcon} onClick={() => setCreating(true)}>
           New {resource.ui.label.toLowerCase()}
         </Button>
       </div>

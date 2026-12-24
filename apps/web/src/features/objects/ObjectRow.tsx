@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LuLink } from 'react-icons/lu'
+import { LinkIcon } from '../../components/ui/icons/icons'
 import type { ButtonIcon } from '../../components/ui/icons/IconSlot'
 import { useObjectDrag } from '../drag/objectDrag'
 import type { PanelRef } from '../workspace/types'
@@ -62,7 +62,7 @@ export default function ObjectRow({ object, icon: Icon, dragId, panel, hint, lin
       </span>
       {!!links && (
         <span title={`${links} linked`} className="inline-flex shrink-0 items-center gap-0.5 text-small text-fg-subtle">
-          <LuLink className="size-3" aria-hidden />
+          <LinkIcon className="size-3" aria-hidden />
           {links}
         </span>
       )}

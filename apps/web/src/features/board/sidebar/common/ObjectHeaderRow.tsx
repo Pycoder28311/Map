@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { LuCopy, LuEraser, LuFocus, LuSplit } from 'react-icons/lu'
+import { CopyIcon, ClearIcon, FocusIcon, SplitIcon } from '../../../../components/ui/icons/icons'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import HoverInfo from '../../../../components/ui/overlays/HoverInfo'
 import { nameArea } from '../../areaName'
@@ -57,10 +57,10 @@ export default function ObjectHeaderRow({ mapId, object, board, mode, actions = 
   const button = (action: HeaderAction): ReactNode => {
     const enabled = CAN[action](object)
     const spec = {
-      split: { icon: LuSplit, label: 'Split', text: 'Click it, then click the point of the line to cut it in two.', on: onSplit, pressed: mode === 'split' },
-      focus: { icon: LuFocus, label: 'Focus', text: 'Zoom the map to this object.', on: onFocus, pressed: false },
-      duplicate: { icon: LuCopy, label: 'Duplicate', text: 'Make a copy of this object next to it.', on: onDuplicate ?? (() => {}), pressed: false },
-      eraser: { icon: LuEraser, label: 'Eraser', text: 'Drag over the object to erase the parts under the circle.', on: onErase, pressed: mode === 'erase' },
+      split: { icon: SplitIcon, label: 'Split', text: 'Click it, then click the point of the line to cut it in two.', on: onSplit, pressed: mode === 'split' },
+      focus: { icon: FocusIcon, label: 'Focus', text: 'Zoom the map to this object.', on: onFocus, pressed: false },
+      duplicate: { icon: CopyIcon, label: 'Duplicate', text: 'Make a copy of this object next to it.', on: onDuplicate ?? (() => {}), pressed: false },
+      eraser: { icon: ClearIcon, label: 'Eraser', text: 'Drag over the object to erase the parts under the circle.', on: onErase, pressed: mode === 'erase' },
     }[action]
     return (
       <HoverInfo key={action} title={spec.label} text={enabled ? spec.text : 'Not for this kind of object yet.'} side="bottom">

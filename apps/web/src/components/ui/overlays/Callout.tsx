@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { LuX } from 'react-icons/lu'
+import { CloseIcon } from '../icons/icons'
 import IconButton from '../buttons/IconButton'
 
 // How far from what it sits beside (px), and its arrow's size
@@ -65,7 +65,7 @@ export default function Callout({ anchor, beside, onClose, children }: Props) {
       />
       <div className="relative flex items-start gap-2 py-2.5 ps-3.5 pe-1.5">
         <div className="flex-1 pt-0.5 text-body">{children}</div>
-        <IconButton icon={LuX} label="Close" onClick={onClose} />
+        <IconButton icon={CloseIcon} label="Close" onClick={onClose} />
       </div>
     </div>
   )

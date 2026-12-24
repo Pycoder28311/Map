@@ -5,5 +5,5 @@ import { useWorkspace } from './useWorkspace'
 export default function PageDropZones() {
   const { onWorkspace } = useWorkspace()
   if (onWorkspace) return null // the panels have their own
-  return <DropZones slot="a" />
+  return <DropZones slot="a" onPage />
 }

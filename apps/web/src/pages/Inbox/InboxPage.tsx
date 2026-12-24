@@ -1,4 +1,4 @@
-import { LuInbox, LuRefreshCw } from 'react-icons/lu'
+import { InboxIcon, RefreshIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import InboxList from '../../features/inbox/InboxList'
 import { useAnswered, usePending } from '../../features/inbox/inboxStore'
@@ -14,9 +14,9 @@ export default function InboxPage() {
   return (
     <div className="mx-auto flex max-w-[44rem] flex-col gap-10 px-4 pt-10 pb-24 sm:px-6">
       <header className="flex items-center gap-3">
-        <LuInbox aria-hidden className="size-7 text-fg-muted" />
+        <InboxIcon aria-hidden className="size-7 text-fg-muted" />
         <h1 className="text-3xl font-semibold tracking-tight">Inbox</h1>
-        <Button variant="underline" size="sm" icon={LuRefreshCw} className="ms-auto" disabled={pending.status === 'loading'} onClick={() => void pending.reload()}>
+        <Button variant="underline" size="sm" icon={RefreshIcon} className="ms-auto" disabled={pending.status === 'loading'} onClick={() => void pending.reload()}>
           Refresh
         </Button>
       </header>

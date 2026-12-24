@@ -55,6 +55,8 @@
      alike (on the page it is about that grey). THE hover of Shade, of Sort by and of an open dropdown's button */
   --color-shade: #2a2a2a;
   --color-shade-hover: rgb(255 255 255 / 0.08);
+  /* the open "Sort by" menu's background: change this to try another colour */
+  --color-sort-menu: #3b2a1f;
   /* Panel hover: label/frame, inner rule, fill, top band */
   --color-gold-hover: #ffdd59;
   --color-gold-dark-hover: #b98529;
@@ -949,6 +951,26 @@
   .ui-btn.ui-extend[data-open='true']::before {
     opacity: 1;
     transition: none;
+  }
+
+  /* underline ("Sort by"): the open box is the dark grey panel alone, no metal band */
+  .ui-extend.ui-extend-plain::before {
+    display: none;
+  }
+
+  .ui-btn.ui-extend.ui-extend-plain[data-open='true']:is(*, :hover) {
+    --_bg: var(--color-sort-menu);
+  }
+
+  /* underline's button, closed (and its measured copy): the text as a Secondary's (white bold pixel font) and as tall */
+  .ui-extend-wrap-plain .ui-btn.ui-btn-underline {
+    --btn-font: var(--font-pixel);
+    --btn-font-weight: 700;
+    --btn-letter-spacing: 0.5px;
+    --btn-text: #fff;
+    --btn-hover-text: #fff;
+    --btn-pad-y: calc(var(--btn-md-pad-y) - var(--btn-underline-offset));
+    -webkit-font-smoothing: none;
   }
 
   /* its options clear of the band */

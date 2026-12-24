@@ -1,4 +1,4 @@
-import { LuShapes } from 'react-icons/lu'
+import { ShapesIcon } from '../../../../components/ui/icons/icons'
 import ValueBar, { spreadPresets } from '../../../../components/ui/fields/ValueBar'
 import ShapeGrid from '../../ShapeGrid'
 import { SHAPE_PARAM, shapeParamDefault } from '../../shapes'
@@ -16,7 +16,7 @@ export default function BorderShapeSection({ value, onChange }: BorderSectionPro
         onClick={() => onChange({ shape: shape ?? 'rect', param: shape ? param : shapeParamDefault('rect'), style: { ...style, way: 'straight', amount: 0 } }, true)}
         className={`${ROW} ${pick(shape !== null)}`}
       >
-        <LuShapes className="size-7 shrink-0" />
+        <ShapesIcon className="size-7 shrink-0" />
         <span className="text-body">Shape</span>
       </button>
       {shape && (

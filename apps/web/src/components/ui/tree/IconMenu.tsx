@@ -1,6 +1,6 @@
 import { Fragment, useId, useRef, useState, type ToggleEvent } from 'react'
 import { closeOnOutsideScroll } from '../../../lib/popoverScroll'
-import { LuCheck } from 'react-icons/lu'
+import { CheckIcon } from '../icons/icons'
 import { ICON_EFFECT_GROUP } from '../icons/iconEffects'
 import type { PlainIcon } from '../icons/IconSlot'
 import { ICON_BG, ICON_BOX, ICON_BUTTON, ICON_SHOW } from './treeIconStyles'
@@ -98,7 +98,7 @@ export default function IconMenu({ label, icon: Icon, groups, square = false, tu
               >
                 {item.icon && <item.icon className="size-(--btn-icon-size) shrink-0" />}
                 <span className="min-w-0 flex-1 text-start">{item.label}</span>
-                {item.checked && <LuCheck aria-hidden className="size-(--btn-icon-size) shrink-0" />}
+                {item.checked && <CheckIcon aria-hidden className="size-(--btn-icon-size) shrink-0" />}
               </button>
             ))}
           </Fragment>

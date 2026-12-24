@@ -27,7 +27,7 @@ import { sortByDate } from './sortByDate'
 import { CHILDREN, ROOTS } from './childResources'
 import { groupByParent, groupByRoot, parentKeyOf, parentTypeOf, type Entry } from './tree'
 import { useRowSort } from './useRowSort'
-import { LuPlus, LuTrash2 } from 'react-icons/lu'
+import { AddIcon, DeleteIcon } from '../../components/ui/icons/icons'
 import { authClient } from '../../lib/auth-client'
 import { resourceByName } from '../../resources/registry'
 import { starterId, starterItem, type Starter } from '../starters/starterItems'
@@ -245,7 +245,7 @@ export default function DashboardSections() {
       })}
       {/* Below the last project: a new project (it is a root, so it comes in no row's parent) */}
       {projectResource && (
-        <Button tone="gray" icon={LuPlus} onClick={() => setCreating({ resource: projectResource })} className="self-start">
+        <Button tone="gray" icon={AddIcon} onClick={() => setCreating({ resource: projectResource })} className="self-start">
           Create project
         </Button>
       )}
@@ -291,7 +291,7 @@ export default function DashboardSections() {
 function StarterCard({ starter, onOpen, onDelete }: { starter: Starter; onOpen: () => void; onDelete: () => void }) {
   const resource = resourceByName(starter.resource)!
   const [item] = useState(() => starterItem(starter))
-  return <ResourceCard resource={resource} item={item} onOpen={onOpen} menu={[[{ label: 'Delete', icon: LuTrash2, danger: true, onClick: onDelete }]]} />
+  return <ResourceCard resource={resource} item={item} onOpen={onOpen} menu={[[{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: onDelete }]]} />
 }
 
 /** A row: an object dropped on it (not on a card) goes at its end, into its project (the Orphans row: out of its project) */

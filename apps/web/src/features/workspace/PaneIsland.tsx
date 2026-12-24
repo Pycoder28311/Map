@@ -1,6 +1,6 @@
 import type { DraggableAttributes } from '@dnd-kit/core'
 import type { CSSProperties } from 'react'
-import { LuGripHorizontal, LuMaximize2, LuUnlink } from 'react-icons/lu'
+import { DragBarIcon, EnlargeIcon, UnlinkIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 
 /**
@@ -36,14 +36,14 @@ export default function PaneIsland({ grip: { setRef, attributes }, onDetach, onF
     >
       <IconButton
         ref={setRef}
-        icon={LuGripHorizontal}
+        icon={DragBarIcon}
         label="Move (drag onto another panel)"
         {...attributes}
         data-drag-handle
         className={GRIP}
       />
-      <IconButton icon={LuUnlink} label="Detach" onClick={onDetach} />
-      <IconButton icon={LuMaximize2} label="Full page" onClick={onFullPage} />
+      <IconButton icon={UnlinkIcon} label="Detach" onClick={onDetach} />
+      <IconButton icon={EnlargeIcon} label="Full page" onClick={onFullPage} />
     </div>
   )
 }

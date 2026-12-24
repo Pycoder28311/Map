@@ -1,4 +1,4 @@
-import { LuSearch } from 'react-icons/lu'
+import { SearchIcon } from '../../../components/ui/icons/icons'
 import { useMemo, useState } from 'react'
 import Button from '../../../components/ui/buttons/Button'
 import { useBoard } from '../boardStore'
@@ -43,7 +43,7 @@ export default function MapSearchPanel({ mapId, onShow, onEdit, onClose }: Props
       <div className="pointer-events-auto shrink-0">
         {/* The plain input (as the sidebar's description), with the magnifier in it */}
         <label className="flex h-9 items-center gap-2 rounded-(--field-radius) border border-line-strong bg-surface px-2 focus-within:border-fg-subtle">
-          <LuSearch aria-hidden className="size-4 shrink-0 text-fg-subtle" />
+          <SearchIcon aria-hidden className="size-4 shrink-0 text-fg-subtle" />
           <input
             type="search"
             autoFocus

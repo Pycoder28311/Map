@@ -1,4 +1,4 @@
-import { LuChevronRight, LuPlus } from 'react-icons/lu'
+import { ForwardIcon, AddIcon } from '../icons/icons'
 import { ICON_EFFECT_GROUP, iconEffectClass } from '../icons/iconEffects'
 import type { ButtonIcon } from '../icons/IconSlot'
 import IconMenu from './IconMenu'
@@ -45,7 +45,7 @@ export default function TreeRowIcon({ icon: Icon, folder, toggle, add, square }:
       <span className="grid size-full shrink-0 place-items-center rounded-(--btn-close-radius)">
         {Icon && <Icon className={`${glyph} group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0 group-has-[:popover-open]/row:opacity-0`} />}
         <span className="col-start-1 row-start-1 flex size-full opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100 has-[:popover-open]:opacity-100">
-          <IconMenu label={add.label} icon={LuPlus} groups={add.groups} square />
+          <IconMenu label={add.label} icon={AddIcon} groups={add.groups} square />
         </span>
       </span>
     )
@@ -54,7 +54,7 @@ export default function TreeRowIcon({ icon: Icon, folder, toggle, add, square }:
   const inner = folder ? (
     <span className="grid">
       {Icon && <Icon className={`${glyph} ${ICON_SWAP}`} />}
-      <LuChevronRight className={`${glyph} ${Icon ? ARROW_SWAP : ''} ${folder.isOpen ? 'rotate-90' : ''}`} />
+      <ForwardIcon className={`${glyph} ${Icon ? ARROW_SWAP : ''} ${folder.isOpen ? 'rotate-90' : ''}`} />
     </span>
   ) : (
     Icon && <Icon className={`${SIZE} transition-[width,height] duration-(--tree-compact-duration) ease-out motion-reduce:transition-none`} />

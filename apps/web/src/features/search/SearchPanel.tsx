@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { LuHand, LuSlidersHorizontal, LuX } from 'react-icons/lu'
+import { PanIcon, FiltersIcon, CloseIcon } from '../../components/ui/icons/icons'
 import { useObjectDrag } from '../drag/objectDrag'
 import { kindEntry, SEARCH_KINDS } from './kinds'
 import { hasFilters, type SearchFilters, type SearchResult } from './search'
@@ -107,7 +107,7 @@ export default function SearchPanel({
           <Button
             tone={filtersOpen ? 'green' : 'gray'}
             size="sm"
-            icon={LuSlidersHorizontal}
+            icon={FiltersIcon}
             onClick={() => onFiltersOpen(!filtersOpen)}
             aria-expanded={filtersOpen}
             className="me-1"
@@ -118,7 +118,7 @@ export default function SearchPanel({
             chips.map((c) => (
               <Button variant="underline" key={c.key} size="sm" onClick={c.remove} aria-label={`Remove filter ${c.label}`}>
                 {c.label}
-                <LuX className="size-3" aria-hidden />
+                <CloseIcon className="size-3" aria-hidden />
               </Button>
             ))
           ) : (
@@ -187,7 +187,7 @@ function ResultRow({
           title="Drag"
           className="inline-flex shrink-0 cursor-grab items-center justify-center rounded-(--btn-close-radius) p-1.5 text-fg-subtle hover:bg-fill-strong/60 hover:text-fg active:cursor-grabbing"
         >
-          <LuHand className="size-4" />
+          <PanIcon className="size-4" />
         </button>
       </div>
     </li>

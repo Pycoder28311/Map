@@ -1,5 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { LuArrowDownToLine, LuArrowUpToLine, LuCheck, LuPencil, LuTrash2, LuX } from 'react-icons/lu'
+import {
+  ToBottomIcon,
+  ToTopIcon,
+  CheckIcon,
+  EditIcon,
+  DeleteIcon,
+  CloseIcon,
+} from '../../../../components/ui/icons/icons'
 import Button from '../../../../components/ui/buttons/Button'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import HoverInfo, { TIP_DELAY } from '../../../../components/ui/overlays/HoverInfo'
@@ -78,9 +85,9 @@ export default function AttachedTextField({ mapId, owner, board, below, belowFil
         {changed && (
           // Mouse down on them must not take the focus from the input: leaving it would save before the cross could take the typing back
           <span onMouseDown={keepFocus} className="contents">
-            <IconButton icon={LuCheck} label="Save the text" onClick={() => input.current?.blur()} />
+            <IconButton icon={CheckIcon} label="Save the text" onClick={() => input.current?.blur()} />
             <IconButton
-              icon={LuX}
+              icon={CloseIcon}
               label="Take back"
               onClick={() => {
                 cancelled.current = true
@@ -95,12 +102,12 @@ export default function AttachedTextField({ mapId, owner, board, below, belowFil
       {text && !changed && (
         <div className="flex gap-base">
           <HoverInfo title="Edit text" text="Selects the text, to change its font, size and colour." side="left" delay={TIP_DELAY}>
-            <Button variant="underline" size="sm" icon={LuPencil} className="flex-1" onClick={() => select(mapId, [text.id])}>
+            <Button variant="underline" size="sm" icon={EditIcon} className="flex-1" onClick={() => select(mapId, [text.id])}>
               Edit text
             </Button>
           </HoverInfo>
           <HoverInfo title="Remove" text={area ? 'Takes the text out of the area (and its name).' : 'Takes the text off the line.'} side="left" delay={TIP_DELAY}>
-            <Button variant="underline" size="sm" icon={LuTrash2} className="flex-1" onClick={remove}>
+            <Button variant="underline" size="sm" icon={DeleteIcon} className="flex-1" onClick={remove}>
               Remove
             </Button>
           </HoverInfo>
@@ -110,7 +117,7 @@ export default function AttachedTextField({ mapId, owner, board, below, belowFil
         <div className="flex gap-1">
           <Button variant="underline"
            
-            icon={side === 'above' ? LuArrowDownToLine : LuArrowUpToLine}
+            icon={side === 'above' ? ToBottomIcon : ToTopIcon}
             title={side === 'above' ? 'Put the text below the line' : 'Put the text above the line'}
             onClick={() => updateObject(mapId, text.id, placeOnSide(owner as LineObject, text, side === 'above' ? 'below' : 'above'))}
             className="flex-auto whitespace-nowrap"

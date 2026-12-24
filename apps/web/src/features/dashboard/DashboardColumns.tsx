@@ -1,6 +1,6 @@
 import { useDraggable } from '@dnd-kit/core'
 import { useRef } from 'react'
-import { LuEllipsis, LuGripVertical } from 'react-icons/lu'
+import { MoreIcon, DragHandleIcon } from '../../components/ui/icons/icons'
 import Dropdown from '../../components/ui/overlays/Dropdown'
 import { ObjectRowLook } from '../objects/ObjectRow'
 import { useDragSurface } from '../drag/surfaces'
@@ -84,12 +84,12 @@ function Column({ id, index, label, entries, onPick, dragging }: ColumnProps) {
           title="Drag to move"
           className={`${GRIP} ${dragging ? 'opacity-100' : ''}`}
         >
-          <LuGripVertical className="size-(--btn-icon-size)" />
+          <DragHandleIcon className="size-(--btn-icon-size)" />
         </button>
         <h2 className="min-w-0 flex-1 truncate text-body font-medium text-fg-muted">{label}</h2>
         <Dropdown
           label={`Show instead of ${label}`}
-          triggerIcon={LuEllipsis}
+          triggerIcon={MoreIcon}
           value={id}
           onChange={onPick}
           options={entries.map((e) => ({

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { IconType } from 'react-icons'
+import type { IconType } from '../ui/icons/icons'
 import { useCrudErrorHandler } from '../../lib/crud/errors'
 import { CrudError } from './CrudError'
 import Button from '../ui/buttons/Button'

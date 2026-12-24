@@ -9,7 +9,7 @@ import { useObjectDrag } from '../drag/objectDrag'
 import { useObjectDrop } from '../drag/objectDrop'
 import { PLACE_ZONE, placeDropData, type PlaceTarget, type PlaceValue } from '../drag/placeDrop'
 import { useState } from 'react'
-import { LuGlobe, LuMaximize2, LuPlus } from 'react-icons/lu'
+import { PublicIcon, EnlargeIcon, AddIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
 import LeatherGroup from '../../components/ui/buttons/LeatherGroup'
@@ -111,8 +111,8 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
       style={look === 'image' ? ON_PICTURE : look === 'map' ? IN_FRAME : look === 'folder' ? IN_TRAY : undefined}
     >
       <LeatherGroup>
-        {look === 'map' && <IconButton icon={LuMaximize2} label={`Zoom ${title}`} onClick={() => setZoomed(true)} />}
-        {addMenu && addMenu.length > 0 && <IconMenu label={`Add to ${title}`} icon={LuPlus} groups={addMenu} />}
+        {look === 'map' && <IconButton icon={EnlargeIcon} label={`Zoom ${title}`} onClick={() => setZoomed(true)} />}
+        {addMenu && addMenu.length > 0 && <IconMenu label={`Add to ${title}`} icon={AddIcon} groups={addMenu} />}
         <TreeMenu label={`More: ${title}`} groups={menu} fill skin="leather" />
       </LeatherGroup>
     </div>
@@ -136,7 +136,7 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
       aria-label="Public"
       className="pointer-events-none absolute start-2 bottom-2 z-10 inline-flex size-6 items-center justify-center rounded-full bg-black/55 text-white/85"
     >
-      <LuGlobe aria-hidden className="size-3.5" />
+      <PublicIcon aria-hidden className="size-3.5" />
     </span>
   )
   const marks = (

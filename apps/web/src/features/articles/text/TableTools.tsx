@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { LuGripHorizontal, LuGripVertical, LuMinus, LuPlus } from 'react-icons/lu'
+import { DragBarIcon, DragHandleIcon, RemoveIcon, AddIcon } from '../../../components/ui/icons/icons'
 import type { ArticleText } from './articleText'
 import { COLUMN_WIDTH, clampSize, deleteColumn, deleteRow, insertColumn, insertRow, moveColumn, moveRow, ROW_HEIGHT, setColumnWidths, setRowHeight } from './tableOps'
 import { keepFocus } from '../../../lib/keepFocus'
@@ -302,10 +302,10 @@ export default function TableTools({ text, box }: { text: ArticleText; box: RefO
           style={{ left: x((xs[hover.col] + xs[hover.col + 1]) / 2), top: y(rect.top) - OUT - 8 }}
         >
           <Tool label="Drag the column" grab onPointerDown={startDrag('col', hover.col)}>
-            <LuGripHorizontal aria-hidden className="size-3" />
+            <DragBarIcon aria-hidden className="size-3" />
           </Tool>
           <Tool label="Remove the column" onClick={() => change((t) => deleteColumn(t, hover.col))}>
-            <LuMinus aria-hidden className="size-3" />
+            <RemoveIcon aria-hidden className="size-3" />
           </Tool>
         </div>
       )}
@@ -317,10 +317,10 @@ export default function TableTools({ text, box }: { text: ArticleText; box: RefO
           style={{ left: x(rect.left) - OUT - 9, top: y((ys[hover.row] + ys[hover.row + 1]) / 2) }}
         >
           <Tool label="Drag the row" grab onPointerDown={startDrag('row', hover.row)}>
-            <LuGripVertical aria-hidden className="size-3" />
+            <DragHandleIcon aria-hidden className="size-3" />
           </Tool>
           <Tool label="Remove the row" onClick={() => change((t) => deleteRow(t, hover.row))}>
-            <LuMinus aria-hidden className="size-3" />
+            <RemoveIcon aria-hidden className="size-3" />
           </Tool>
         </div>
       )}
@@ -342,7 +342,7 @@ function PlusAt({ left, top, label, onHover, onClick }: { left: number; top: num
       style={{ left, top }}
       className="absolute z-30 flex size-4 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-line bg-surface text-fg-muted shadow-sm transition-colors hover:border-accent hover:bg-accent hover:text-white"
     >
-      <LuPlus aria-hidden className="size-3" />
+      <AddIcon aria-hidden className="size-3" />
     </button>
   )
 }

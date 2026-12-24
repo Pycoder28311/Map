@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { LuRedo2, LuUndo2 } from 'react-icons/lu'
+import { RedoIcon, UndoIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { redo, undo, useCanRedo, useCanUndo } from './boardStore'
 import { useWorkspace } from '../workspace/useWorkspace'
@@ -126,8 +126,8 @@ export default function ToolPanel({ mapId, tool, onTool, area }: Props) {
         {tools.map(toolButton)}
       </div>
       <span aria-hidden className="mx-0.5 h-8 w-px bg-line" />
-      <IconButton icon={LuUndo2} label="Undo (Ctrl+Z)" className={BIG} disabled={!canUndo} onClick={() => undo(mapId)} />
-      <IconButton icon={LuRedo2} label="Redo (Ctrl+Shift+Z)" className={BIG} disabled={!canRedo} onClick={() => redo(mapId)} />
+      <IconButton icon={UndoIcon} label="Undo (Ctrl+Z)" className={BIG} disabled={!canUndo} onClick={() => undo(mapId)} />
+      <IconButton icon={RedoIcon} label="Redo (Ctrl+Shift+Z)" className={BIG} disabled={!canRedo} onClick={() => redo(mapId)} />
     </div>
   )
 }

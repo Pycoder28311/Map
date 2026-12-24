@@ -126,10 +126,6 @@
    /* (the navbar, the sidebar and the popouts draw it with background-attachment: fixed: one texture across all of them, so no seam
       shows where they meet) */
    --chrome-texture: none;
-   /* pixel-art items along the top of the Dashboard (DashboardRelics.tsx): off in the base theme; how strong they are */
-   --decor-display: none;
-   --decor-opacity: 0.5;
-   --decor-filter: none;
    /* square pixels over the bottom of the sidebar, thinning upward (SidebarPixels.tsx): off in the base theme */
    --sidebar-pixels-display: none;
    /* faint pixel chains down the sidebar's inside edges (SidebarChains.tsx): off in the base theme */

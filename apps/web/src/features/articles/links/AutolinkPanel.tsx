@@ -1,6 +1,6 @@
 import { AUTOLINKERS_MAX, AUTOLINKER_PHRASES_MAX } from '@map/shared'
 import { useState } from 'react'
-import { LuDownload, LuPencil, LuPlus, LuTrash2, LuX } from 'react-icons/lu'
+import { ImportIcon, EditIcon, AddIcon, DeleteIcon, CloseIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import IconButton from '../../../components/ui/buttons/IconButton'
 import Modal from '../../../components/ui/overlays/Modal'
@@ -152,16 +152,16 @@ export default function AutolinkPanel({ text, self, startText, rules, onRules, u
       smoothSize
       actions={
         <>
-          <Button variant="underline" size="sm" icon={LuDownload} className="[--btn-icon-size:0.75rem]!" onClick={() => setImporting(true)}>
+          <Button variant="underline" size="sm" icon={ImportIcon} className="[--btn-icon-size:0.75rem]!" onClick={() => setImporting(true)}>
             Import from other article
           </Button>
           {/* Add New turns into Cancel while a new draft is open */}
           {formOpen && !editing ? (
-            <Button size="sm" icon={LuX} onClick={() => start(false)}>
+            <Button size="sm" icon={CloseIcon} onClick={() => start(false)}>
               Cancel
             </Button>
           ) : (
-            <Button size="sm" icon={LuPlus} onClick={() => start(true)}>
+            <Button size="sm" icon={AddIcon} onClick={() => start(true)}>
               Add New
             </Button>
           )}
@@ -196,8 +196,8 @@ export default function AutolinkPanel({ text, self, startText, rules, onRules, u
                     <Tag key={phrase} phrase={phrase} />
                   ))}
                 </div>
-                <IconButton icon={LuPencil} label={`Edit: ${rule.phrases.join(', ')}`} size="sm" variant={editing === rule.id ? 'selected' : 'ghost'} onClick={() => edit(rule)} />
-                <IconButton icon={LuTrash2} label={`Delete: ${rule.phrases.join(', ')}`} size="sm" onClick={() => remove(rule)} />
+                <IconButton icon={EditIcon} label={`Edit: ${rule.phrases.join(', ')}`} size="sm" variant={editing === rule.id ? 'selected' : 'ghost'} onClick={() => edit(rule)} />
+                <IconButton icon={DeleteIcon} label={`Delete: ${rule.phrases.join(', ')}`} size="sm" onClick={() => remove(rule)} />
               </li>
               )
             ))}

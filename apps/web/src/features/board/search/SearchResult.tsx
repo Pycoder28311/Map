@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { LuChevronDown, LuLocateFixed, LuPencil } from 'react-icons/lu'
+import { ExpandIcon, LocateIcon, EditIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import { FLOAT } from '../floating'
 import { KIND_ICON } from '../layerIcons'
@@ -50,7 +50,7 @@ export default function SearchResult({ entry, object, open, onToggle, onShow, on
             {!open && entry.description ? ` · ${entry.description.split('\n')[0]}` : ''}
           </span>
         </span>
-        <LuChevronDown className={`size-4 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+        <ExpandIcon className={`size-4 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {open && (
         <div className="flex flex-col gap-3 border-t border-line p-3">
@@ -74,10 +74,10 @@ export default function SearchResult({ entry, object, open, onToggle, onShow, on
             ))}
           </dl>
           <div className="flex flex-wrap gap-2">
-            <Button variant="underline" size="sm" icon={LuLocateFixed} onClick={onShow}>
+            <Button variant="underline" size="sm" icon={LocateIcon} onClick={onShow}>
               Show on map
             </Button>
-            <Button tone="gray" size="sm" icon={LuPencil} onClick={onEdit}>
+            <Button tone="gray" size="sm" icon={EditIcon} onClick={onEdit}>
               Edit
             </Button>
           </div>

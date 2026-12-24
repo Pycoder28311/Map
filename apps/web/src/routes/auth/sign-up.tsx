@@ -1,6 +1,6 @@
 import { NAME_MAX, PASSWORD_MAX, PASSWORD_MIN, signUpSchema } from '@backendformat/shared'
 import { useCallback, useState, type FormEvent } from 'react'
-import { FcGoogle } from 'react-icons/fc'
+import { GoogleIcon } from '../../components/ui/icons/icons'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../../components/layout/AuthLayout'
 import { Messages } from '../../components/Messages'
@@ -94,7 +94,7 @@ export default function SignUp() {
       <Turnstile siteKey={config.turnstileSiteKey} onToken={onToken} resetKey={resetKey} />
 
       {config.google && !isDesktop && (
-        <Button variant="underline" icon={FcGoogle} disabled={a.busy || waitingForCaptcha} onClick={onGoogle}>
+        <Button variant="underline" icon={GoogleIcon} disabled={a.busy || waitingForCaptcha} onClick={onGoogle}>
           {texts.signIn.withGoogle}
         </Button>
       )}

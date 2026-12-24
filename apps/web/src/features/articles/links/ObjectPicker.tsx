@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LuArchive } from 'react-icons/lu'
+import { ArchiveIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import LinkButton from '../../../components/ui/buttons/LinkButton'
 import SearchInput from '../../../components/ui/fields/SearchInput'
@@ -109,7 +109,7 @@ export default function ObjectPicker({ onPick, only, exclude, chosen, listHeight
       {archive && (
         // Stuck to the bottom of the section, centred, under a line
         <div className="mt-auto flex justify-center border-t border-line pt-1">
-          <Button variant="underline" size="sm" icon={LuArchive} aria-pressed={archived} className="[--btn-icon-size:0.75rem]!" onClick={() => setArchived(!archived)}>
+          <Button variant="underline" size="sm" icon={ArchiveIcon} aria-pressed={archived} className="[--btn-icon-size:0.75rem]!" onClick={() => setArchived(!archived)}>
             {archived ? 'Hide archive' : 'See archive'}
           </Button>
         </div>

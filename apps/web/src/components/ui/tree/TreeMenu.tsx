@@ -1,5 +1,5 @@
 import { Fragment, useId, useRef, type ToggleEvent } from 'react'
-import { LuChevronRight, LuEllipsis } from 'react-icons/lu'
+import { ForwardIcon, MoreIcon } from '../icons/icons'
 import {
   DOT,
   DOT_SLOT,
@@ -133,7 +133,7 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
         title={label}
         className={`${ICON_EFFECT_GROUP} ${fill ? FILL : ICON_BOX} ${ICON_SHOW[show]} ${ICON_BG[bg ?? 'hover']} ${plain ? '' : TRIGGER_WHILE_OPEN} ${ICON_BUTTON}`}
       >
-        {plain ? <LuEllipsis aria-hidden className={fill ? 'size-5' : 'size-(--btn-icon-size)'} /> : <TriggerIcon className={iconEffectClass(effects)} big={fill} />}
+        {plain ? <MoreIcon aria-hidden className={fill ? 'size-5' : 'size-(--btn-icon-size)'} /> : <TriggerIcon className={iconEffectClass(effects)} big={fill} />}
       </button>
 
       <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} className={plain ? `${SUBMENU} origin-top-left animate-dropdown-in motion-reduce:animate-none` : skin === 'leather' ? LEATHER_MENU : MENU}>
@@ -172,7 +172,7 @@ function MenuItem({ item, vars, close, plain = false }: { item: TreeMenuItem; va
         {item.icon && <item.icon className="size-(--btn-icon-size) shrink-0" />}
         {item.label}
         {/* The arrow of a submenu: at the item's right edge, with a background of its own on hover */}
-        {item.submenu && <LuChevronRight aria-hidden className={`ms-auto size-(--btn-icon-size) shrink-0 -me-1 box-content p-(--btn-close-p) rounded-(--btn-close-radius) transition-colors hover-faint`} />}
+        {item.submenu && <ForwardIcon aria-hidden className={`ms-auto size-(--btn-icon-size) shrink-0 -me-1 box-content p-(--btn-close-p) rounded-(--btn-close-radius) transition-colors hover-faint`} />}
       </span>
     </>
   )

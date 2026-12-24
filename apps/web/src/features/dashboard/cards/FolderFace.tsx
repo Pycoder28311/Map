@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { LuFolderOpen, LuImagePlus, LuPlus } from 'react-icons/lu'
+import { FolderOpenIcon, AddImageIcon, AddIcon } from '../../../components/ui/icons/icons'
 import type { Entry } from '../../../lib/resource/reorder'
 import MapPreview from './MapPreview'
 
@@ -34,7 +34,7 @@ function Tile({ entry, icon = 'size-5', text = 'text-[10px]', className = '' }: 
 function DraftTile({ className = '' }: { className?: string }) {
   return (
     <div data-tile-key="draft" data-folder-draft-square aria-hidden className={`flex min-w-0 items-center justify-center rounded-(--btn-radius) border-2 border-dashed border-drop bg-drop/10 ${className}`}>
-      <LuPlus className="size-5 text-drop" />
+      <AddIcon className="size-5 text-drop" />
     </div>
   )
 }
@@ -99,7 +99,7 @@ export default function FolderFace({ contents, dropping = false, pending = false
     <>
       {readOnly && n === 0 && (
         <div data-card-body className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 text-center text-small text-[#d4c4a0]/80">
-          <LuFolderOpen aria-hidden className="size-8" />
+          <FolderOpenIcon aria-hidden className="size-8" />
           Open to see what is inside
         </div>
       )}
@@ -110,7 +110,7 @@ export default function FolderFace({ contents, dropping = false, pending = false
             dropping ? 'border-drop bg-drop/10 text-fg' : 'border-[#c6b38c]/45 text-[#d4c4a0]/80'
           }`}
         >
-          <LuImagePlus aria-hidden className="size-6" />
+          <AddImageIcon aria-hidden className="size-6" />
           Drop objects here
         </div>
       )}

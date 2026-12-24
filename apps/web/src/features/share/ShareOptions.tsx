@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
-import type { IconType } from 'react-icons'
-import { FaLinkedinIn } from 'react-icons/fa'
-import { LuCheck, LuCopy, LuMail, LuShare2 } from 'react-icons/lu'
-import { SiFacebook, SiWhatsapp, SiX } from 'react-icons/si'
+import {
+  type IconType,
+  LinkedInIcon,
+  CheckIcon,
+  CopyIcon,
+  MailIcon,
+  ShareIcon,
+  FacebookIcon,
+  WhatsAppIcon,
+  XIcon,
+} from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import { useResourceItem } from '../../lib/resource/hooks'
 import { resourceByPanelType } from '../../resources/registry'
@@ -14,11 +21,11 @@ import { shareUrl, socialLinks, type SocialSite } from './shareLinks'
 const NONE = { name: '', api: { get: async () => ({}) } } as never
 
 const SITES: { site: SocialSite; label: string; icon: IconType }[] = [
-  { site: 'x', label: 'X', icon: SiX },
-  { site: 'facebook', label: 'Facebook', icon: SiFacebook },
-  { site: 'linkedin', label: 'LinkedIn', icon: FaLinkedinIn },
-  { site: 'whatsapp', label: 'WhatsApp', icon: SiWhatsapp },
-  { site: 'email', label: 'Email', icon: LuMail },
+  { site: 'x', label: 'X', icon: XIcon },
+  { site: 'facebook', label: 'Facebook', icon: FacebookIcon },
+  { site: 'linkedin', label: 'LinkedIn', icon: LinkedInIcon },
+  { site: 'whatsapp', label: 'WhatsApp', icon: WhatsAppIcon },
+  { site: 'email', label: 'Email', icon: MailIcon },
 ]
 
 // Full class strings so Tailwind can detect them at build time.
@@ -72,11 +79,11 @@ export default function ShareOptions({ id, onChoose }: { id: string; onChoose?: 
       </div>
 
       <div className="flex gap-2">
-        <Button variant="underline" icon={copied ? LuCheck : LuCopy} onClick={copy} className="flex-1">
+        <Button variant="underline" icon={copied ? CheckIcon : CopyIcon} onClick={copy} className="flex-1">
           {copied ? 'Copied' : 'Copy link'}
         </Button>
         {'share' in navigator && (
-          <Button variant="underline" icon={LuShare2} onClick={() => navigator.share({ title: name, url }).catch(() => {})}>
+          <Button variant="underline" icon={ShareIcon} onClick={() => navigator.share({ title: name, url }).catch(() => {})}>
             Share…
           </Button>
         )}

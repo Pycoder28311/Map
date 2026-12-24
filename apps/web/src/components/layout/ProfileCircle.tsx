@@ -1,5 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { LuCreditCard, LuInbox, LuLogOut, LuMessageSquareText, LuShare2, LuUser, LuUsers } from 'react-icons/lu'
+import { BillingIcon, InboxIcon, SignOutIcon, MessageIcon, ShareIcon, UserIcon, PeopleIcon } from '../ui/icons/icons'
 import { useNavigate } from 'react-router-dom'
 import { useFollowCounts } from '../../features/follows/followStore'
 import { usePendingCount } from '../../features/inbox/inboxStore'
@@ -56,19 +56,19 @@ function ProfileMenu({ user, onClose }: { user: { id: string; name: string; emai
   }
 
   const items: Item[] = [
-    { label: 'Inbox', icon: LuInbox, onClick: () => go('/inbox'), tag: pending > 0 ? <Tag alert>{pending > 99 ? '99+' : pending}</Tag> : null },
-    { label: 'Followers', icon: LuUsers, onClick: () => go('/profile#people'), tag: counts ? <Tag>{counts.followers}</Tag> : null },
+    { label: 'Inbox', icon: InboxIcon, onClick: () => go('/inbox'), tag: pending > 0 ? <Tag alert>{pending > 99 ? '99+' : pending}</Tag> : null },
+    { label: 'Followers', icon: PeopleIcon, onClick: () => go('/profile#people'), tag: counts ? <Tag>{counts.followers}</Tag> : null },
     {
       label: 'Share',
-      icon: LuShare2,
+      icon: ShareIcon,
       onClick: () => {
         onClose()
         startSharing()
       },
     },
     // Not made yet
-    { label: 'Feedback', icon: LuMessageSquareText, disabled: true, title: 'Send feedback (soon)', tag: <Tag>Soon</Tag> },
-    { label: 'Billing plan', icon: LuCreditCard, disabled: true, title: 'Plans and billing (soon)', tag: <Tag>Free</Tag> },
+    { label: 'Feedback', icon: MessageIcon, disabled: true, title: 'Send feedback (soon)', tag: <Tag>Soon</Tag> },
+    { label: 'Billing plan', icon: BillingIcon, disabled: true, title: 'Plans and billing (soon)', tag: <Tag>Free</Tag> },
   ]
 
   const signOut = async () => {
@@ -97,7 +97,7 @@ function ProfileMenu({ user, onClose }: { user: { id: string; name: string; emai
         ))}
       </div>
       <Divider />
-      <MenuRow label={signingOut ? 'Logging out…' : 'Log out'} icon={LuLogOut} disabled={signingOut} onClick={() => void signOut()} />
+      <MenuRow label={signingOut ? 'Logging out…' : 'Log out'} icon={SignOutIcon} disabled={signingOut} onClick={() => void signOut()} />
     </nav>
   )
 }
@@ -125,7 +125,7 @@ export default function ProfileCircle() {
         <span className="relative inline-flex">
           <IconButton label={pending > 0 ? `Your account: ${pending} invitations waiting` : 'Your account'} aria-haspopup="menu" aria-expanded={shown} variant={shown ? 'selected' : 'ghost'}>
             <span className="inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-fill text-fg-muted ring-1 ring-line">
-              {user.image ? <img src={user.image} alt="" className="size-full object-cover" /> : <LuUser aria-hidden className="size-5" />}
+              {user.image ? <img src={user.image} alt="" className="size-full object-cover" /> : <UserIcon aria-hidden className="size-5" />}
             </span>
           </IconButton>
           {/* Invitations waiting (the Inbox is in the menu) */}

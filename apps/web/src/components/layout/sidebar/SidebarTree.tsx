@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LuUnlink } from 'react-icons/lu'
+import { UnlinkIcon } from '../../ui/icons/icons'
 import LayoutsSection from '../../../features/layouts/LayoutsSection'
 import { useItemModal } from '../../../features/items/ItemModal'
 import { NEW_ID } from '../../../lib/resource/newItem'
@@ -31,7 +31,7 @@ export default function SidebarTree({ compact }: { compact: boolean }) {
   // Shown as a pane: "undrag" (take it out of the panes); the sections add their own icons (ResourceRows)
   const rightIcons = (node: TreeNode): TreeRightIcon[] =>
     node.panel && workspace.isPane(node.panel)
-      ? [{ icon: LuUnlink, label: `Remove from screen: ${node.label}`, show: 'hover', onClick: () => workspace.close(node.panel!) }]
+      ? [{ icon: UnlinkIcon, label: `Remove from screen: ${node.label}`, show: 'hover', onClick: () => workspace.close(node.panel!) }]
       : []
 
   // What every section's tree shares

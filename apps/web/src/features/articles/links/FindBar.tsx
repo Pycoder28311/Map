@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { LuChevronDown, LuChevronUp, LuX } from 'react-icons/lu'
+import { ExpandIcon, CollapseIcon, CloseIcon } from '../../../components/ui/icons/icons'
 import IconButton from '../../../components/ui/buttons/IconButton'
 import { useTextState, type ArticleText } from '../text/articleText'
 import { findMatches } from './find'
@@ -99,9 +99,9 @@ export default function FindBar({ text, onClose }: { text: ArticleText; onClose:
       <span className="min-w-14 text-center text-small text-fg-muted" aria-live="polite">
         {query.trim() ? (count ? `${at + 1} / ${count}` : '0 / 0') : ''}
       </span>
-      <IconButton icon={LuChevronUp} label="Previous" size="sm" disabled={count === 0} onClick={() => show(at - 1)} />
-      <IconButton icon={LuChevronDown} label="Next" size="sm" disabled={count === 0} onClick={() => show(at + 1)} />
-      <IconButton icon={LuX} label="Close search" size="sm" onClick={onClose} />
+      <IconButton icon={CollapseIcon} label="Previous" size="sm" disabled={count === 0} onClick={() => show(at - 1)} />
+      <IconButton icon={ExpandIcon} label="Next" size="sm" disabled={count === 0} onClick={() => show(at + 1)} />
+      <IconButton icon={CloseIcon} label="Close search" size="sm" onClick={onClose} />
     </div>
   )
 }

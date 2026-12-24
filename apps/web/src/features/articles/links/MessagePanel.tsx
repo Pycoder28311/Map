@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
-import { LuCheck, LuMessageSquareText, LuPencil, LuTrash2, LuUndo2, LuX } from 'react-icons/lu'
+import { CheckIcon, MessageIcon, EditIcon, DeleteIcon, UndoIcon, CloseIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import IconButton from '../../../components/ui/buttons/IconButton'
 import TreeMenu from '../../../components/ui/tree/TreeMenu'
@@ -85,11 +85,11 @@ function Frame({ top, textRight, anchor, words, onClose, children, menu }: { top
         className="absolute z-30 flex animate-share-pop flex-col gap-2 rounded-(--card-radius) border border-line bg-surface p-3 shadow-xl"
       >
         <div className="flex items-start gap-2">
-          <LuMessageSquareText className="mt-1 size-4 shrink-0 text-fg-subtle" />
+          <MessageIcon className="mt-1 size-4 shrink-0 text-fg-subtle" />
           <h3 className="min-w-0 flex-1 pt-0.5 text-body break-words text-fg-muted italic">“{words}”</h3>
           <div className="flex shrink-0 items-center gap-0.5">
             {menu && menu.length > 0 && <TreeMenu label={`More: ${words}`} groups={menu} />}
-            <IconButton icon={LuX} label="Close" size="sm" onClick={onClose} />
+            <IconButton icon={CloseIcon} label="Close" size="sm" onClick={onClose} />
           </div>
         </div>
         {children}
@@ -116,7 +116,7 @@ export default function MessagePanel({ id, legacy, words, articleId, canEditArti
   // An old message: what its link holds
   if (id === null || !state) {
     return (
-      <Frame top={top} textRight={textRight} anchor={anchor} words={words} onClose={onClose} menu={canEditArticle ? [[{ label: 'Edit', icon: LuPencil, onClick: onEdit }]] : undefined}>
+      <Frame top={top} textRight={textRight} anchor={anchor} words={words} onClose={onClose} menu={canEditArticle ? [[{ label: 'Edit', icon: EditIcon, onClick: onEdit }]] : undefined}>
         {legacy?.content && <p className="max-h-80 overflow-y-auto text-body whitespace-pre-wrap text-fg-muted">{legacy.content}</p>}
       </Frame>
     )
@@ -181,10 +181,10 @@ export default function MessagePanel({ id, legacy, words, articleId, canEditArti
       onClose={onClose}
       menu={[
         [
-          ...(message.can.edit ? [{ label: 'Edit', icon: LuPencil, onClick: onEdit }] : []),
-          ...(message.can.done ? [{ label: message.done ? 'Not done' : 'Done', icon: message.done ? LuUndo2 : LuCheck, onClick: () => void run(() => updateMessage(message.id, { done: !message.done })) }] : []),
+          ...(message.can.edit ? [{ label: 'Edit', icon: EditIcon, onClick: onEdit }] : []),
+          ...(message.can.done ? [{ label: message.done ? 'Not done' : 'Done', icon: message.done ? UndoIcon : CheckIcon, onClick: () => void run(() => updateMessage(message.id, { done: !message.done })) }] : []),
         ],
-        ...(message.can.remove ? [[{ label: 'Delete', icon: LuTrash2, danger: true, onClick: () => void remove() }]] : []),
+        ...(message.can.remove ? [[{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: () => void remove() }]] : []),
       ].filter((group) => group.length > 0)}
     >
       <p className="text-small text-fg-subtle">

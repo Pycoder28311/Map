@@ -1,6 +1,6 @@
 import { ROLE_LABEL, type InvitationItem } from '@map/shared'
 import { useState } from 'react'
-import { LuCheck, LuX } from 'react-icons/lu'
+import { CheckIcon, CloseIcon } from '../../../components/ui/icons/icons'
 import { Link } from 'react-router-dom'
 import Button from '../../../components/ui/buttons/Button'
 import { DAY_MONTH_YEAR } from '../../../lib/dates'
@@ -71,10 +71,10 @@ export default function CollaborationCard({ invitation }: { invitation: Invitati
         )}
         {invitation.status === 'pending' ? (
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" icon={LuCheck} disabled={busy} onClick={() => void reply('accepted')}>
+            <Button size="sm" icon={CheckIcon} disabled={busy} onClick={() => void reply('accepted')}>
               Accept
             </Button>
-            <Button variant="underline" size="sm" icon={LuX} disabled={busy} onClick={() => void reply('declined')}>
+            <Button variant="underline" size="sm" icon={CloseIcon} disabled={busy} onClick={() => void reply('declined')}>
               Decline
             </Button>
           </div>

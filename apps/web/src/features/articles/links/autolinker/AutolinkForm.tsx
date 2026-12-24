@@ -1,4 +1,4 @@
-import { LuInfo, LuTrash2, LuX } from 'react-icons/lu'
+import { InfoIcon, DeleteIcon, CloseIcon } from '../../../../components/ui/icons/icons'
 import Button from '../../../../components/ui/buttons/Button'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import type { ArticleText } from '../../text/articleText'
@@ -48,7 +48,7 @@ export default function AutolinkForm({ text, self, phrases, draft, words, onDraf
         {/* What it does */}
         <div className="flex items-start gap-3">
         <p className="flex min-w-0 flex-1 items-start gap-2 text-[0.8125rem] text-fg-muted">
-          <LuInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>
             Write the words, then choose where they link.
             {/* What is chosen now: it appears again (a short pop) whenever the tags or the link change */}
@@ -64,11 +64,11 @@ export default function AutolinkForm({ text, self, phrases, draft, words, onDraf
         {/* At the top right: Delete (this autolinker, while one is edited), and an X that closes the draft */}
         <div className="flex shrink-0 items-center gap-1">
           {editingRule && (
-            <Button variant="underline" size="sm" icon={LuTrash2} className="text-danger" onClick={() => onDelete(editingRule)}>
+            <Button variant="underline" size="sm" icon={DeleteIcon} className="text-danger" onClick={() => onDelete(editingRule)}>
               Delete
             </Button>
           )}
-          <IconButton icon={LuX} label="Close the draft" size="sm" onClick={() => onCancel()} />
+          <IconButton icon={CloseIcon} label="Close the draft" size="sm" onClick={() => onCancel()} />
         </div>
         </div>
 

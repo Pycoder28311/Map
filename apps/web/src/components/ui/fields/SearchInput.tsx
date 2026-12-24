@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, Ref } from 'react'
-import { LuSearch } from 'react-icons/lu'
+import { SearchIcon } from '../icons/icons'
 import { FIELD_INPUT } from './fieldStyles'
 import InputBox from './InputBox'
 
@@ -14,7 +14,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
 export default function SearchInput({ label = 'Search', className = '', placeholder, ...input }: Props) {
   return (
     <InputBox className={className}>
-      <LuSearch className="size-4 shrink-0 text-fg-subtle" />
+      <SearchIcon className="size-4 shrink-0 text-fg-subtle" />
       <input type="search" aria-label={label} placeholder={placeholder ?? label} className={FIELD_INPUT} {...input} />
     </InputBox>
   )

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { LuFocus } from 'react-icons/lu'
+import { FocusIcon } from '../../../../components/ui/icons/icons'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import HoverInfo from '../../../../components/ui/overlays/HoverInfo'
 import { runsPatch, textChange } from '../../areaName'
@@ -55,7 +55,7 @@ export default function TextHeaderSection({ mapId, text, board, onFocus, onShowB
           className="max-h-40 min-h-8 min-w-0 flex-1 resize-none rounded-(--btn-close-radius) bg-fill px-2 py-1 text-body [field-sizing:content] outline-none focus-visible:outline-2 focus-visible:outline-accent"
         />
         <HoverInfo title="Focus" text="Zoom the map to this object." side="bottom">
-          <IconButton icon={LuFocus} label="Focus" onClick={onFocus} />
+          <IconButton icon={FocusIcon} label="Focus" onClick={onFocus} />
         </HoverInfo>
         <ForwardLink object={text} board={board} onShowBoardObject={onShowBoardObject} />
       </div>

@@ -1,6 +1,6 @@
 import { useEditorState, type Editor } from '@tiptap/react'
 import type { ReactNode } from 'react'
-import { LuSubscript, LuSuperscript } from 'react-icons/lu'
+import { SubscriptIcon, SuperscriptIcon } from '../../../../components/ui/icons/icons'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import type { PlainIcon } from '../../../../components/ui/icons/IconSlot'
 import { insertStructure, STRUCTURE_KINDS, STRUCTURES } from '../../../../components/ui/editors/structures'
@@ -13,8 +13,8 @@ type Format = { label: string; icon: PlainIcon; mark: string; run: (editor: Edit
 
 /** The power up and the index below, as formats of the selected text */
 const FORMATS: Format[] = [
-  { label: 'Superscript', icon: LuSuperscript, mark: 'superscript', run: (e) => e.chain().focus().toggleSuperscript().run() },
-  { label: 'Subscript', icon: LuSubscript, mark: 'subscript', run: (e) => e.chain().focus().toggleSubscript().run() },
+  { label: 'Superscript', icon: SuperscriptIcon, mark: 'superscript', run: (e) => e.chain().focus().toggleSuperscript().run() },
+  { label: 'Subscript', icon: SubscriptIcon, mark: 'subscript', run: (e) => e.chain().focus().toggleSubscript().run() },
 ]
 
 /** A group of the popout: its name over its content, a line above it (but the first) */

@@ -1,7 +1,17 @@
 import { parentFields, parentOf as parentOfItem } from '../../../lib/resource/parent'
 import { PAGE_SIZE_DEFAULT } from '@map/shared/page-size'
 import { Fragment, useEffect, useMemo, useState, type ComponentProps } from 'react'
-import { LuChevronsDown, LuChevronsUp, LuGlobe, LuLoaderCircle, LuPin, LuSave, LuTrash2, LuUnlink, LuX } from 'react-icons/lu'
+import {
+  ExpandAllIcon,
+  CollapseAllIcon,
+  PublicIcon,
+  LoadingIcon,
+  PinIcon,
+  SaveIcon,
+  DeleteIcon,
+  UnlinkIcon,
+  CloseIcon,
+} from '../../ui/icons/icons'
 import { CHILDREN, ROOTS } from '../../../features/dashboard/childResources'
 import { DRAFTED } from '../../../features/dashboard/draftKinds'
 import { groupByParent, parentTypeOf, type Entry } from '../../../features/dashboard/tree'
@@ -37,6 +47,10 @@ const parentOf = (item: Item | undefined) =>
 const MAX_DEPTH = 20
 /** The projects' section also shows the orphans (items with no parent) among the projects; false leaves them to the Dashboard's Orphans row */
 const ORPHANS_IN_SIDEBAR = true
+/** What the projects' tree in the sidebar holds: the children with no section of their own. The notes stay in the Notes section only:
+ *  not under their project or folder here, and they cannot be dropped anywhere in the Projects section */
+const TREE_KIDS = CHILDREN.filter((r) => !r.surfaces.sidebar)
+const NOT_IN_TREE = CHILDREN.filter((r) => r.surfaces.sidebar).map((r) => r.name)
 
 export type SidebarTreeSettings = Omit<ComponentProps<typeof TreeView>, 'nodes' | 'label'>
 
@@ -75,7 +89,9 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
   const kidsOf = useMemo(
     () => {
       if (!withKids) return new Map<string, Entry[]>()
-      const byParent = groupByParent(kids.lists.flatMap(({ resource: r, items }) => items.map((item) => ({ resource: r, item }) as Entry)))
+      const byParent = groupByParent(
+        kids.lists.filter(({ resource: r }) => TREE_KIDS.includes(r)).flatMap(({ resource: r, items }) => items.map((item) => ({ resource: r, item }) as Entry)),
+      )
       // Under a parent, the items of every resource in one order (the server's rule across them)
       byParent.forEach((entries) => entries.sort(compareEntries))
       return byParent
@@ -193,14 +209,15 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
       addMenu: withKids && ownType && !ownChildren ? addMenuIn(resource, item, nodeId(item)) : undefined,
     }
   })
-  // A new user's starters (features/starters), after the orphans: rows that open their page, with only Delete in their ⋯
+  // A new user's starters (features/starters), after the orphans: rows that open their page, with only Delete in their ⋯; dragged onto the
+  // page they open beside it (not onto rows or the trash: they have no item yet)
   const { data: session } = authClient.useSession()
   const nothing = items.length === 0 && kids.lists.every((l) => l.items.length === 0)
   const starters = useStarters(withKids && ORPHANS_IN_SIDEBAR && list.status === 'ready' && kids.ready, nothing)
   const starterNodes = new Map(
     (withKids && ORPHANS_IN_SIDEBAR ? starters : []).map((starter) => {
       const r = resourceByName(starter.resource)!
-      const node: TreeNode = { id: starterId(starter.key), label: starter.title, icon: r.ui.icon, panel: { type: r.panelType, id: starterId(starter.key) }, locked: true }
+      const node: TreeNode = { id: starterId(starter.key), label: starter.title, icon: r.ui.icon, panel: { type: r.panelType, id: starterId(starter.key) }, draggable: true, locked: true }
       return [node.id, { node, starter }] as const
     }),
   )
@@ -222,10 +239,10 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
   const rightIcons = (node: TreeNode): TreeRightIcon[] => {
     // The draft row: ✕ (throw it away) and save while its name is typed, a spinner while it is being made
     if (draft && node.id === draft.nodeId) {
-      if (draft.saving !== undefined) return [{ icon: LuLoaderCircle, label: 'Creating…', show: 'always', spin: true }]
+      if (draft.saving !== undefined) return [{ icon: LoadingIcon, label: 'Creating…', show: 'always', spin: true }]
       return [
         {
-          icon: LuX,
+          icon: CloseIcon,
           label: 'Cancel',
           whileEditing: true,
           onPointerDown: () => markDraftCancelled(),
@@ -235,21 +252,21 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
           },
         },
         // Pressing it takes the focus off the name, which saves it (an empty name: nothing is made)
-        { icon: LuSave, label: 'Save', whileEditing: true, onClick: () => {} },
+        { icon: SaveIcon, label: 'Save', whileEditing: true, onClick: () => {} },
       ]
     }
     const starter = starterNodes.get(node.id)?.starter
-    if (starter) return [{ label: `More: ${node.label}`, show: 'hover', menu: [[{ label: 'Delete', icon: LuTrash2, danger: true, onClick: () => session && dropStarter(session.user.id, starter.key) }]] }]
+    if (starter) return [{ label: `More: ${node.label}`, show: 'hover', menu: [[{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: () => session && dropStarter(session.user.id, starter.key) }]] }]
     const row = rowOf(node.id)
     const undrag: TreeRightIcon[] =
       node.panel && workspace.isPane(node.panel)
-        ? [{ icon: LuUnlink, label: `Remove from screen: ${node.label}`, show: 'hover', onClick: () => workspace.close(node.panel!) }]
+        ? [{ icon: UnlinkIcon, label: `Remove from screen: ${node.label}`, show: 'hover', onClick: () => workspace.close(node.panel!) }]
         : []
     if (!row) return undrag
     const pin: TreeRightIcon[] = [
-      ...(!only && row.resource.ui.row.pinned?.(row.item) ? [{ icon: LuPin, label: 'Pinned', show: 'always' as const }] : []),
+      ...(!only && row.resource.ui.row.pinned?.(row.item) ? [{ icon: PinIcon, label: 'Pinned', show: 'always' as const }] : []),
       // Its owner's public ones: anyone signed in can find them on Explore (docs/plans/41)
-      ...(!only && row.item.visibility === 'public' ? [{ icon: LuGlobe, label: 'Public: anyone signed in can find and read it', show: 'always' as const }] : []),
+      ...(!only && row.item.visibility === 'public' ? [{ icon: PublicIcon, label: 'Public: anyone signed in can find and read it', show: 'always' as const }] : []),
     ]
     const more: TreeRightIcon = {
       label: `More: ${node.label}`,
@@ -284,7 +301,8 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
         object={{
           nodeId: node.id,
           objectId: String(rowOf(node.id)?.item.id ?? ''),
-          kind: rowOf(node.id)?.resource.panelType ?? resource.panelType,
+          // (a starter has no row of its own: its panel's kind)
+          kind: rowOf(node.id)?.resource.panelType ?? node.panel?.type ?? resource.panelType,
           icon: node.icon,
           source: 'sidebar',
           parent: parentOf(rowOf(node.id)?.item),
@@ -325,7 +343,8 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
       lidOpen,
       dropData: (node) => {
         const place = placeOf.get(node.id)
-        return place ? placeDropData(place) : undefined
+        // The Projects section takes no note (they have their own section)
+        return place ? placeDropData(withKids ? { ...place, refuses: NOT_IN_TREE } : place) : undefined
       },
       target: drop.place,
     },
@@ -359,7 +378,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
           aria-label={showAll ? 'Show less' : `Show ${hidden} more`}
           className={`${SIDEBAR_ROW} mt-sm w-full justify-start overflow-hidden text-fg-muted ${TREE_ROW_LOOK}`}
         >
-          <IconSlot icon={showAll ? LuChevronsUp : LuChevronsDown} />
+          <IconSlot icon={showAll ? CollapseAllIcon : ExpandAllIcon} />
           {!compact && <span className="whitespace-nowrap">{showAll ? 'Show less' : `Show more (${hidden})`}</span>}
         </button>
       )}

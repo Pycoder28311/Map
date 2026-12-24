@@ -1,4 +1,4 @@
-import { LuInfo } from 'react-icons/lu'
+import { InfoIcon } from '../../components/ui/icons/icons'
 import HoverInfo from '../../components/ui/overlays/HoverInfo'
 
 type Props<T extends string> = {
@@ -25,7 +25,7 @@ export default function StyleChips<T extends string>({ label, options, value, on
       >
         <span tabIndex={0} className="inline-flex cursor-default items-center gap-1 self-start rounded-(--corner-sm) text-small text-fg-muted outline-none focus-visible:outline-2 focus-visible:outline-accent">
           Choose style
-          <LuInfo aria-hidden className="size-3.5" />
+          <InfoIcon aria-hidden className="size-3.5" />
         </span>
       </HoverInfo>
       <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">

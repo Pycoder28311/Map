@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { LuChevronLeft, LuChevronRight, LuExternalLink, LuX } from 'react-icons/lu'
+import { BackIcon, ForwardIcon, OpenExternalIcon, CloseIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import IconButton from '../../../components/ui/buttons/IconButton'
 import { mapName, reorderMaps, useMaps } from '../../maps/maps'
@@ -94,10 +94,10 @@ export default function Presenter({ mapId, onClose }: { mapId: string; onClose: 
             </button>
           ))}
         </div>
-        <Button variant="underline" icon={LuExternalLink} onClick={open}>
+        <Button variant="underline" icon={OpenExternalIcon} onClick={open}>
           Open
         </Button>
-        <IconButton icon={LuX} label="Close" onClick={onClose} />
+        <IconButton icon={CloseIcon} label="Close" onClick={onClose} />
       </div>
 
       <div className="relative min-h-0 flex-1">
@@ -113,10 +113,10 @@ export default function Presenter({ mapId, onClose }: { mapId: string; onClose: 
           })}
         </div>
         {current > 0 && (
-          <IconButton icon={LuChevronLeft} label="Previous map" variant="secondary" onClick={() => go(current - 1)} className="absolute start-2 top-1/2 z-40 -translate-y-1/2" />
+          <IconButton icon={BackIcon} label="Previous map" variant="secondary" onClick={() => go(current - 1)} className="absolute start-2 top-1/2 z-40 -translate-y-1/2" />
         )}
         {current < maps.length - 1 && (
-          <IconButton icon={LuChevronRight} label="Next map" variant="secondary" onClick={() => go(current + 1)} className="absolute end-2 top-1/2 z-40 -translate-y-1/2" />
+          <IconButton icon={ForwardIcon} label="Next map" variant="secondary" onClick={() => go(current + 1)} className="absolute end-2 top-1/2 z-40 -translate-y-1/2" />
         )}
       </div>
 

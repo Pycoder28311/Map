@@ -1,6 +1,13 @@
 import { LoadMore, toLoadMore } from '../../../components/crud/LoadMore'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { LuExternalLink, LuLink, LuPlus, LuStickyNote, LuTrash2, LuUnlink } from 'react-icons/lu'
+import {
+  OpenExternalIcon,
+  LinkIcon,
+  AddIcon,
+  NoteIcon,
+  DeleteIcon,
+  UnlinkIcon,
+} from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import SearchInput from '../../../components/ui/fields/SearchInput'
 import ResourceDeleteDialog from '../../../components/ui/resource/ResourceDeleteDialog'
@@ -91,10 +98,10 @@ export default function NotesPanel({ articleId }: { articleId: string }) {
     <section aria-label="Notes" className="flex flex-col gap-2 rounded-(--card-radius) border border-line bg-surface p-2 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-1.5 px-1 text-heading text-fg">
-          <LuStickyNote className="size-5 shrink-0" />
+          <NoteIcon className="size-5 shrink-0" />
           <span className="truncate">Notes of this article ({ids.length})</span>
         </h2>
-        <Button variant="underline" size="sm" icon={LuPlus} aria-expanded={adding} className="shrink-0" onClick={() => setAdding(!adding)}>
+        <Button variant="underline" size="sm" icon={AddIcon} aria-expanded={adding} className="shrink-0" onClick={() => setAdding(!adding)}>
           New
         </Button>
       </div>
@@ -112,7 +119,7 @@ export default function NotesPanel({ articleId }: { articleId: string }) {
                 notes={notes}
                 item={item}
                 onOpen={() => open(row.id)}
-                menu={[[{ label: 'Open', icon: LuExternalLink, onClick: () => open(row.id) }, { label: 'Disconnect', icon: LuUnlink, onClick: () => disconnect(row.id) }], [{ label: 'Delete', icon: LuTrash2, danger: true, onClick: () => setDeleting(row) }]]}
+                menu={[[{ label: 'Open', icon: OpenExternalIcon, onClick: () => open(row.id) }, { label: 'Disconnect', icon: UnlinkIcon, onClick: () => disconnect(row.id) }], [{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: () => setDeleting(row) }]]}
               />
             )
           })}
@@ -160,11 +167,11 @@ export default function NotesPanel({ articleId }: { articleId: string }) {
                 onOpen={() => open(row.id)}
                 menu={[
                   [
-                    { label: 'Open', icon: LuExternalLink, onClick: () => open(row.id) },
+                    { label: 'Open', icon: OpenExternalIcon, onClick: () => open(row.id) },
                     // One thing at a time: a note attached somewhere else leaves it
-                    { label: isAttached(item as Note) ? 'Connect (moves it here)' : 'Connect', icon: LuLink, onClick: () => connect(row.id) },
+                    { label: isAttached(item as Note) ? 'Connect (moves it here)' : 'Connect', icon: LinkIcon, onClick: () => connect(row.id) },
                   ],
-                  [{ label: 'Delete', icon: LuTrash2, danger: true, onClick: () => setDeleting(row) }],
+                  [{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: () => setDeleting(row) }],
                 ]}
               />
             )

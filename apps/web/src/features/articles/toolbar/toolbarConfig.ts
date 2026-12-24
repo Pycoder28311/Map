@@ -1,17 +1,17 @@
 // The edit bar's lists and starting values, in one place: its controls read them. A new size, weight, gap or list kind is one entry here.
 import {
-  LuAlignCenter,
-  LuAlignJustify,
-  LuAlignLeft,
-  LuAlignRight,
-  LuImage,
-  LuList,
-  LuListChecks,
-  LuListOrdered,
-  LuMinus,
-  LuPilcrow,
-  LuTable,
-} from 'react-icons/lu'
+  AlignCenterIcon,
+  AlignJustifyIcon,
+  AlignLeftIcon,
+  AlignRightIcon,
+  ImageIcon,
+  BulletListIcon,
+  CheckListIcon,
+  NumberedListIcon,
+  RemoveIcon,
+  ParagraphIcon,
+  TableIcon,
+} from '../../../components/ui/icons/icons'
 import type { PlainIcon } from '../../../components/ui/icons/IconSlot'
 
 /** The colours a picker starts on when the text has none of its own, and a paragraph border's colour until one is picked */
@@ -140,26 +140,26 @@ export const BORDER_LOOK = /^(\d+)px solid (.+)$/
 
 export type ListKind = 'none' | 'bulletList' | 'orderedList' | 'taskList'
 export const LISTS: { value: ListKind; label: string; icon: PlainIcon }[] = [
-  { value: 'none', label: 'No list', icon: LuPilcrow },
-  { value: 'bulletList', label: 'Bulleted list', icon: LuList },
-  { value: 'orderedList', label: 'Numbered list', icon: LuListOrdered },
-  { value: 'taskList', label: 'Checklist', icon: LuListChecks },
+  { value: 'none', label: 'No list', icon: ParagraphIcon },
+  { value: 'bulletList', label: 'Bulleted list', icon: BulletListIcon },
+  { value: 'orderedList', label: 'Numbered list', icon: NumberedListIcon },
+  { value: 'taskList', label: 'Checklist', icon: CheckListIcon },
 ]
 
 export type Align = 'left' | 'center' | 'right' | 'justify'
 export const ALIGNS: { value: Align; label: string; icon: PlainIcon }[] = [
-  { value: 'left', label: 'Align left', icon: LuAlignLeft },
-  { value: 'center', label: 'Centre', icon: LuAlignCenter },
-  { value: 'right', label: 'Align right', icon: LuAlignRight },
-  { value: 'justify', label: 'Justify', icon: LuAlignJustify },
+  { value: 'left', label: 'Align left', icon: AlignLeftIcon },
+  { value: 'center', label: 'Centre', icon: AlignCenterIcon },
+  { value: 'right', label: 'Align right', icon: AlignRightIcon },
+  { value: 'justify', label: 'Justify', icon: AlignJustifyIcon },
 ]
 
 /** Media's choices */
 export type Insert = 'image' | 'table' | 'divider'
 export const INSERTS: { value: Insert; label: string; icon: PlainIcon }[] = [
-  { value: 'image', label: 'Image', icon: LuImage },
-  { value: 'table', label: 'Table', icon: LuTable },
-  { value: 'divider', label: 'Divider', icon: LuMinus },
+  { value: 'image', label: 'Image', icon: ImageIcon },
+  { value: 'table', label: 'Table', icon: TableIcon },
+  { value: 'divider', label: 'Divider', icon: RemoveIcon },
 ]
 
 /** The room (px) the links row takes under the bar (its height and the gap): selected words nearer than this to the bar's bottom edge would be hidden by it, so it goes above the bar */

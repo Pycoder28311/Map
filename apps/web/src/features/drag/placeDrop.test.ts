@@ -151,6 +151,16 @@ describe('resolvePlace', () => {
     expect(resolvePlace(row(p2), 'before', moved(notes, 8), inProject5)!.side).toBe('out')
   })
 
+  it('refuses a resource the place refuses, anywhere on it (the sidebar Projects section: no notes)', () => {
+    const p1 = entry(projects, 1, 'a0')
+    const target: PlaceTarget = { kind: 'node', entry: p1, list: () => [p1], parent: null, refuses: ['notes'], into: { parent: project5, list: () => [] } }
+    for (const side of ['before', 'after', 'into'] as const) {
+      expect(resolvePlace(target, side, moved(notes, 8), { type: 'project', id: '5' })).toBeNull()
+      expect(resolvePlace(target, side, moved(notes, 8), { type: null, id: null })).toBeNull()
+    }
+    expect(resolvePlace(target, 'into', moved(articles, 9))).not.toBeNull()
+  })
+
   it('keeps pinned items among the pinned', () => {
     const pinned = entry(articles, 3, 'a0', { pinned: true, projectId: '5' })
     const target = row({ list: () => [pinned, a1, f2], entry: pinned })

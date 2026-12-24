@@ -1,6 +1,6 @@
 import { ROLE_LABEL, type SharedItem } from '@map/shared'
 import { useState, useSyncExternalStore } from 'react'
-import { LuChevronDown, LuChevronUp, LuRefreshCw } from 'react-icons/lu'
+import { ExpandIcon, CollapseIcon, RefreshIcon } from '../../ui/icons/icons'
 import { Link } from 'react-router-dom'
 import { useWorkspace } from '../../../features/workspace/useWorkspace'
 import { listShared } from '../../../lib/api/shared'
@@ -66,7 +66,7 @@ export default function SharedSection({ compact }: { compact: boolean }) {
     <section aria-label="Shared with me">
       <Divider
         label="Shared with me"
-        action={{ icon: open ? LuChevronUp : LuChevronDown, label: open ? 'Hide what is shared with me' : 'Show what is shared with me', onClick: toggle }}
+        action={{ icon: open ? CollapseIcon : ExpandIcon, label: open ? 'Hide what is shared with me' : 'Show what is shared with me', onClick: toggle }}
         compact={compact}
         className="my-(--divider-gap)"
       />
@@ -98,7 +98,7 @@ export default function SharedSection({ compact }: { compact: boolean }) {
                 Show more
               </Button>
             )}
-            <Button variant="underline" size="sm" icon={LuRefreshCw} className="ms-auto" disabled={shared.status === 'loading'} onClick={() => void load(false)}>
+            <Button variant="underline" size="sm" icon={RefreshIcon} className="ms-auto" disabled={shared.status === 'loading'} onClick={() => void load(false)}>
               Refresh
             </Button>
           </div>

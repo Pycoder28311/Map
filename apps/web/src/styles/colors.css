@@ -110,3 +110,9 @@
     color: var(--fg);
   }
 }
+
+/* The named colours of colourStyles.ts, as Tailwind utilities (bg-brown-paper, text-create-gold…) */
+@theme inline {
+  --color-brown-paper: var(--brown-paper);
+  --color-create-gold: var(--create-gold);
+}

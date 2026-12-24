@@ -300,3 +300,35 @@
     background-color: color-mix(in srgb, var(--accent) 28%, transparent);
   }
 }
+
+/* The Dashboard's typed phrase (features/dashboard/TypedTitle.tsx): when it is done its cursor goes and comes back once,
+   and a light comes up behind its first word */
+@theme {
+  --animate-cursor-blink-once: cursor-blink-once 1.5s step-end forwards;
+  --animate-word-light: word-light 800ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-dot-hop: dot-hop 750ms;
+
+  /* the dot of the i: thrown up, falls back, one small bounce */
+  @keyframes dot-hop {
+    0% { translate: 0 0; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    40% { translate: 0 -12px; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+    75% { translate: 0 0; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    87% { translate: 0 -2px; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+    100% { translate: 0 0; }
+  }
+
+  @keyframes cursor-blink-once {
+    0% { opacity: 1; }
+    33% { opacity: 0; }
+    66% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* only a soft light behind the word: the letters keep their size and colour */
+  @keyframes word-light {
+    40% {
+      background-color: rgb(255 214 90 / 0.02);
+      box-shadow: 0 0 18px 6px rgb(255 214 90 / 0.02);
+    }
+  }
+}

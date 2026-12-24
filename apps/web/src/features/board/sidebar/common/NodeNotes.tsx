@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { LuStickyNote, LuX } from 'react-icons/lu'
+import { NoteIcon, CloseIcon } from '../../../../components/ui/icons/icons'
 import Button from '../../../../components/ui/buttons/Button'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import LinkButton from '../../../../components/ui/buttons/LinkButton'
@@ -44,11 +44,11 @@ export default function NodeNotes({ mapId, objectId, extra, centered = false }: 
         <ul aria-label="Notes" className="flex flex-col gap-0.5">
           {mine.map((note) => (
             <li key={String(note.id)} className="flex items-center justify-between gap-2 ps-2 text-body">
-              <LuStickyNote aria-hidden className="size-4 shrink-0 text-fg-subtle" />
+              <NoteIcon aria-hidden className="size-4 shrink-0 text-fg-subtle" />
               <LinkButton className="min-w-0 flex-1 truncate text-start" onClick={() => open(String(note.id))}>
                 {title(note)}
               </LinkButton>
-              <IconButton icon={LuX} label={`Detach ${title(note)}`} onClick={() => void toggleNoteLink(mapId, objectId, note)} />
+              <IconButton icon={CloseIcon} label={`Detach ${title(note)}`} onClick={() => void toggleNoteLink(mapId, objectId, note)} />
             </li>
           ))}
         </ul>
@@ -69,7 +69,7 @@ export default function NodeNotes({ mapId, objectId, extra, centered = false }: 
             }}
           />
           {found.map((note) => (
-            <Button tone="gray" key={String(note.id)} size="sm" icon={LuStickyNote} onClick={() => void toggleNoteLink(mapId, objectId, note)} title={isAttached(note) ? 'Moves it here from where it is' : undefined}>
+            <Button tone="gray" key={String(note.id)} size="sm" icon={NoteIcon} onClick={() => void toggleNoteLink(mapId, objectId, note)} title={isAttached(note) ? 'Moves it here from where it is' : undefined}>
               {title(note)}
             </Button>
           ))}

@@ -1,6 +1,15 @@
 import type { Editor } from '@tiptap/react'
 import { useRef, useState, type ReactNode } from 'react'
-import { LuAlignLeft, LuChevronDown, LuCode, LuExternalLink, LuList, LuPlus, LuRedo2, LuUndo2 } from 'react-icons/lu'
+import {
+  AlignLeftIcon,
+  ExpandIcon,
+  CodeIcon,
+  OpenExternalIcon,
+  BulletListIcon,
+  AddIcon,
+  RedoIcon,
+  UndoIcon,
+} from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import { showAsHtml } from '../../../components/ui/editors/articleExtensions'
 import { idleEditor } from '../../../components/ui/editors/idleEditor'
@@ -89,8 +98,8 @@ export default function ArticleToolbar({ editor: own, onUploadImage, onUploadErr
         <div className={`${rowClass} min-w-0 flex-1`}>
           <Idle idle={idle}>
             <Group>
-              <ToolButton icon={LuUndo2} label="Undo" disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()} />
-              <ToolButton icon={LuRedo2} label="Redo" disabled={!state.canRedo} onClick={() => editor.chain().focus().redo().run()} />
+              <ToolButton icon={UndoIcon} label="Undo" disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()} />
+              <ToolButton icon={RedoIcon} label="Redo" disabled={!state.canRedo} onClick={() => editor.chain().focus().redo().run()} />
             </Group>
             <Separator />
             <Group>
@@ -112,7 +121,7 @@ export default function ArticleToolbar({ editor: own, onUploadImage, onUploadErr
               <ToolbarDropdown
                 kind="menu"
                 label="List"
-                triggerIcon={LISTS.find((l) => l.value === state.list)?.icon ?? LuList}
+                triggerIcon={LISTS.find((l) => l.value === state.list)?.icon ?? BulletListIcon}
                 value={state.list}
                 options={LISTS}
                 onChange={(picked) => pickList(editor, picked as ListKind, state.list)}
@@ -122,7 +131,7 @@ export default function ArticleToolbar({ editor: own, onUploadImage, onUploadErr
                 <ToolbarDropdown
                   kind="menu"
                   label="Align"
-                  triggerIcon={ALIGNS.find((a) => a.value === state.align)?.icon ?? LuAlignLeft}
+                  triggerIcon={ALIGNS.find((a) => a.value === state.align)?.icon ?? AlignLeftIcon}
                   value={state.align}
                   options={ALIGNS}
                   onChange={(align) => editor.chain().focus().setTextAlign(align as Align).run()}
@@ -157,7 +166,7 @@ export default function ArticleToolbar({ editor: own, onUploadImage, onUploadErr
               className="font-normal! [--btn-font-size:1rem]! [--btn-hover-text:var(--fg)]! [--btn-text:var(--fg-muted)]!"
             >
               More
-              <LuChevronDown aria-hidden className={`ms-1 size-5 transition-transform duration-200 motion-reduce:transition-none ${secondRow ? '-rotate-90' : ''}`} />
+              <ExpandIcon aria-hidden className={`ms-1 size-5 transition-transform duration-200 motion-reduce:transition-none ${secondRow ? '-rotate-90' : ''}`} />
             </Button>
           </HoverInfo>
         </div>
@@ -176,10 +185,10 @@ export default function ArticleToolbar({ editor: own, onUploadImage, onUploadErr
                 onOpenChange={setAdding}
                 width="w-72"
                 onSection={onSection}
-                trigger={<TextButton tip={TOOLBAR_TIPS.addSection} icon={LuPlus} label="Add section" big filled active={adding} onClick={() => setAdding((open) => !open)} />}
+                trigger={<TextButton tip={TOOLBAR_TIPS.addSection} icon={AddIcon} label="Add section" big filled active={adding} onClick={() => setAdding((open) => !open)} />}
               />
               <Idle idle={idle}>
-                <TextButton tip={TOOLBAR_TIPS.code} icon={LuCode} label="Code" big filled active={state.code} onClick={() => showAsHtml(editor)} />
+                <TextButton tip={TOOLBAR_TIPS.code} icon={CodeIcon} label="Code" big filled active={state.code} onClick={() => showAsHtml(editor)} />
                 <Separator />
                 <Group className="gap-base!">
                   <ParagraphLook editor={editor} look={state.look} />
@@ -195,7 +204,7 @@ export default function ArticleToolbar({ editor: own, onUploadImage, onUploadErr
                         variant={linkTypes.shown ? 'primary' : 'underline'}
                         size="sm"
                        
-                        icon={LuExternalLink}
+                        icon={OpenExternalIcon}
                         aria-pressed={linkTypes.shown}
                         onMouseDown={keepFocus}
                         onClick={linkTypes.onToggle}

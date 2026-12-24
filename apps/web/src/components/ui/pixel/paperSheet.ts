@@ -1,20 +1,28 @@
+import { COLOUR_STYLES } from '../../../styles/colourStyles'
+import { darker, isDark, mix } from '../fields/colour'
 // A sheet of old parchment drawn in pixels: its colours, its worn outline with a dog-ear (a CSS clip-path), the dog-ear's back and a few stains.
 // The Dashboard's note input (QuickCreate, tall) and an article's Info box (InfoBox). Pure.
 
-/** Muted, aged parchment: its paper, its leather-brown border, dark ink for words, faded ink for placeholders and labels, its ruled lines */
-export const PARCHMENT = {
-  // dark brown leather-paper (the Dashboard's "Take a note…", like the article's text box), its words a pale cream
-  bg: '#2b1d14',
-  border: '#120b07',
-  fg: '#eadcc2',
-  subtle: '#a8957a',
-  muted: '#c2ae8f',
-  line: '#5a4533',
-  /** the folded corner's back */
-  fold: '#1d130d',
-  /** the darker aged edge inside its border */
-  edge: 'inset 0 0 22px rgb(0 0 0 / 0.5)',
-} as const
+/** The note's sheet in a colour (the app's: brown_paper): its border, fold, lines and words follow it */
+export function noteSheet(bg: string = COLOUR_STYLES.brown_paper) {
+  const dark = isDark(bg)
+  const fg = dark ? '#f1e6d0' : '#150c03'
+  return {
+    bg,
+    fg,
+    subtle: mix(fg, bg, 0.2),
+    muted: mix(fg, bg, 0.1),
+    line: mix(bg, fg, 0.25),
+    border: darker(bg, 0.6),
+    /** the folded corner's back */
+    fold: darker(bg, 0.27),
+    /** the darker aged edge inside its border */
+    edge: 'inset 0 0 22px rgb(0 0 0 / 0.35)',
+    dark,
+  }
+}
+
+export type NoteSheet = ReturnType<typeof noteSheet>
 
 type Sheet = {
   /** its pixel (px): the outline goes in steps of this */
@@ -63,24 +71,12 @@ export function dogEar(px: number, fold: number) {
 
 /** Age on the sheet: a few faint brown stains near its edges and corners, over its colour */
 export const PAPER_STAINS = [
-  'radial-gradient(ellipse 90px 40px at 6% 92%, rgb(8 4 2 / 0.22), transparent 70%)',
-  'radial-gradient(ellipse 70px 30px at 38% 4%, rgb(8 4 2 / 0.14), transparent 70%)',
-  'radial-gradient(ellipse 120px 45px at 82% 100%, rgb(8 4 2 / 0.18), transparent 70%)',
-  'radial-gradient(circle 26px at 97% 55%, rgb(8 4 2 / 0.16), transparent 70%)',
+  'radial-gradient(ellipse 90px 40px at 6% 92%, rgb(0 0 0 / 0.22), transparent 70%)',
+  'radial-gradient(ellipse 70px 30px at 38% 4%, rgb(0 0 0 / 0.14), transparent 70%)',
+  'radial-gradient(ellipse 120px 45px at 82% 100%, rgb(0 0 0 / 0.18), transparent 70%)',
+  'radial-gradient(circle 26px at 97% 55%, rgb(0 0 0 / 0.16), transparent 70%)',
 ].join(', ')
 
 /** A border a pixel wide all round a clipped shape (four hard drop shadows follow what is clipped): for the clipped sheet's wrapper */
 export const pixelOutline = (px: number, colour: string) =>
   `drop-shadow(${px}px 0 0 ${colour}) drop-shadow(-${px}px 0 0 ${colour}) drop-shadow(0 ${px}px 0 ${colour}) drop-shadow(0 -${px}px 0 ${colour})`
-
-/** The text colours on the sheet, as CSS variables for what is in it (the theme's, and Tailwind's, which are read at :root, so set both) */
-export const PARCHMENT_INK = {
-  '--fg': PARCHMENT.fg,
-  '--fg-subtle': PARCHMENT.subtle,
-  '--fg-muted': PARCHMENT.muted,
-  '--line': PARCHMENT.line,
-  '--color-fg': PARCHMENT.fg,
-  '--color-fg-subtle': PARCHMENT.subtle,
-  '--color-fg-muted': PARCHMENT.muted,
-  '--color-line': PARCHMENT.line,
-} as const

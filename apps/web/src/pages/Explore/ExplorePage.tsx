@@ -1,5 +1,5 @@
 import type { ExplorableName } from '@map/shared'
-import { LuCompass } from 'react-icons/lu'
+import { ExploreIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import SearchInput from '../../components/ui/fields/SearchInput'
 import ExploreCard from '../../features/explore/ExploreCard'
@@ -25,7 +25,7 @@ export default function ExplorePage() {
     <div className="mx-auto flex max-w-[72rem] flex-col gap-6 px-4 pt-10 pb-24 sm:px-6">
       <header className="flex flex-col gap-1">
         <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight">
-          <LuCompass aria-hidden className="size-7 text-fg-muted" />
+          <ExploreIcon aria-hidden className="size-7 text-fg-muted" />
           Explore
         </h1>
         <p className="text-body text-fg-muted">What people made public: open one to read it.</p>

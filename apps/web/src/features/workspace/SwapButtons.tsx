@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties, type PointerEvent, type RefObject } from 'react'
-import { LuRefreshCw } from 'react-icons/lu'
+import { RefreshIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { borders, SEGMENT_VAR, segmentOf, splitFor, type SplitSegment, type Slot, type Template } from './layout'
 import type { Split } from './split'
@@ -87,7 +87,7 @@ export default function SwapButtons({ template, onSwap, containerRef, split: raw
     return (
       <IconButton
         key={`${axis}-${part}`}
-        icon={LuRefreshCw}
+        icon={RefreshIcon}
         iconClassName={ICON}
         hoverEffect={false}
         label={label}

@@ -1,6 +1,6 @@
 import type { Author, FollowItem } from '@map/shared'
 import { useState, type FormEvent } from 'react'
-import { LuUserMinus, LuUserSearch } from 'react-icons/lu'
+import { UnfollowIcon, FindPeopleIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
 import ErrorText from '../../components/ui/fields/ErrorText'
@@ -26,7 +26,7 @@ function PersonRow({ item, tab, onError }: { item: FollowItem; tab: Tab; onError
       <FollowButton person={item.user} followsMe={tab === 'followers'} onError={onError} />
       {tab === 'followers' && (
         <IconButton
-          icon={LuUserMinus}
+          icon={UnfollowIcon}
           label={`Remove ${item.user.name} from your followers`}
           size="sm"
           disabled={busy}
@@ -72,7 +72,7 @@ function FindPeople() {
     <div className="flex flex-col gap-3">
       <form className="flex items-end gap-2" onSubmit={(e) => void find(e)}>
         <TextField label="Find people by email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className="min-w-0 flex-1" />
-        <Button variant="underline" type="submit" icon={LuUserSearch} disabled={!email.trim() || finding}>
+        <Button variant="underline" type="submit" icon={FindPeopleIcon} disabled={!email.trim() || finding}>
           {finding ? 'Finding…' : 'Find'}
         </Button>
       </form>

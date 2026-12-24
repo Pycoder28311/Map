@@ -29,6 +29,8 @@ Auth), `apps/web` (React + Vite, also the Tauri desktop app), `packages/shared` 
   (docs/plans/51). BackendFormat's components (`ErrorPage`, `ConfirmDelete`, `LoadMore`, `CrudError`…) are used with Map's look.
 - Buttons are Map's components (`components/ui/buttons`: `Button`, `IconButton`, `ButtonLink`, `NavButton`); a bare `<button>`
   fails `buttons.test.ts`. Text the user wrote is shown through the editor, never `dangerouslySetInnerHTML`.
+- Icons come from `components/ui/icons/icons.ts`, named for their use (`DeleteIcon`, `CloseIcon`); never import `react-icons`
+  elsewhere (`icons.test.ts`). A new icon is added there first; one already there is reused.
 - Sizes: `max-w-sm`/`-lg`/`-xl` and `gap-sm` etc. are Map's spacing tokens (`styles/tokens.css`: `--spacing-sm` is 4px), not
   Tailwind's container widths; use rem values (`max-w-[24rem]`), as `Modal` does.
 - Links the user wrote open through `openInNewTab` (`lib/urls.ts`), which refuses `javascript:` and similar addresses.

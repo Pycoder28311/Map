@@ -1,4 +1,4 @@
-import { LuRotateCw } from 'react-icons/lu'
+import { RotateIcon } from '../../../../components/ui/icons/icons'
 import ValueBar, { spreadPresets } from '../../../../components/ui/fields/ValueBar'
 import NumberBox, { JOINED } from '../../NumberBox'
 import ShapeGrid from '../../ShapeGrid'
@@ -48,7 +48,7 @@ export default function ShapeSection({ value, onChange, onClear, rotation, onRot
           {onRotation && rotation !== undefined && (
             <label className={`${JOINED} min-w-20`} title="Turn the shape (degrees)">
               <span className="flex items-center p-1">
-                <LuRotateCw aria-hidden className="size-(--btn-icon-size) shrink-0 text-fg-muted" />
+                <RotateIcon aria-hidden className="size-(--btn-icon-size) shrink-0 text-fg-muted" />
               </span>
               <NumberBox value={rotation} min={-360} max={360} label="Turn the shape, in degrees" onCommit={onRotation} />
             </label>

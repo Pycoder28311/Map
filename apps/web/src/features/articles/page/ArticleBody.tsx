@@ -1,7 +1,7 @@
 import { EMPTY_INFOBOX, type Infobox } from '@map/shared'
 import { useEditorState, type Editor, type Extensions } from '@tiptap/react'
 import { useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import { LuPlus } from 'react-icons/lu'
+import { AddIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import type { TriggerMatch } from '../../../components/ui/editors/typeTrigger'
 import { keepFocus } from '../../../lib/keepFocus'
@@ -152,7 +152,7 @@ export default function ArticleBody(props: Props) {
                   onOpenChange={setAdding}
                   onSection={props.onSection}
                   trigger={
-                    <Button variant="underline" size="sm" icon={LuPlus} aria-expanded={adding} onMouseDown={keepFocus} onClick={() => setAdding(!adding)}>
+                    <Button variant="underline" size="sm" icon={AddIcon} aria-expanded={adding} onMouseDown={keepFocus} onClick={() => setAdding(!adding)}>
                       Add section
                     </Button>
                   }

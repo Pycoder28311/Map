@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LuX } from 'react-icons/lu'
+import { CloseIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 
 /**
@@ -11,7 +11,7 @@ export default function FormHeader({ onClose, children }: { onClose: () => void;
     <>
     <div className="flex h-12 shrink-0 items-center gap-2">
       {children}
-      <IconButton bigIcon icon={LuX} label="Close" onClick={onClose} className="size-12! shrink-0 [--btn-icon-size:2rem]!" />
+      <IconButton bigIcon icon={CloseIcon} label="Close" onClick={onClose} className="size-12! shrink-0 [--btn-icon-size:2rem]!" />
     </div>
     {/* A line under it, like the one over the form's bottom buttons */}
     <div aria-hidden className="h-px shrink-0 bg-line" />

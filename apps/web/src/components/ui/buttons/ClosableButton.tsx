@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LuX } from 'react-icons/lu'
+import { CloseIcon } from '../icons/icons'
 import Button from './Button'
 import IconButton from './IconButton'
 import type { ButtonIcon } from '../icons/IconSlot'
@@ -22,7 +22,7 @@ export default function ClosableButton({ icon, iconAnimation = 'none', children,
       <Button tone="gray" icon={icon} iconAnimation={iconAnimation} onClick={onClick} className="min-w-0 flex-1 justify-start">
         {children}
       </Button>
-      <IconButton icon={LuX} label={closeLabel} onClick={onClose} />
+      <IconButton icon={CloseIcon} label={closeLabel} onClick={onClose} />
     </div>
   )
 }

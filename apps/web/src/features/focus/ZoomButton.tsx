@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { LuMaximize, LuMinimize } from 'react-icons/lu'
+import { FullscreenIcon, ExitFullscreenIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { useFocusMode } from './FocusMode'
 
@@ -17,7 +17,7 @@ export default function ZoomButton() {
     <>
       <IconButton
         ref={ref}
-        icon={LuMaximize}
+        icon={FullscreenIcon}
         bigIcon
         label="Focus: hide the navbar and sidebar"
         onClick={() => ref.current && turnOn(ref.current.getBoundingClientRect())}
@@ -26,7 +26,7 @@ export default function ZoomButton() {
         at &&
         createPortal(
           <IconButton
-            icon={LuMinimize}
+            icon={ExitFullscreenIcon}
             bigIcon
             label="Leave focus: show the navbar and sidebar (Esc)"
             onClick={turnOff}

@@ -1,6 +1,6 @@
 import type { Author } from '@map/shared'
 import { useState } from 'react'
-import { LuUserCheck, LuUserPlus } from 'react-icons/lu'
+import { FollowingIcon, FollowIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import { follow, unfollow, useFollowing, useIsFollowing } from './followStore'
 
@@ -34,7 +34,7 @@ export default function FollowButton({ person, followsMe = false, onError }: Pro
       variant={following ? 'underline' : 'primary'}
       size="sm"
      
-      icon={following ? LuUserCheck : LuUserPlus}
+      icon={following ? FollowingIcon : FollowIcon}
       aria-pressed={following}
       disabled={busy}
       onMouseEnter={() => setHover(true)}

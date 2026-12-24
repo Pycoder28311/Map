@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LuPlus } from 'react-icons/lu'
+import { AddIcon } from '../../components/ui/icons/icons'
 import { usePageInset } from '../../lib/pageInset'
 import { useTimeout } from '../../lib/useTimeout'
 import { useOpenLayout } from '../objects/ListRows'
@@ -112,7 +112,7 @@ export default function CreateFab() {
             </Button>
           </p>
         )}
-        <PanelFrame open={open} icon={LuPlus} label="Create" onPress={() => {
+        <PanelFrame open={open} icon={AddIcon} label="Create" onPress={() => {
             setKind(undefined)
             show()
           }} buttonRef={buttonRef} controls="create-modal" className="size-full">

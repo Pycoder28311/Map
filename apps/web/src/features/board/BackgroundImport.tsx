@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { LuImage } from 'react-icons/lu'
+import { ImageIcon } from '../../components/ui/icons/icons'
 import InputBox from '../../components/ui/fields/InputBox'
 import { uploadImage } from '../../lib/api/images'
 import { setBackground } from './boardStore'
@@ -31,7 +31,7 @@ export default function BackgroundImport({ mapId, has, style }: { mapId: string;
   return (
     <div style={{ ...style, transform: 'translateX(-100%)' }} className="absolute z-10 flex flex-col items-end gap-1">
       <InputBox as="label" className="cursor-pointer gap-2 whitespace-nowrap text-body opacity-70 transition-opacity duration-200 hover:opacity-100 has-[:focus-visible]:opacity-100 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent motion-reduce:transition-none">
-        <LuImage aria-hidden className="size-4 shrink-0 text-fg-muted" />
+        <ImageIcon aria-hidden className="size-4 shrink-0 text-fg-muted" />
         <span>{busy ? 'Uploading…' : has ? 'Change image' : 'Import image'}</span>
         <input
           ref={input}

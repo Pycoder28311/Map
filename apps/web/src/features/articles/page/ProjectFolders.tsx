@@ -1,7 +1,7 @@
 import { parentFilter } from '../../../lib/resource/parent'
 import { PAGE_SIZE_DEFAULT } from '@map/shared/page-size'
 import { useState } from 'react'
-import { LuChevronDown } from 'react-icons/lu'
+import { ExpandIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import BarPopover from '../../../components/ui/overlays/BarPopover'
 import { useResourceList, useResourceLists } from '../../../lib/resource/hooks'
@@ -65,7 +65,7 @@ export default function ProjectFolders({ resource, item }: { resource: AnyResour
                   onClick={() => setOpenKey(open ? null : key)}
                 >
                   {folder.resource.ui.row.title(folder.item)}
-                  <LuChevronDown aria-hidden className={`size-3.5 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? '-rotate-180' : ''}`} />
+                  <ExpandIcon aria-hidden className={`size-3.5 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? '-rotate-180' : ''}`} />
                 </Button>
               }
             >

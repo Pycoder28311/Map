@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type CSSProperties, type ReactNode, type ToggleEvent } from 'react'
 import { closeOnOutsideScroll } from '../../../lib/popoverScroll'
-import { LuChevronDown } from 'react-icons/lu'
+import { ExpandIcon } from '../icons/icons'
 import Button from '../buttons/Button'
 import IconButton from '../buttons/IconButton'
 import { DROPDOWN_ITEM, DROPDOWN_MENU } from '../overlays/Dropdown'
@@ -243,7 +243,7 @@ export default function DropdownField({
         </Button>
       )}
       <IconButton
-        icon={bordered ? LuChevronDown : NarrowChevron}
+        icon={bordered ? ExpandIcon : NarrowChevron}
         label={label}
         popoverTarget={id}
         aria-haspopup="menu"

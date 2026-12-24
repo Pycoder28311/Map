@@ -1,6 +1,8 @@
 // Which look the app has. A theme is a file in styles/themes/ that overrides the base values (styles/colors.css,
 // tokens.css) under :root[data-theme='<name>']; 'base' has no file: it is the values of those two files themselves.
 
+import { COLOUR_STYLES } from '../styles/colourStyles'
+
 export const THEMES = ['base', 'arcane', 'pixel'] as const
 export type Theme = (typeof THEMES)[number]
 
@@ -37,6 +39,9 @@ export function setTheme(theme: Theme) {
 /** Called once at start, before the first render */
 export function applyTheme() {
   document.documentElement.dataset.theme = currentTheme()
+  const { style } = document.documentElement
+  style.setProperty('--brown-paper', COLOUR_STYLES.brown_paper)
+  style.setProperty('--create-gold', COLOUR_STYLES.create_gold)
   // so the console command works: window.setTheme('base')
   Object.assign(window, { setTheme })
 }

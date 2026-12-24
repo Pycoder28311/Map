@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/react'
 import type { ReactNode } from 'react'
-import { LuChevronDown, LuOmega } from 'react-icons/lu'
+import { ExpandIcon, SpecialCharactersIcon } from '../../../../components/ui/icons/icons'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import BarPopover from '../../../../components/ui/overlays/BarPopover'
 import HoverInfo, { TIP_DELAY } from '../../../../components/ui/overlays/HoverInfo'
@@ -39,7 +39,7 @@ export default function OmegaBox({ editor, compact, open, onOpenChange }: { edit
     return popout(
       <HoverInfo title="Characters" text={TOOLBAR_TIPS.characters} side="top" delay={TIP_DELAY}>
         <IconButton
-          icon={LuOmega}
+          icon={SpecialCharactersIcon}
           label={POPOUT_LABEL}
           size="sm"
           variant={open ? 'selected' : 'ghost'}
@@ -71,7 +71,7 @@ export default function OmegaBox({ editor, compact, open, onOpenChange }: { edit
       {popout(
         <HoverInfo title="More characters" text={TOOLBAR_TIPS.moreCharacters} side="top" delay={TIP_DELAY}>
           <IconButton
-            icon={LuChevronDown}
+            icon={ExpandIcon}
             label="More structures, shapes, maths and other characters"
             // The same arrow and line before it as the font field's (DropdownField): it turns over while the popout is open
             className="ui-dropfield-arrow"

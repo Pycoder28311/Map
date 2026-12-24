@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/react'
-import { LuHighlighter } from 'react-icons/lu'
+import { HighlightIcon } from '../../../components/ui/icons/icons'
 import ColourField from '../../../components/ui/fields/ColourField'
 import { Group, Tip } from './parts'
 import { TOOLBAR_TIPS } from './toolbarTexts'
@@ -22,7 +22,7 @@ export default function ColourButtons({ editor, state, explained }: { editor: Ed
       <Tip name="Background colour" text={explained ? TOOLBAR_TIPS.backgroundColour : undefined}>
         <ColourField
           label="Background colour"
-          icon={LuHighlighter}
+          icon={HighlightIcon}
           value={state.background}
           // No background on the text: no colour bar under the icon
           shown={state.backgroundSet || 'transparent'}

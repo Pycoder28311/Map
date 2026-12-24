@@ -1,5 +1,5 @@
 import type { Comment } from '@map/shared'
-import { LuPencil, LuTrash2, LuUserRound } from 'react-icons/lu'
+import { EditIcon, DeleteIcon, AuthorIcon } from '../../../components/ui/icons/icons'
 import LinkButton from '../../../components/ui/buttons/LinkButton'
 import TreeMenu from '../../../components/ui/tree/TreeMenu'
 import Avatar from '../../people/Avatar'
@@ -28,8 +28,8 @@ export default function CommentCard({ comment, store, state, onReply, onEdit, on
   const thread = state.replies[comment.id] ?? EMPTY_THREAD
   const name = comment.author?.name ?? 'Deleted user'
   const menu = [
-    comment.can.edit ? [{ label: 'Edit', icon: LuPencil, onClick: () => onEdit(comment) }] : [],
-    comment.can.remove ? [{ label: 'Delete', icon: LuTrash2, danger: true, onClick: () => onDelete(comment) }] : [],
+    comment.can.edit ? [{ label: 'Edit', icon: EditIcon, onClick: () => onEdit(comment) }] : [],
+    comment.can.remove ? [{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: () => onDelete(comment) }] : [],
   ].filter((group) => group.length > 0)
 
   return (
@@ -38,7 +38,7 @@ export default function CommentCard({ comment, store, state, onReply, onEdit, on
         <Avatar person={comment.author} size="size-8" />
       ) : (
         <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-fill text-fg-subtle">
-          <LuUserRound className="size-4" />
+          <AuthorIcon className="size-4" />
         </span>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">

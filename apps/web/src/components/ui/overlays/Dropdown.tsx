@@ -1,5 +1,5 @@
 import { useId, useRef, type ToggleEvent } from 'react'
-import { LuChevronDown } from 'react-icons/lu'
+import { ExpandIcon } from '../icons/icons'
 import type { PlainIcon } from '../icons/IconSlot'
 import Button from '../buttons/Button'
 import IconButton from '../buttons/IconButton'
@@ -97,11 +97,11 @@ export default function Dropdown<T extends string>({ value, options, onChange, l
           {hoverChevron && (
             // Floats over the end of the name (in front of it, taking no room of its own), on a veil so the letters under it stay out of the way
             <span aria-hidden className="pointer-events-none absolute inset-y-0.5 end-0.5 flex items-center rounded-(--btn-close-radius) bg-surface/80 px-0.5 opacity-0 transition-opacity group-hover/dropdown:opacity-100 group-focus-visible/dropdown:opacity-100">
-              <LuChevronDown className="size-4" />
+              <ExpandIcon className="size-4" />
             </span>
           )}
           {current?.label}
-          {!hoverChevron && <LuChevronDown aria-hidden />}
+          {!hoverChevron && <ExpandIcon aria-hidden />}
         </Button>
       )}
 

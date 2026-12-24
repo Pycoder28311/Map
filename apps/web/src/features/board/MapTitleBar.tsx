@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { LuCamera, LuGitBranch, LuLayers, LuPencil, LuSearch, LuX } from 'react-icons/lu'
+import { CameraIcon, BranchIcon, LayersIcon, EditIcon, SearchIcon, CloseIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
 import CrackedPanel from '../../components/ui/pixel/CrackedPanel'
@@ -202,7 +202,7 @@ export default function MapTitleBar({ mapId, save, form, editorWidth, panel, onP
             bigIcon
             noline
             className="size-full! [--btn-icon-size:1.25rem]!"
-            icon={panel === 'search' ? LuX : LuSearch}
+            icon={panel === 'search' ? CloseIcon : SearchIcon}
             label={panel === 'search' ? 'Close the search' : 'Search this map'}
             aria-expanded={panel === 'search'}
             aria-pressed={panel === 'search'}
@@ -217,12 +217,12 @@ export default function MapTitleBar({ mapId, save, form, editorWidth, panel, onP
           label={`More: ${mapName(title)}`}
           groups={[
             // Renaming and branching are the owner's (docs/plans/40)
-            ...(owner ? [[{ label: 'Rename', icon: LuPencil, onClick: () => setDraft(title.title) }]] : []),
+            ...(owner ? [[{ label: 'Rename', icon: EditIcon, onClick: () => setDraft(title.title) }]] : []),
             [
-              ...(owner ? [{ label: branch.count > 1 ? `Branches · ${branch.current}` : 'Create branch', icon: LuGitBranch, onClick: () => setBranches(true) }] : []),
-              { label: panel === 'layers' ? 'Hide layers' : 'Layers', icon: LuLayers, onClick: () => toggle('layers') },
+              ...(owner ? [{ label: branch.count > 1 ? `Branches · ${branch.current}` : 'Create branch', icon: BranchIcon, onClick: () => setBranches(true) }] : []),
+              { label: panel === 'layers' ? 'Hide layers' : 'Layers', icon: LayersIcon, onClick: () => toggle('layers') },
             ],
-            [{ label: busy ? 'Taking the screenshot…' : 'Screenshot', icon: LuCamera, onClick: () => void (busy || shoot()) }],
+            [{ label: busy ? 'Taking the screenshot…' : 'Screenshot', icon: CameraIcon, onClick: () => void (busy || shoot()) }],
           ]}
         />
         <BranchesPopout mapId={mapId} open={branches} onOpenChange={setBranches} />

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuFolderOpen, LuUsers } from 'react-icons/lu'
+import { FolderOpenIcon, PeopleIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import SearchInput from '../../../components/ui/fields/SearchInput'
 import TextField from '../../../components/ui/fields/TextField'
@@ -9,8 +9,8 @@ import { PICK_ROW } from './pickRow'
 import { isWebUrl, LIMITS, type ArticleLink } from './linkHref'
 
 const TABS = [
-  { id: 'people', label: 'Followers', icon: LuUsers },
-  { id: 'project', label: 'Project URL', icon: LuFolderOpen },
+  { id: 'people', label: 'Followers', icon: PeopleIcon },
+  { id: 'project', label: 'Project URL', icon: FolderOpenIcon },
 ] as const
 
 type Props = {

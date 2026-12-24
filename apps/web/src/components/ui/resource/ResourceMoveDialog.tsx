@@ -1,6 +1,6 @@
 import { parentFields, parentOf } from '../../../lib/resource/parent'
 import { useMemo, useState } from 'react'
-import { LuUnlink } from 'react-icons/lu'
+import { UnlinkIcon } from '../icons/icons'
 import { CHILDREN } from '../../../features/dashboard/childResources'
 import { groupByParent, type Entry } from '../../../features/dashboard/tree'
 import { actionsOf, useResourceLists } from '../../../lib/resource/hooks'
@@ -79,7 +79,7 @@ export default function ResourceMoveDialog({ resource, item, onClose }: Props) {
     <Modal open onClose={onClose} title={`Move "${item.title || resource.ui.untitled}" to`} size="sm">
       <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
         <li>
-          <Button variant="underline" icon={LuUnlink} className="w-full justify-start" disabled={busy} onClick={() => void move(null)}>
+          <Button variant="underline" icon={UnlinkIcon} className="w-full justify-start" disabled={busy} onClick={() => void move(null)}>
             No parent (Orphans)
           </Button>
         </li>

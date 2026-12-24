@@ -1,4 +1,4 @@
-import { LuX } from 'react-icons/lu'
+import { CloseIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import Modal from '../../components/ui/overlays/Modal'
 import PinBadge from './PinIconView'
@@ -29,7 +29,7 @@ export default function PointView({ point, board, onClose, onShowBoardObject }: 
               <h2 className="truncate text-heading">{point.name || 'Untitled point'}</h2>
               {point.label !== 'none' && <span className="text-small text-fg-muted">{labelName(point.label)}</span>}
             </div>
-            <IconButton icon={LuX} label="Close" onClick={onClose} data-autofocus />
+            <IconButton icon={CloseIcon} label="Close" onClick={onClose} data-autofocus />
           </div>
           <PointDescription text={point.description} />
           <PointLinks links={point.links} board={board} onShowBoardObject={onShowBoardObject} />

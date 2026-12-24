@@ -1,10 +1,12 @@
 import type { Editor } from '@tiptap/react'
-import { dogEar, PAPER_STAINS, paperOutline, PARCHMENT, PARCHMENT_INK, pixelOutline } from '../../components/ui/pixel/paperSheet'
+import { dogEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, type NoteSheet } from '../../components/ui/pixel/paperSheet'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import Button from '../../components/ui/buttons/Button'
 import RichTextToolbar from '../../components/ui/editors/RichTextToolbar'
 import RichTextField from '../../components/ui/fields/RichTextField'
-import { LuChevronDown } from 'react-icons/lu'
+import { ExpandIcon, BackIcon, ForwardIcon, AddIcon } from '../../components/ui/icons/icons'
+import IconButton from '../../components/ui/buttons/IconButton'
+import { keepFocus } from '../../lib/keepFocus'
 import ExtendMenu, { type ExtendMenuItem } from '../../components/ui/overlays/ExtendMenu'
 import { actionsOf } from '../../lib/resource/hooks'
 import { resourcesWith } from '../../resources/registry'
@@ -16,6 +18,9 @@ import { isFirstLine } from './editorKeys'
 const ANIMATE = 'duration-200 ease-out motion-reduce:transition-none'
 // A row that grows from nothing (the title on top, the footer below): its grid row goes 0fr → 1fr
 const GROW = `grid transition-[grid-template-rows,opacity] ${ANIMATE}`
+/** The tall box's toolbar: what always shows, and what its arrow adds */
+const BASIC_FORMATS = ['bold', 'italic', 'bulletList']
+const MORE_FORMATS = ['underline', 'strike', 'orderedList', 'taskList', 'heading', 'blockquote', 'undo', 'redo', 'size']
 // Starts once the bottom part has grown (its duration, in ANIMATE)
 const AFTER_GROW = 'delay-200'
 // What the input can make: the resources with the quickCreate surface (the notes and the articles), in the UI config's order
@@ -34,17 +39,41 @@ const FIELD = 'w-full resize-none bg-transparent px-4 text-fg outline-none place
  * Opening, Create slides in at the bottom right, with the format buttons on the left. Create (or Ctrl/⌘+Enter) makes the note
  * on the server (and says so if it could not); a click outside or Esc folds the card back, keeping the draft.
  */
-/** The tall box's colours: a sheet of muted, aged parchment (paperSheet.ts) */
-const TALL = PARCHMENT
 /** The tall box's pixels (px): its worn edge, its dog-ear and its border are drawn in steps of this, like the pixel art round it */
 const PX = 2
+/** The tall box's colours: its sheet's (paperSheet.ts, from brown_paper in styles/colourStyles.ts) */
+const TALL = noteSheet()
 /** The tall box's paper corners: square, as a sheet's, the top right one folded over (a dog-ear this many px along each edge) */
 const FOLD = 8 * PX
 /** The sheet's outline in pixel steps, its edges worn, the dog-ear cut off the top right */
 const PAPER_CORNERS = paperOutline({ px: PX, fold: FOLD, seed: 11, across: 48, down: 8 })
 const DOG_EAR = dogEar(PX, FOLD)
 
-/** `tall`: notes only (no Note / Article choice), its text two lines tall from the start (both shown even folded), and its bottom bar (format
+/** tall (gray-brown paper): the format buttons pale, brighter when hovered, their brackets a muted tan */
+const TOOL_INK = '[&_button]:[--btn-bracket-color:var(--fg-subtle)] [&_button]:[--btn-hover-text:var(--fg)] [&_button]:[--btn-text:var(--fg-muted)]'
+
+/** tall: small format buttons close together, with no background: hovered, one pops up */
+const TOOL_SIZE = '[&_[role=toolbar]]:gap-0 [&_button]:aspect-auto [&_button]:h-7 [&_button]:px-1.5 [&_button]:py-0 [&_button]:!bg-transparent [&_button]:!shadow-none [&_button]:transition-[translate,scale,color] [&_button:hover]:-translate-y-0.5 [&_button:hover]:scale-110 [&_button>svg]:size-3.5 [&_select]:h-7'
+
+/** tall: Create is its word alone in the buttons' pixel font, in the sheet's ink: hovered, it only rises a little */
+const CREATE_LOOK =
+  '[--btn-font:var(--font-pixel)] [--btn-font-size:20px] [--btn-line-height:20px] [--btn-font-weight:700] [--btn-letter-spacing:0.5px] [--btn-underline-thickness:0px] [--btn-hover-text:var(--fg)] [--btn-text:var(--fg-muted)] ' +
+  '[-webkit-font-smoothing:none] !transition-[translate,color] enabled:hover:-translate-y-0.5'
+
+/** The words' and lines' colours inside the tall box */
+const inkOf = (sheet: NoteSheet) =>
+  ({
+    '--fg': sheet.fg,
+    '--fg-subtle': sheet.subtle,
+    '--fg-muted': sheet.muted,
+    '--line': sheet.line,
+    '--color-fg': sheet.fg,
+    '--color-fg-subtle': sheet.subtle,
+    '--color-fg-muted': sheet.muted,
+    '--color-line': sheet.line,
+  }) as Record<string, string>
+
+/** `tall`: notes only (no Note / Article choice), its text area three lines tall, folded or not, and its bottom bar (format
  *  buttons, Create) always shown as a second row; a sheet of parchment with square corners, the top right one folded over, as on the Dashboard over its big buttons; else one line, and the bar only while open */
 export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -53,6 +82,8 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
   const cardRef = useRef<HTMLDivElement>(null)
   const titleBoxRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  // tall: the arrow after the formats shows the rest of them
+  const [more, setMore] = useState(false)
   const [title, setTitle] = useState('')
   // The text is HTML ('' when it has no words); `drafts` starts a fresh editor after Create
   const [text, setText] = useState('')
@@ -173,8 +204,8 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
       ref={rootRef}
       style={{
         height: size.folded || undefined,
-        // tall: its border drawn round its worn paper edge and the dog-ear's steps (an outline a pixel (PX) wide that follows the clipped shape)
-        filter: tall ? pixelOutline(PX, TALL.border) : undefined,
+        // tall: its border drawn round its worn paper edge and the dog-ear's steps (an outline 1px thick that follows the clipped shape)
+        filter: tall ? pixelOutline(2, TALL.border) : undefined,
       }}
       className={`relative ${open ? 'z-30' : ''}`}
     >
@@ -191,9 +222,11 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
           if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false)
         }}
         onKeyDown={onKeyDown}
-        // Open: moved up by the title's height while the title grows (same timing), so the text stays put
+        // Open: its top goes up by the title's height as the title gets that tall, both from one animated length (--note-grow,
+        // styles/fields.css), so the text under them stays exactly where it is
         style={{
-          ...(open ? { boxShadow: 'inset 0 0 0 var(--row-border-width) var(--row-border-color), var(--lift-shadow)', transform: `translateY(${-size.title}px)` } : {}),
+          ...(open ? { boxShadow: 'inset 0 0 0 var(--row-border-width) var(--row-border-color), var(--lift-shadow)' } : {}),
+          ['--note-grow' as string]: open ? `${size.title}px` : '0px',
           // tall (on the Dashboard): square paper corners, the top right one cut off where it is folded over
           ...(tall
             ? ({
@@ -203,17 +236,19 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
                 backgroundImage: PAPER_STAINS,
                 backgroundSize: 'auto',
                 backgroundPosition: '0 0',
-                // parchment (its border drawn round the steps by the wrapper instead), its words in ink, its edge aged
+                // parchment (its border drawn round the steps by the wrapper instead), its words pale, its edge aged
                 boxShadow: TALL.edge,
                 ['--input-bg' as string]: TALL.bg,
                 ['--input-bg-now' as string]: TALL.bg,
                 ['--row-border-width' as string]: '0px',
-                ...PARCHMENT_INK,
+                ...inkOf(TALL),
+                // dark paper: the Text size menu's list opens dark too, so its pale words read
+                colorScheme: TALL.dark ? 'dark' : 'light',
               } as CSSProperties)
             : {}),
         }}
         // overflow-hidden: Create slides in from beyond the right edge
-      className={`absolute inset-x-0 top-0 flex flex-col transition-[box-shadow,transform] ${ANIMATE} ${
+      className={`absolute top-[calc(0px-var(--note-grow))] inset-x-0 flex flex-col transition-[box-shadow,--note-grow] ${ANIMATE} ${
         // Open: clips Create sliding in from the right. Folded: nothing
         open ? 'overflow-hidden' : ''
       }`}
@@ -226,9 +261,9 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
             style={{ width: FOLD, height: FOLD, backgroundColor: TALL.fold, clipPath: DOG_EAR }}
           />
         )}
-        {/* The title, growing on top; out of the tab order while folded */}
-        <div className={`${GROW} ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`} inert={!open}>
-          <div ref={titleBoxRef} className="min-h-0 overflow-hidden">
+        {/* The title, on top, as tall as the card has moved up; out of the tab order while folded */}
+        <div className={`h-(--note-grow) shrink-0 overflow-hidden transition-opacity ${ANIMATE} ${open ? '' : 'opacity-0'}`} inert={!open}>
+          <div ref={titleBoxRef} className={tall ? 'pt-[3px]' : undefined}>
             <TitleInput
               ref={titleRef}
               value={title}
@@ -236,19 +271,20 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
               onKeyDown={onTitleKeyDown}
               placeholder="Title"
               aria-label="Title"
-              className="px-4"
+              // tall: shorter, so the line sits closer under it, and 12px in like the text
+              className={tall ? '!h-9 !px-3 !text-[18px] focus:!text-[22px] [&:not(:placeholder-shown)]:!text-[22px]' : 'px-4'}
             />
             {/* The gray line between title and text */}
-            <div aria-hidden className="mx-4 h-px bg-line" />
+            <div aria-hidden className={`bg-line ${tall ? 'mx-3 h-[2px]' : 'mx-4 h-px'}`} />
           </div>
         </div>
 
         {/* Folded, the text shows its first line only (its first two when `tall`, and it is two lines tall from the start, less 12px: 4 of its padding above and 8 of its height); open, it grows with its lines. Folded, the Note / Article button is at its right, a dropdown
             like the rows' Sort by, as far from the right edge as from the top and bottom (out of the way once open: the two buttons are beside Create) */}
-        <div ref={rowRef} className={`${tall ? FIELD.replace('px-4', 'px-2.5') : FIELD} relative flex items-start ${tall ? 'pt-2 pb-1 text-[1.1875rem]' : 'py-3 text-body'}`}>
+        <div ref={rowRef} className={`${tall ? FIELD.replace('px-4', 'px-3') : FIELD} relative flex items-start ${tall ? 'pt-2 text-body [&_p.is-editor-empty]:before:text-[18px]' : 'py-3 text-body'}`}>
           <div
             style={{ marginInlineEnd: bar ? 0 : kindBox.width + kindBox.gap - 16 + 8 }}
-            className={`${tall ? 'min-h-[calc(2lh-8px)]' : 'min-h-[1lh]'} min-w-0 flex-1 transition-[margin] ${ANIMATE} ${open ? 'max-h-[50vh] overflow-y-auto' : tall ? 'max-h-[calc(2lh-8px)] overflow-hidden' : 'max-h-[1lh] overflow-hidden'}`}
+            className={`${tall ? 'min-h-[57px]' : 'min-h-[1lh]'} min-w-0 flex-1 transition-[margin] ${ANIMATE} ${open ? 'max-h-[50vh] overflow-y-auto' : tall ? 'max-h-[3lh] overflow-hidden' : 'max-h-[1lh] overflow-hidden'}`}
           >
             <RichTextField
               key={drafts}
@@ -258,7 +294,7 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
               onKeyDown={onTextKeyDown}
               placeholder={textPlaceholder}
               label="Text"
-              minHeight={tall ? 'min-h-[calc(2lh-8px)]' : 'min-h-0'}
+              minHeight={tall ? 'min-h-[57px]' : 'min-h-0'}
             />
           </div>
           {!tall && (
@@ -271,7 +307,7 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
               <ExtendMenu variant="ghost" label="Kind" items={KINDS} value={kind.name} onSelect={chooseKind}>
                 <kind.ui.icon aria-hidden className="size-4" />
                 {kind.ui.label}
-                <LuChevronDown aria-hidden className="ui-extend-flip size-4" />
+                <ExpandIcon aria-hidden className="ui-extend-flip size-4" />
               </ExtendMenu>
             </div>
           )}
@@ -286,24 +322,40 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
         {/* The bottom part, growing below (Create lies over it) */}
         <div className={`${GROW} ${bar ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
           <div className="min-h-0 overflow-hidden">
-            <div className={tall ? 'h-10' : 'h-11'} />
+            <div className={tall ? 'h-9' : 'h-11'} />
           </div>
         </div>
 
         {/* The format buttons, at the bottom left of the open card (tall: as far up from its bottom as Create) */}
-        <div inert={!bar} className={`absolute ${tall ? 'bottom-2 left-1' : 'bottom-1 left-2'} transition-opacity ${ANIMATE} ${bar ? `opacity-100 ${AFTER_GROW}` : 'opacity-0'}`}>
-          <RichTextToolbar
-            editor={editor}
-            only={['bold', 'italic', 'size']}
-            // tall (dark brown): its buttons in pale ink, lighter when hovered, their brackets a warm brown
-            className={tall ? '[&_button]:[--btn-bracket-color:#8a6a46] [&_button]:[--btn-hover-text:#fff4e0] [&_button]:[--btn-text:#c2ae8f]' : ''}
-          />
+        <div inert={!bar} className={`absolute ${tall ? 'bottom-2 left-3' : 'bottom-1 left-2'} transition-opacity ${ANIMATE} ${bar ? `opacity-100 ${AFTER_GROW}` : 'opacity-0'}`}>
+          {tall ? (
+            <div className={`flex items-center ${TOOL_INK} ${TOOL_SIZE}`}>
+              <RichTextToolbar editor={editor} only={BASIC_FORMATS} />
+              {more && <RichTextToolbar editor={editor} only={MORE_FORMATS} />}
+              {/* last of all: an arrow that opens the rest of the formats, pointing back while they show */}
+              {editor && (
+                <IconButton
+                  icon={more ? BackIcon : ForwardIcon}
+                  label={more ? 'Less formatting' : 'More formatting'}
+                  aria-expanded={more}
+                  onMouseDown={keepFocus}
+                  onClick={() => {
+                    setMore((m) => !m)
+                    // (opens the card, if folded)
+                    editor.commands.focus()
+                  }}
+                />
+              )}
+            </div>
+          ) : (
+            <RichTextToolbar editor={editor} only={['bold', 'italic', 'size']} />
+          )}
         </div>
 
-        {/* Create (and the kinds), at the bottom right (tall: 8px in from the right and the bottom) */}
+        {/* Create (and the kinds), at the bottom right (tall: its word 18px in from the right, level with the format buttons) */}
         <div
           inert={!bar}
-          className={`absolute ${tall ? 'right-2 bottom-2' : 'right-1 bottom-1'} ${
+          className={`absolute ${tall ? 'right-4 bottom-2' : 'right-1 bottom-1'} ${
             bar ? `translate-x-0 opacity-100 transition-[translate,opacity] ${ANIMATE} ${AFTER_GROW}` : 'translate-x-[calc(100%+1rem)] opacity-0'
           }`}
         >
@@ -315,7 +367,15 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
                   {r.ui.label}
                 </Button>
               ))}
-            <Button onClick={() => void create()} disabled={!canCreate || busy} title="Create (Ctrl+Enter)">
+            <Button
+              // tall (on the Dashboard): its word and a +, no line under it (CREATE_LOOK)
+              variant={tall ? 'underline' : 'primary'}
+              className={tall ? CREATE_LOOK : ''}
+              iconRight={tall ? AddIcon : undefined}
+              onClick={() => void create()}
+              disabled={!canCreate || busy}
+              title="Create (Ctrl+Enter)"
+            >
               {busy ? 'Creating…' : 'Create'}
             </Button>
           </div>

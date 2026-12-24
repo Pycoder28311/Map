@@ -1,4 +1,4 @@
-import { LuExternalLink, LuUserCheck, LuUserPlus } from 'react-icons/lu'
+import { OpenExternalIcon, FollowingIcon, FollowIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import { placeholderArt } from '../objects/placeholderArt'
 import { initialsOf, useFollowing, type Person } from './mockPeople'
@@ -20,7 +20,7 @@ export function FollowButton({ person }: { person: Person }) {
     <Button
       tone={following ? 'gray' : 'green'}
       size="sm"
-      icon={following ? LuUserCheck : LuUserPlus}
+      icon={following ? FollowingIcon : FollowIcon}
       aria-pressed={following}
       onClick={() => setFollowing(!following)}
     >
@@ -47,7 +47,7 @@ export default function PersonCard({ person }: { person: Person }) {
       {person.projects.length > 0 && (
         <div className="flex flex-col items-start">
           {person.projects.map((p) => (
-            <Button variant="underline" key={p.url} size="sm" icon={LuExternalLink} onClick={() => openInNewTab(p.url)}>
+            <Button variant="underline" key={p.url} size="sm" icon={OpenExternalIcon} onClick={() => openInNewTab(p.url)}>
               {p.title}
             </Button>
           ))}

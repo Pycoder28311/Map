@@ -1,4 +1,4 @@
-import { LuPin } from 'react-icons/lu'
+import { PinIcon } from '../icons/icons'
 import ObjectRow from '../../../features/objects/ObjectRow'
 import OpenAsPanelButton from '../../../features/workspace/OpenAsPanelButton'
 import type { AnyResource } from '../../../resources/types'
@@ -38,7 +38,7 @@ export default function ResourceRow({ resource, item, place, onOpen, menu, varia
       className={className}
       end={
         <>
-          {resource.ui.row.pinned?.(item) && <LuPin aria-label="Pinned" className="size-3.5 shrink-0 text-fg-subtle" />}
+          {resource.ui.row.pinned?.(item) && <PinIcon aria-label="Pinned" className="size-3.5 shrink-0 text-fg-subtle" />}
           {panel && <OpenAsPanelButton panel={panel} />}
           {menu && <TreeMenu label={`More: ${title}`} groups={menu} />}
         </>

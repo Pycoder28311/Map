@@ -3,7 +3,18 @@
 // only if it can be opened as one.
 import { parentFields } from './parent'
 import { useState, type ReactNode } from 'react'
-import { LuArchive, LuColumns2, LuCopy, LuFolderInput, LuPencil, LuPin, LuPinOff, LuPlus, LuRotateCcw, LuTrash2 } from 'react-icons/lu'
+import {
+  ArchiveIcon,
+  TwoColumnsIcon,
+  CopyIcon,
+  MoveToFolderIcon,
+  EditIcon,
+  PinIcon,
+  UnpinIcon,
+  AddIcon,
+  ResetIcon,
+  DeleteIcon,
+} from '../../components/ui/icons/icons'
 import ResourceCreateDialog from '../../components/ui/resource/ResourceCreateDialog'
 import ResourceDeleteDialog from '../../components/ui/resource/ResourceDeleteDialog'
 import ResourceErrorDialog from '../../components/ui/resource/ResourceErrorDialog'
@@ -76,8 +87,8 @@ export function useResourceMenu(resource: AnyResource) {
   const menuOf = (item: MenuItem, { onRename, trashed = false, onTrashed, onArchiving, onDraft, firstPosition }: MenuOptions = {}): TreeMenuGroup[] => {
     if (trashed) {
       return [
-        [{ label: 'Restore', icon: LuRotateCcw, onClick: () => void attempt('restore it', () => actions.restore(item.id)) }],
-        [{ label: 'Delete for good', icon: LuTrash2, danger: true, onClick: () => setDeleting(item) }],
+        [{ label: 'Restore', icon: ResetIcon, onClick: () => void attempt('restore it', () => actions.restore(item.id)) }],
+        [{ label: 'Delete for good', icon: DeleteIcon, danger: true, onClick: () => setDeleting(item) }],
       ]
     }
     const panel = resource.surfaces.panel ? { type: resource.panelType, id: String(item.id) } : undefined
@@ -86,7 +97,7 @@ export function useResourceMenu(resource: AnyResource) {
     const { type: parentType, kinds } = kindsIn()
     const create = {
       label: 'Add',
-      icon: LuPlus,
+      icon: AddIcon,
       onClick: () => {},
       submenu: kinds.map((kind) => ({
         label: kind.ui.label,
@@ -97,21 +108,21 @@ export function useResourceMenu(resource: AnyResource) {
     }
     return [
       [
-        ...(onRename ? [{ label: 'Rename', icon: LuPencil, onClick: onRename }] : []),
+        ...(onRename ? [{ label: 'Rename', icon: EditIcon, onClick: onRename }] : []),
         ...(canPin
-          ? [{ label: item.pinned ? 'Unpin' : 'Pin', icon: item.pinned ? LuPinOff : LuPin, onClick: () => void attempt(item.pinned ? 'unpin it' : 'pin it', () => actions.update(item.id, { pinned: !item.pinned })) }]
+          ? [{ label: item.pinned ? 'Unpin' : 'Pin', icon: item.pinned ? UnpinIcon : PinIcon, onClick: () => void attempt(item.pinned ? 'unpin it' : 'pin it', () => actions.update(item.id, { pinned: !item.pinned })) }]
           : []),
       ],
       // Add ▸ on its own, a line above and below it, under Pin
       ...(kinds.length > 0 ? [[create]] : []),
       [
-        { label: 'Duplicate', icon: LuCopy, onClick: () => void attempt('duplicate it', () => duplicate(item)) },
+        { label: 'Duplicate', icon: CopyIcon, onClick: () => void attempt('duplicate it', () => duplicate(item)) },
         // An item that can have a parent (project, folder) goes into another: one update of its parent
-        ...(resource.parents?.length ? [{ label: 'Move to…', icon: LuFolderInput, onClick: () => setMoving(item) }] : []),
-        ...(panel ? [{ label: 'Add in screen', icon: LuColumns2, onClick: () => workspace.open(panel) }] : []),
+        ...(resource.parents?.length ? [{ label: 'Move to…', icon: MoveToFolderIcon, onClick: () => setMoving(item) }] : []),
+        ...(panel ? [{ label: 'Add in screen', icon: TwoColumnsIcon, onClick: () => workspace.open(panel) }] : []),
         {
           label: 'Archive',
-          icon: LuArchive,
+          icon: ArchiveIcon,
           onClick: () =>
             void attempt('archive it', async () => {
               onArchiving?.()
@@ -120,7 +131,7 @@ export function useResourceMenu(resource: AnyResource) {
             }),
         },
       ],
-      [{ label: 'Delete', icon: LuTrash2, danger: true, onClick: () => setDeleting(item) }],
+      [{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: () => setDeleting(item) }],
     ].filter((group) => group.length > 0)
   }
 

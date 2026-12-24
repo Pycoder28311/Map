@@ -1,21 +1,19 @@
-import { useState } from 'react'
-import { LuEye, LuEyeOff, LuLogOut } from 'react-icons/lu'
+import { SignOutIcon } from '../../components/ui/icons/icons'
 import { useNavigate } from 'react-router-dom'
 import Button from '../../components/ui/buttons/Button'
-import DashboardRelics from '../../features/dashboard/DashboardRelics'
-import EditIconsPreview from '../../features/dashboard/EditIconsPreview'
-import QuillIconsPreview from '../../features/dashboard/QuillIconsPreview'
 import BigCreateButton, { BIG_BUTTON_W } from '../../features/dashboard/BigCreateButton'
 import NightBackdrop from '../../features/dashboard/NightBackdrop'
 import { STONE_PIXEL } from '../../features/dashboard/stoneButton'
 import DashboardSections from '../../features/dashboard/DashboardSections'
+import SkyHeader from '../../features/dashboard/SkyHeader'
+import TypedTitle from '../../features/dashboard/TypedTitle'
 import QuickCreate from '../../features/notes/QuickCreate'
 import { authClient } from '../../lib/auth-client'
 
-/** The two big Create buttons side by side (px): their width each and the gap between them (gap-3). The note input is as wide */
+/** The two big Create buttons side by side (px): their width each and the gap between them (gap-3). The note input is a little wider */
 const TWO_BUTTONS = 2 * BIG_BUTTON_W * STONE_PIXEL + 12
-/** How far in from the buttons' outer edges the note input stops, on each side (px) */
-const INPUT_INSET = 32
+/** How far past the buttons' outer edges the note input reaches, on each side (px) */
+const INPUT_OUTSET = 16
 /** How much shorter the note input is at its top (px; QuickCreate's tall box is this much shorter): its top comes down, its bottom stays */
 const INPUT_LOWER = 16
 /** The shadow and thickness each button's slab shows past its stone on its right (px: three of its pixels): the input is centred on the
@@ -30,8 +28,6 @@ const BUTTON_SHADOW = 3 * STONE_PIXEL
 export default function DashboardPage() {
     const navigate = useNavigate()
     const { data: session } = authClient.useSession()
-    const [showIcons, setShowIcons] = useState(false)
-    const firstName = session?.user.name?.split(/\s+/)[0]
 
     const signOut = async () => {
         await authClient.signOut()
@@ -40,53 +36,41 @@ export default function DashboardPage() {
 
     return (
         <div className="relative min-h-full">
-            {/* The pixel-art dusk behind it all (dark theme) */}
-            <NightBackdrop />
-            <div className="relative mx-auto flex max-w-[65rem] flex-col gap-12 px-4 pt-8 pb-24">
-                <div className="flex justify-end">
-                    <Button tone="gray"
-                       
-                        icon={showIcons ? LuEyeOff : LuEye}
-                        onClick={() => setShowIcons((v) => !v)}
-                        aria-pressed={showIcons}
-                    >
-                        {showIcons ? 'Hide icons' : 'Show icons'}
-                    </Button>
-                </div>
-                {showIcons && (
-                    <>
-                        {/* Pixel-art items along the top (a theme turns them on) */}
-                        <DashboardRelics />
-                        {/* TEMPORARY: the quill icons to choose from */}
-                        <QuillIconsPreview />
-                        {/* TEMPORARY: the pencil / edit / create icons to choose from */}
-                        <EditIconsPreview />
-                    </>
-                )}
-                {/* The input and the Create buttons share one narrower width, centred over the sections */}
-                <div className="mx-auto flex w-full max-w-[54rem] flex-col gap-5">
-                    {/* A greeting, then the page's main input and the Create buttons, near the top of the screen */}
-                    <div className="mt-[4vh] flex flex-col items-center gap-6">
-                        <h1 className="text-center text-5xl font-semibold tracking-tight">Hello{firstName ? `, ${firstName}` : ''}</h1>
-                        {/* A little narrower than the two Create buttons under it (INPUT_INSET in from each side) */}
-                        <div className="relative w-full" style={{ maxWidth: TWO_BUTTONS - 2 * INPUT_INSET - BUTTON_SHADOW, left: -BUTTON_SHADOW / 2, marginTop: INPUT_LOWER }}>
-                            <QuickCreate tall />
+            {/* The pixel-art dusk behind it all (dark theme), under a dark overlay */}
+            <NightBackdrop dim={0.35} sky={false} />
+            {/* The sky picture and its wooden border, with the greeting, the input and the Create buttons on it */}
+            <SkyHeader dim={0.35}>
+                <div className="mx-auto max-w-[65rem] px-4 pt-40 pb-12">
+                    {/* The input and the Create buttons share one narrower width, centred over the sections */}
+                    <div className="mx-auto flex w-full max-w-[54rem] flex-col gap-5">
+                        {/* The phrase, 160px under the navbar (pt-40), then the page's main input and the Create buttons */}
+                        <div className="flex flex-col items-center gap-6">
+                            {/* centred over the note input under it, which sits this much left of the middle */}
+                            <div className="relative" style={{ left: -BUTTON_SHADOW / 2 }}>
+                                <TypedTitle text="Build Something Great!" slip="." className="text-center text-6xl font-(family-name:--font-display)" />
+                            </div>
+                            {/* A little wider than the two Create buttons under it (INPUT_OUTSET past each side) */}
+                            <div className="relative w-full" style={{ maxWidth: TWO_BUTTONS + 2 * INPUT_OUTSET - BUTTON_SHADOW, left: -BUTTON_SHADOW / 2, marginTop: INPUT_LOWER }}>
+                                <QuickCreate tall />
+                            </div>
+                        </div>
+                        {/* The two big Create buttons, side by side under the input (they open the Create modal on its Article and Map tabs) */}
+                        <div className="mx-auto flex w-full items-start justify-center gap-3" style={{ maxWidth: TWO_BUTTONS }}>
+                            <BigCreateButton lines={['Create', 'article']} art="article" kind="articles" />
+                            <BigCreateButton lines={['Create', 'map']} art="map" kind="maps" />
                         </div>
                     </div>
-                    {/* The two big Create buttons, side by side under the input (they open the Create modal on its Article and Map tabs) */}
-                    <div className="mx-auto flex w-full items-start justify-center gap-3" style={{ maxWidth: TWO_BUTTONS }}>
-                        <BigCreateButton lines={['Create', 'article']} art="article" kind="articles" />
-                        <BigCreateButton lines={['Create', 'map']} art="map" kind="maps" />
-                    </div>
                 </div>
-
+            </SkyHeader>
+            {/* 48px under the border (pt-12) */}
+            <div className="relative mx-auto flex max-w-[65rem] flex-col gap-12 px-4 pt-12 pb-24">
                 <DashboardSections />
 
                 <footer className="flex items-center justify-between gap-4 border-t border-line pt-4">
                     <p className="text-body text-fg-muted">
                         Signed in as {session?.user.name} ({session?.user.email})
                     </p>
-                    <Button tone="gray" icon={LuLogOut} onClick={signOut}>
+                    <Button tone="gray" icon={SignOutIcon} onClick={signOut}>
                         Sign out
                     </Button>
                 </footer>

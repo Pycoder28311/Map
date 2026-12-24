@@ -1,6 +1,6 @@
 import { ROLE_LABEL, type Collaborator, type ShareableName } from '@map/shared'
 import { useEffect, useState } from 'react'
-import { LuLogOut, LuUsers } from 'react-icons/lu'
+import { SignOutIcon, PeopleIcon } from '../../components/ui/icons/icons'
 import { useNavigate } from 'react-router-dom'
 import Button from '../../components/ui/buttons/Button'
 import Modal from '../../components/ui/overlays/Modal'
@@ -60,11 +60,11 @@ export default function CollaboratorsList({ objectType, objectId, what }: Props)
     <section aria-label="Collaborators" className="flex flex-col gap-2 border-t border-line pt-3">
       <div className="flex items-center gap-2">
         <h2 className="flex items-center gap-1.5 text-small font-medium text-fg-muted">
-          <LuUsers aria-hidden className="size-4" />
+          <PeopleIcon aria-hidden className="size-4" />
           Collaborators <span className="text-fg-subtle">· {people.length}</span>
         </h2>
         {mine && (
-          <Button variant="underline" size="xs" icon={LuLogOut} className="ms-auto" onClick={() => setAsking(true)}>
+          <Button variant="underline" size="xs" icon={SignOutIcon} className="ms-auto" onClick={() => setAsking(true)}>
             Leave
           </Button>
         )}

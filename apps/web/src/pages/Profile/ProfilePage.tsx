@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { LuLogOut, LuShieldCheck } from 'react-icons/lu'
+import { SignOutIcon, SecurityIcon } from '../../components/ui/icons/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../../components/ui/buttons/Button'
 import ButtonLink from '../../components/ui/buttons/ButtonLink'
@@ -66,7 +66,7 @@ export default function ProfilePage() {
         <div className="grid items-start gap-6 md:grid-cols-2">
           {/* Every account setting is on the account page (docs/plans/52) */}
           <Section title="Account" description="Your name, password, passkeys, signed-in devices, security activity, and deleting the account.">
-            <ButtonLink to="/auth/account" icon={LuShieldCheck} className="self-start">
+            <ButtonLink to="/auth/account" icon={SecurityIcon} className="self-start">
               Account settings
             </ButtonLink>
           </Section>
@@ -81,7 +81,7 @@ export default function ProfilePage() {
         {/* Sign out, in red, at the end of the page */}
         <footer className="flex items-center justify-between gap-4 border-t border-line pt-6">
           <p className="text-body text-fg-muted">Signed in as {user.email}</p>
-          <Button tone="red" icon={LuLogOut} onClick={signOut} disabled={signingOut}>
+          <Button tone="red" icon={SignOutIcon} onClick={signOut} disabled={signingOut}>
             {signingOut ? 'Signing out...' : 'Sign out'}
           </Button>
         </footer>

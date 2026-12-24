@@ -1,5 +1,20 @@
 import { useState } from 'react'
-import { LuAlignCenter, LuAlignJustify, LuAlignLeft, LuAlignRight, LuAlignVerticalSpaceBetween, LuBold, LuEllipsis, LuItalic, LuMoveHorizontal, LuRotateCw, LuScan, LuSquare, LuStrikethrough, LuUnderline } from 'react-icons/lu'
+import {
+  AlignCenterIcon,
+  AlignJustifyIcon,
+  AlignLeftIcon,
+  AlignRightIcon,
+  LineSpacingIcon,
+  BoldIcon,
+  MoreIcon,
+  ItalicIcon,
+  LetterSpacingIcon,
+  RotateIcon,
+  FitAreaIcon,
+  BorderIcon,
+  StrikethroughIcon,
+  UnderlineIcon,
+} from '../../../../components/ui/icons/icons'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import ColourField from '../../../../components/ui/fields/ColourField'
 import type { BoxShape, TextAlign } from '../../types'
@@ -11,20 +26,20 @@ import { FONTS, WEIGHT_MAX, WEIGHT_MIN, stackOf } from '../../fonts'
 export type FontMark = 'italic' | 'underline' | 'strike'
 
 const LINES = [
-  { mark: 'underline', icon: LuUnderline, label: 'Underline (Ctrl+U)', name: 'Underline' },
-  { mark: 'strike', icon: LuStrikethrough, label: 'Strikethrough', name: 'Strikethrough' },
+  { mark: 'underline', icon: UnderlineIcon, label: 'Underline (Ctrl+U)', name: 'Underline' },
+  { mark: 'strike', icon: StrikethroughIcon, label: 'Strikethrough', name: 'Strikethrough' },
 ] as const
 
 const ALIGNS = [
-  { id: 'left', icon: LuAlignLeft, label: 'Align left' },
-  { id: 'center', icon: LuAlignCenter, label: 'Align centre' },
-  { id: 'right', icon: LuAlignRight, label: 'Align right' },
-  { id: 'justify', icon: LuAlignJustify, label: 'Justify (a text with a box that wraps)' },
+  { id: 'left', icon: AlignLeftIcon, label: 'Align left' },
+  { id: 'center', icon: AlignCenterIcon, label: 'Align centre' },
+  { id: 'right', icon: AlignRightIcon, label: 'Align right' },
+  { id: 'justify', icon: AlignJustifyIcon, label: 'Justify (a text with a box that wraps)' },
 ] as const
 
 const FRAMES = [
-  { id: 'square', icon: LuSquare, label: 'Square round the text' },
-  { id: 'corners', icon: LuScan, label: 'Only the corners of a square' },
+  { id: 'square', icon: BorderIcon, label: 'Square round the text' },
+  { id: 'corners', icon: FitAreaIcon, label: 'Only the corners of a square' },
 ] as const
 
 
@@ -75,7 +90,7 @@ function MarksRow({ source }: { source: TextSource }) {
     <div className="flex flex-wrap items-stretch justify-between gap-1">
         {/* Bold and its weight are one element: one border, the button's end square against the input */}
         <div className={JOINED}>
-          <IconButton icon={LuBold} label="Bold" variant={bold ? 'primary' : 'ghost'} aria-pressed={bold} size="sm" onMouseDown={keep} onClick={onBold} />
+          <IconButton icon={BoldIcon} label="Bold" variant={bold ? 'primary' : 'ghost'} aria-pressed={bold} size="sm" onMouseDown={keep} onClick={onBold} />
           <input
             type="number"
             min={WEIGHT_MIN}
@@ -100,7 +115,7 @@ function MarksRow({ source }: { source: TextSource }) {
         </div>
         {/* Italic with how it slants, underline and strikethrough each with its line's colour: one element each */}
         <div className={JOINED}>
-          <IconButton icon={LuItalic} label="Italic (Ctrl+I)" variant={marks.italic ? 'primary' : 'ghost'} aria-pressed={marks.italic} size="sm" onMouseDown={keep} onClick={() => onMark('italic')} />
+          <IconButton icon={ItalicIcon} label="Italic (Ctrl+I)" variant={marks.italic ? 'primary' : 'ghost'} aria-pressed={marks.italic} size="sm" onMouseDown={keep} onClick={() => onMark('italic')} />
           <select
             value={oblique ? 'oblique' : 'italic'}
             aria-label="Italic style"
@@ -147,18 +162,18 @@ function LayoutRows({ source }: { source: TextSource }) {
         </div>
         <label className={`${JOINED} min-w-20 flex-1`} title="Gap between letters">
           <span className="flex items-center p-1">
-            <LuMoveHorizontal aria-hidden className="size-(--btn-icon-size) shrink-0 text-fg-muted" />
+            <LetterSpacingIcon aria-hidden className="size-(--btn-icon-size) shrink-0 text-fg-muted" />
           </span>
           <NumberBox value={spacing} min={-10} max={100} label="Gap between letters" onCommit={onSpacing} />
         </label>
         <label className={`${JOINED} min-w-20 flex-1`} title="Turn the text (degrees)">
           <span className="flex items-center p-1">
-            <LuRotateCw aria-hidden className="size-(--btn-icon-size) shrink-0 text-fg-muted" />
+            <RotateIcon aria-hidden className="size-(--btn-icon-size) shrink-0 text-fg-muted" />
           </span>
           <NumberBox value={rotation} min={-360} max={360} label="Turn the text, in degrees" onCommit={onRotation} />
         </label>
         <IconButton
-          icon={LuEllipsis}
+          icon={MoreIcon}
           label={more ? 'Hide these' : 'More: the space between lines and frames'}
           aria-expanded={more}
           onClick={() => setMore(!more)}
@@ -169,7 +184,7 @@ function LayoutRows({ source }: { source: TextSource }) {
         <div className="flex items-stretch justify-between gap-1">
           <label className={`${JOINED} min-w-0 flex-1`} title="Space between the lines">
             <span className="flex items-center p-1">
-              <LuAlignVerticalSpaceBetween aria-hidden className="size-(--btn-icon-size) shrink-0 text-fg-muted" />
+              <LineSpacingIcon aria-hidden className="size-(--btn-icon-size) shrink-0 text-fg-muted" />
             </span>
             <NumberBox value={lineGap} min={0} max={100} label="Space between the lines" onCommit={onLineGap} />
           </label>

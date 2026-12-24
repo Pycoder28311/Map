@@ -1,4 +1,12 @@
-import { LuBookmark, LuEllipsis, LuInfo, LuLock, LuLockOpen, LuSearch, LuShare2 } from 'react-icons/lu'
+import {
+  BookmarkIcon,
+  MoreIcon,
+  InfoIcon,
+  PrivateIcon,
+  UnlockedIcon,
+  SearchIcon,
+  ShareIcon,
+} from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import BarPopover from '../../../components/ui/overlays/BarPopover'
 import IconMenu from '../../../components/ui/tree/IconMenu'
@@ -49,7 +57,7 @@ export default function ArticleActions({ name, panelKey, isPublic, isOwner, shar
           onOpenChange={onSharing}
           align="end"
           trigger={
-            <Button variant={sharing ? 'primary' : 'underline'} size="sm" icon={LuShare2} aria-expanded={sharing} onClick={() => onSharing(!sharing)}>
+            <Button variant={sharing ? 'primary' : 'underline'} size="sm" icon={ShareIcon} aria-expanded={sharing} onClick={() => onSharing(!sharing)}>
               Share
             </Button>
           }
@@ -61,26 +69,26 @@ export default function ArticleActions({ name, panelKey, isPublic, isOwner, shar
       <span className="flex [--btn-icon-size:1.375rem]">
         <IconMenu
           label={`More: ${name}`}
-          icon={LuEllipsis}
+          icon={MoreIcon}
           turn={false}
           groups={[
             [
               // About editing the article (not the Info box)
-              { label: 'Info', icon: LuInfo, onClick: onInfo },
+              { label: 'Info', icon: InfoIcon, onClick: onInfo },
               // Who can see it (the owner's): its panel opens beside the menu
               ...(isOwner
                 ? [
                     {
                       label: privacy.visibility === 'public' ? 'Public' : 'Private',
-                      icon: privacy.visibility === 'public' ? LuLockOpen : LuLock,
+                      icon: privacy.visibility === 'public' ? UnlockedIcon : PrivateIcon,
                       onClick: () => {},
                       panel: <PrivacyPanel sharing={privacy} what="article" />,
                     },
                   ]
                 : []),
-              { label: 'Search in article', icon: LuSearch, onClick: onFind },
+              { label: 'Search in article', icon: SearchIcon, onClick: onFind },
               // The owner's Save (the others have it by the title)
-              ...(isOwner ? [{ label: saved ? 'Saved' : 'Save', icon: LuBookmark, checked: saved, onClick: () => onSaved(!saved) }] : []),
+              ...(isOwner ? [{ label: saved ? 'Saved' : 'Save', icon: BookmarkIcon, checked: saved, onClick: () => onSaved(!saved) }] : []),
             ],
             ...itemMenu,
           ]}

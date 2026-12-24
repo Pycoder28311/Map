@@ -14,6 +14,13 @@
    are the dark mode's, so nothing in them turns unreadable.
    ========================================================================== */
 
+/* The note input opening (features/notes/QuickCreate.tsx): how far up its top goes, as a length that can be animated */
+@property --note-grow {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* The box's colour, in a property that can be animated: the grain is drawn under a layer of this colour, so it must change with it */
 @property --input-bg-now {
   syntax: '<color>';

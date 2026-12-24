@@ -3,17 +3,11 @@
 // (only a faint lighter speck now and then), and a small golden island in the sea's middle (shallows, a beach, its coastline, two snowy mountains), open water all round it. While hovered, a pencil draws a dashed
 // route across the island to an X (mapPencilFrames). On the button's pixel grid; the same every time. Pure.
 
-import type { StonePalette } from './stoneButton'
+import { STONE_GOLD, type StonePalette } from './stoneButton'
 import { pencil, through } from './createSprites'
 
 // ── The colours to change ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 export const MAP_FACE = {
-  /** The land and the island: the button's gold (stoneButton.ts STONE_GOLD), a lighter speck now and then */
-  grass: '#e8b84a',
-  grassLight: '#f0c968',
-  /** The pale beach along the coast, and the coastline drawn darker in the gold */
-  sand: '#f5dc9a',
-  coast: '#b8842c',
   shallow: '#86b8c6',
   sea: '#4f8fae',
   wave: '#7eb0c6',
@@ -54,12 +48,21 @@ function layout(x0: number, y0: number, x1: number, y1: number) {
   return { w, h, sea, cx, cy, island }
 }
 
+/** How many pixels of water row `y` of the face starts with, from its left edge up to the shore */
+export function seaWidth(x0: number, y0: number, x1: number, y1: number, y: number): number {
+  const { sea } = layout(x0, y0, x1, y1)
+  let i = 0
+  while (sea(i, y - y0) < 1) i++
+  return i
+}
+
 /** The colour at `t` along the shore: deep sea up to 0.7, then smoothly through the shallows (0.9) to a pale beach, a darker coastline
  * (1.0) and the golden land (1.06), in steps of a few colours so it stays pixel art */
-const STOPS: [number, string][] = [[0.7, MAP_FACE.sea], [0.9, MAP_FACE.shallow], [0.97, MAP_FACE.sand], [1.0, MAP_FACE.sand], [1.06, MAP_FACE.grass], [1.12, MAP_FACE.grass]]
-function ramp(t: number): string {
+type Land = { grass: string; grassLight: string; sand: string; coast: string }
+function ramp(t: number, land: Land): string {
+  const STOPS: [number, string][] = [[0.7, MAP_FACE.sea], [0.9, MAP_FACE.shallow], [0.97, land.sand], [1.0, land.sand], [1.06, land.grass], [1.12, land.grass]]
   // the coastline: a darker line in the gold just inland of the beach, a pixel or so wide, as on a drawn map
-  if (t >= 1.0 && t < 1.035) return MAP_FACE.coast
+  if (t >= 1.0 && t < 1.035) return land.coast
   if (t <= STOPS[0][0]) return STOPS[0][1]
   for (let k = 1; k < STOPS.length; k++) {
     const [t1, c1] = STOPS[k]
@@ -76,7 +79,10 @@ function mix(a: string, b: string, t: number): string {
 }
 
 /** The map on the face inside (x0, y0)–(x1, y1); each row's runs of one colour are one rectangle */
-export function mapFacePixels(x0: number, y0: number, x1: number, y1: number): Rect[] {
+export function mapFacePixels(x0: number, y0: number, x1: number, y1: number, slab: { face: string } = STONE_GOLD): Rect[] {
+  // the land is the slab's own colour, its beach paler and its coastline darker
+  const { face } = slab
+  const land: Land = { grass: face, grassLight: mix(face, '#ffffff', 0.1), sand: mix(face, '#ffffff', 0.25), coast: mix(face, '#000000', 0.36) }
   const { w, h, sea, cx, cy, island } = layout(x0, y0, x1, y1)
   const grid: string[][] = []
   for (let j = 0; j < h; j++) {
@@ -86,11 +92,11 @@ export function mapFacePixels(x0: number, y0: number, x1: number, y1: number): R
       const d = island(i, j)
       // The colours blend smoothly from the deep sea through the shallows and the beach to the grass (in a few pixel steps), on the
       // shore and round the island alike
-      const shore = s > 1.12 ? null : ramp(s)
+      const shore = s > 1.12 ? null : ramp(s, land)
       // (the island: grass up to 0.75 of its size, open sea from 1.3)
-      const isle = ramp(1.693 - d * 0.764)
+      const isle = ramp(1.693 - d * 0.764, land)
       let colour: string
-      if (!shore) colour = scatter(i, j) < 0.025 ? MAP_FACE.grassLight : MAP_FACE.grass
+      if (!shore) colour = scatter(i, j) < 0.025 ? land.grassLight : land.grass
       else colour = d < 1.3 ? isle : shore
       row.push(colour)
     }

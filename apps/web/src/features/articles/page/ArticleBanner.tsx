@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { LuImagePlus, LuX } from 'react-icons/lu'
+import { AddImageIcon, CloseIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import IconButton from '../../../components/ui/buttons/IconButton'
 
@@ -96,14 +96,14 @@ export default function ArticleBanner({ image, onChange, onUploadImage, onUpload
             <img src={image} alt="" style={FADE} className="size-full object-cover" />
           </div>
           <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover/banner:opacity-100 group-focus-within/banner:opacity-100">
-            <IconButton icon={LuImagePlus} label="Replace banner image" variant="secondary" size="sm" disabled={busy} onClick={() => picker.current?.click()} />
-            <IconButton icon={LuX} label="Remove banner image" variant="secondary" size="sm" onClick={() => onChange(null)} />
+            <IconButton icon={AddImageIcon} label="Replace banner image" variant="secondary" size="sm" disabled={busy} onClick={() => picker.current?.click()} />
+            <IconButton icon={CloseIcon} label="Remove banner image" variant="secondary" size="sm" onClick={() => onChange(null)} />
           </div>
         </>
       ) : (
         <div style={{ height: `calc(9rem + ${REACH}px)` }}>
           <div style={FADE} className="size-full bg-fill">
-            <Button variant="underline" icon={LuImagePlus} disabled={busy} onClick={() => picker.current?.click()} className="w-full justify-center" style={{ height: `calc(100% - ${REACH}px)` }}>
+            <Button variant="underline" icon={AddImageIcon} disabled={busy} onClick={() => picker.current?.click()} className="w-full justify-center" style={{ height: `calc(100% - ${REACH}px)` }}>
               {busy ? 'Uploading…' : 'Add banner image'}
             </Button>
           </div>

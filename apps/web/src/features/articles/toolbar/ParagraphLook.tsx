@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/react'
 import type { ReactNode } from 'react'
-import { LuAlignVerticalSpaceBetween, LuFrame, LuMoveHorizontal, LuSquareDashed } from 'react-icons/lu'
+import { LineSpacingIcon, FrameIcon, LetterSpacingIcon, NoBorderIcon } from '../../../components/ui/icons/icons'
 import { setParagraphLook, type ParagraphLook as LookKey } from '../../../components/ui/editors/articleExtensions'
 import ColourPicker from '../../../components/ui/fields/ColourPicker'
 import type { DropdownFieldOption } from '../../../components/ui/fields/DropdownField'
@@ -44,7 +44,7 @@ const NUMBER_LOOKS: NumberLook[] = [
     key: 'padding',
     name: 'Padding',
     tip: TOOLBAR_TIPS.padding,
-    icon: LuSquareDashed,
+    icon: NoBorderIcon,
     values: PADDINGS,
     read: (look) => parseFloat(look.padding ?? '') || 0,
     option: ({ value: n, tag }, current) => ({ value: String(n), label: n ? `${n}px` : 'None', hint: tag, hintBig: true, checked: n === current }),
@@ -54,7 +54,7 @@ const NUMBER_LOOKS: NumberLook[] = [
     key: 'letterSpacing',
     name: 'Letter gap',
     tip: TOOLBAR_TIPS.letterGap,
-    icon: LuMoveHorizontal,
+    icon: LetterSpacingIcon,
     values: LETTER_GAPS,
     read: (look) => parseFloat(look.letterSpacing ?? '') || 0,
     // The tag is the label, set with the letter gap it stands for; the number is the small hint
@@ -65,7 +65,7 @@ const NUMBER_LOOKS: NumberLook[] = [
     key: 'lineHeight',
     name: 'Row gap',
     tip: TOOLBAR_TIPS.rowGap,
-    icon: LuAlignVerticalSpaceBetween,
+    icon: LineSpacingIcon,
     values: ROW_GAPS,
     read: (look) => parseFloat(look.lineHeight ?? '') || NORMAL_ROW_GAP,
     option: ({ value: n, tag }, current) => ({ value: String(n), label: String(n), hint: tag, hintBig: true, checked: n === current }),
@@ -85,7 +85,7 @@ function BorderLook({ editor, look }: { editor: Editor; look: Look }) {
       name="Border"
       tip={TOOLBAR_TIPS.border}
       label="Border"
-      display={<Shown icon={LuFrame}>{width || '–'}</Shown>}
+      display={<Shown icon={FrameIcon}>{width || '–'}</Shown>}
       options={[
         { value: 'heading:width', label: 'Width', heading: true },
         ...BORDER_WIDTHS.map(({ value: n, tag }) => ({

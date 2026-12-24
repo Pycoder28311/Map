@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuChevronDown, LuPencil, LuPlus } from 'react-icons/lu'
+import { ExpandIcon, MoreIcon, EditIcon, AddIcon } from '../../components/ui/icons/icons'
 import ExtendMenu, { type ExtendMenuItem } from '../../components/ui/overlays/ExtendMenu'
 import { SORT_LABEL, type CardSort } from './sortByDate'
 import Button from '../../components/ui/buttons/Button'
@@ -27,7 +27,7 @@ type Props = {
 }
 
 /**
- * A Dashboard row's header: its name on the left (a project's opens it on a click; the ✎ on its right, on hover, renames it in place), Sort by (a background only on hover; it extends:
+ * A Dashboard row's header: its name on the left (a project's opens it on a click; the ✎ on its right, on hover, renames it in place), Sort by (an Underline button; it extends:
  * ExtendMenu grows to show its options) and a green "Add +" on the right that makes an item in the row (a menu of kinds), as big as a
  * sidebar row.
  */
@@ -55,43 +55,51 @@ export default function RowHeader({ name, reflowId, onRename, onOpen, sort, onSo
               if (next && next !== name) onRename(next)
               setEditing(false)
             }}
-            className="min-w-0 flex-1 rounded-(--corner-sm) bg-transparent text-title font-(family-name:--font-pixel) font-medium tracking-wide outline-2 outline-accent [field-sizing:content]"
+            className="min-w-0 flex-1 rounded-(--corner-sm) bg-transparent text-[36px] font-(family-name:--font-pixel) font-medium tracking-wide outline-2 outline-accent [field-sizing:content]"
           />
         ) : (
           <>
             {onOpen ? (
-              <button type="button" onClick={onOpen} title={`Open ${name}`} className="min-w-0 cursor-pointer truncate rounded-(--corner-sm) text-start text-title font-(family-name:--font-pixel) font-medium tracking-wide hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+              <button type="button" onClick={onOpen} title={`Open ${name}`} className="min-w-0 cursor-pointer truncate rounded-(--corner-sm) text-start text-[36px] font-(family-name:--font-pixel) font-medium tracking-wide focus-visible:outline-2 focus-visible:outline-accent">
                 {name}
               </button>
             ) : (
-              <h2 className="min-w-0 truncate text-title font-(family-name:--font-pixel) font-medium tracking-wide">{name}</h2>
+              <h2 className="min-w-0 truncate text-[36px] font-(family-name:--font-pixel) font-medium tracking-wide">{name}</h2>
             )}
-            {/* ✎ on the name's right, on hover: renames it in place */}
+            {/* On the name's right, on hover: ✎ renames it in place; ⋯ has no menu yet */}
             {onRename && (
-              <IconButton
-                icon={LuPencil}
-                label={`Rename ${name}`}
-                size="sm"
-                onClick={() => setEditing(true)}
-                className="ms-2 shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
-              />
+              <>
+                <IconButton
+                  icon={EditIcon}
+                  label={`Rename ${name}`}
+                  bigIcon
+                  onClick={() => setEditing(true)}
+                  className="ms-2 shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
+                />
+                <IconButton
+                  icon={MoreIcon}
+                  label={`More for ${name}`}
+                  bigIcon
+                  className="shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
+                />
+              </>
             )}
           </>
         )}
       </div>
       <div className="flex shrink-0 items-center gap-base">
         <ExtendMenu
-          variant="ghost"
+          variant="underline"
           label={`Sort ${name}`}
           items={sort ? [...SORTS, MANUAL] : SORTS}
           value={sort}
           onSelect={(next) => onSort(next === 'manual' ? null : next)}
         >
           {sort && !sortByLabel ? SORT_LABEL[sort] : 'Sort by'}
-          <LuChevronDown aria-hidden className="ui-extend-flip size-4" />
+          <ExpandIcon aria-hidden className="ui-extend-flip size-4" />
         </ExtendMenu>
         {create.kinds.length === 1 && (
-          <Button iconRight={LuPlus} onClick={() => create.onCreate(only.value)}>
+          <Button iconRight={AddIcon} onClick={() => create.onCreate(only.value)}>
             {only.label}
           </Button>
         )}

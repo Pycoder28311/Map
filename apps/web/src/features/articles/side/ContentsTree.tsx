@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LuChevronDown, LuChevronRight, LuHash, LuListTree } from 'react-icons/lu'
+import { ExpandIcon, ForwardIcon, HeadingIcon, ContentsIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import IconButton from '../../../components/ui/buttons/IconButton'
 import { jumpTargets } from '../links/jumpTargets'
@@ -59,7 +59,7 @@ export default function ContentsTree({ text }: { text: ArticleText }) {
         <div className="flex items-center" style={{ paddingInlineStart: `${depth * 0.5}rem` }}>
           {node.children.length > 0 ? (
             <IconButton
-              icon={isFolded ? LuChevronRight : LuChevronDown}
+              icon={isFolded ? ForwardIcon : ExpandIcon}
               label={isFolded ? `Show the sections of ${heading.text || 'this section'}` : `Fold ${heading.text || 'this section'}`}
               size="sm"
               aria-expanded={!isFolded}
@@ -77,7 +77,7 @@ export default function ContentsTree({ text }: { text: ArticleText }) {
             variant={current === heading.index ? 'primary' : 'underline'}
             size="sm"
            
-            icon={LuHash}
+            icon={HeadingIcon}
             aria-current={current === heading.index ? 'location' : undefined}
             className="min-w-0 flex-1 justify-start"
             onClick={() => text.goTo(heading.from + 1, heading.end - 1)}
@@ -93,7 +93,7 @@ export default function ContentsTree({ text }: { text: ArticleText }) {
   return (
     <nav aria-label="Contents" className="flex flex-col gap-1 rounded-(--card-radius) border border-line bg-surface p-2 shadow-sm">
       <h2 className="flex items-center gap-1.5 px-1 text-small font-medium text-fg-muted">
-        <LuListTree className="size-4" />
+        <ContentsIcon className="size-4" />
         Contents
       </h2>
       {nodes.length === 0 ? <p className="px-1 text-small text-fg-subtle">Add headings (the toolbar’s Add section, or type / in the text) to see them here.</p> : <ul>{nodes.map((n) => row(n, 0))}</ul>}

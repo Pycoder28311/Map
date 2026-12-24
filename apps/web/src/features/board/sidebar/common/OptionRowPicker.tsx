@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { LuChevronDown } from 'react-icons/lu'
+import { ExpandIcon } from '../../../../components/ui/icons/icons'
 import { PICK_ROW_WIDE, pickClass } from '../../../../components/ui/rowStyles'
 
 /** `sample` is given the width the example has to fill (it stretches over the row) */
@@ -72,7 +72,7 @@ export default function OptionRowPicker<T extends string | number>({ label, valu
         </span>
         {/* The arrow has a cell of its own, set off from the row by a line */}
         <span className="flex items-center self-stretch border-s border-line-strong px-2.5">
-          <LuChevronDown className={`size-4 shrink-0 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+          <ExpandIcon className={`size-4 shrink-0 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
         </span>
       </button>
       {open && (

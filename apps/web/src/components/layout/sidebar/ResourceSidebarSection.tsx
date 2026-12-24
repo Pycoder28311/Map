@@ -1,4 +1,4 @@
-import { LuPlus } from 'react-icons/lu'
+import { AddIcon } from '../../ui/icons/icons'
 import { ROOTS } from '../../../features/dashboard/childResources'
 import { useResourceList } from '../../../lib/resource/hooks'
 import type { AnyResource } from '../../../resources/types'
@@ -22,7 +22,7 @@ export default function ResourceSidebarSection({ resource, tree, compact, onCrea
       <Divider
         label={resource.ui.plural}
         labelTo={resource.surfaces.page}
-        action={{ icon: LuPlus, label: `New ${resource.ui.label.toLowerCase()}`, onClick: onCreate }}
+        action={{ icon: AddIcon, label: `New ${resource.ui.label.toLowerCase()}`, onClick: onCreate }}
         compact={compact}
         className="my-(--divider-gap)"
       />

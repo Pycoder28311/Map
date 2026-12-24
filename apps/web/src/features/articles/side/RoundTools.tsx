@@ -1,4 +1,4 @@
-import { LuListTree, LuMaximize2, LuMessagesSquare, LuMinimize2, LuStickyNote } from 'react-icons/lu'
+import { ContentsIcon, EnlargeIcon, MessagesIcon, ShrinkIcon, NoteIcon } from '../../../components/ui/icons/icons'
 import IconButton from '../../../components/ui/buttons/IconButton'
 
 /** The elements of the left column the round buttons open */
@@ -36,14 +36,14 @@ export default function RoundTools({ zoomed, onZoom, open, onToggle, messages, n
     // As tall as the body, on its left line, starting under the title's ribbon (ArticleTitle); the column inside stays near the view's top
     <div className="pointer-events-none absolute inset-y-0 start-0 z-30 -translate-x-1/2">
       <div className="pointer-events-auto sticky top-20 mt-[calc(var(--banner-h,11rem)+6.5rem)] flex flex-col gap-2 transition-[margin] duration-300 ease-out motion-reduce:transition-none">
-        <IconButton round className={BIG} icon={zoomed ? LuMinimize2 : LuMaximize2} label={zoomed ? 'Leave the zoom (Esc)' : 'Zoom: the article fills the window'} aria-pressed={zoomed} onClick={onZoom} />
-        <IconButton round className={BIG} icon={LuListTree} label="Contents" aria-pressed={open.has('contents')} onClick={() => onToggle('contents')} />
+        <IconButton round className={BIG} icon={zoomed ? ShrinkIcon : EnlargeIcon} label={zoomed ? 'Leave the zoom (Esc)' : 'Zoom: the article fills the window'} aria-pressed={zoomed} onClick={onZoom} />
+        <IconButton round className={BIG} icon={ContentsIcon} label="Contents" aria-pressed={open.has('contents')} onClick={() => onToggle('contents')} />
         <span className="relative">
-          <IconButton round className={BIG} icon={LuMessagesSquare} label={`Messages (${messages})`} aria-pressed={open.has('messages')} onClick={() => onToggle('messages')} />
+          <IconButton round className={BIG} icon={MessagesIcon} label={`Messages (${messages})`} aria-pressed={open.has('messages')} onClick={() => onToggle('messages')} />
           <Count n={messages} />
         </span>
         <span className="relative">
-          <IconButton round className={BIG} icon={LuStickyNote} label={`Notes (${notes})`} aria-pressed={open.has('notes')} onClick={() => onToggle('notes')} />
+          <IconButton round className={BIG} icon={NoteIcon} label={`Notes (${notes})`} aria-pressed={open.has('notes')} onClick={() => onToggle('notes')} />
           <Count n={notes} />
         </span>
       </div>

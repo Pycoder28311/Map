@@ -4,7 +4,7 @@
 import type { TableName } from '@map/shared'
 import type { ComponentType } from 'react'
 import type { PanelProps } from '../features/workspace/types'
-import { LuFileText, LuFolder, LuFolderClosed, LuLayoutTemplate, LuMap, LuStickyNote } from 'react-icons/lu'
+import { ArticleIcon, FolderIcon, FolderClosedIcon, LayoutIcon, MapIcon, NoteIcon } from '../components/ui/icons/icons'
 import type { PlainIcon } from '../components/ui/icons/IconSlot'
 import type { FieldWidget } from './types'
 
@@ -59,17 +59,19 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     panelType: 'project',
     label: 'Project',
     plural: 'Projects',
-    icon: LuFolder,
+    icon: FolderIcon,
     untitled: 'Untitled project',
     pageDescription: 'Pinned projects come first.',
     fields: { title: { placeholder: 'Title' }, content: { label: 'Text', placeholder: 'Describe the project…' } },
     surfaces: { ...EVERYWHERE, sidebar: { limit: 5 } },
+    // Its page: the title, then Recent, Maps, and Articles & folders (features/projects)
+    panel: { load: () => import('../features/projects/ProjectPanel') },
   },
   notes: {
     panelType: 'note',
     label: 'Note',
     plural: 'Notes',
-    icon: LuStickyNote,
+    icon: NoteIcon,
     untitled: 'Untitled note',
     pageDescription: 'Pinned notes come first.',
     fields: { title: { placeholder: 'Title' }, content: { label: 'Text', placeholder: 'Take a note…' } },
@@ -79,7 +81,7 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     panelType: 'folder',
     label: 'Folder',
     plural: 'Folders',
-    icon: LuFolderClosed,
+    icon: FolderClosedIcon,
     untitled: 'Untitled folder',
     card: 'folder',
     fields: { title: { placeholder: 'Title' }, description: { placeholder: 'Description' } },
@@ -89,7 +91,7 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     panelType: 'article',
     label: 'Article',
     plural: 'Articles',
-    icon: LuFileText,
+    icon: ArticleIcon,
     untitled: 'Untitled article',
     card: 'image',
     fields: { title: { placeholder: 'Title' }, content: { label: 'Text', placeholder: 'Write the article…' } },
@@ -102,7 +104,7 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     panelType: 'layout',
     label: 'Layout',
     plural: 'Layouts',
-    icon: LuLayoutTemplate,
+    icon: LayoutIcon,
     untitled: 'Layout',
     fields: Object.fromEntries(
       ['template', 'panelA', 'panelB', 'panelC', 'panelD'].map((name) => [name, { hidden: true }]),
@@ -114,7 +116,7 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     panelType: 'map',
     label: 'Map',
     plural: 'Maps',
-    icon: LuMap,
+    icon: MapIcon,
     untitled: 'Untitled map',
     card: 'map',
     fields: { title: { placeholder: 'Title' }, branchOf: { hidden: true } },

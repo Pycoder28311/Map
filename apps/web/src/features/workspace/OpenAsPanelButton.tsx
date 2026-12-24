@@ -1,4 +1,4 @@
-import { LuSquareSplitHorizontal } from 'react-icons/lu'
+import { SplitViewIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { MAX_PANELS } from './layout'
 import type { PanelRef } from './types'
@@ -15,7 +15,7 @@ export default function OpenAsPanelButton({ panel, label = 'Open as panel' }: { 
 
   return (
     <IconButton
-      icon={LuSquareSplitHorizontal}
+      icon={SplitViewIcon}
       label={reason}
       disabled={alreadyOpen || !canAdd}
       onClick={() => open(panel)}

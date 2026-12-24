@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { LuChevronDown, LuHistory } from 'react-icons/lu'
+import { ExpandIcon, HistoryIcon } from '../../components/ui/icons/icons'
 import BarPopout from '../../components/ui/overlays/BarPopout'
 import Button from '../../components/ui/buttons/Button'
 import RecentList from './RecentList'
@@ -18,7 +18,7 @@ export default function RecentHistory() {
       trigger={
         <Button
           variant="underline"
-          icon={LuHistory}
+          icon={HistoryIcon}
           aria-expanded={open}
           aria-haspopup="dialog"
           // Hovered, it takes the search field's background (--input-bg, styles/fields.css)
@@ -26,7 +26,7 @@ export default function RecentHistory() {
           className="w-56 justify-start"
         >
           <span className="flex-1 text-start">Recent History</span>
-          <LuChevronDown className={`size-4 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
+          <ExpandIcon className={`size-4 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
         </Button>
       }
     >

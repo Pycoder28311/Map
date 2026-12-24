@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { LuCheck, LuGitBranch, LuGitBranchPlus, LuPencil } from 'react-icons/lu'
+import { CheckIcon, BranchIcon, AddBranchIcon, EditIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { createBranch, renameMap, useMaps } from '../maps/maps'
@@ -48,7 +48,7 @@ export default function BranchesPopout({ mapId, open, onOpenChange }: { mapId: s
   return (
     <BarPopover open={open} onOpenChange={onOpenChange} label="Map branches" trigger={null} align="end" overflow tight>
       <div className="flex min-h-8 items-center gap-1 px-2 pb-1">
-        <LuGitBranch className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+        <BranchIcon className="size-4 shrink-0 text-fg-subtle" aria-hidden />
         {draft !== null ? (
           <input
             autoFocus
@@ -71,7 +71,7 @@ export default function BranchesPopout({ mapId, open, onOpenChange }: { mapId: s
         ) : (
           <>
             <span className="min-w-0 flex-1 truncate text-small text-fg-subtle">{group.length > 1 ? `On ${current}` : 'No branches yet'}</span>
-            {!main && <IconButton icon={LuPencil} label="Rename branch" size="sm" onClick={() => setDraft(current)} />}
+            {!main && <IconButton icon={EditIcon} label="Rename branch" size="sm" onClick={() => setDraft(current)} />}
           </>
         )}
       </div>
@@ -84,7 +84,7 @@ export default function BranchesPopout({ mapId, open, onOpenChange }: { mapId: s
               onClick={() => show(String(o.id))}
               className={LIST_ITEM}
             >
-              <LuCheck className={`size-4 shrink-0 ${String(o.id) === mapId ? '' : 'invisible'}`} aria-hidden />
+              <CheckIcon className={`size-4 shrink-0 ${String(o.id) === mapId ? '' : 'invisible'}`} aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-body">{o.title}</span>
                 <span className="block text-small text-fg-subtle">{when(o.createdAt)}</span>
@@ -107,7 +107,7 @@ export default function BranchesPopout({ mapId, open, onOpenChange }: { mapId: s
           aria-label="Name of the new branch"
           className="h-(--field-h) rounded-(--field-radius) border border-line-strong bg-surface px-(--field-px) text-body outline-none focus-visible:border-fg-subtle"
         />
-        <Button type="submit" icon={LuGitBranchPlus} className="w-full">
+        <Button type="submit" icon={AddBranchIcon} className="w-full">
           Create new branch
         </Button>
       </form>

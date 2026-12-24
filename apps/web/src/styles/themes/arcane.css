@@ -38,11 +38,6 @@
   --popout-line-color: #6b7280;
   /* No inner line along the navbar's bottom (block: a line, 2px up from the edge, like the popouts' had) */
   --navbar-line-display: none;
-  /* Pixel-art items along the top of the Dashboard */
-  --decor-display: flex;
-  --decor-opacity: 0.55;
-  /* in grays, like the rest of the theme (the items keep their own light and dark tones) */
-  --decor-filter: grayscale(1);
   /* Square pixels over the bottom of the sidebar, thinning out upward until none are left */
   --sidebar-pixels-display: block;
   /* Faint pixel chains down both inside edges of the sidebar, behind the pixels at the bottom */

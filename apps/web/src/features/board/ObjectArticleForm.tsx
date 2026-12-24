@@ -1,7 +1,7 @@
 import { EMPTY_INFOBOX, type Infobox } from '@map/shared'
 import { useEffect, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/react'
-import { LuExternalLink, LuUnlink, LuX } from 'react-icons/lu'
+import { OpenExternalIcon, UnlinkIcon, CloseIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
 import RichTextEditor from '../../components/ui/editors/RichTextEditor'
@@ -64,7 +64,7 @@ function ArticleFields({ article, mapId, objectId, onClose, onOpenFull }: { arti
           className="min-w-0 flex-1"
         />
       </FormHeader>
-      <Button variant="underline" size="sm" icon={LuExternalLink} className="self-start" onClick={onOpenFull}>
+      <Button variant="underline" size="sm" icon={OpenExternalIcon} className="self-start" onClick={onOpenFull}>
         Open the full article
       </Button>
       <InfoBox
@@ -111,12 +111,12 @@ export default function ObjectArticleForm({ mapId, objectId, articleId, onClose 
       <Frame>
         <div className="flex items-start gap-2">
           <p className="min-w-0 flex-1 text-body text-fg-muted">This article was deleted.</p>
-          <IconButton icon={LuX} label="Close" onClick={onClose} />
+          <IconButton icon={CloseIcon} label="Close" onClick={onClose} />
         </div>
         <Button variant="underline"
          
           size="sm"
-          icon={LuUnlink}
+          icon={UnlinkIcon}
           className="self-start"
           onClick={() => {
             updateObject(mapId, objectId, { ref: undefined })

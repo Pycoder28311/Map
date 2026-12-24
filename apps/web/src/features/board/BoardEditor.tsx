@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent } from 'react'
 import { changeObjects, canRedo, canUndo, redo, undo, updateObject, useBoard } from './boardStore'
 import { applyChange } from './changes'
-import { LuGalleryHorizontal, LuTrash2 } from 'react-icons/lu'
+import { GalleryIcon, DeleteIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
 import Presenter from './presenter/Presenter'
@@ -792,7 +792,7 @@ export default function BoardEditor({ mapId, starter }: { mapId: string; starter
           // Above the picked point; it follows the point while that is dragged
           <IconButton
             variant="secondary"
-            icon={LuTrash2}
+            icon={DeleteIcon}
             label="Remove point"
             disabled={!removePoint(pickedObject, draw.picked!.index)}
             onClick={() => {
@@ -861,7 +861,7 @@ export default function BoardEditor({ mapId, starter }: { mapId: string; starter
         {!visitor && !text.editing && (
           <Button tone="gray"
            
-            icon={LuGalleryHorizontal}
+            icon={GalleryIcon}
             onClick={() => setPresenting(true)}
             className={`absolute start-1/2 bottom-3 -translate-x-1/2 ${FLOAT}`}
           >

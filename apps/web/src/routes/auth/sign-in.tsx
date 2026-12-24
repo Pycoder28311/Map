@@ -1,7 +1,6 @@
 import { emailSchema, signInSchema } from '@backendformat/shared'
 import { useCallback, useState, type FormEvent } from 'react'
-import { FcGoogle } from 'react-icons/fc'
-import { LuFingerprint } from 'react-icons/lu'
+import { GoogleIcon, PasskeyIcon } from '../../components/ui/icons/icons'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../../components/layout/AuthLayout'
 import { Messages } from '../../components/Messages'
@@ -178,12 +177,12 @@ export default function SignIn() {
       {(passkeys || google) && (
         <div className="flex flex-col gap-2">
           {passkeys && (
-            <Button variant="underline" icon={LuFingerprint} onClick={onPasskey} disabled={a.busy || waitingForCaptcha}>
+            <Button variant="underline" icon={PasskeyIcon} onClick={onPasskey} disabled={a.busy || waitingForCaptcha}>
               {texts.signIn.withPasskey}
             </Button>
           )}
           {google && (
-            <Button variant="underline" icon={FcGoogle} onClick={onGoogle} disabled={a.busy || waitingForCaptcha}>
+            <Button variant="underline" icon={GoogleIcon} onClick={onGoogle} disabled={a.busy || waitingForCaptcha}>
               {texts.signIn.withGoogle}
             </Button>
           )}

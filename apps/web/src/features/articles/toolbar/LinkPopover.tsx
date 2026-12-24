@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/react'
 import { useState } from 'react'
-import { LuLink } from 'react-icons/lu'
+import { LinkIcon } from '../../../components/ui/icons/icons'
 import TextField from '../../../components/ui/fields/TextField'
 import BarPopover from '../../../components/ui/overlays/BarPopover'
 import { FormActions } from '../links/LinkForms'
@@ -22,7 +22,7 @@ export default function LinkPopover({ editor, state }: { editor: Editor; state: 
       onOpenChange={setOpen}
       trigger={
         <TextButton
-          icon={LuLink}
+          icon={LinkIcon}
           label="Link"
           big
           active={state.link}

@@ -1,6 +1,6 @@
 import { MESSAGE_REPLY_MAX, type Message, type MessageReply } from '@map/shared'
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
-import { LuPencil, LuTrash2 } from 'react-icons/lu'
+import { EditIcon, DeleteIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import LinkButton from '../../../components/ui/buttons/LinkButton'
 import TextAreaField from '../../../components/ui/fields/TextAreaField'
@@ -66,8 +66,8 @@ export default function MessageReplies({ message }: { message: Message }) {
   }
   const menuOf = (reply: MessageReply) =>
     [
-      reply.can.edit ? [{ label: 'Edit', icon: LuPencil, onClick: () => setEditing({ id: reply.id, text: reply.content }) }] : [],
-      reply.can.remove ? [{ label: 'Delete', icon: LuTrash2, danger: true, onClick: () => void run(() => removeReply(message.id, reply.id)) }] : [],
+      reply.can.edit ? [{ label: 'Edit', icon: EditIcon, onClick: () => setEditing({ id: reply.id, text: reply.content }) }] : [],
+      reply.can.remove ? [{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: () => void run(() => removeReply(message.id, reply.id)) }] : [],
     ].filter((group) => group.length > 0)
 
   return (

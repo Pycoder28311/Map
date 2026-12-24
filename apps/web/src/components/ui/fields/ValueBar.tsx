@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { LuChevronsLeftRight, LuRotateCcw } from 'react-icons/lu'
+import { DragSidewaysIcon, ResetIcon } from '../icons/icons'
 import { useCommitOnChange } from './useCommitOnChange'
 
 /** How many px of sideways movement change the value by one step */
@@ -117,7 +117,7 @@ export default function ValueBar({ label, value, min, max, step = 1, suffix = ''
       }}
       className="inline-flex cursor-pointer items-center text-fg-muted transition-colors hover:text-fg disabled:cursor-default disabled:opacity-40 disabled:hover:text-fg-muted"
     >
-      <LuRotateCcw className="size-[1.3em]" strokeWidth={2.5} />
+      <ResetIcon className="size-[1.3em]" strokeWidth={2.5} />
     </button>
   )
   const options = presets.slice(0, grid.rows * grid.columns)
@@ -133,7 +133,7 @@ export default function ValueBar({ label, value, min, max, step = 1, suffix = ''
             title="Hold and move sideways to change, click to type"
             className="flex cursor-ew-resize touch-none select-none items-center gap-1 hover:text-fg"
           >
-            <LuChevronsLeftRight className="size-[1.3em]" strokeWidth={2.5} aria-hidden />
+            <DragSidewaysIcon className="size-[1.3em]" strokeWidth={2.5} aria-hidden />
             {shown}
             {suffix}
           </span>
@@ -149,7 +149,7 @@ export default function ValueBar({ label, value, min, max, step = 1, suffix = ''
               className="absolute end-0 -top-3 z-30 flex flex-col gap-3 rounded-(--menu-radius) border border-line bg-surface p-3 text-fg shadow-lg"
             >
               <span className="flex items-center justify-end gap-1.5 text-small tabular-nums">
-                <LuChevronsLeftRight className="size-[1.3em] text-fg-muted" strokeWidth={2.5} aria-hidden />
+                <DragSidewaysIcon className="size-[1.3em] text-fg-muted" strokeWidth={2.5} aria-hidden />
                 <span className="relative w-16">
                   <input
                     autoFocus

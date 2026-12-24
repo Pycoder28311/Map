@@ -14,7 +14,8 @@ export function parseHex(text: string): string | null {
 }
 
 export function hexToRgb(hex: string): Rgb {
-  const h = parseHex(hex) ?? '#000000'
+  // (eight digits, as some pickers copy them: the last two, how see-through it is, are left out)
+  const h = parseHex(hex.replace(/^(#?[0-9a-f]{6})[0-9a-f]{2}$/i, '$1')) ?? '#000000'
   return { r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) }
 }
 
@@ -27,6 +28,20 @@ export function rgbToHex({ r, g, b }: Rgb): string {
 export function cssRgbToHex(css: string): string | null {
   const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(css)
   return m ? rgbToHex({ r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) }) : null
+}
+
+/** `hex` moved a share of the way (0–1) to another colour */
+export function mix(hex: string, to: string, share: number) {
+  const a = hexToRgb(hex)
+  const b = hexToRgb(to)
+  return rgbToHex({ r: a.r + (b.r - a.r) * share, g: a.g + (b.g - a.g) * share, b: a.b + (b.b - a.b) * share })
+}
+export const darker = (hex: string, share: number) => mix(hex, '#000000', share)
+export const lighter = (hex: string, share: number) => mix(hex, '#ffffff', share)
+/** Whether pale words read better on it than dark ones */
+export function isDark(hex: string) {
+  const { r, g, b } = hexToRgb(hex)
+  return 0.299 * r + 0.587 * g + 0.114 * b < 120
 }
 
 export function rgbToHsv({ r, g, b }: Rgb): Hsv {

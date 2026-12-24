@@ -1,7 +1,7 @@
 // The Autolinker panel's small parts: the draft's slide, a phrase's tag, Link's address column, a section of the form, a row's endpoint.
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { useEffect, useState, type ReactNode } from 'react'
-import { LuCheck, LuSearch, LuX } from 'react-icons/lu'
+import { CheckIcon, SearchIcon, CloseIcon } from '../../../../components/ui/icons/icons'
 import Button from '../../../../components/ui/buttons/Button'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import LinkButton from '../../../../components/ui/buttons/LinkButton'
@@ -44,7 +44,7 @@ export function Tag({ phrase, onRemove }: { phrase: string; onRemove?: () => voi
         // At the tag's right end, in front of the text (the tag does not grow); shown while it is hovered. A button has no shape of its own
         // (styles/buttons.css): its box is clipped to the tag's corners
         <span className="absolute inset-y-0 end-0 inline-flex items-center overflow-hidden rounded-[4px] bg-fill-strong opacity-0 transition-opacity group-focus-within/tag:opacity-100 group-hover/tag:opacity-100">
-          <IconButton icon={LuX} label={`Remove: ${phrase}`} size="sm" className="size-5 min-h-0 min-w-0 [--btn-icon-size:0.625rem]!" onClick={onRemove} />
+          <IconButton icon={CloseIcon} label={`Remove: ${phrase}`} size="sm" className="size-5 min-h-0 min-w-0 [--btn-icon-size:0.625rem]!" onClick={onRemove} />
         </span>
       )}
     </span>
@@ -65,7 +65,7 @@ export function UrlColumn({ chosen, onPick }: { chosen: ArticleLink | null; onPi
       }}
     >
       <input aria-label="Link" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={LIMITS.url} className={SIMPLE_INPUT} />
-      <Button variant="underline" type="submit" size="sm" icon={LuCheck} aria-pressed={chosen?.kind === 'url' && chosen.url === full} disabled={!valid} className="self-start">
+      <Button variant="underline" type="submit" size="sm" icon={CheckIcon} aria-pressed={chosen?.kind === 'url' && chosen.url === full} disabled={!valid} className="self-start">
         Use this link
       </Button>
     </form>
@@ -83,7 +83,7 @@ export function SectionBody({ title, icon: Icon, searchable, children }: { title
           <span className="truncate">{title}</span>
         </h3>
         {searchable && (
-          <IconButton icon={searching ? LuX : LuSearch} label={searching ? `Close the search of ${title}` : `Search in ${title}`} size="sm" aria-expanded={searching} onClick={() => setSearching(!searching)} />
+          <IconButton icon={searching ? CloseIcon : SearchIcon} label={searching ? `Close the search of ${title}` : `Search in ${title}`} size="sm" aria-expanded={searching} onClick={() => setSearching(!searching)} />
         )}
       </div>
       {/* (closing it starts the picker again, so its search is empty the next time) */}

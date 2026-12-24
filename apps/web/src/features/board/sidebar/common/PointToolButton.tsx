@@ -1,4 +1,4 @@
-import { LuMousePointer2, LuWaypoints } from 'react-icons/lu'
+import { SelectIcon, AddWaypointsIcon } from '../../../../components/ui/icons/icons'
 
 type Props = { on: boolean; onToggle: () => void; /** What it edits: "line" or "border" */ what: string }
 
@@ -10,8 +10,8 @@ const TAB =
 /** Below the title of the Line and Border sidebars: Tools (the usual tool) or the Point tool, to catch and move the points of the lines or borders */
 export default function PointToolButton({ on, onToggle, what }: Props) {
   const tabs = [
-    { point: false, label: 'Tools', title: `Draw and edit a ${what}`, icon: LuMousePointer2 },
-    { point: true, label: 'Point Tool', title: `Point tool: move the points of a ${what}`, icon: LuWaypoints },
+    { point: false, label: 'Tools', title: `Draw and edit a ${what}`, icon: SelectIcon },
+    { point: true, label: 'Point Tool', title: `Point tool: move the points of a ${what}`, icon: AddWaypointsIcon },
   ]
   return (
     <div role="tablist" aria-label="Tool" className="flex gap-1">

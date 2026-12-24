@@ -1,14 +1,14 @@
 import type { ShareableName, Visibility } from '@map/shared'
 import { useState } from 'react'
-import { LuLock, LuLockOpen } from 'react-icons/lu'
+import { PrivateIcon, UnlockedIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import BarPopover from '../../components/ui/overlays/BarPopover'
 import PrivacyPanel from './PrivacyPanel'
 import { useSharing } from './sharing'
 
 // The lock's two icons: switching between them draws the icon again, so it turns once as it opens or closes
-const Shut = ({ className = '' }: { className?: string }) => <LuLock className={`${className} motion-safe:animate-lock-turn`} />
-const Opened = ({ className = '' }: { className?: string }) => <LuLockOpen className={`${className} motion-safe:animate-lock-turn`} />
+const Shut = ({ className = '' }: { className?: string }) => <PrivateIcon className={`${className} motion-safe:animate-lock-turn`} />
+const Opened = ({ className = '' }: { className?: string }) => <UnlockedIcon className={`${className} motion-safe:animate-lock-turn`} />
 
 type Props = {
   /** The row's table and id */

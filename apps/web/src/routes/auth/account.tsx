@@ -1,6 +1,6 @@
 import { NAME_MAX, nameSchema, passwordSchema } from '@backendformat/shared'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { LuLogOut } from 'react-icons/lu'
+import { SignOutIcon } from '../../components/ui/icons/icons'
 import { useNavigate } from 'react-router-dom'
 import { Messages } from '../../components/Messages'
 import Button from '../../components/ui/buttons/Button'
@@ -345,7 +345,7 @@ function SignOutAndDelete({ hasPassword }: { hasPassword: boolean }) {
   }
   return (
     <Section title={texts.account.signOutOrDelete}>
-      <Button tone="red" icon={LuLogOut} className="self-start" onClick={() => void signOut().then(() => navigate('/auth/sign-in', { replace: true }))}>
+      <Button tone="red" icon={SignOutIcon} className="self-start" onClick={() => void signOut().then(() => navigate('/auth/sign-in', { replace: true }))}>
         {texts.common.signOut}
       </Button>
       <form onSubmit={onDelete} className="flex flex-col gap-4 border-t border-line pt-4">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
-import { LuGripVertical } from 'react-icons/lu'
+import { DragHandleIcon } from '../../../components/ui/icons/icons'
 import { RICH_TEXT_CLASSES } from '../../../components/ui/fields/RichTextField'
 import { scrollParent, type ArticleText } from './articleText'
 import { dropIndex, dropLineY } from './sectionDrag'
@@ -144,7 +144,7 @@ export default function SectionHandles({ text, box }: { text: ArticleText; box: 
           }}
           onKeyDown={onKeyDown}
         >
-          <LuGripVertical aria-hidden className="size-4" />
+          <DragHandleIcon aria-hidden className="size-4" />
         </button>
       )}
       {drag?.dragging && <div aria-hidden style={{ top: drag.line }} className="pointer-events-none absolute inset-x-0 z-20 h-0.5 -translate-y-1/2 rounded-full bg-accent" />}

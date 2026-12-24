@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { LuChevronRight } from 'react-icons/lu'
+import { ForwardIcon } from '../icons/icons'
 import Dropdown, { type DropdownOption } from '../overlays/Dropdown'
 
 export type Crumb = {
@@ -32,7 +32,7 @@ export default function Breadcrumbs({ crumbs, onPick, empty, className = '' }: P
       {crumbs.length === 0 && empty && <span className="px-1 text-small text-fg-subtle">{empty}</span>}
       {crumbs.map((crumb, i) => (
         <Fragment key={i}>
-          {i > 0 && <LuChevronRight aria-hidden className="size-3.5 shrink-0 text-fg-subtle" />}
+          {i > 0 && <ForwardIcon aria-hidden className="size-3.5 shrink-0 text-fg-subtle" />}
           <Dropdown label={crumb.label} value={crumb.value} options={crumb.options} onChange={(value) => onPick(i, value)} hoverChevron />
         </Fragment>
       ))}

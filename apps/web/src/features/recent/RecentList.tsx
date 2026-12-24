@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LuLayoutTemplate, LuPanelsTopLeft } from 'react-icons/lu'
+import { LayoutIcon, PanelsIcon } from '../../components/ui/icons/icons'
 import { authClient } from '../../lib/auth-client'
 import { fromSaved, selectLayout, useLayoutsState } from '../layouts/layoutsStore'
 import { resourceByPanelType } from '../../resources/registry'
@@ -56,7 +56,7 @@ export default function RecentList({ limit, allHref, afterOpen, place }: Props) 
       if (!saved || !next) return null
       return (
         <LinkRow
-          icon={LuLayoutTemplate}
+          icon={LayoutIcon}
           label="Layout"
           hint={next.panels.map(title).join(' · ')}
           onOpen={() => {
@@ -83,7 +83,7 @@ export default function RecentList({ limit, allHref, afterOpen, place }: Props) 
     // A combination of panes (some may be gone: shown without them)
     const layout: WorkspaceLayout =
       panels.length === entry.panels.length ? { template: entry.template, panels } : { template: '2-cols', panels: panels.slice(0, 2) }
-    return <LinkRow icon={LuPanelsTopLeft} label={panels.map(title).join(' · ')} hint={`${panels.length} panes`} onOpen={() => open(layout)} />
+    return <LinkRow icon={PanelsIcon} label={panels.map(title).join(' · ')} hint={`${panels.length} panes`} onOpen={() => open(layout)} />
   }
 
   const rows = entries.map((entry) => rowOf(entry)).filter((row) => row !== null)

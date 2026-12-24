@@ -1,6 +1,6 @@
 import { ROLE_LABEL, type Page, type SharedItem } from '@map/shared'
 import { useCallback, useEffect, useState } from 'react'
-import { LuFileText } from 'react-icons/lu'
+import { ArticleIcon } from '../../components/ui/icons/icons'
 import { Link } from 'react-router-dom'
 import Button from '../../components/ui/buttons/Button'
 import { listShared } from '../../lib/api/shared'
@@ -61,7 +61,7 @@ export default function MyCollaborations() {
               to={workspace.hrefOf({ type: resource?.panelType ?? 'article', id: String(item.objectId) })}
               className="flex min-h-12 items-center gap-3 rounded-(--corner-sm) px-1 py-1.5 hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <LuFileText aria-hidden className="size-5 shrink-0 text-fg-subtle" />
+              <ArticleIcon aria-hidden className="size-5 shrink-0 text-fg-subtle" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-body font-medium">{item.title || resource?.ui.untitled || 'Untitled'}</span>
                 {item.owner && <span className="truncate text-small text-fg-subtle">by {item.owner.name}</span>}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { openCreate } from '../create/openCreate'
 import PixelRects from './cards/PixelRects'
 import { ARTICLE_PAPER, articleFrames, MAP_PAPER, mapFrames, SPRITE_H, SPRITE_W } from './createSprites'
-import { mapFacePixels, mapPencilFrames } from './mapFace'
+import { mapFacePixels, seaWidth, mapPencilFrames } from './mapFace'
 import { STONE_BELOW_FACE, STONE_GOLD, STONE_PIXEL, STONE_PRESS, stonePixels, type StonePalette } from './stoneButton'
 
 /** The buttons' size in pixels of the drawing (STONE_PIXEL px each): 16:7, 288 × 126px */
@@ -78,7 +78,7 @@ export default function BigCreateButton({ lines, art, kind, palette = STONE_GOLD
   const step = useFrame(frames.length)
   // The map button's whole face, inside its light rim, is a map (mapFace.ts)
   const [mx1, my1] = [width - 7, height - STONE_BELOW_FACE - 2]
-  const map = useMemo(() => (art === 'map' ? mapFacePixels(3, 3, mx1, my1) : null), [art, mx1, my1])
+  const map = useMemo(() => (art === 'map' ? mapFacePixels(3, 3, mx1, my1, palette) : null), [art, mx1, my1, palette])
   // On the map: while hovered, a pencil draws a route across the island
   const [hovered, setHovered] = useState(false)
   const pencilFrames = useMemo(() => (art === 'map' ? mapPencilFrames(3, 3, mx1, my1, palette) : []), [art, mx1, my1, palette])
@@ -87,19 +87,18 @@ export default function BigCreateButton({ lines, art, kind, palette = STONE_GOLD
   const pctY = (n: number) => `${(n / height) * 100}%`
   const faceRows = height - STONE_BELOW_FACE
   const [spriteX, spriteY] = SPRITE_AT[art]
-  // An engraved line round the drawing (on a metal face): round the whole map, or round the open book
+  // The map's engraved line (on a metal face): only where it borders the sea, down the left and along the top and bottom to the shore
   const frame = useMemo(() => {
     const metal = palette.metal
-    if (!metal) return []
-    const [x0, y0, w, h] = art === 'map' ? [3, 3, mx1 - 2, my1 - 2] : [spriteX + ARTICLE_PAPER[0] - 3, spriteY + ARTICLE_PAPER[1] - 2, ARTICLE_PAPER[2] + 6, ARTICLE_PAPER[3] + 5]
+    if (!metal || art !== 'map') return []
     const line = metal.engrave
+    const [top, bottom] = [3, my1]
     return [
-      [x0, y0, w, 1, line],
-      [x0, y0 + h - 1, w, 1, line],
-      [x0, y0, 1, h, line],
-      [x0 + w - 1, y0, 1, h, line],
+      [3, top, seaWidth(3, 3, mx1, my1, top), 1, line],
+      [3, bottom, seaWidth(3, 3, mx1, my1, bottom), 1, line],
+      [3, top, 1, bottom - top + 1, line],
     ] as [number, number, number, number, string][]
-  }, [art, palette, mx1, my1, spriteX, spriteY])
+  }, [art, palette, mx1, my1])
   return (
     <button
       type="button"
@@ -132,7 +131,7 @@ export default function BigCreateButton({ lines, art, kind, palette = STONE_GOLD
             <PixelRects rects={frames[step]} width={SPRITE_W} height={SPRITE_H} className="overflow-visible" />
           </span>
         )}
-        {/* The engraved line round the drawing */}
+        {/* The engraved line round the map's sea */}
         <PixelRects rects={frame} width={width} height={height} />
         {/* On hover, a glint of light sweeps once across the face */}
         <span aria-hidden className="absolute overflow-hidden motion-reduce:hidden" style={{ left: pctX(3), top: pctY(3), width: pctX(width - 9), height: pctY(faceRows - 4) }}>

@@ -2,14 +2,14 @@
 // To make something a panel: add one entry here, then put <OpenAsPanelButton panel={{ type, id }} />
 // next to it anywhere (see instructions/adding-a-panel.md). Passed to <WorkspaceProvider> in AppLayout.
 import { lazy } from 'react'
-import { LuLayoutDashboard } from 'react-icons/lu'
+import { DashboardIcon } from './components/ui/icons/icons'
 import type { PanelRegistry } from './features/workspace/types'
 import { resourcePages, resourcePanels } from './resources/registry'
 
 export const PANELS: PanelRegistry = {
   dashboard: {
     title: () => 'Dashboard',
-    icon: LuLayoutDashboard,
+    icon: DashboardIcon,
     component: lazy(() => import('./pages/Dashboard/DashboardPage')),
     draggable: true,
     route: () => '/dashboard',

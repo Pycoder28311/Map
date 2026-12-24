@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuExternalLink, LuLink, LuStickyNote, LuUnlink } from 'react-icons/lu'
+import { OpenExternalIcon, LinkIcon, NoteIcon, UnlinkIcon } from '../../components/ui/icons/icons'
 import { LoadMore, toLoadMore } from '../../components/crud/LoadMore'
 import SearchInput from '../../components/ui/fields/SearchInput'
 import TreeMenu from '../../components/ui/tree/TreeMenu'
@@ -23,7 +23,7 @@ function NoteRow({ notes, item, menu, onOpen }: { notes: AnyResource; item: Note
     <li className={`pointer-events-auto relative shrink-0 ${FLOAT}`}>
       <button type="button" aria-label={title} onClick={onOpen} className="flex w-full cursor-pointer items-center gap-3 rounded-(--card-radius) p-3 pe-12 text-start hover-fill">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-(--radius-pill) bg-fill">
-          <LuStickyNote className="size-5 text-fg-muted" aria-hidden />
+          <NoteIcon className="size-5 text-fg-muted" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-medium">{title}</span>
@@ -71,7 +71,7 @@ export default function MapNotesPanel({ mapId, onClose }: { mapId: string; onClo
       notes={notes}
       item={item}
       onOpen={() => open(String(item.id))}
-      menu={[[{ label: 'Open', icon: LuExternalLink, onClick: () => open(String(item.id)) }, { label: 'Disconnect', icon: LuUnlink, onClick: () => detach(String(item.id)) }]]}
+      menu={[[{ label: 'Open', icon: OpenExternalIcon, onClick: () => open(String(item.id)) }, { label: 'Disconnect', icon: UnlinkIcon, onClick: () => detach(String(item.id)) }]]}
     />
   )
 
@@ -106,8 +106,8 @@ export default function MapNotesPanel({ mapId, onClose }: { mapId: string; onClo
                 menu={[
                   [
                     // One thing at a time: a note attached somewhere else leaves it
-                    { label: isAttached(item as Note) ? 'Connect (moves it here)' : 'Connect', icon: LuLink, onClick: () => void attachNote(item.id, { ...map, node: null }) },
-                    { label: 'Open', icon: LuExternalLink, onClick: () => open(String(item.id)) },
+                    { label: isAttached(item as Note) ? 'Connect (moves it here)' : 'Connect', icon: LinkIcon, onClick: () => void attachNote(item.id, { ...map, node: null }) },
+                    { label: 'Open', icon: OpenExternalIcon, onClick: () => open(String(item.id)) },
                   ],
                 ]}
               />

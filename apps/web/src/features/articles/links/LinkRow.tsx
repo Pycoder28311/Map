@@ -1,6 +1,6 @@
 import { useEditorState, type Editor } from '@tiptap/react'
 import { useState } from 'react'
-import { LuX } from 'react-icons/lu'
+import { CloseIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import IconButton from '../../../components/ui/buttons/IconButton'
 import HoverInfo, { TIP_DELAY } from '../../../components/ui/overlays/HoverInfo'
@@ -169,7 +169,7 @@ export default function LinkRow({ editor, text, self, articleId, expanded, place
       {placement === 'floating' && onClose && (
         // Its X: on the box's top right corner, as the edit bar's was
         <div className="absolute end-0 top-0 z-20 translate-x-1/2 -translate-y-1/2 border border-line bg-surface shadow-md">
-          <IconButton icon={LuX} label="Close the links" size="xs" onMouseDown={keepFocus} onClick={onClose} />
+          <IconButton icon={CloseIcon} label="Close the links" size="xs" onMouseDown={keepFocus} onClick={onClose} />
         </div>
       )}
       <div className="grid animate-share-pop -mb-0.5 max-w-full grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-1">

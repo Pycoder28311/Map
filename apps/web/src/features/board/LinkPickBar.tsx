@@ -1,4 +1,4 @@
-import { LuCheck } from 'react-icons/lu'
+import { CheckIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import { stopLinkPick, useLinkPick } from '../links/linkPick'
 import { FLOAT } from './floating'
@@ -14,7 +14,7 @@ export default function LinkPickBar({ mapId, board }: { mapId: string; board: Bo
       <span className="text-body">
         Linking <strong className="font-medium">{object?.name || object?.kind || 'object'}</strong>: click the notes in the sidebar
       </span>
-      <Button icon={LuCheck} onClick={stopLinkPick}>
+      <Button icon={CheckIcon} onClick={stopLinkPick}>
         Done
       </Button>
     </div>

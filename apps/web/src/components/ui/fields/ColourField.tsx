@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { LuPaintbrush } from 'react-icons/lu'
+import { ColourIcon } from '../icons/icons'
 import IconButton from '../buttons/IconButton'
 import type { PlainIcon } from '../icons/IconSlot'
 import ColourPicker from './ColourPicker'
@@ -68,7 +68,7 @@ export default function ColourField({ label, value, onLive, onCommit, className 
             <span className="text-[1.25rem] leading-none font-bold" style={{ color: drawn }}>
               {letter}
             </span>
-            <LuPaintbrush className="absolute -end-1.5 -bottom-1 size-3 stroke-[2.5]" style={{ color: drawn }} />
+            <ColourIcon className="absolute -end-1.5 -bottom-1 size-3 stroke-[2.5]" style={{ color: drawn }} />
           </span>
         </IconButton>
       ) : Icon ? (

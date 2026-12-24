@@ -1,16 +1,16 @@
 // The Dashboard's background (NightBackdrop.tsx): at the top, the night sky over the distant castle (a crop of the old night picture,
 // assets/dashboard-sky.jpg: its clouds and stars, the lit castle across the valley, the river), fading into a dark pixel-art wooden
-// surface (boards, seams, grain, knots) over a brown base; the page's edges a little darker. The wood is a small see-through SVG tile of
+// surface (boards, seams, grain) over a brown base, equally light all the way down. The wood is a see-through SVG tile of
 // BACKDROP_PIXEL px pixels, drawn here from a fixed seed, so it is the same every time. Pure.
 
 // ── The colours and sizes to change ──────────────────────────────────────────────────────────────────────────────────────────────
-/** How the table looks: 'desk' is a lit cartographer's desk (lighter walnut with clear grain, a wide lantern pool, things on the desk
+/** How the table looks: 'desk' is a lit cartographer's desk (lighter walnut with clear grain, things on the desk
  *  in the margins: DeskProps.tsx); 'quiet' is the earlier, very dark and faint table */
 export const LOOK: 'desk' | 'quiet' = 'desk'
 
 const LOOKS = {
-  desk: { base: '#2e231b', grain: 2.6, glow: { w: 1150, h: 720, mid: 0.19, edge: 0.08 }, vignette: 0.55 },
-  quiet: { base: '#1c1714', grain: 1, glow: { w: 620, h: 300, mid: 0.09, edge: 0.04 }, vignette: 0.5 },
+  desk: { base: '#2e231b', grain: 1.25 },
+  quiet: { base: '#3c2424ff', grain: 1 },
 } as const
 const LOOK_NOW = LOOKS[LOOK]
 
@@ -93,17 +93,23 @@ export function horizonStyle(): Record<string, string> {
 }
 
 
+/** The border under the sky picture: one pixel of it on screen (px), and how tall it is in them */
+const EDGE_PIXEL = 2
+const EDGE_ROWS = 5
+
+/** A plain plank of dark brown wood between two dark lines, a slightly lighter top edge: the Dashboard's border under its sky picture */
+export function woodEdgeStyle(): Record<string, string> {
+  const [outline, light, wood] = ['#0d0806', '#5a3b24', '#412a19']
+  const stop = (row: number) => `${row * EDGE_PIXEL}px`
+  return {
+    backgroundImage: `linear-gradient(${outline} 0 ${stop(1)}, ${light} 0 ${stop(2)}, ${wood} 0 ${stop(4)}, ${outline} 0)`,
+    height: stop(EDGE_ROWS),
+    boxShadow: `0 ${EDGE_PIXEL}px 0 rgb(0 0 0 / 0.4)`,
+  }
+}
+
 /** The CSS of the wooden surface (under the sky picture, which fades into it) */
 export function woodStyle(): Record<string, string> {
   const g = wood()
   return { backgroundImage: g.image, backgroundRepeat: 'repeat', backgroundSize: `${g.w}px ${g.h}px` }
-}
-
-/** The page's edges a little darker, over everything */
-export const VIGNETTE = `radial-gradient(ellipse 80% 70% at 50% 40%, transparent 58%, rgb(0 0 0 / ${LOOK_NOW.vignette}) 100%)`
-
-/** A lantern's warm light pooled on the table round the note input and the Create buttons (its middle `top` px down the page) */
-export const lanternGlow = (top: number) => {
-  const { w, h, mid, edge } = LOOK_NOW.glow
-  return `radial-gradient(ellipse ${w}px ${h}px at 50% ${top}px, rgb(255 180 90 / ${mid}), rgb(255 170 80 / ${edge}) 45%, transparent 75%)`
 }

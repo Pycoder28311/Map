@@ -202,7 +202,7 @@ try {
   // address) is reached by this run itself
   await owner.context().setExtraHTTPHeaders({ 'cf-connecting-ip': fakeIp() })
   await reader.context().setExtraHTTPHeaders({ 'cf-connecting-ip': fakeIp() })
-  await measureOpen(owner, 'Dashboard', `${BASE}/dashboard`, () => owner.getByRole('heading', { name: 'Hello, Owner' }).waitFor())
+  await measureOpen(owner, 'Dashboard', `${BASE}/dashboard`, () => owner.getByRole('heading', { name: 'Build Something Great!' }).waitFor())
   await measureOpen(owner, 'An article', workspace('article', article.id), () => owner.getByRole('link', { name: 'the site' }).waitFor())
   await measureOpen(owner, 'A map', workspace('map', map.id), () => owner.locator('main canvas').first().waitFor())
   await measureOpen(owner, 'A note', workspace('note', note.id), () => owner.locator('main').first().waitFor())

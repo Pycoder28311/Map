@@ -13,24 +13,24 @@ import {
 import { createPortal } from 'react-dom'
 import { Fragment, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import {
-  LuAlignJustify,
-  LuAlignLeft,
-  LuArrowDown,
-  LuArrowUp,
-  LuCalendar,
-  LuCalendarRange,
-  LuEllipsis,
-  LuGripVertical,
-  LuImage,
-  LuImagePlus,
-  LuLink,
-  LuList,
-  LuListOrdered,
-  LuMapPin,
-  LuPlus,
-  LuTrash2,
-  LuX,
-} from 'react-icons/lu'
+  AlignJustifyIcon,
+  AlignLeftIcon,
+  MoveDownIcon,
+  MoveUpIcon,
+  DateIcon,
+  DateRangeIcon,
+  MoreIcon,
+  DragHandleIcon,
+  ImageIcon,
+  AddImageIcon,
+  LinkIcon,
+  BulletListIcon,
+  NumberedListIcon,
+  PointIcon,
+  AddIcon,
+  DeleteIcon,
+  CloseIcon,
+} from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
 import TextAreaField from '../../components/ui/fields/TextAreaField'
@@ -56,21 +56,21 @@ import {
 
 /** Every kind of row the box can hold, in the order Add info offers them */
 const TYPES: { value: RowType; label: string; icon: PlainIcon }[] = [
-  { value: 'value', label: 'Info and value', icon: LuAlignLeft },
-  { value: 'date', label: 'Date', icon: LuCalendar },
-  { value: 'period', label: 'Period', icon: LuCalendarRange },
-  { value: 'link', label: 'Link', icon: LuLink },
-  { value: 'list', label: 'Numbered list', icon: LuListOrdered },
-  { value: 'bullets', label: 'Bulleted list', icon: LuList },
-  { value: 'text', label: 'Description', icon: LuAlignJustify },
-  { value: 'image', label: 'Picture', icon: LuImage },
-  { value: 'coordinates', label: 'Coordinates', icon: LuMapPin },
+  { value: 'value', label: 'Info and value', icon: AlignLeftIcon },
+  { value: 'date', label: 'Date', icon: DateIcon },
+  { value: 'period', label: 'Period', icon: DateRangeIcon },
+  { value: 'link', label: 'Link', icon: LinkIcon },
+  { value: 'list', label: 'Numbered list', icon: NumberedListIcon },
+  { value: 'bullets', label: 'Bulleted list', icon: BulletListIcon },
+  { value: 'text', label: 'Description', icon: AlignJustifyIcon },
+  { value: 'image', label: 'Picture', icon: ImageIcon },
+  { value: 'coordinates', label: 'Coordinates', icon: PointIcon },
 ]
 
 /** The form's own buttons (Add date, Add info), and the rest of the kinds, which Add other lists */
 const QUICK: { type: RowType; label: string; icon: PlainIcon }[] = [
-  { type: 'date', label: 'Add date', icon: LuCalendar },
-  { type: 'value', label: 'Add info', icon: LuAlignLeft },
+  { type: 'date', label: 'Add date', icon: DateIcon },
+  { type: 'value', label: 'Add info', icon: AlignLeftIcon },
 ]
 const OTHER = TYPES.filter((t) => !QUICK.some((q) => q.type === t.value))
 
@@ -316,12 +316,12 @@ function Picture({
         <>
           <img src={image} alt="" className="size-full object-cover" />
           <div className="absolute end-1 top-1 flex gap-1 opacity-0 transition-opacity group-hover/picture:opacity-100 group-focus-within/picture:opacity-100">
-            <IconButton icon={LuImagePlus} label="Replace picture" variant="secondary" size="sm" disabled={busy} onClick={() => picker.current?.click()} />
-            <IconButton icon={LuX} label="Remove picture" variant="secondary" size="sm" onClick={() => onChange(null)} />
+            <IconButton icon={AddImageIcon} label="Replace picture" variant="secondary" size="sm" disabled={busy} onClick={() => picker.current?.click()} />
+            <IconButton icon={CloseIcon} label="Remove picture" variant="secondary" size="sm" onClick={() => onChange(null)} />
           </div>
         </>
       ) : (
-        <Button variant="underline" icon={LuImagePlus} disabled={busy} onClick={() => picker.current?.click()} className="size-full justify-center">
+        <Button variant="underline" icon={AddImageIcon} disabled={busy} onClick={() => picker.current?.click()} className="size-full justify-center">
           {busy ? 'Uploading…' : 'Add picture'}
         </Button>
       )}
@@ -353,7 +353,7 @@ function Draggable({ id, children }: { id: string; children: (grip: ReactNode) =
       aria-hidden
       className="flex size-4 shrink-0 cursor-grab items-center justify-center text-fg-subtle opacity-0 transition-opacity duration-150 group-hover/row:opacity-100"
     >
-      <LuGripVertical className="size-4" />
+      <DragHandleIcon className="size-4" />
     </span>
   )
   return (
@@ -384,7 +384,7 @@ function Gap({ onInsert }: { onInsert: (type: RowType) => void }) {
   const types = [TYPES.map((t) => ({ label: t.label, icon: t.icon, onClick: () => onInsert(t.value) }))]
   return (
     <div className="group/row relative z-10 flex h-sm items-center justify-center">
-      <IconMenu label="Add info here" icon={LuPlus} groups={types} show="hover" small />
+      <IconMenu label="Add info here" icon={AddIcon} groups={types} show="hover" small />
     </div>
   )
 }
@@ -404,17 +404,17 @@ function Row({ row, grip, first, last, onChange, onMove, onRemove, onUploadImage
   const type = typeOf(row)
   const menu = [
     // A description's Bullets option (its lines show as bullets while it is not edited)
-    ...(row.kind === 'text' ? [[{ label: 'Bullets', icon: LuList, checked: row.bullets, onClick: () => onChange({ ...row, bullets: !row.bullets }) }]] : []),
+    ...(row.kind === 'text' ? [[{ label: 'Bullets', icon: BulletListIcon, checked: row.bullets, onClick: () => onChange({ ...row, bullets: !row.bullets }) }]] : []),
     TYPES.filter((t) => t.value !== type).map((t) => ({
       label: `As ${t.label.toLowerCase()}`,
       icon: t.icon,
       onClick: () => onChange(changeKind(row, t.value)),
     })),
     [
-      ...(first ? [] : [{ label: 'Move up', icon: LuArrowUp, onClick: () => onMove(-1) }]),
-      ...(last ? [] : [{ label: 'Move down', icon: LuArrowDown, onClick: () => onMove(1) }]),
+      ...(first ? [] : [{ label: 'Move up', icon: MoveUpIcon, onClick: () => onMove(-1) }]),
+      ...(last ? [] : [{ label: 'Move down', icon: MoveDownIcon, onClick: () => onMove(1) }]),
     ],
-    [{ label: 'Delete', icon: LuTrash2, danger: true, onClick: onRemove }],
+    [{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: onRemove }],
   ].filter((group) => group.length > 0)
 
   const name = row.label || 'info'
@@ -433,8 +433,8 @@ function Row({ row, grip, first, last, onChange, onMove, onRemove, onUploadImage
   const more = (
     <div className="flex shrink-0 items-center">
       {/* An ✕ right of the ⋯ removes the row at once (the menu's Delete does the same); both show while the pointer is on the row */}
-      <IconMenu label={`More: ${name}`} icon={LuEllipsis} groups={menu} turn={false} show="hover" />
-      <IconButton icon={LuX} label={`Remove ${name}`} size="sm" onClick={onRemove} className={ICON_SHOW.hover} />
+      <IconMenu label={`More: ${name}`} icon={MoreIcon} groups={menu} turn={false} show="hover" />
+      <IconButton icon={CloseIcon} label={`Remove ${name}`} size="sm" onClick={onRemove} className={ICON_SHOW.hover} />
     </div>
   )
   const head = (

@@ -3,7 +3,13 @@
 import { previewOf, type Infobox } from '@map/shared'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { ReactNode } from 'react'
-import { LuBookmark, LuExternalLink, LuFolderOpen, LuMessageSquareText, LuUser } from 'react-icons/lu'
+import {
+  BookmarkIcon,
+  OpenExternalIcon,
+  FolderOpenIcon,
+  MessageIcon,
+  UserIcon,
+} from '../../../components/ui/icons/icons'
 import type { PlainIcon } from '../../../components/ui/icons/IconSlot'
 import { useResourceItem } from '../../../lib/resource/hooks'
 import { resourceByPanelType } from '../../../resources/registry'
@@ -57,7 +63,7 @@ export function useLinkInfo(link: ArticleLink, doc: PMNode | null, words = ''): 
 
   switch (link.kind) {
     case 'object': {
-      const icon = resource?.ui.icon ?? LuFolderOpen
+      const icon = resource?.ui.icon ?? FolderOpenIcon
       if (!resource || notFound) return { icon, title: 'This is gone', missing: true }
       if (!item) return { icon, title: error ? 'Could not be read' : 'Loading…', missing: !!error }
       const record = item as Record<string, unknown> & { id: string }
@@ -77,31 +83,31 @@ export function useLinkInfo(link: ArticleLink, doc: PMNode | null, words = ''): 
     case 'url':
     case 'project-url':
       return {
-        icon: link.kind === 'url' ? LuExternalLink : LuFolderOpen,
+        icon: link.kind === 'url' ? OpenExternalIcon : FolderOpenIcon,
         title: words || domainOf(link.url),
         text: link.kind === 'url' ? domainOf(link.url) : `Someone's project · ${domainOf(link.url)}`,
-        picture: <Placeholder seed={domainOf(link.url)} icon={link.kind === 'url' ? LuExternalLink : LuFolderOpen} />,
+        picture: <Placeholder seed={domainOf(link.url)} icon={link.kind === 'url' ? OpenExternalIcon : FolderOpenIcon} />,
       }
     case 'msg': {
       // Never read for a hover: a message is read when its words are clicked (docs/plans/34). One read already shows
-      if (link.id === null) return { icon: LuMessageSquareText, title: 'Message', text: previewOf(link.legacy.content, 160) }
+      if (link.id === null) return { icon: MessageIcon, title: 'Message', text: previewOf(link.legacy.content, 160) }
       const known = message?.status === 'ready' && message.message.id === link.id ? message.message : null
       return known
-        ? { icon: LuMessageSquareText, title: 'Message', text: previewOf(known.content, 160) }
-        : { icon: LuMessageSquareText, title: 'Message', text: 'Click the words to read it.' }
+        ? { icon: MessageIcon, title: 'Message', text: previewOf(known.content, 160) }
+        : { icon: MessageIcon, title: 'Message', text: 'Click the words to read it.' }
     }
     case 'jump': {
       const target = doc ? resolveJump(doc, link.to) : null
-      if (!doc || !target) return { icon: LuBookmark, title: 'The place is gone', missing: true }
+      if (!doc || !target) return { icon: BookmarkIcon, title: 'The place is gone', missing: true }
       const after = doc.textBetween(target.end, Math.min(target.end + 400, doc.content.size), ' ', ' ')
-      return { icon: LuBookmark, title: target.text || 'Untitled section', text: previewOf(after, 160) }
+      return { icon: BookmarkIcon, title: target.text || 'Untitled section', text: previewOf(after, 160) }
     }
     case 'person': {
       const person = personById(link.personId)
-      return person ? { icon: LuUser, title: person.name, text: `@${person.handle}` } : { icon: LuUser, title: 'Unknown person', missing: true }
+      return person ? { icon: UserIcon, title: person.name, text: `@${person.handle}` } : { icon: UserIcon, title: 'Unknown person', missing: true }
     }
     case 'anchor':
-      return { icon: LuBookmark, title: words || 'Marked place' }
+      return { icon: BookmarkIcon, title: words || 'Marked place' }
   }
 }
 

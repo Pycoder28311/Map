@@ -1,5 +1,18 @@
 import { useEditorState, type Editor } from '@tiptap/react'
-import { LuBold, LuImage, LuItalic, LuList, LuListChecks, LuListOrdered, LuStrikethrough, LuUnderline } from 'react-icons/lu'
+import {
+  BoldIcon,
+  HeadingMenuIcon,
+  ImageIcon,
+  ItalicIcon,
+  BulletListIcon,
+  CheckListIcon,
+  NumberedListIcon,
+  QuoteIcon,
+  RedoIcon,
+  StrikethroughIcon,
+  UnderlineIcon,
+  UndoIcon,
+} from '../icons/icons'
 import IconButton from '../buttons/IconButton'
 import type { PlainIcon } from '../icons/IconSlot'
 import { keepFocus } from '../../../lib/keepFocus'
@@ -7,13 +20,21 @@ import { keepFocus } from '../../../lib/keepFocus'
 export type Format = { label: string; icon: PlainIcon; mark: string; run: (editor: Editor) => void }
 
 export const FORMATS: Format[] = [
-  { label: 'Bold', icon: LuBold, mark: 'bold', run: (e) => e.chain().focus().toggleBold().run() },
-  { label: 'Italic', icon: LuItalic, mark: 'italic', run: (e) => e.chain().focus().toggleItalic().run() },
-  { label: 'Underline', icon: LuUnderline, mark: 'underline', run: (e) => e.chain().focus().toggleUnderline().run() },
-  { label: 'Strikethrough', icon: LuStrikethrough, mark: 'strike', run: (e) => e.chain().focus().toggleStrike().run() },
-  { label: 'Bulleted list', icon: LuList, mark: 'bulletList', run: (e) => e.chain().focus().toggleBulletList().run() },
-  { label: 'Numbered list', icon: LuListOrdered, mark: 'orderedList', run: (e) => e.chain().focus().toggleOrderedList().run() },
-  { label: 'Checklist', icon: LuListChecks, mark: 'taskList', run: (e) => e.chain().focus().toggleTaskList().run() },
+  { label: 'Bold', icon: BoldIcon, mark: 'bold', run: (e) => e.chain().focus().toggleBold().run() },
+  { label: 'Italic', icon: ItalicIcon, mark: 'italic', run: (e) => e.chain().focus().toggleItalic().run() },
+  { label: 'Underline', icon: UnderlineIcon, mark: 'underline', run: (e) => e.chain().focus().toggleUnderline().run() },
+  { label: 'Strikethrough', icon: StrikethroughIcon, mark: 'strike', run: (e) => e.chain().focus().toggleStrike().run() },
+  { label: 'Bulleted list', icon: BulletListIcon, mark: 'bulletList', run: (e) => e.chain().focus().toggleBulletList().run() },
+  { label: 'Numbered list', icon: NumberedListIcon, mark: 'orderedList', run: (e) => e.chain().focus().toggleOrderedList().run() },
+  { label: 'Checklist', icon: CheckListIcon, mark: 'taskList', run: (e) => e.chain().focus().toggleTaskList().run() },
+]
+
+/** Offered only where `only` names them */
+const EXTRAS: Format[] = [
+  { label: 'Heading', icon: HeadingMenuIcon, mark: 'heading', run: (e) => e.chain().focus().toggleHeading({ level: 2 }).run() },
+  { label: 'Quote', icon: QuoteIcon, mark: 'blockquote', run: (e) => e.chain().focus().toggleBlockquote().run() },
+  { label: 'Undo', icon: UndoIcon, mark: 'undo', run: (e) => e.chain().focus().undo().run() },
+  { label: 'Redo', icon: RedoIcon, mark: 'redo', run: (e) => e.chain().focus().redo().run() },
 ]
 
 /** The sizes offered (px); '' is the editor's own size */
@@ -26,7 +47,7 @@ export const SIZES = [
 
 type Props = {
   editor: Editor | null
-  /** Which formats to offer, by `mark` name, and 'size' for the size menu (default: all) */
+  /** Which formats to offer, by `mark` name, and 'size' for the size menu (default: all but the extras: heading, blockquote, undo, redo) */
   only?: string[]
   /** Given, an image button is added at the end (it asks the caller to pick and upload a picture) */
   onImage?: () => void
@@ -38,7 +59,7 @@ export default function RichTextToolbar({ editor, only, onImage, className = '' 
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
-      active: FORMATS.filter((f) => e?.isActive(f.mark)).map((f) => f.mark),
+      active: [...FORMATS, ...EXTRAS].filter((f) => e?.isActive(f.mark)).map((f) => f.mark),
       size: (e?.getAttributes('textStyle').fontSize as string | undefined) ?? '',
     }),
   })
@@ -47,7 +68,7 @@ export default function RichTextToolbar({ editor, only, onImage, className = '' 
   const offers = (name: string) => !only || only.includes(name)
   return (
     <div role="toolbar" aria-label="Formatting" className={`flex items-center gap-0.5 ${className}`}>
-      {FORMATS.filter((f) => offers(f.mark)).map((f) => (
+      {(only ? [...FORMATS, ...EXTRAS] : FORMATS).filter((f) => offers(f.mark)).map((f) => (
         <IconButton
           key={f.mark}
           icon={f.icon}
@@ -59,7 +80,7 @@ export default function RichTextToolbar({ editor, only, onImage, className = '' 
           onClick={() => f.run(editor)}
         />
       ))}
-      {onImage && <IconButton icon={LuImage} label="Insert image" onMouseDown={keepFocus} onClick={onImage} />}
+      {onImage && <IconButton icon={ImageIcon} label="Insert image" onMouseDown={keepFocus} onClick={onImage} />}
       {offers('size') && (
         <select
           aria-label="Text size"

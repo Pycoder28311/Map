@@ -1,5 +1,12 @@
 // What a selection can be changed with (map.md): the buttons floating on its box, the row of its sidebar, and the points dragged on its box. Pure (selectionButtons.test.ts).
-import { LuCopy, LuFlipHorizontal2, LuFlipVertical2, LuLink, LuSplit, LuX } from 'react-icons/lu'
+import {
+  CopyIcon,
+  FlipHorizontalIcon,
+  FlipVerticalIcon,
+  LinkIcon,
+  SplitIcon,
+  CloseIcon,
+} from '../../components/ui/icons/icons'
 import type { PlainIcon } from '../../components/ui/icons/IconSlot'
 import type { BoxHandle, CornerHandle, EdgeHandle } from './operations'
 import type { BoardObject } from './types'
@@ -24,8 +31,8 @@ type ActionInfo<T> = {
 export type BoxButton = ActionInfo<BoxAction> & { corner: Corner }
 export type SidebarButton = ActionInfo<SidebarAction>
 
-const REMOVE: BoxButton = { action: 'remove', corner: 'br', icon: LuX, label: 'Remove', info: 'Take it off the map. Undo brings it back.', shortcut: 'Delete' }
-const LINK: BoxButton = { action: 'link', corner: 'bl', icon: LuLink, label: 'Link to other objects', info: 'Pick notes in the sidebar to link to it.' }
+const REMOVE: BoxButton = { action: 'remove', corner: 'br', icon: CloseIcon, label: 'Remove', info: 'Take it off the map. Undo brings it back.', shortcut: 'Delete' }
+const LINK: BoxButton = { action: 'link', corner: 'bl', icon: LinkIcon, label: 'Link to other objects', info: 'Pick notes in the sidebar to link to it.' }
 
 /** The buttons on the box (none for nothing selected): Remove, and Link for one object, always at the bottom left */
 export function buttonsFor(selected: BoardObject[]): BoxButton[] {
@@ -34,10 +41,10 @@ export function buttonsFor(selected: BoardObject[]): BoxButton[] {
 }
 
 const SIDEBAR_BUTTON: Record<SidebarAction, SidebarButton> = {
-  flipH: { action: 'flipH', icon: LuFlipHorizontal2, label: 'Flip horizontally', info: 'Mirror left and right.' },
-  flipV: { action: 'flipV', icon: LuFlipVertical2, label: 'Flip vertically', info: 'Mirror top and bottom.' },
-  split: { action: 'split', icon: LuSplit, label: 'Split', info: 'Click it, then click the point of the line to cut it in two.', shortcut: 'Double-click' },
-  duplicate: { action: 'duplicate', icon: LuCopy, label: 'Duplicate', info: 'Make a copy next to it.', shortcut: 'Ctrl+D' },
+  flipH: { action: 'flipH', icon: FlipHorizontalIcon, label: 'Flip horizontally', info: 'Mirror left and right.' },
+  flipV: { action: 'flipV', icon: FlipVerticalIcon, label: 'Flip vertically', info: 'Mirror top and bottom.' },
+  split: { action: 'split', icon: SplitIcon, label: 'Split', info: 'Click it, then click the point of the line to cut it in two.', shortcut: 'Double-click' },
+  duplicate: { action: 'duplicate', icon: CopyIcon, label: 'Duplicate', info: 'Make a copy next to it.', shortcut: 'Ctrl+D' },
 }
 
 /** The row under the sidebar's title, for a selection (several objects, or each kind what it can do) */

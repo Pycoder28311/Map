@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/react'
 import type { CSSProperties } from 'react'
-import { LuBold, LuItalic } from 'react-icons/lu'
+import { BoldIcon, ItalicIcon } from '../../../components/ui/icons/icons'
 import type { PlainIcon } from '../../../components/ui/icons/IconSlot'
 import { setTextLook } from './toolbarCommands'
 import { SLANTS, WEIGHTS } from './toolbarConfig'
@@ -52,7 +52,7 @@ export function BoldControl({ editor, bold, weight }: { editor: Editor; bold: bo
       options={WEIGHTS.map((w) => ({ value: w.value, label: w.label, hint: w.value, style: { fontWeight: Number(w.value) } }))}
       current={weight || (bold ? '700' : '400')}
       on={on}
-      icon={LuBold}
+      icon={BoldIcon}
       // A weight is the text's own, so the bold mark goes (they would mix); Regular takes both off
       onPick={(w) =>
         setTextLook(editor, 'fontWeight', w === '400' ? null : w)
@@ -75,7 +75,7 @@ export function ItalicControl({ editor, italic, slant }: { editor: Editor; itali
       options={SLANTS.map((z) => ({ value: z.value, label: z.label, style: { fontStyle: z.value } }))}
       current={slant || (italic ? 'italic' : '')}
       on={on}
-      icon={LuItalic}
+      icon={ItalicIcon}
       // Normal is the editor's own italic; an oblique one is the text's own style, so the italic mark goes (they would mix)
       onPick={(z) => (z === 'italic' ? setTextLook(editor, 'fontStyle', null).setItalic().run() : setTextLook(editor, 'fontStyle', z).unsetItalic().run())}
       onToggle={() => (on ? setTextLook(editor, 'fontStyle', null).unsetItalic().run() : editor.chain().focus().toggleItalic().run())}

@@ -1,4 +1,4 @@
-import { LuChevronRight } from 'react-icons/lu'
+import { ForwardIcon } from '../icons/icons'
 import { Link, type LinkProps } from 'react-router-dom'
 
 /** "See more"-style link with a chevron that lifts slightly on hover. From the "Map buttons" theme */
@@ -10,7 +10,7 @@ export default function SeeMoreLink({ className = '', children, ...link }: LinkP
     >
       <span className="inline-flex items-center gap-0.5 will-change-transform transition-[color,translate] duration-300 ease-out group-hover:-translate-y-px group-hover:text-fg-muted">
         {children}
-        <LuChevronRight className="size-[1em] shrink-0 translate-y-px" />
+        <ForwardIcon className="size-[1em] shrink-0 translate-y-px" />
       </span>
     </Link>
   )

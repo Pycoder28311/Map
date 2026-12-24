@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { LuCamera, LuLoaderCircle, LuUser } from 'react-icons/lu'
+import { CameraIcon, LoadingIcon, UserIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { uploadImage } from '../../lib/api/images'
 import { authClient } from '../../lib/auth-client'
@@ -46,17 +46,17 @@ export default function AvatarEditor({ name, image, onError }: Props) {
           <img src={image} alt={name} className="size-full object-cover" />
         ) : (
           <span className="flex size-full items-center justify-center text-fg-subtle">
-            <LuUser aria-hidden className="size-14" />
+            <UserIcon aria-hidden className="size-14" />
           </span>
         )}
         {busy && (
           <span className="absolute inset-0 flex items-center justify-center bg-black/50">
-            <LuLoaderCircle aria-hidden className="size-8 animate-spin text-white" />
+            <LoadingIcon aria-hidden className="size-8 animate-spin text-white" />
           </span>
         )}
       </div>
       <IconButton
-        icon={LuCamera}
+        icon={CameraIcon}
         label={image ? 'Change picture' : 'Add a picture'}
         filled
         bigIcon

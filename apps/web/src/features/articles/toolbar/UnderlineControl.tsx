@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/react'
-import { LuUnderline } from 'react-icons/lu'
+import { UnderlineIcon } from '../../../components/ui/icons/icons'
 import ColourPicker from '../../../components/ui/fields/ColourPicker'
 import { DEFAULT_COLOURS, UNDERLINE_KINDS } from './toolbarConfig'
 import { FormatToggle } from './parts'
@@ -68,7 +68,7 @@ export default function UnderlineControl({ editor, on, kind, colour }: { editor:
     >
       {/* The icon is drawn in the underline's own colour while the text has one */}
       <FormatToggle label="Underline" on={on} onClick={() => editor.chain().focus().toggleUnderline().run()}>
-        <LuUnderline style={colour ? { color: colour } : undefined} />
+        <UnderlineIcon style={colour ? { color: colour } : undefined} />
       </FormatToggle>
     </ToolbarDropdown>
   )

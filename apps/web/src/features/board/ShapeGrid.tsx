@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuBan } from 'react-icons/lu'
+import { NoneIcon } from '../../components/ui/icons/icons'
 import { SHAPE_LABEL, shapeParamDefault } from './shapes'
 import { shapeSample } from './samples'
 import StyleSample from './StyleSample'
@@ -38,7 +38,7 @@ export default function ShapeGrid({ value, onPick, onClear }: Props) {
               onClick={onClear}
               className={`flex h-full min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-(--field-radius) border py-1 transition-colors ${pickClass(value === null)}`}
             >
-              <LuBan aria-hidden className="size-5 text-fg-muted" />
+              <NoneIcon aria-hidden className="size-5 text-fg-muted" />
               <span className="text-small text-fg-muted">None</span>
             </button>
           </li>

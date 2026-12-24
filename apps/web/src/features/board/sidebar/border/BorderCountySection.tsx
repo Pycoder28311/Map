@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { LuImagePlus, LuRefreshCw, LuTrash2 } from 'react-icons/lu'
+import { AddImageIcon, RefreshIcon, DeleteIcon } from '../../../../components/ui/icons/icons'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import ErrorText from '../../../../components/ui/fields/ErrorText'
 import Dropdown from '../../../../components/ui/overlays/Dropdown'
@@ -65,8 +65,8 @@ export default function BorderCountySection({ value, onChange }: BorderSectionPr
           <div className="group relative aspect-[16/7] overflow-hidden rounded-(--card-radius) bg-fill">
             <img src={url} alt="" className="size-full object-cover" />
             <div className="absolute end-2 top-2 flex gap-1 rounded-(--card-radius) bg-surface/90 p-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-              <IconButton icon={LuRefreshCw} label="Replace image" onClick={() => input.current?.click()} />
-              <IconButton icon={LuTrash2} label="Remove image" onClick={() => set({ image: undefined }, true)} />
+              <IconButton icon={RefreshIcon} label="Replace image" onClick={() => input.current?.click()} />
+              <IconButton icon={DeleteIcon} label="Remove image" onClick={() => set({ image: undefined }, true)} />
             </div>
           </div>
         ) : (
@@ -75,7 +75,7 @@ export default function BorderCountySection({ value, onChange }: BorderSectionPr
             onClick={() => input.current?.click()}
             className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-(--card-radius) border border-dashed border-line-strong py-3 text-small text-fg-muted hover-fill"
           >
-            <LuImagePlus className="size-4" />
+            <AddImageIcon className="size-4" />
             Import image
           </button>
         )}

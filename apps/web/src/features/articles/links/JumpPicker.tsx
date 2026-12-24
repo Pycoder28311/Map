@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LuBookmark, LuHash, LuMapPinPlus } from 'react-icons/lu'
+import { BookmarkIcon, HeadingIcon, AddPointIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import SearchInput from '../../../components/ui/fields/SearchInput'
 import { fold } from '../../search/search'
@@ -8,7 +8,7 @@ import { PICK_ROW } from './pickRow'
 import { jumpTargets, resolveJump, type JumpTarget } from './jumpTargets'
 
 /** The mark a target has, in the list and in the text's left margin (JumpGutter) */
-export const targetIcon = (target: Pick<JumpTarget, 'kind'>) => (target.kind === 'heading' ? LuHash : LuBookmark)
+export const targetIcon = (target: Pick<JumpTarget, 'kind'>) => (target.kind === 'heading' ? HeadingIcon : BookmarkIcon)
 
 type Props = {
   /** The article's text (its targets are in all of it, whatever the editor holds) */
@@ -62,7 +62,7 @@ export default function JumpPicker({ text, onPick, onMarkPlace, chosen, onRemove
       </div>
       <div className="flex items-center justify-between gap-2">
         {onMarkPlace && (
-          <Button tone="gray" size="sm" icon={LuMapPinPlus} onClick={onMarkPlace}>
+          <Button tone="gray" size="sm" icon={AddPointIcon} onClick={onMarkPlace}>
             Mark a place…
           </Button>
         )}

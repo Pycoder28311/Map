@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { LuImageOff } from 'react-icons/lu'
+import { NoImageIcon } from '../../../components/ui/icons/icons'
 import ButtonLook from '../../../components/ui/buttons/ButtonLook'
 import type { AnyResource } from '../../../resources/types'
 import type { Entry } from '../../../lib/resource/reorder'
@@ -97,7 +97,7 @@ export default function CardFace({ resource, item, title, contents, dropping, pe
               <img data-card-body data-card-bleed src={src} alt="" className="size-full object-cover [filter:saturate(0.8)_brightness(0.88)_contrast(1.05)]" />
             ) : (
               <div data-card-body data-card-bleed className="flex size-full flex-col items-center justify-center gap-1 text-small" style={{ color: BOOK.pictureInk }}>
-                <LuImageOff aria-hidden className="size-6 opacity-80" />
+                <NoImageIcon aria-hidden className="size-6 opacity-80" />
                 No image found
               </div>
             )}

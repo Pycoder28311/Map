@@ -1,4 +1,4 @@
-import { LuMousePointerClick } from 'react-icons/lu'
+import { ClickIcon } from '../../components/ui/icons/icons'
 import ShareOptions from './ShareOptions'
 import { startSharing, useShareState } from './shareStore'
 
@@ -14,7 +14,7 @@ export default function SharePanel() {
         <ShareOptions id={chosenId} onChoose={startSharing} />
       ) : (
         <div className="flex flex-col items-center gap-2 px-2 py-3 text-center">
-          <LuMousePointerClick className="size-6 text-fg-subtle" aria-hidden />
+          <ClickIcon className="size-6 text-fg-subtle" aria-hidden />
           <p className="text-heading font-medium">Choose what to share</p>
           <p className="text-small text-fg-muted">Click a highlighted object: a sidebar row, a pane, or one on the page.</p>
         </div>

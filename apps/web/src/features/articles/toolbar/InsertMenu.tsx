@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/react'
 import { useState } from 'react'
-import { LuImage } from 'react-icons/lu'
+import { ImageIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import BarPopover from '../../../components/ui/overlays/BarPopover'
 import { TextButton } from './parts'
@@ -20,7 +20,7 @@ export default function InsertMenu({ editor, onImage }: { editor: Editor; onImag
       label="Insert"
       open={open}
       onOpenChange={setOpen}
-      trigger={<TextButton icon={LuImage} label="Media" title="Insert: image, table, divider" active={open} onClick={() => setOpen((was) => !was)} />}
+      trigger={<TextButton icon={ImageIcon} label="Media" title="Insert: image, table, divider" active={open} onClick={() => setOpen((was) => !was)} />}
     >
       <div className="flex flex-col gap-0.5">
         {INSERTS.map((i) => (

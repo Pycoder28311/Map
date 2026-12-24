@@ -4,6 +4,9 @@
 // BASE (the bevels, the thickness, the shadow). its width × height in pixels of STONE_PIXEL px each: the size of the
 // Dashboard's other pixel art (cards/book.ts).
 
+import { darker, isDark, lighter } from '../../components/ui/fields/colour'
+import { COLOUR_STYLES } from '../../styles/colourStyles'
+
 // ── The colours to change ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** A slab's colours: its rim, face, bevels, thickness, shadow, and the word on it */
 export type StonePalette = {
@@ -45,17 +48,32 @@ export const STONE_GREEN: StonePalette = {
 }
 
 /** Gold stone, the floating Create button's gold (styles/buttons.css: --color-gold, --color-gold-dark): the Dashboard's Create buttons */
-export const STONE_GOLD: StonePalette = {
-  rim: '#f6d580',
-  face: '#e8b84a',
-  bevel: '#c4912f',
-  bevelDark: '#9a6f22',
-  depth: '#5c4014',
-  depthLow: '#45300e',
-  shadow: 'rgb(14 9 3 / 0.5)',
-  ink: '#3a260c',
-  metal: { top: '#ecc160', bottom: '#dcac44', highlight: '#fbe7a6', wear: '#b98c36', engrave: '#8a6420', emboss: '#f6dc96' },
+/** A slab in a colour (its face): the rim, bevels, thickness and words follow it */
+export function stonePalette(face: string): StonePalette {
+  const dark = isDark(face)
+  return {
+    rim: lighter(face, 0.2),
+    face,
+    bevel: darker(face, 0.17),
+    bevelDark: darker(face, 0.36),
+    depth: darker(face, 0.64),
+    depthLow: darker(face, 0.74),
+    shadow: 'rgb(14 9 3 / 0.5)',
+    ink: dark ? '#f6e9cf' : '#1f1307',
+    metal: {
+      top: lighter(face, 0.06),
+      bottom: darker(face, 0.07),
+      highlight: lighter(face, 0.32),
+      wear: darker(face, 0.2),
+      engrave: darker(face, 0.45),
+      // the light under the engraved words: a dark one under pale words
+      emboss: dark ? darker(face, 0.4) : lighter(face, 0.17),
+    },
+  }
 }
+
+/** The big Create buttons' slab: the app's create_gold */
+export const STONE_GOLD: StonePalette = stonePalette(COLOUR_STYLES.create_gold)
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const STONE_PIXEL = 3

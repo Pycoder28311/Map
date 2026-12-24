@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
-import { LuMaximize2, LuX } from 'react-icons/lu'
+import { EnlargeIcon, CloseIcon } from '../icons/icons'
 import { useNavigate } from 'react-router-dom'
 import IconButton from '../buttons/IconButton'
 
@@ -125,7 +125,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
             {zoomable && (pageHref || onZoom) ? (
               <>
                 <IconButton
-                  icon={LuMaximize2}
+                  icon={EnlargeIcon}
                   label="Open as page"
                   onClick={() => {
                     onClose()
@@ -134,10 +134,10 @@ export default function Modal({ open, onClose, title, children, footer, size = '
                   }}
                   className={actions ? '' : 'ml-auto'}
                 />
-                <IconButton icon={LuX} label="Close" onClick={onClose} className="ui-modal-close" />
+                <IconButton icon={CloseIcon} label="Close" onClick={onClose} className="ui-modal-close" />
               </>
             ) : (
-              <IconButton icon={LuX} label="Close" onClick={onClose} className="ui-modal-close" />
+              <IconButton icon={CloseIcon} label="Close" onClick={onClose} className="ui-modal-close" />
             )}
           </header>
           )}

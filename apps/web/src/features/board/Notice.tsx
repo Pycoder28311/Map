@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { LuX } from 'react-icons/lu'
+import { CloseIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { FLOAT } from './floating'
 
@@ -14,7 +14,7 @@ export default function Notice({ text, onDismiss }: { text: string; onDismiss: (
   return (
     <div role="status" className={`pointer-events-auto absolute start-1/2 bottom-16 flex -translate-x-1/2 items-center gap-2 py-1.5 ps-4 pe-1.5 ${FLOAT}`}>
       <span className="text-body">{text}</span>
-      <IconButton icon={LuX} label="Dismiss" onClick={onDismiss} />
+      <IconButton icon={CloseIcon} label="Dismiss" onClick={onDismiss} />
     </div>
   )
 }

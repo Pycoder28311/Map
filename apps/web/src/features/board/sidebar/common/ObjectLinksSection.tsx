@@ -1,4 +1,4 @@
-import { LuX } from 'react-icons/lu'
+import { CloseIcon } from '../../../../components/ui/icons/icons'
 import IconButton from '../../../../components/ui/buttons/IconButton'
 import { toggleSidebarLink } from '../../../links/linkPick'
 import { LinkName } from '../../linkName'
@@ -14,7 +14,7 @@ export default function ObjectLinksSection({ mapId, object, board, action }: { m
           {object.links.map((link, i) => (
             <li key={i} className="flex items-center justify-between gap-2 ps-2 text-body">
               <span className="truncate"><LinkName link={link} board={board} /></span>
-              {link.to === 'sidebar' && <IconButton icon={LuX} label="Unlink" onClick={() => toggleSidebarLink(mapId, object.id, link.id)} />}
+              {link.to === 'sidebar' && <IconButton icon={CloseIcon} label="Unlink" onClick={() => toggleSidebarLink(mapId, object.id, link.id)} />}
             </li>
           ))}
         </ul>
