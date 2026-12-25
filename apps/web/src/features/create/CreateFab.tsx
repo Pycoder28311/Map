@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AddIcon } from '../../components/ui/icons/icons'
 import { usePageInset } from '../../lib/pageInset'
 import { useTimeout } from '../../lib/useTimeout'
 import { useOpenLayout } from '../objects/ListRows'
 import { single } from '../workspace/layout'
 import CreateModal from './CreateModal'
+import FabArt, { FAB_PIXELS } from './fabArt'
+import { PIXEL } from '../../styles/pixelUnit'
 import { onOpenCreate } from './openCreate'
 import Button from '../../components/ui/buttons/Button'
 import PanelFrame from '../../components/ui/buttons/PanelFrame'
 
 /** The frame's growth and shrink (ms): the form is removed once it has shrunk back */
 const SIZE_MS = 300
+/** The closed button's side: its drawing, a pixel of it each of the app's */
+const FAB_SIZE = `${FAB_PIXELS * PIXEL}px`
 const CLOSE_MS = SIZE_MS
 /** How long "Created …" stays (ms) */
 const TOAST_MS = 6000
@@ -86,10 +89,10 @@ export default function CreateFab() {
       <div
         style={{
           insetInlineEnd: `calc(1.5rem + ${inset}px)`,
-          width: open ? `min(28rem, calc(100% - 3rem - ${inset}px))` : '4rem',
-          height: open ? 'min(44rem, calc(100% - 3rem))' : '4rem',
+          width: open ? `min(28rem, calc(100% - 3rem - ${inset}px))` : FAB_SIZE,
+          height: open ? 'min(44rem, calc(100% - 3rem))' : FAB_SIZE,
         }}
-        className="absolute bottom-6 z-[21] transition-[inset-inline-end,width,height] duration-300 ease-in-out motion-reduce:transition-none"
+        className="ui-take-note absolute bottom-6 z-[21] transition-[inset-inline-end,width,height] duration-300 ease-in-out motion-reduce:transition-none"
       >
         {made && !open && (
           <p
@@ -112,7 +115,7 @@ export default function CreateFab() {
             </Button>
           </p>
         )}
-        <PanelFrame open={open} icon={AddIcon} label="Create" onPress={() => {
+        <PanelFrame open={open} art={<FabArt />} label="Create" onPress={() => {
             setKind(undefined)
             show()
           }} buttonRef={buttonRef} controls="create-modal" className="size-full">

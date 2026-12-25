@@ -89,7 +89,7 @@ export default function RowHeader({ name, reflowId, onRename, onOpen, sort, onSo
           </>
         )}
       </div>
-      <div className="ui-plain-font flex shrink-0 items-center gap-lg" style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
+      <div className="ui-plain-font flex shrink-0 items-center gap-6" style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
         <IconOutline id={outlineId} />
         <ExtendMenu
           variant="underline"
@@ -112,7 +112,6 @@ export default function RowHeader({ name, reflowId, onRename, onOpen, sort, onSo
             label={`Add to ${name}`}
             items={create.kinds}
             onSelect={create.onCreate}
-            iconPosition="right"
           >
             Add
           </ExtendMenu>

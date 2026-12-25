@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import { pixelCorners } from '../../../components/ui/pixel/pixelSquare'
-import type { PlainIcon } from '../../../components/ui/icons/IconSlot'
-import { PIXEL, scaled, units } from '../../../styles/pixelUnit'
+import { PIXEL, scaled } from '../../../styles/pixelUnit'
 import { FRAME } from './mapFrame'
 
 /** The sign's wood: the frame's own (mapFrame.ts), its grain and its dark joint along its bottom */
@@ -14,24 +13,25 @@ const SIGN = {
 
 /** One pixel of the sign (px) */
 const U = PIXEL
-/** Its rows of wood (with its outline, the sign is 30px high), and a nail's side, in pixels */
-const ROWS = units(30) - 2
+/** Its name's rows are 24px high; the wood goes this far past them above and below (px): one row makes the sign 37px high */
+const PAD_Y = 3.5
+/** A nail's side, in pixels */
 const NAIL = scaled(2)
-/** Between its parts (px): what is left of 60px, so the sign is as wide as its name and 60px more, its icon and the room for it, whatever the pixel */
-const GAP = (60 - 2 * U * (2 + NAIL)) / 4
+/** Between a nail and the sign's end, and between it and the name (px) */
+const GAP = 6
 
 /**
  * A map card's name on a little wooden plank in pixel art, in the frame's wood (mapFrame.ts): a dark outline with its corners cut by a
- * pixel, ROWS rows of wood (a light top row, grain streaks across the middle, a dark bottom row), a nail at each end, the name centred in
- * the pixel font (its icon at its left, balanced by as much room at its right), bone-pale with a dark shadow. As wide as its name (up to its `className`'s max width); it hangs where the card puts it.
+ * pixel, its wood (a light top row, grain streaks, a dark bottom row), a nail at each end, the name centred in the pixel font, bone-pale with a dark
+ * shadow. As wide as its name, up to its `className`'s max width: a longer name takes a second row (no third). It hangs where the card puts it.
  * It carries `data-card-title-box` and its name `data-card-title`, like every card's title.
  */
-export default function WoodSign({ title, icon: Icon, className = '', style }: { title: string; icon: PlainIcon; className?: string; style?: CSSProperties }) {
+export default function WoodSign({ title, className = '', style }: { title: string; className?: string; style?: CSSProperties }) {
   const outline: CSSProperties = { padding: U, backgroundColor: FRAME.outline, clipPath: pixelCorners(1), ['--pixel-square' as string]: `${U}px` }
   const wood: CSSProperties = {
-    height: ROWS * U,
     gap: GAP,
-    paddingInline: U,
+    paddingBlock: PAD_Y,
+    paddingInline: GAP,
     backgroundColor: SIGN.wood,
     // grain: streaks along the plank on its middle rows, of different lengths and spacings so they do not line up
     backgroundImage: [
@@ -49,18 +49,13 @@ export default function WoodSign({ title, icon: Icon, className = '', style }: {
     <div data-card-title-box className={`min-w-0 ${className}`} style={{ ...outline, ...style }}>
       <div className="flex min-w-0 items-center" style={wood}>
         <span aria-hidden style={nail} />
-        <span aria-hidden className="flex shrink-0" style={{ color: FRAME.paperLight }}>
-          <Icon className="size-3.5" />
-        </span>
         <span
           data-card-title
-          className="min-w-0 flex-1 truncate text-center font-(family-name:--font-pixel) text-[15px] leading-none font-medium"
+          className="max-h-12 min-w-0 flex-1 overflow-hidden text-center font-(family-name:--font-pixel) text-[24px] leading-6 font-medium text-balance wrap-anywhere"
           style={{ color: FRAME.paperLight, textShadow: `0 2.5px 0 #000` }}
         >
           {title}
         </span>
-        {/* as wide as the icon, so the name sits in the middle */}
-        <span aria-hidden className="size-3.5 shrink-0" />
         <span aria-hidden style={nail} />
       </div>
     </div>

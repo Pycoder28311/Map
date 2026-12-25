@@ -40,3 +40,21 @@ export function useHeldNodeId(): string | null {
   for (const nodeId of holds.values()) if (nodeId) last = nodeId
   return last
 }
+
+/** `<panelType>:<id>` of a folder card → the panel type of what is falling into it: it keeps its dashed tile until it is in */
+const landings = new Map<string, string>()
+
+export function holdLanding(folderKey: string, kind: string) {
+  landings.set(folderKey, kind)
+  changed()
+}
+
+export function releaseLanding(folderKey: string) {
+  if (landings.delete(folderKey)) changed()
+}
+
+/** The panel type of what is falling into this folder card now, if something is */
+export function useLanding(folderKey: string): string | undefined {
+  useSyncExternalStore(subscribe, () => version)
+  return landings.get(folderKey)
+}

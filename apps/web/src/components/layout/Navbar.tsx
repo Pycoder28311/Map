@@ -35,7 +35,7 @@ export default function Navbar() {
     return (
         // As tall as the rail is wide: the ☰ (centred over the rail) is as far from the top as from the left
         // The search and Recent History are as tall as the buttons beside them (Share): --field-h, here, is a normal button's height
-        <header style={{ '--field-h': 'var(--btn-md-h)' } as CSSProperties} className="relative flex h-(--sidebar-rail) items-center gap-2 bg-surface [background-image:var(--chrome-texture)] [background-attachment:fixed] px-base">
+        <header style={{ '--field-h': 'var(--btn-md-h)' } as CSSProperties} className="ui-chrome relative flex h-(--sidebar-rail) items-center gap-2 bg-surface [background-image:var(--chrome-texture)] [background-attachment:fixed] px-base">
             {/* Its shadow, and its popouts'; the page's top corners are rounded under it while panes show */}
             <PopoutLayer barHeight="var(--sidebar-rail)" corners={panes ? frameRadiusPx() : 0}>
                 {/* As big as a sidebar row in the rail, right above them; no background */}

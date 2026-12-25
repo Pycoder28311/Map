@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AnyResource } from '../../resources/types'
-import { CARD_SIZE } from './cards/cardStyles'
+import { CARD_H, CARD_SIZE, CARD_W } from './cards/cardStyles'
 import DraftCard from './DraftCard'
 
 /** How long the card takes to fly into its tile, and the lines to fade (ms) */
@@ -56,7 +56,7 @@ export default function FolderDraft({ folderKey, resource, initial, onCreated, o
     const card = boxes
     if (!created.current || !card?.tile || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return onDone()
     const left = card.folder.right + GAP
-    setFlying({ dx: card.tile.left - left, dy: card.tile.top - card.folder.top, sx: (card.tile.right - card.tile.left) / 192, sy: (card.tile.bottom - card.tile.top) / 192 })
+    setFlying({ dx: card.tile.left - left, dy: card.tile.top - card.folder.top, sx: (card.tile.right - card.tile.left) / CARD_W, sy: (card.tile.bottom - card.tile.top) / CARD_H })
     window.setTimeout(onLanded, LAND_MS)
     window.setTimeout(onDone, FLY_MS)
   }
@@ -64,7 +64,6 @@ export default function FolderDraft({ folderKey, resource, initial, onCreated, o
   if (!boxes) return null
   const left = boxes.folder.right + GAP
   const top = boxes.folder.top
-  const size = 240 // CARD_SIZE (size-60)
   const tile = boxes.tile
   return createPortal(
     <div className="pointer-events-none fixed inset-0 z-40">
@@ -74,9 +73,9 @@ export default function FolderDraft({ folderKey, resource, initial, onCreated, o
             {/* Each corner of the tile to the same corner of the card, under the card. The two to the card's far corners go behind it
                 (across it): fainter than the two in front */}
             <line x1={tile.left} y1={tile.top} x2={left} y2={top} />
-            <line x1={tile.left} y1={tile.bottom} x2={left} y2={top + size} />
-            <line x1={tile.right} y1={tile.top} x2={left + size} y2={top} opacity={0.3} />
-            <line x1={tile.right} y1={tile.bottom} x2={left + size} y2={top + size} opacity={0.3} />
+            <line x1={tile.left} y1={tile.bottom} x2={left} y2={top + CARD_H} />
+            <line x1={tile.right} y1={tile.top} x2={left + CARD_W} y2={top} opacity={0.3} />
+            <line x1={tile.right} y1={tile.bottom} x2={left + CARD_W} y2={top + CARD_H} opacity={0.3} />
           </g>
         </svg>
       )}

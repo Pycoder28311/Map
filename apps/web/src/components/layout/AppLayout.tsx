@@ -74,6 +74,8 @@ function Frame() {
                     </main>
                     {/* The floating Create button: over the page and its panes, in none of them */}
                     <CreateFab />
+                    {/* The navbar's line, along the page only (not over the sidebar) */}
+                    {!focus.on && <div aria-hidden className="ui-chrome-line pointer-events-none absolute inset-x-0 top-0 z-10" />}
                     {!focus.on && <ChromeShadow />}
                 </div>
             </div>

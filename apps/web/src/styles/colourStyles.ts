@@ -3,7 +3,7 @@
 
 export const COLOUR_STYLES = {
   /** The Dashboard's "Take a note…" sheet */
-  brown_paper: '#403c2cff',
+  brown_paper: '#3c3a30ff',
   /** The face of the Dashboard's big Create buttons */
   create_gold: '#dfa83aff',
 } as const

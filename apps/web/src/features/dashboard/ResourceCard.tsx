@@ -2,16 +2,18 @@ import { parentOf } from '../../lib/resource/parent'
 import type { TreeMenuGroup } from '../../components/ui/tree/types'
 import type { AnyResource } from '../../resources/types'
 import { useDroppable } from '@dnd-kit/core'
-import { useHeldKey } from '../drag/held'
+import { useHeldKey, useLanding } from '../drag/held'
 import { useObjectDrag } from '../drag/objectDrag'
 import { useObjectDrop } from '../drag/objectDrop'
 import { PLACE_ZONE, placeDropData, type PlaceTarget, type PlaceValue } from '../drag/placeDrop'
 import { useState } from 'react'
-import { PublicIcon, EnlargeIcon } from '../../components/ui/icons/icons'
+import { useOpenLayout } from '../objects/ListRows'
+import { single } from '../workspace/layout'
+import { PublicIcon } from '../../components/ui/icons/icons'
 import Modal from '../../components/ui/overlays/Modal'
 import type { Entry } from '../../lib/resource/reorder'
 import CardFace from './cards/cardFaces'
-import CardMenu, { PinMark } from './cards/CardMenu'
+import CardMenu, { PinMark, ZoomButton } from './cards/CardMenu'
 import MapPreview from './cards/MapPreview'
 
 type Props = {
@@ -32,7 +34,7 @@ type Props = {
  * An item of a resource as a Dashboard card, in its resource's look (ui.card): `plain`, like a comment: a square paper card, its title and date on top, its preview quoted below
  * behind a thin bar, fading out where it's cut; `image`, a picture on top (a placeholder made from its id: the list has no images), its
  * title, date and two lines; `map`, its preview filling the card, its title in a narrower box hanging below it, centred on its bottom edge. Drags like every card (onto
- * pane edges, the Trash…), opens on a click; its one button is the ⋯, a part of the object (cards/CardMenu.tsx).
+ * pane edges, the Trash…), opens on a click; its ⋯ is a part of the object (cards/CardMenu.tsx), and so is a map's zoom button.
  */
 export default function ResourceCard({ resource, item, menu, onOpen, place, contents, pending }: Props) {
   const id = String(item.id)
@@ -66,14 +68,15 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
   const { role: _role, ...dragAttributes } = attributes
   const look = resource.ui.card ?? 'plain'
   const [zoomed, setZoomed] = useState(false)
+  const openLayout = useOpenLayout()
+  // What was just let go into this folder card and is still falling in
+  const landing = useLanding(`${resource.panelType}:${id}`)
   const box = `cursor-grab active:cursor-grabbing transition-[box-shadow,opacity] ${isDragging || held ? 'opacity-40' : ''}`
   const ref = (element: HTMLDivElement | null) => {
     setNodeRef(element)
     setDropRef(element)
   }
   const card = { ref, ...listeners, ...dragAttributes, 'data-card-id': id, 'data-card-kind': resource.panelType, onClick: onOpen }
-  // Its one button, the ⋯, a part of the object; a map's Zoom is first in its menu
-  const groups: TreeMenuGroup[] = look === 'map' ? [[{ label: 'Zoom', icon: EnlargeIcon, onClick: () => setZoomed(true) }], ...menu] : menu
   // Public (its owner's own card): anyone signed in can find it on Explore (docs/plans/41)
   const publicTag = item.visibility === 'public' && (
     <span
@@ -86,14 +89,17 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
   )
   const marks = (
     <>
-      <CardMenu look={look} title={title} groups={groups} />
+      <CardMenu look={look} title={title} groups={menu} />
+      {look === 'map' && <ZoomButton title={title} onZoom={() => setZoomed(true)} />}
+      {/* A folder's zoom: the folder as a page of its own */}
+      {look === 'folder' && <ZoomButton look="folder" title={title} onZoom={() => openLayout(single({ type: resource.panelType, id }))} />}
       {resource.ui.row.pinned?.(item) && <PinMark look={look} />}
       {publicTag}
       {bar}
     </>
   )
 
-  const face = <CardFace resource={resource} item={item} title={title} contents={contents} dropping={dropping} pending={pending} box={card} className={box} marks={marks} />
+  const face = <CardFace resource={resource} item={item} title={title} contents={contents} dropping={dropping} landing={landing} pending={pending} box={card} className={box} marks={marks} />
   if (look !== 'map') return face
   return (
     <>

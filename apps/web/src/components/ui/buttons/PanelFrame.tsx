@@ -5,6 +5,8 @@ type Props = {
   /** Open: the frame holds `children` (the caller sizes the frame); closed: it is a button saying `label` */
   open: boolean
   icon?: ButtonIcon
+  /** A drawing that is the whole closed button, instead of the gold square and its icon */
+  art?: ReactNode
   label: string
   /** Pressing the closed button */
   onPress: () => void
@@ -21,9 +23,9 @@ type Props = {
  * floating Create button, whose frame expands to the modal (features/create/CreateFab.tsx) and shrinks back to the button. It fills
  * the box its caller sizes. Only for that: buttons.test.ts fails if anything else uses it.
  */
-export default function PanelFrame({ open, icon, label, onPress, buttonRef, controls, children, className = '' }: Props) {
+export default function PanelFrame({ open, icon, art, label, onPress, buttonRef, controls, children, className = '' }: Props) {
   return (
-    <div data-open={open || undefined} className={`ui-btn ui-btn-venom ui-btn-gold ui-btn-panel relative cursor-auto p-0 ${className}`}>
+    <div data-open={open || undefined} className={`ui-btn ui-btn-venom ui-btn-gold ui-btn-panel ${art ? 'ui-btn-art' : ''} relative cursor-auto p-0 ${className}`}>
       {/* Closed: the label, over the whole frame. It fades out as the frame grows, and back in once it has shrunk */}
       <button
         ref={buttonRef}
@@ -40,7 +42,7 @@ export default function PanelFrame({ open, icon, label, onPress, buttonRef, cont
         }`}
       >
         {/* Only its icon: the label is its name */}
-        {icon && <IconSlot icon={icon} className="size-10 shrink-0" />}
+        {art ?? (icon && <IconSlot icon={icon} className="size-10 shrink-0" />)}
       </button>
       {/* Open: inside the frame, in the body font (the frame's own font and text shadow are for its label) */}
       <div

@@ -79,7 +79,13 @@
   --btn-md-h: calc(var(--btn-md-font) * var(--btn-md-lh) + var(--btn-md-pad-y) * 2);
 }
 
-/* where the glint is across a green primary button (C1) */
+/* a note card's fold (--fold: components/ui/pixel/paperSheet.ts), and where the glint is across a green primary button (C1) */
+@property --fold {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --gem-sweep {
   syntax: '<percentage>';
   inherits: false;
@@ -296,15 +302,19 @@
     min-width: 52px;
   }
 
-  /* primary: 2px more at each side of its label and above and below it */
+  /* primary: 4px more at each side of its label and above and below it; its words 16px in every size */
   .ui-btn-primary {
-    --btn-pad-x: 20px;
-    height: 42px;
+    --btn-pad-x: 22px;
+    height: 46px;
+  }
+
+  .ui-btn.ui-btn-primary {
+    --btn-font-size: 16px;
   }
 
   .ui-btn-primary:is(.ui-btn-sm, .ui-btn-xs) {
-    --btn-pad-x: 23px;
-    height: 32.5px;
+    --btn-pad-x: 25px;
+    height: 36.5px;
   }
 
   /* C1. PRIMARY: the frame with its panel always there; the bone label. Hovered or chosen: a lighter panel; pressed: down an art
@@ -569,104 +579,162 @@
     height: 1rem;
   }
 
-  /* the menu itself (TreeMenu skin="leather", .ui-leather-panel drawn behind it): cream words, its rows clear of the edge */
-  .ui-leather-menu {
-    --menu-p: calc(3.75px * 2 + 2px);
-    color: #f6e9cf;
-  }
-
-  /* a book card's clasp, opened (TreeMenu skin="brass"): the same brass (cards/book.ts gold), as wide as the clasp (--tab) and hanging
-     from it, over its two bottom rows: dark outline at the left and the bottom, lit along the right and deep along the left and bottom,
-     in the cards' pixel. The edges are backgrounds, not borders (a border is rounded to whole pixels, the clasp is not), and the side
-     ones are drawn on up over the clasp (::before, ::after), so they are one line from its top to the menu's bottom */
-  .ui-brass-menu {
+  /* a Dashboard card's ⋯, opened (TreeMenu `panel`, cards/CardMenu.tsx): a panel as tall as the card, its left end over the ⋯. Its first row is
+     Cancel, its ✕ where the dots were; the rest share the height, their icons in a column (--column wide) under the ✕ */
+  .ui-panel-menu {
     --u: var(--pixel-unit);
-    --line: #5d4413;
-    --_left: linear-gradient(to right, #0d0806 0 var(--u), #5d4413 0 calc(var(--u) * 2), transparent 0);
-    color: #241603;
-    background:
-      linear-gradient(#0d0806 0 0) bottom / 100% var(--u) no-repeat,
-      var(--_left),
-      linear-gradient(#c3a767 0 0) right / var(--u) 100% no-repeat,
-      linear-gradient(#5d4413 0 0) left 0 bottom var(--u) / 100% var(--u) no-repeat,
-      #a17b2f;
+    --line: var(--deep);
+    flex-direction: column;
     border: 0;
-    padding: var(--u) var(--u) calc(var(--u) * 2) calc(var(--u) * 2);
-    box-shadow: 0 4px 0 rgb(0 0 0 / 0.5);
+    padding: 0 0 calc(var(--u) * 2);
+    color: var(--ink);
+    background: none;
   }
 
-  /* the side edges, up over the clasp (its deep line starts under the lit top row) */
-  .ui-brass-menu::before,
-  .ui-brass-menu::after {
-    content: '';
-    position: absolute;
-    bottom: 100%;
-    height: calc(var(--tab) - var(--u) * 2);
-    pointer-events: none;
-  }
-
-  .ui-brass-menu::before {
-    left: 0;
-    width: calc(var(--u) * 2);
-    background:
-      linear-gradient(#0d0806 0 0) left / var(--u) 100% no-repeat,
-      linear-gradient(#5d4413 0 0) right bottom / var(--u) calc(100% - var(--u)) no-repeat;
-  }
-
-  .ui-brass-menu::after {
-    right: 0;
-    width: var(--u);
-    background: #c3a767;
-  }
-
-  /* its lines between groups: short, in the middle */
-  .ui-brass-menu [role='separator'] {
-    margin: 2px 2px;
-  }
-
-  /* an item: its icon alone */
-  .ui-brass-item {
-    position: relative;
+  .ui-panel-menu:popover-open {
     display: flex;
-    width: 100%;
-    height: 30px;
+  }
+
+  .ui-panel-menu>div {
+    min-height: 0;
+    flex: 1;
+    /* the rows and the lines between groups touch */
+    gap: 0;
+  }
+
+  /* its lines between groups */
+  .ui-panel-menu [role='separator'] {
+    margin: 0 9px;
+  }
+
+  /* a row (clear of the panel's edges, three pixels) */
+  .ui-panel-item {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 0;
     align-items: center;
-    justify-content: center;
+    gap: calc((var(--column) - 16px) / 2);
+    margin-inline: calc(var(--u) * 3);
+    padding-left: calc((var(--column) - 16px) / 2 - var(--u) * 2);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
   }
 
-  .ui-brass-item>svg {
+  .ui-panel-item>svg:not(.absolute) {
     width: 16px;
     height: 16px;
+    flex: none;
   }
 
-  .ui-brass-item:is(:hover, :focus-visible) {
-    background: rgb(255 240 200 / 0.45);
+  .ui-panel-item:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--ink) 16%, transparent);
     outline: none;
   }
 
-  /* its name, on a tag at its right: brass too, a pixel outline round it */
-  .ui-brass-tag {
-    position: absolute;
-    left: calc(100% + var(--u));
-    top: 50%;
-    translate: 0 -50%;
-    padding: 3px 8px;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
-    background: #c3a767;
-    color: #241603;
-    box-shadow:
-      0 0 0 2px #0d0806,
-      inset 0 -2px 0 #a17b2f;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.12s ease-out;
+  /* Cancel: a row like the others, as tall as the ⋯'s place */
+  .ui-panel-head {
+    flex: none;
+    height: calc(var(--head) - var(--u) * 2);
+    margin-top: calc(var(--u) * 3);
+    /* (as far up as down from its middle) */
+    padding-bottom: calc(var(--u) * 2);
   }
 
-  .ui-brass-item:is(:hover, :focus-visible)>.ui-brass-tag {
-    opacity: 1;
+  /* (a note's, as tall as the other rows: the list takes as many shares of the height as it has rows, --rows, and Cancel one) */
+  .ui-panel-paper>div {
+    flex-grow: var(--rows);
+  }
+
+  .ui-panel-paper .ui-panel-head {
+    height: auto;
+    flex: 1 1 0;
+    padding-bottom: 0;
+  }
+
+  /* a submenu of a card's menu, in its colours */
+  .ui-panel-menu [role='menu'] {
+    border-color: var(--edge);
+    background: var(--face);
+    color: var(--ink);
+  }
+
+  /* a plate in the cards' pixel: outlined, lit along its top and right, deep along its left and bottom */
+  .ui-panel-plate {
+    background: var(--face);
+    box-shadow:
+      inset 0 0 0 var(--u) var(--edge),
+      inset calc(var(--u) * -2) calc(var(--u) * 2) 0 var(--light),
+      inset calc(var(--u) * 2) calc(var(--u) * -2) 0 var(--deep),
+      0 4px 0 rgb(0 0 0 / 0.5);
+  }
+
+  /* a note's: what lies under the note, dark, in the shade of the fold. The note's right half folds in from its right edge to its middle: the panel is
+     uncovered from the right, up to the flap (the folded half, standing up a little, so it looks narrower than it is) at the moving crease */
+  .ui-panel-paper {
+    --flap: 48px;
+    background: linear-gradient(to right, rgb(0 0 0 / 0.45), transparent 24px), var(--face);
+    box-shadow:
+      inset calc(var(--u) * -1) 0 0 var(--edge),
+      inset 0 var(--u) 0 var(--edge),
+      inset 0 calc(var(--u) * -1) 0 var(--edge);
+    /* closed: all of it covered. Closing it goes back the same way: it stays (display, overlay) until the note has folded out again */
+    clip-path: inset(-3px 0 -3px 100%);
+    pointer-events: none;
+    transition:
+      clip-path 0.36s steps(30),
+      display 0.36s allow-discrete,
+      overlay 0.36s allow-discrete;
+  }
+
+  .ui-panel-paper:popover-open {
+    clip-path: inset(-3px 0 -3px calc(var(--flap) * -1));
+    pointer-events: auto;
+
+    @starting-style {
+      clip-path: inset(-3px 0 -3px 100%);
+    }
+  }
+
+  .ui-paper-flap {
+    position: absolute;
+    inset-block: 3px;
+    right: 0;
+    z-index: 1;
+    width: 0;
+    pointer-events: none;
+    transition:
+      right 0.36s steps(30),
+      width 0.36s steps(30);
+  }
+
+  .ui-panel-paper:popover-open>.ui-paper-flap {
+    right: 100%;
+    width: var(--flap);
+
+    @starting-style {
+      right: 0;
+      width: 0;
+    }
+  }
+
+  /* Cancel on a note's menu (TreeMenu `closeMs`): still open, it goes back as it came, the note folding out over it */
+  .ui-panel-paper[data-closing] {
+    clip-path: inset(-3px 0 -3px 100%);
+    pointer-events: none;
+  }
+
+  .ui-panel-paper[data-closing]>.ui-paper-flap {
+    right: 0;
+    width: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-panel-paper,
+    .ui-paper-flap {
+      transition: none;
+    }
   }
 
   /* C5. LINK (LinkButton): just small text that lightens when hovered: no padding, background, frame or underline. Not a .ui-btn,
@@ -1037,8 +1105,8 @@
 
   /* ======================= E. PARTS MADE OF BUTTONS ======================= */
 
-  /* E1. ExtendMenu (components/ui/overlays/ExtendMenu.tsx): a Secondary ("Sort by") or a Primary green ("Add +") button that grows
-     into its own menu. The box (.ui-btn .ui-extend) holds the button and the options. Closed, the box is see-through and the button
+  /* E1. ExtendMenu (components/ui/overlays/ExtendMenu.tsx): a Secondary button that grows
+     into its own menu ("Add +" and "Sort by" grow too, with a box of their own: .ui-extend-row). The box (.ui-btn .ui-extend) holds the button and the options. Closed, the box is see-through and the button
      shows as it is; open (and while it folds back, data-closing) the box is the dark grey panel in the metal band, the options in the
      pixel font, and the button has no frame of its own */
   .ui-btn.ui-extend,
@@ -1105,6 +1173,17 @@
   }
 
   /* underline's button, closed (and its measured copy): the text as a Secondary's (white bold pixel font) and as tall */
+  /* Tabs shown by their background, no line (the Create modal's): hovered or chosen */
+  .ui-tabs-fill .ui-btn.ui-btn-underline {
+    --_ul-w: 0%;
+    --btn-underline-thickness: 0px;
+    padding-inline: calc(var(--px) * 3);
+  }
+
+  .ui-tabs-fill .ui-btn.ui-btn-underline:is(:hover:not(:disabled), :focus-visible, [aria-pressed='true']) {
+    background: var(--fill);
+  }
+
   .ui-extend-wrap-plain .ui-btn.ui-btn-underline {
     --btn-font: var(--font-pixel);
     --btn-font-weight: 700;
@@ -1128,29 +1207,59 @@
     stroke-width: 3.5;
   }
 
-  /* "Sort by"'s menu (the box looks as a sidebar object, ExtendMenu) pops up under the button */
-  .ui-sort-popup {
-    transform-origin: top center;
-    animation: ui-menu-pop 0.18s cubic-bezier(0.2, 1.4, 0.4, 1);
+  /* "Sort by"'s and "Add +"'s box: see-through and only its button closed; open, and while it folds back, it looks as a sidebar object
+     (.ui-field-row, put on by ExtendMenu) round the button and the options */
+  .ui-extend-row,
+  .ui-extend-row.ui-field-row {
+    transition:
+      width 0.2s ease-out,
+      height 0.2s ease-out,
+      top 0.2s ease-out,
+      padding-top 0.2s ease-out,
+      margin-left 0.2s ease-out;
   }
 
   /* the box is no row to click: it does not light up with the pointer on it, its options do */
-  .ui-sort-popup.ui-field-row:is(:hover, :has(:focus-visible)) {
+  .ui-extend-row.ui-field-row:is(:hover, :has(:focus-visible)) {
     --input-bg-now: var(--input-bg);
   }
 
-  /* (transform, not translate: the box is centred with translate) */
-  @keyframes ui-menu-pop {
-    from {
-      opacity: 0;
-      transform: translateY(-8px) scale(0.8);
+  @media (prefers-reduced-motion: reduce) {
+    .ui-extend-row,
+    .ui-extend-row.ui-field-row {
+      transition: none;
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .ui-sort-popup {
-      animation: none;
-    }
+  /* "Add +"'s: the primary button's metal frame for its border, where the button's own was. The box is cut to the frame's outline: an
+     empty pixel column at each side, and corners in three steps */
+  .ui-extend-framed.ui-field-row {
+    --_u: var(--pixel-unit);
+    --_u2: calc(var(--_u) * 2);
+    --_u3: calc(var(--_u) * 3);
+    --_u4: calc(var(--_u) * 4);
+    --row-border-width: 0px;
+    --row-border-color: transparent;
+    --row-border-color-hover: transparent;
+    clip-path: polygon(var(--_u4) 0, calc(100% - var(--_u4)) 0,
+        calc(100% - var(--_u4)) var(--_u), calc(100% - var(--_u3)) var(--_u), calc(100% - var(--_u3)) var(--_u2), calc(100% - var(--_u2)) var(--_u2), calc(100% - var(--_u2)) var(--_u3), calc(100% - var(--_u)) var(--_u3),
+        calc(100% - var(--_u)) calc(100% - var(--_u3)), calc(100% - var(--_u2)) calc(100% - var(--_u3)), calc(100% - var(--_u2)) calc(100% - var(--_u2)), calc(100% - var(--_u3)) calc(100% - var(--_u2)), calc(100% - var(--_u3)) calc(100% - var(--_u)), calc(100% - var(--_u4)) calc(100% - var(--_u)),
+        calc(100% - var(--_u4)) 100%, var(--_u4) 100%,
+        var(--_u4) calc(100% - var(--_u)), var(--_u3) calc(100% - var(--_u)), var(--_u3) calc(100% - var(--_u2)), var(--_u2) calc(100% - var(--_u2)), var(--_u2) calc(100% - var(--_u3)), var(--_u) calc(100% - var(--_u3)),
+        var(--_u) var(--_u3), var(--_u2) var(--_u3), var(--_u2) var(--_u2), var(--_u3) var(--_u2), var(--_u3) var(--_u), var(--_u4) var(--_u));
+  }
+
+  .ui-extend-framed.ui-field-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border-style: solid;
+    border-color: transparent;
+    border-width: calc(var(--pixel-unit) * var(--btn-frame-slice));
+    border-image: var(--btn-frame) var(--btn-frame-slice) / calc(var(--pixel-unit) * var(--btn-frame-slice)) / 0 stretch;
+    image-rendering: pixelated;
   }
 
   /* "Sort by"'s line ends where its arrow does (the arrow's icon has room past the arrow, and the button 2px past the icon) */
@@ -1180,11 +1289,6 @@
     /* as thick as the letters' line, as Sort by's arrow; and outlined in black as they are */
     stroke-width: 3.5;
     filter: var(--icon-outline);
-  }
-
-  /* (the label keeps the room of "None": it stands by the icon, not in the middle of that room) */
-  .ui-plain-font .ui-extend-labels>* {
-    text-align: right;
   }
 
   .ui-plain-font .ui-extend-turn>svg {
@@ -1228,21 +1332,6 @@
     --_pull: 0px;
   }
 
-  /* a create button's two labels (its own, and "None" while open) in one cell: as wide as the wider one, one shown */
-  .ui-extend-labels {
-    display: grid;
-  }
-
-  .ui-extend-labels>* {
-    grid-area: 1 / 1;
-    text-align: center;
-  }
-
-  .ui-extend-labels>[data-shown='false'] {
-    visibility: hidden;
-  }
-
-  /* a + turns into an ✕ */
   .ui-extend-turn {
     display: flex;
   }
@@ -1361,6 +1450,26 @@
     box-shadow: var(--btn-soft-shadow);
     transform: none;
     transition: none;
+  }
+
+  /* Drawn (PanelFrame `art`): closed, the drawing is the button: no face, bevels, brackets or rounding of Venom's; its shadow follows
+     the drawing's own steps */
+  .ui-btn-venom.ui-btn-gold.ui-btn-panel.ui-btn-art:not([data-open]),
+  .ui-btn-venom.ui-btn-gold.ui-btn-panel.ui-btn-art:not([data-open]):is(:hover, :active) {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    filter: drop-shadow(0 var(--pixel-unit) 0 rgb(0 0 0 / 0.55)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+  }
+
+  .ui-btn-art:not([data-open])::before,
+  .ui-btn-art:not([data-open])::after {
+    display: none;
+  }
+
+  .ui-btn-art:not([data-open]):hover {
+    filter: brightness(1.1) drop-shadow(0 var(--pixel-unit) 0 rgb(0 0 0 / 0.55)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
   }
 
   /* E3. The shared Modal's close X (components/ui/overlays/Modal.tsx), part of its gold frame (styles/modalFrame.css): a square on the

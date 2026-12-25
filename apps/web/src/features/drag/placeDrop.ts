@@ -5,6 +5,7 @@
 // back if the server refuses.
 import type { DragMoveEvent, DragOverEvent } from '@dnd-kit/core'
 import { dropIconOf, fallInto } from '../../components/ui/drop/fallInto'
+import { swallow } from '../../components/ui/tree/swallow'
 import { dragPoint } from '../../lib/dnd'
 import { endIndex, moveItem, placement, sameEntry, startIndex, type Entry, type MovePlan } from '../../lib/resource/reorder'
 import { resourceByName, resourceByPanelType } from '../../resources/registry'
@@ -12,7 +13,7 @@ import type { ObjectDragInfo } from '../workspace/types'
 import { reducedMotion } from '../../components/ui/tree/dragEffects'
 import { FALL_MS } from '../../components/ui/tree/swallow'
 import { beginGlide, playGlide, playReflow, snapshotReflow } from './glide'
-import { holdFaded, releaseFaded } from './held'
+import { holdFaded, holdLanding, releaseFaded, releaseLanding } from './held'
 import { objectOf } from './objectDrag'
 import type { ZoneHandler } from './objectDrop'
 
@@ -182,24 +183,36 @@ export const placeZone: ZoneHandler = {
     const value = target as unknown as PlaceValue
     const object = objectOf(data)
     if (!object) return
-    // Into a new, closed parent it falls into that parent's icon: the row it was dropped on, or (dropped in a Dashboard row) the parent's
-    // row in the sidebar. Otherwise its faded copy slides to where it landed (glide.ts)
+    // Only a drop in the sidebar (its rows have a nodeId) looks like going into the sidebar: into a new, closed parent it falls into that
+    // parent's icon. On the Dashboard, into a folder card, it falls into the card's dashed tile. Otherwise its faded copy slides to where
+    // it landed (glide.ts)
     // Only into a closed parent: into an open one (its children show) it just goes to its place among them, like any other move
-    const iconKey = value.side === 'into' && value.nodeId ? value.nodeId : value.parent ? sidebarIconOf(value.parent) : undefined
+    const inSidebar = value.nodeId !== undefined
+    const iconKey = !inSidebar ? undefined : value.side === 'into' ? value.nodeId : value.parent ? sidebarIconOf(value.parent) : undefined
     const icon = iconKey !== undefined ? dropIconOf(iconKey) : null
     const open = iconKey !== undefined && isOpenRow(iconKey)
     const falls = iconKey !== undefined && float !== null && icon !== null && !open
     if (falls) fallInto(float, iconKey, { lifted: true })
+    const folder = !inSidebar && value.side === 'into' ? value.parent : null
+    const folderType = folder ? resourceByName(folder.resource)?.panelType : undefined
+    const folderKey = folder && folderType ? `${folderType}:${folder.id}` : undefined
+    const tile = folder && folderType ? document.querySelector(`[data-card-kind="${folderType}"][data-card-id="${CSS.escape(String(folder.id))}"] [data-tile-key="drop"]`) : null
+    const sinks = float !== null && tile !== null && folderKey !== undefined && !reducedMotion()
+    if (sinks) {
+      swallow({ source: float, to: tile, lidKey: `into:${folderKey}`, lifted: true })
+      holdLanding(folderKey, object.kind!)
+    }
     const key = `${object.kind}:${object.objectId}`
     const parent = value.parent === undefined ? undefined : value.parent && { type: value.parent.type, id: value.parent.id }
     const send = () =>
       moveItem(value.moved, value.place, parent).catch((error) => console.error(`Could not move the ${value.moved.resource.ui.label.toLowerCase()}`, error))
 
     // The faded copy stays where it was until the dragged one is in the parent (not when the pointer is let go), then the move shows
-    if (falls && !reducedMotion()) {
+    if ((falls && !reducedMotion()) || sinks) {
       holdFaded(key, object.nodeId)
       window.setTimeout(() => {
         releaseFaded(key)
+        if (sinks) releaseLanding(folderKey)
         const reflow = snapshotReflow(key)
         void send()
         if (reflow) playReflow(reflow)

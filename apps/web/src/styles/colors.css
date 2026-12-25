@@ -75,6 +75,49 @@
   color-scheme: dark;
 }
 
+/* The navbar and the sidebar (.ui-chrome): their grays are half the "Take a note…" brown (--brown-paper), half the gray
+   they were. The popouts and everything else inside them follow. Dark only. */
+.dark .ui-chrome {
+  --surface: var(--chrome);
+  --fill: color-mix(in srgb, var(--brown-paper) 50%, #2e2e33);
+  --fill-strong: color-mix(in srgb, var(--brown-paper) 50%, #3f3f46);
+  --line: var(--fill);
+  --line-strong: var(--fill-strong);
+  --divider-line: color-mix(in srgb, var(--brown-paper) 50%, #6b7280);
+  --row-drag: color-mix(in srgb, var(--brown-paper) 50%, #2b2a33);
+  /* the sidebar's objects and the search box (fields.css): their face and border */
+  --input-bg: color-mix(in srgb, var(--brown-paper) 50%, #262626);
+  --input-bg-focus: color-mix(in srgb, var(--brown-paper) 50%, #2b2b2b);
+  --row-border-color: color-mix(in srgb, var(--brown-paper) 50%, #3d3d3d);
+  --sidebar-row-border-color: color-mix(in srgb, var(--brown-paper) 50%, #474747);
+}
+/* (Mixed on <html>, where --surface is still the gray: on .ui-chrome it would refer to itself) */
+:root.dark {
+  --chrome: color-mix(in srgb, var(--brown-paper) 50%, var(--surface));
+  /* --chrome as it looks under the navbar's and sidebar's grain (which lightens it), for what takes their colour without the grain
+     (the article page) */
+  --chrome-seen: color-mix(in srgb, var(--chrome) 93%, #fff);
+}
+
+/* The floating Create's modal (.ui-take-note): the "Take a note…" sheet's colour */
+.dark .ui-take-note {
+  --surface: var(--brown-paper);
+  --fill: color-mix(in srgb, var(--brown-paper) 88%, #fff);
+  --line: var(--fill);
+  --input-bg: var(--brown-paper);
+  --input-bg-focus: var(--brown-paper);
+}
+
+/* A faint line, one of the app's pixels, where they meet the page; none where they meet each other (the navbar's is drawn along the page's
+   top, AppLayout) */
+.dark .ui-chrome-line {
+  height: var(--pixel-unit);
+  background: rgb(255 255 255 / 0.08);
+}
+.dark nav.ui-chrome {
+  border-inline-end: var(--pixel-unit) solid rgb(255 255 255 / 0.08);
+}
+
 /* `dark:` classes follow the same switch (for the rare case a role isn't enough) */
 @custom-variant dark (&:where(.dark, .dark *));
 

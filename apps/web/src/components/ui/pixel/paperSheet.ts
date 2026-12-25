@@ -49,13 +49,15 @@ type Sheet = {
   down: number
   /** how many pixels deep the wear goes at most (default 2) */
   wear?: 1 | 2
+  /** its left edge straight, not worn (it goes on from another sheet) */
+  straightLeft?: boolean
 }
 
 /**
  * The sheet's outline, in pixel steps: square corners, the dog-ear cut off the top right as a staircase, and its edges worn as old paper's:
  * along each edge, runs of the paper's pixels, some a pixel in (now and then two)
  */
-export function paperOutline({ px, fold, seed, across, down, wear = 2 }: Sheet) {
+export function paperOutline({ px, fold, seed, across, down, wear = 2, straightLeft = false }: Sheet) {
   const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
   const depth = () => (next() < 0.06 ? wear * px : next() < 0.3 ? px : 0)
   // n runs along an edge: each run's start and end (fractions of the edge) and how far in it is worn
@@ -70,7 +72,8 @@ export function paperOutline({ px, fold, seed, across, down, wear = 2 }: Sheet) 
   // bottom, right to left
   for (const r of runs(across + 2)) pts.push(`${(1 - r.from) * 100}% calc(100% - ${r.d}px)`, `${(1 - r.to) * 100}% calc(100% - ${r.d}px)`)
   // left, bottom to top
-  for (const r of runs(down)) pts.push(`${r.d}px ${(1 - r.from) * 100}%`, `${r.d}px ${(1 - r.to) * 100}%`)
+  if (straightLeft) pts.push('0 100%', '0 0')
+  else for (const r of runs(down)) pts.push(`${r.d}px ${(1 - r.from) * 100}%`, `${r.d}px ${(1 - r.to) * 100}%`)
   return `polygon(${pts.join(', ')})`
 }
 
@@ -82,11 +85,26 @@ export function dogEar(px: number, fold: number) {
   return `polygon(${pts.join(', ')})`
 }
 
-/** A box with its top right corner cut off as the sheet's dog-ear is: over a sheet, folds that corner further than its own */
-export function cornerCut(px: number, fold: number) {
-  const pts = ['0 0', `calc(100% - ${fold}px) 0`]
-  for (let k = 0; k < fold / px; k++) pts.push(`calc(100% - ${fold - (k + 1) * px}px) ${k * px}px`, `calc(100% - ${fold - (k + 1) * px}px) ${(k + 1) * px}px`)
+// A fold that moves (a note card's, cardFaces.tsx): --fold is how far along each edge the corner is folded, registered (styles/buttons.css) so it animates;
+// `most` is the biggest it gets, whose staircase has the points of every smaller one
+
+/** The sheet without its folded corner */
+export function foldCut(px: number, most: number) {
+  const pts = ['0 0', 'calc(100% - var(--fold)) 0']
+  for (let k = 0; k < most / px; k++) {
+    const x = `calc(100% - max(var(--fold) - ${(k + 1) * px}px, 0px))`
+    pts.push(`${x} min(${k * px}px, var(--fold))`, `${x} min(${(k + 1) * px}px, var(--fold))`)
+  }
   pts.push('100% 100%', '0 100%')
+  return `polygon(${pts.join(', ')})`
+}
+
+/** The folded corner's back (for a --fold × --fold box under the cut) */
+export function foldEar(px: number, most: number) {
+  const at = (k: number) => `min(${k * px}px, var(--fold))`
+  const pts = ['0 0']
+  for (let k = 0; k < most / px; k++) pts.push(`${at(k + 1)} ${at(k)}`, `${at(k + 1)} ${at(k + 1)}`)
+  pts.push('0 var(--fold)')
   return `polygon(${pts.join(', ')})`
 }
 

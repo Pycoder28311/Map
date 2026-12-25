@@ -3,6 +3,10 @@ import { actionsOf } from '../../lib/resource/hooks'
 import { resourcesWith } from '../../resources/registry'
 import type { AnyResource } from '../../resources/types'
 import Button from '../../components/ui/buttons/Button'
+import IconButton from '../../components/ui/buttons/IconButton'
+import { CloseIcon } from '../../components/ui/icons/icons'
+import { PIXEL } from '../../styles/pixelUnit'
+import { FAB_PIXELS } from './fabArt'
 import TitleInput from '../../components/ui/fields/TitleInput'
 import TitleTextFields from '../../components/ui/fields/TitleTextFields'
 import DraftAsk from './DraftAsk'
@@ -26,7 +30,7 @@ type Props = {
   kind?: string
   /** The frame is open (not growing back): a click outside decides only then */
   active: boolean
-  /** The Cancel button (bottom right, where the Create label was) */
+  /** The Cancel button (an ✕ in the corner, its middle where the floating button's + was) */
   onCancel: () => void
   /** It made something: what (the frame shrinks back and says so) */
   onCreated: (made: { id: string; panelType: string; label: string; name: string }) => void
@@ -117,7 +121,7 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
 
       <div className="flex min-h-0 flex-1 flex-col">
         {/* The kinds, as tabs above the form */}
-        <ul aria-label="What to create" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-2">
+        <ul aria-label="What to create" className="ui-tabs-fill flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-2">
           {KINDS.map((k) => {
             const Icon = k.ui.icon
             return (
@@ -167,8 +171,12 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
         </form>
       </div>
 
-      {/* The footer: Create, and in the corner Cancel, where the floating Create label was; after a click outside with only a title, the question */}
-      <div className={`flex shrink-0 items-center justify-end gap-base border-t border-line px-3 ${asking ? 'py-3' : 'h-14'}`}>
+      {/* The footer, as tall as the floating button: Create, and in the corner the ✕ (Cancel) in a square of the button's own size, so
+          its middle is where the + was; after a click outside with only a title, the question */}
+      <div
+        style={asking ? undefined : { height: FAB_PIXELS * PIXEL, paddingInlineEnd: FAB_PIXELS * PIXEL }}
+        className={`relative flex shrink-0 items-center justify-end gap-base px-3 ${asking ? 'border-t border-line py-3' : ''}`}
+      >
         {asking ? (
           <DraftAsk question={`Create this ${resource.ui.label.toLowerCase()}?`} busy={busy} onCancel={onCancel} onCreate={() => void create()} />
         ) : (
@@ -177,9 +185,11 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
             <Button type="submit" form={formId} disabled={!canCreate}>
               {busy ? 'Creating…' : 'Create'}
             </Button>
-            <Button tone="gray" onClick={onCancel} disabled={busy}>
-              Cancel
-            </Button>
+            {/* (the line above the footer is drawn inside it: a border would move the ✕ off the +'s middle) */}
+            <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-line" />
+            <span className="absolute end-0 bottom-0 flex items-center justify-center" style={{ width: FAB_PIXELS * PIXEL, height: FAB_PIXELS * PIXEL }}>
+              <IconButton icon={CloseIcon} label="Cancel" onClick={onCancel} disabled={busy} />
+            </span>
           </>
         )}
       </div>

@@ -1,44 +1,48 @@
 import type { CSSProperties } from 'react'
 import { scaled as s, units } from '../../../styles/pixelUnit'
+import { CARD_H } from './cardStyles'
 
 // An article's Dashboard card drawn as a pixel-art book (BookArt.tsx draws it from the pixels here): a closed tome of brown leather seen from the front (in
 // the map card's colours: its outlines, its paper),
-// its stitched spine along the left with rivets on the hinge, a cover with faint diamonds, grain, scratches, worn edges and a debossed border,
+// its stitched spine along the left with rivets on the hinge, a cover with a little faint grain and a debossed border,
 // brass corners, its picture in a one-pixel outline, its pages and a ribbon bookmark
 // along the bottom. The book fills the card's box, BOOK_W × BOOK_H
 // pixels of the drawing (4:5, taller than wide, as tall as the other cards), in the app's pixel (styles/pixelUnit.ts; `s` turns a length of the first drawing, in 3.75px pixels, into it). The
 // card's content (its picture, title, preview and date) is laid on the cover by cardFaces.tsx, placed on the same grid with `bookAt`.
 
 // ── The colours to change ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+/** The leather: the "Take a note…" sheet's colour (brown_paper, styles/colourStyles.ts) warmed with a brown; every leather colour below is
+ *  lighter or darker from it */
+const LEATHER = 'color-mix(in srgb, var(--brown-paper) 25%, #663618)'
 export const BOOK = {
   /** The hard outline round everything */
   outline: '#0d0806',
   /** The back cover, seen along the left, its ridges and their shade, and its stitches */
-  spine: '#311e16',
-  ridge: '#573627',
-  ridgeShade: '#100905',
-  stitch: '#6e5f4c',
+  spine: `color-mix(in srgb, ${LEATHER} 65%, #000)`,
+  ridge: `color-mix(in srgb, ${LEATHER} 88%, #fff)`,
+  ridgeShade: `color-mix(in srgb, ${LEATHER} 35%, #000)`,
+  stitch: `color-mix(in srgb, ${LEATHER} 45%, #c9bb9a)`,
   /** The front cover: its face, the light line along its top and the shade along its right and bottom */
-  cover: '#482a20',
-  coverLight: '#593529',
-  coverShade: '#382018',
-  /** The faint shapes on the cover: its grain (darker and lighter streaks), small diamonds, scratches and worn specks */
-  grainDark: '#3e241c',
-  grainLight: '#523026',
-  motif: '#502e25',
-  scratch: '#623c2e',
-  wear: '#6b4434',
+  cover: `${LEATHER}`,
+  coverLight: `color-mix(in srgb, ${LEATHER} 88%, #fff)`,
+  coverShade: `color-mix(in srgb, ${LEATHER} 78%, #000)`,
+  /** The faint streaks of grain on the cover */
+  grainDark: `color-mix(in srgb, ${LEATHER} 87%, #000)`,
   /** The debossed border round the cover: its pressed line and the light line beside it */
-  deboss: '#311b13',
-  emboss: '#563428',
+  deboss: `color-mix(in srgb, ${LEATHER} 72%, #000)`,
+  emboss: `color-mix(in srgb, ${LEATHER} 87%, #fff)`,
   /** The hinge, where the cover meets the spine, and its rivets */
-  hinge: '#382018',
+  hinge: `color-mix(in srgb, ${LEATHER} 78%, #000)`,
   rivet: '#8d8b86',
   rivetShade: '#3b3936',
-  /** The metal corners */
-  gold: '#a17b2f',
-  goldDeep: '#5d4413',
-  goldLight: '#c3a767',
+  /** The metal corner at the bottom */
+  brass: '#a17b2f',
+  brassDeep: '#5d4413',
+  brassLight: '#c3a767',
+  /** The one at the top, and the clasp over it: the big Create buttons' gold (create_gold in styles/colourStyles.ts), deeper and lighter */
+  gold: 'var(--create-gold)',
+  goldDeep: 'color-mix(in srgb, var(--create-gold) 55%, #000)',
+  goldLight: 'color-mix(in srgb, var(--create-gold) 65%, #fff)',
   /** The pages' edge: its light line on top, the lines between the pages, and its shaded line below */
   pages: '#b6a585',
   pagesLight: '#c9bb9a',
@@ -58,11 +62,11 @@ export const BOOK = {
 } as const
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Pixels across and down the drawing: 4:5 (as near as whole pixels go), as tall as every other card (240px), so a row lines up */
-export const BOOK_W = units(191.25)
-export const BOOK_H = units(240)
-/** The card's box (191.25 × 240px whatever the pixel is: the drawing fills it) */
-export const BOOK_SIZE = 'h-60 w-[191.25px]'
+/** Pixels across and down the drawing: 4:5 (as near as whole pixels go), as tall as every other card (CARD_H), so a row lines up */
+export const BOOK_W = units(222)
+export const BOOK_H = units(CARD_H)
+/** The card's box (222 × 276px whatever the pixel is: the drawing fills it) */
+export const BOOK_SIZE = 'h-[276px] w-[222px]'
 /** The cover's right edge (its shaded column), where the right-hand parts are placed from */
 const R = BOOK_W - 2
 /** How wide the hinge is, and its rivets */
@@ -94,7 +98,8 @@ const INNER = BOOK_INNER
  *  centred across it, down to the middle of the book */
 export const BOOK_FRAME = { x: INNER.left + 2, y: INNER.top + 2, w: INNER.right - INNER.left - 3, h: Math.round(BOOK_H / 2) - (INNER.top + 2) } as const
 /** The title, under the picture, as wide as it and centred in the border, down to its bottom: three rows of 24px words */
-export const BOOK_TITLE = { x: BOOK_FRAME.x, y: BOOK_FRAME.y + BOOK_FRAME.h + 1, w: BOOK_FRAME.w, h: s(21) } as const
+const TITLE_TOP = BOOK_FRAME.y + BOOK_FRAME.h + 1
+export const BOOK_TITLE = { x: BOOK_FRAME.x, y: TITLE_TOP, w: BOOK_FRAME.w, h: INNER.bottom - TITLE_TOP - 1 } as const
 
 type Rect = [x: number, y: number, w: number, h: number, fill: string]
 
@@ -115,58 +120,25 @@ const corner = (down: boolean): Rect[] => {
   const x = R + 1 - n
   const along = down ? edge - thick + 1 : edge
   const upright = down ? edge - n + 1 : edge
+  const [face, deep, light] = down ? [BOOK.brass, BOOK.brassDeep, BOOK.brassLight] : [BOOK.gold, BOOK.goldDeep, BOOK.goldLight]
   return [
-    [x, along, n, thick, BOOK.gold],
-    [R - thick + 1, upright, thick, n, BOOK.gold],
+    [x, along, n, thick, face],
+    [R - thick + 1, upright, thick, n, face],
     // lit along the outer edge (the top's top row, the bottom's right column)
-    down ? [R, upright, 1, n, BOOK.goldLight] : [x, edge, n, 1, BOOK.goldLight],
+    down ? [R, upright, 1, n, light] : [x, edge, n, 1, light],
     // darker at the inner ends of the L
-    [x, down ? along : along + 1, 1, thick - 1, BOOK.goldDeep],
-    [R - thick + 1, down ? upright : upright + n - 1, thick, 1, BOOK.goldDeep],
+    [x, down ? along : along + 1, 1, thick - 1, deep],
+    [R - thick + 1, down ? upright : upright + n - 1, thick, 1, deep],
   ]
 }
 
-/** The cover's grain, like worn leather: short faint streaks across it, a step off their row now and then */
+/** The cover's grain: a few short, faint streaks, far apart */
 function grain(): Rect[] {
   const next = seeded(7)
   const rects: Rect[] = []
-  for (let y = 2; y < B - 2; y += 2) {
-    for (let x = s(8 + next() * 6); x < R - 2; x += s(5 + next() * 9)) {
-      const length = Math.min(s(2 + next() * 5), R - 1 - x)
-      rects.push([x, y + (next() < 0.3 ? 1 : 0), length, 1, next() < 0.6 ? BOOK.grainDark : BOOK.grainLight])
-    }
+  for (let y = 5; y < B - 4; y += 5) {
+    for (let x = s(8 + next() * 16); x < R - s(6); x += s(20 + next() * 16)) rects.push([x, y, s(3 + next() * 3), 1, BOOK.grainDark])
   }
-  return rects
-}
-
-/** A faint pattern of small diamonds over the cover (each a ring of four pixels), every other row of them shifted half a step */
-function diamonds(): Rect[] {
-  const rects: Rect[] = []
-  for (let row = 0, cy = s(9); cy < B - 4; row++, cy += s(6)) {
-    for (let cx = s(11) + (row % 2) * s(4); cx < R - 2; cx += 2 * s(4)) {
-      rects.push([cx, cy - 1, 1, 1, BOOK.motif], [cx - 1, cy, 1, 1, BOOK.motif], [cx + 1, cy, 1, 1, BOOK.motif], [cx, cy + 1, 1, 1, BOOK.motif])
-    }
-  }
-  return rects
-}
-
-/** A few faint scratches on the cover, diagonal: where each starts, how long, and which way it slopes (1: down, -1: up) */
-const SCRATCHES: [x: number, y: number, length: number, slope: 1 | -1][] = [
-  [s(11), s(38), s(4), 1],
-  [s(24), s(46), s(3), -1],
-  [s(34), s(37), s(4), 1],
-  [R - s(7), s(45), s(3), -1],
-  [s(29), s(42), s(2), 1],
-  [R - s(5), s(14), s(3), 1],
-]
-const scratches = (): Rect[] => SCRATCHES.flatMap(([x, y, length, slope]) => Array.from({ length }, (_, i): Rect => [x + i, y + i * slope, 1, 1, BOOK.scratch]))
-
-/** Worn specks: lighter pixels along the cover's top and right edges, where it rubs */
-function wear(): Rect[] {
-  const next = seeded(23)
-  const rects: Rect[] = []
-  for (let x = s(8); x < R - 1; x += 2 + Math.floor(next() * 5)) rects.push([x, 2, 1 + Math.floor(next() * 2), 1, BOOK.wear])
-  for (let y = s(10); y < INNER.bottom - 2; y += 2 + Math.floor(next() * 5)) rects.push([R - 1, y, 1, 1 + Math.floor(next() * 2), BOOK.wear])
   return rects
 }
 
@@ -222,11 +194,7 @@ export const BOOK_PIXELS: Rect[] = [
   [C, 1, HINGE, B - 1, BOOK.hinge],
   [C + HINGE, 2, 1, B - 3, BOOK.coverLight],
   ...rivets(),
-  // The faint shapes on the cover
-  ...diamonds(),
   ...grain(),
-  ...scratches(),
-  ...wear(),
   ...border(),
   // The brass corners
   ...corner(false),

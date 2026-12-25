@@ -1,7 +1,6 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { NoImageIcon } from '../../../components/ui/icons/icons'
-import ButtonLook from '../../../components/ui/buttons/ButtonLook'
-import { cornerCut, dogEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk } from '../../../components/ui/pixel/paperSheet'
+import { dogEar, foldCut, foldEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk } from '../../../components/ui/pixel/paperSheet'
 import type { AnyResource } from '../../../resources/types'
 import type { Entry } from '../../../lib/resource/reorder'
 import { PIXEL, units } from '../../../styles/pixelUnit'
@@ -10,8 +9,8 @@ import { CARD_SIZE } from './cardStyles'
 import { BOOK, BOOK_FRAME, BOOK_SIZE, BOOK_TITLE, bookAt } from './book'
 import BookArt from './BookArt'
 import PixelRects from './PixelRects'
-import { BOTTOM_PLANK_MIDDLE, FRAME_PIXELS, FRAME_SIZE, MAP_INSET, paperMarks, paperPixels } from './mapFrame'
-import { FOLDER, FOLDER_SIZE, FOLDER_TAB, FOLDER_TRAY, folderPixels } from './folderArt'
+import { FRAME_H, FRAME_PIXELS, FRAME_W, MAP_INSET, paperMarks, paperPixels } from './mapFrame'
+import { FOLDER, FOLDER_H, FOLDER_TAB, FOLDER_TRAY, FOLDER_W, folderPixels } from './folderArt'
 import FolderFace from './FolderFace'
 import MapPreview from './MapPreview'
 import WoodSign from './WoodSign'
@@ -40,11 +39,14 @@ const SHEET_LOOK = {
   ...sheetInk(SHEET),
 } as CSSProperties
 
-/** With a ⋯ (CardMenu), the corner folds down further while the card is pointed at, the ⋯ on its back (always, on a touch screen) */
+/** With a ⋯ (CardMenu), the sheet's corner is a fold that moves (paperSheet.ts foldCut), a pixel at a time: pointed at, it folds down further, under the ⋯ */
 const FOLD_OPEN = NOTE_FOLD * PX
-const FOLDS = { '--cut': cornerCut(PX, FOLD_OPEN) } as CSSProperties
-const CUT = 'group-hover/card:[clip-path:var(--cut)] group-has-[:focus-visible]/card:[clip-path:var(--cut)] group-has-[:popover-open]/card:[clip-path:var(--cut)] [@media(hover:none)]:[clip-path:var(--cut)]'
-const EAR_OPEN = 'hidden group-hover/card:block group-has-[:focus-visible]/card:block group-has-[:popover-open]/card:block [@media(hover:none)]:block'
+const FOLDS = { '--rest': `${FOLD}px`, '--open': `${FOLD_OPEN}px` } as CSSProperties
+const FOLDING =
+  '[--fold:var(--rest)] [transition:--fold_160ms_steps(7)] motion-reduce:transition-none ' +
+  'group-hover/card:[--fold:var(--open)] group-has-[:focus-visible]/card:[--fold:var(--open)] group-has-[:popover-open]/card:[--fold:var(--open)] [@media(hover:none)]:[--fold:var(--open)]'
+const FOLD_CUT = foldCut(PX, FOLD_OPEN)
+const FOLD_EAR = foldEar(PX, FOLD_OPEN)
 
 export type CardItem = Record<string, unknown> & { id: string; createdAt?: string }
 
@@ -57,6 +59,8 @@ type Props = {
   contents?: Entry[]
   /** An item is over a folder's middle: its dashed square shows (where it would go) */
   dropping?: boolean
+  /** What was let go into a folder and is still falling in (its panel type) */
+  landing?: string
   /** A folder: a draft card is being made from it (its dashed tile shows) */
   pending?: boolean
   /** The card's own props: the drag handlers and ref of a real card (none on a draft) */
@@ -73,11 +77,11 @@ type Props = {
  * The look of a Dashboard card, by its resource's `ui.card`: `plain`, a sheet like the take-a-note box's (paperSheet.ts): square, its title and date on top, its preview quoted below
  * behind a thin bar, fading out where it's cut; `image`, a picture on top (a placeholder made from its id: the list has no images), its
  * its title, on the cover of a square pixel-art leather book (book.ts: the picture in a one-pixel outline on it, the title under it, the name on the frame's edge, the pages and a ribbon below); `map`, its preview printed on pixel-art old paper in a thin pixel-art wooden frame filling the card (mapFrame.ts), its title in a narrower box hanging below it, centred on its bottom edge; `folder`,
- * a simple wooden file folder (folderArt.ts), its name on its tab and its first four items as paper tiles in its tray. Only what is inside the box: the real card (ResourceCard) adds drag, menu and zoom, a draft (DraftCard) blurs it.
+ * a simple wooden file folder (folderArt.ts), its name on a wooden plate and its first four items, as small cards (MiniFace), on its body (FolderFace). Only what is inside the box: the real card (ResourceCard) adds drag, menu and zoom, a draft (DraftCard) blurs it.
  * The element of the title carries `data-card-title`, where a draft's title input lands when it is created. What a draft blurs is marked `data-card-body`
  * (the content, never the box with the border), and `data-card-bleed` too when it fills its box to the edge (it is scaled up a little while blurred, so its blurred edge is out of sight).
  */
-export default function CardFace({ resource, item, title, contents, dropping, pending, box, className = '', marks, readOnly }: Props) {
+export default function CardFace({ resource, item, title, contents, dropping, landing, pending, box, className = '', marks, readOnly }: Props) {
   const Icon = resource.ui.icon
   const created = item.createdAt ? new Date(item.createdAt) : null
   const look = resource.ui.card ?? 'plain'
@@ -85,21 +89,21 @@ export default function CardFace({ resource, item, title, contents, dropping, pe
   const subtitle = resource.ui.row.subtitle?.(item) || 'Empty'
 
   if (look === 'map') {
-    const mapBox = { position: 'absolute', inset: `${(MAP_INSET / FRAME_SIZE) * 100}%` } as const
+    const mapBox = { position: 'absolute', inset: `${(MAP_INSET / FRAME_H) * 100}% ${(MAP_INSET / FRAME_W) * 100}%` } as const
     return (
       // The paper and frame in pixel art (mapFrame.ts): a sheet of old paper with a torn edge in a thin wooden frame; the map (smooth) printed on it, its folds, cracks
       // and stains over it; the name hangs on the frame's bottom edge, centred
       <div {...box} className={`group/card relative shrink-0 snap-start ${CARD_SIZE} ${className}`}>
-        <PixelRects rects={paperPixels(String(item.id))} width={FRAME_SIZE} height={FRAME_SIZE} />
+        <PixelRects rects={paperPixels(String(item.id))} width={FRAME_W} height={FRAME_H} />
         <div data-card-body data-card-bleed style={mapBox}>
           {/* Toned toward old sepia, darkened toward its edges: a dark fantasy map, its colours kept */}
           <MapPreview id={String(item.id)} className="size-full [filter:sepia(0.35)_saturate(0.8)_brightness(0.86)_contrast(1.05)]" />
           <div aria-hidden className="pointer-events-none absolute inset-0 shadow-[inset_0_0_18px_4px_rgb(25_12_4/0.6)]" />
         </div>
-        <PixelRects rects={paperMarks(String(item.id))} width={FRAME_SIZE} height={FRAME_SIZE} />
-        <PixelRects rects={FRAME_PIXELS} width={FRAME_SIZE} height={FRAME_SIZE} className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
-        {/* The name on a little wooden plank (WoodSign), centred on the frame's bottom edge (its bottom plank) */}
-        <WoodSign title={title} icon={Icon} className="absolute left-1/2 max-w-[85%] -translate-x-1/2 -translate-y-1/2" style={{ top: `${(BOTTOM_PLANK_MIDDLE / FRAME_SIZE) * 100}%` }} />
+        <PixelRects rects={paperMarks(String(item.id))} width={FRAME_W} height={FRAME_H} />
+        <PixelRects rects={FRAME_PIXELS} width={FRAME_W} height={FRAME_H} className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
+        {/* The name on a little wooden plank (WoodSign), centred on the frame's bottom plank; a second row goes up */}
+        <WoodSign title={title} className="absolute -bottom-[3px] left-1/2 w-max max-w-[72%] -translate-x-1/2" />
         {marks}
       </div>
     )
@@ -143,24 +147,25 @@ export default function CardFace({ resource, item, title, contents, dropping, pe
   }
 
   if (look === 'folder') {
-    const pct = (v: number) => `${(v / FOLDER_SIZE) * 100}%`
+    const pctX = (v: number) => `${(v / FOLDER_W) * 100}%`
+    const pctY = (v: number) => `${(v / FOLDER_H) * 100}%`
     const t = FOLDER_TRAY
     return (
-      // A wooden file folder (folderArt.ts): its name written on its tab, its items as paper tiles in the darker tray of its body
+      // A wooden file folder (folderArt.ts): its name written on its plate, its items' own cards, small, on its body
       <div {...box} className={`group/card relative shrink-0 snap-start ${CARD_SIZE} ${className}`}>
-        <PixelRects rects={folderPixels(String(item.id))} width={FOLDER_SIZE} height={FOLDER_SIZE} className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
+        <PixelRects rects={folderPixels(String(item.id))} width={FOLDER_W} height={FOLDER_H} className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
         <div
           data-card-title-box
           className="absolute flex min-w-0 items-center gap-1.5 px-2"
-          style={{ left: pct(1), top: pct(1), width: pct(FOLDER_TAB.w - 2), height: pct(FOLDER_TAB.h - 2), color: FOLDER.ink }}
+          style={{ left: pctX(1), top: pctY(1), width: pctX(FOLDER_TAB.w - 3), height: pctY(FOLDER_TAB.h - 3), color: FOLDER.ink }}
         >
           <Icon aria-hidden className="size-3.5 shrink-0" />
           <span data-card-title className="min-w-0 truncate font-(family-name:--font-pixel) text-[15px] leading-none font-medium" style={{ textShadow: '0 2.5px 0 #000' }}>
             {title}
           </span>
         </div>
-        <div className="absolute flex flex-col gap-2 p-1.5" style={{ left: pct(t.x + 1), top: pct(t.y + 1), width: pct(t.w - 2), height: pct(t.h - 2) }}>
-          <FolderFace contents={contents ?? []} dropping={dropping} pending={pending} readOnly={readOnly} />
+        <div className="absolute flex flex-col p-[3px]" style={{ left: pctX(t.x + 1), top: pctY(t.y + 1), width: pctX(t.w - 2), height: pctY(t.h - 2) }}>
+          <FolderFace contents={contents ?? []} dropping={dropping} landing={landing} pending={pending} readOnly={readOnly} />
         </div>
         {marks}
       </div>
@@ -171,20 +176,23 @@ export default function CardFace({ resource, item, title, contents, dropping, pe
     <div {...box} className={`group/card relative shrink-0 snap-start text-start ${CARD_SIZE} ${className}`}>
       {/* The border follows the sheet's clipped outline, so it is drawn round it by a wrapper */}
       <div className="size-full" style={{ padding: SHEET_IN, filter: pixelOutline(PX, SHEET.border) }}>
-        <div className={`size-full ${marks ? CUT : ''}`} style={FOLDS}>
+        <div className={`size-full ${marks ? FOLDING : ''}`} style={{ ...FOLDS, clipPath: marks ? FOLD_CUT : undefined }}>
           <div className="relative flex size-full flex-col gap-2 overflow-hidden" style={{ ...SHEET_LOOK, padding: 12 - SHEET_IN }}>
-            {/* the dog-ear's back, the corner folded down onto the sheet */}
-            <div aria-hidden className="pointer-events-none absolute top-0 right-0" style={{ width: FOLD, height: FOLD, backgroundColor: SHEET.fold, clipPath: dogEar(PX, FOLD) }} />
-            {marks && <div aria-hidden className={`pointer-events-none absolute top-0 right-0 ${EAR_OPEN}`} style={{ width: FOLD_OPEN, height: FOLD_OPEN, backgroundColor: SHEET.fold, backgroundImage: 'linear-gradient(rgb(0 0 0 / 0.25) 0 0)', clipPath: dogEar(PX, FOLD_OPEN) }} />}
+            {/* the dog-ear's back, the corner folded down onto the sheet (with a ⋯, it moves) */}
+            {marks ? (
+              <div aria-hidden className="pointer-events-none absolute top-0 right-0 z-1 size-(--fold)" style={{ backgroundColor: SHEET.fold, clipPath: FOLD_EAR }} />
+            ) : (
+              <div aria-hidden className="pointer-events-none absolute top-0 right-0" style={{ width: FOLD, height: FOLD, backgroundColor: SHEET.fold, clipPath: dogEar(PX, FOLD) }} />
+            )}
             <div data-card-body className="flex items-center gap-2 pe-8">
-              <ButtonLook data-card-title-box size="sm" icon={Icon} className="min-w-0">
-                <span data-card-title className="min-w-0 truncate">
+              <div data-card-title-box className="min-h-6 min-w-0 text-[16px] leading-6 font-semibold">
+                <span data-card-title className="block truncate">
                   {title}
                 </span>
-              </ButtonLook>
+              </div>
               {date}
             </div>
-            <p data-card-body className="line-clamp-4 border-s-2 border-line ps-2 text-body text-fg-muted [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">{subtitle}</p>
+            <p data-card-body className="line-clamp-6 border-s-2 border-line ps-2 text-body text-fg-muted [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">{subtitle}</p>
           </div>
         </div>
       </div>

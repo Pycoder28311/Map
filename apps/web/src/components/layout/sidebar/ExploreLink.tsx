@@ -14,7 +14,7 @@ const RAIL_ROW = 'max-w-[calc(2*var(--btn-px)+var(--btn-icon-size)+2*var(--btn-c
 export default function ExploreLink({ compact }: { compact: boolean }) {
   return (
     // The row's look is on its box (it fills while the link inside is the current page: .ui-field-row:has([aria-current=page]))
-    <div className={`${TREE_ROW_LOOK} w-full transition-[max-width] duration-(--sidebar-duration) ${compact ? RAIL_ROW : 'max-w-full'}`}>
+    <div className={`${TREE_ROW_LOOK} ui-row-brown w-full transition-[max-width] duration-(--sidebar-duration) ${compact ? RAIL_ROW : 'max-w-full'}`}>
       <NavLink
         to="/explore"
         title="Explore"

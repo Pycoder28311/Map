@@ -4,7 +4,7 @@ export default function PixelRects({ rects, width, height, className = '' }: { r
   return (
     <svg aria-hidden preserveAspectRatio="none" viewBox={`0 0 ${width} ${height}`} shapeRendering="crispEdges" className={`pointer-events-none absolute inset-0 size-full ${className}`}>
       {rects.map(([x, y, w, h, fill], i) => (
-        <rect key={i} x={x} y={y} width={w} height={h} fill={fill} />
+        <rect key={i} x={x} y={y} width={w} height={h} style={{ fill }} />
       ))}
     </svg>
   )
