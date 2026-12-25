@@ -113,15 +113,15 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
   const goes = `Saved with your ${resource.ui.plural.toLowerCase()}`
 
   return (
-    <div ref={root} id="create-modal" role="dialog" aria-label="Create" onKeyDown={onKeyDown} onPointerDown={() => setAsking(false)} className="flex size-full min-w-0 flex-col">
+    <div ref={root} id="create-modal" role="dialog" aria-label="Create" onKeyDown={onKeyDown} onPointerDown={() => setAsking(false)} className="flex size-full min-w-0 flex-col [--fg-muted:#f1eee6] [--fg-subtle:#d6d2c6] [--fg:#fff] [--input-placeholder:#d6d2c6] [--color-bone-dim:#f1eee6] [--color-fg-subtle:#d6d2c6]">
       {/* Where it goes */}
-      <div className="flex flex-col gap-0.5 border-b border-line px-3 py-2">
+      <div className="mx-4 flex flex-col gap-0.5 border-b border-line pt-4 pb-2">
         <p className="px-1.5 text-small text-fg-subtle">{goes}</p>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col">
         {/* The kinds, as tabs above the form */}
-        <ul aria-label="What to create" className="ui-tabs-fill flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-2">
+        <ul aria-label="What to create" className="ui-tabs-fill mx-4 flex shrink-0 gap-1 overflow-x-auto border-b border-line py-2">
           {KINDS.map((k) => {
             const Icon = k.ui.icon
             return (
@@ -137,7 +137,7 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
         {/* The form of the chosen kind */}
         <form
           id={formId}
-          className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto py-3"
+          className="mx-4 flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto py-3"
           onSubmit={(e) => {
             e.preventDefault()
             void create()
@@ -175,7 +175,7 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
           its middle is where the + was; after a click outside with only a title, the question */}
       <div
         style={asking ? undefined : { height: FAB_PIXELS * PIXEL, paddingInlineEnd: FAB_PIXELS * PIXEL }}
-        className={`relative flex shrink-0 items-center justify-end gap-base px-3 ${asking ? 'border-t border-line py-3' : ''}`}
+        className={`relative flex shrink-0 items-center justify-end gap-base px-4 ${asking ? 'mx-4 border-t border-line py-3' : ''}`}
       >
         {asking ? (
           <DraftAsk question={`Create this ${resource.ui.label.toLowerCase()}?`} busy={busy} onCancel={onCancel} onCreate={() => void create()} />
@@ -186,9 +186,9 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
               {busy ? 'Creating…' : 'Create'}
             </Button>
             {/* (the line above the footer is drawn inside it: a border would move the ✕ off the +'s middle) */}
-            <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-line" />
+            <span aria-hidden className="absolute inset-x-4 top-0 h-px bg-line" />
             <span className="absolute end-0 bottom-0 flex items-center justify-center" style={{ width: FAB_PIXELS * PIXEL, height: FAB_PIXELS * PIXEL }}>
-              <IconButton icon={CloseIcon} label="Cancel" onClick={onCancel} disabled={busy} />
+              <IconButton icon={CloseIcon} label="Cancel" onClick={onCancel} disabled={busy} className="!size-[46px]" />
             </span>
           </>
         )}

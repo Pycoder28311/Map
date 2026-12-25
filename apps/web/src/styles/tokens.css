@@ -111,7 +111,7 @@
    --popout-radius: 16px;
    /* the pixel square element (styles/pixelSquare.css, components/ui/pixel): one pixel of its stepped corners and bevel, and how much white
       and black the bevel's light and dark edges take from the element's own colour (--pixel-face) */
-   --pixel-square: var(--pixel-unit, 3px);
+   --pixel-square: var(--pixel-unit, 2px);
    --pixel-light-mix: 20%;
    --pixel-dark-mix: 28%;
    /* the frame of a workspace pane (Pane, paneStyles.ts): a thick gray border with a very thin light gray line just outside it */

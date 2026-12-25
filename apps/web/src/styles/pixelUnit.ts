@@ -5,11 +5,12 @@
 
 // ── The number to change ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** One drawn pixel (px). Tried: 2 to 4. 240 (a card's side) divided by it is best a whole number: 2, 2.5, 3, 3.75, 4 */
-export const PIXEL = 3
+export const PIXEL = 2
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** How many whole drawn pixels come nearest to a size on screen (px), at least one */
 export const units = (px: number) => Math.max(1, Math.round(px / PIXEL))
 
-/** A length of the cards' drawings, which were first drawn in pixels of 3.75px, in today's pixels: the same size on screen */
-export const scaled = (drawn: number) => units(drawn * 3.75)
+/** A length of the cards' drawings, which were first drawn in pixels of 3.75px and then of 3px, in today's pixels: as big on screen as it
+ *  was in those of 3px */
+export const scaled = (drawn: number) => Math.round((Math.max(1, Math.round(drawn * 1.25)) * 3) / PIXEL)

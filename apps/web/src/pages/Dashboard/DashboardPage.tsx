@@ -1,6 +1,3 @@
-import { SignOutIcon } from '../../components/ui/icons/icons'
-import { useNavigate } from 'react-router-dom'
-import Button from '../../components/ui/buttons/Button'
 import BigCreateButton, { BIG_BUTTON_W } from '../../features/dashboard/BigCreateButton'
 import NightBackdrop from '../../features/dashboard/NightBackdrop'
 import { STONE_PIXEL } from '../../features/dashboard/stoneButton'
@@ -9,7 +6,6 @@ import SkyHeader from '../../features/dashboard/SkyHeader'
 import TexturePicker from '../../features/dashboard/TexturePicker'
 import TypedTitle from '../../features/dashboard/TypedTitle'
 import QuickCreate from '../../features/notes/QuickCreate'
-import { authClient } from '../../lib/auth-client'
 
 /** The two big Create buttons side by side (px): their width each and the gap between them (gap-3). The note input is a little wider */
 const TWO_BUTTONS = 2 * BIG_BUTTON_W * STONE_PIXEL + 12
@@ -27,14 +23,6 @@ const BUTTON_SHADOW = 3 * STONE_PIXEL
  * Recent / Notes / Maps columns are hidden: DashboardColumns), and under that a row of cards per project (its items) and an Orphans row
  */
 export default function DashboardPage() {
-    const navigate = useNavigate()
-    const { data: session } = authClient.useSession()
-
-    const signOut = async () => {
-        await authClient.signOut()
-        navigate('/auth/sign-in', { replace: true })
-    }
-
     return (
         <div className="relative min-h-full">
             {/* The pixel-art dusk behind it all (dark theme), under a dark overlay */}
@@ -69,14 +57,6 @@ export default function DashboardPage() {
                 <TexturePicker className="absolute top-2 right-4" />
                 <DashboardSections />
 
-                <footer className="flex items-center justify-between gap-4 border-t border-line pt-4">
-                    <p className="text-body text-fg-muted">
-                        Signed in as {session?.user.name} ({session?.user.email})
-                    </p>
-                    <Button tone="gray" icon={SignOutIcon} onClick={signOut}>
-                        Sign out
-                    </Button>
-                </footer>
             </div>
         </div>
     )

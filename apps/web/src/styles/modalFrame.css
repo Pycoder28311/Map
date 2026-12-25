@@ -8,17 +8,17 @@
 .ui-modal-frame {
   /* the pixel: the app's (styles/pixelUnit.ts) */
   --mf-px: var(--pixel-unit);
-  /* how far the band reaches outside the dialog (what is left of its 3 pixels lies over the dialog's edge), where its middle is, and
+  /* how far the band reaches outside the dialog (what is left of its 8px lies over the dialog's edge), where its middle is, and
      its corner slice */
   --mf-t: 6px;
-  --mf-middle: calc(var(--mf-px) * 1.5 - var(--mf-t));
-  --mf-s: calc(var(--mf-px) * var(--modal-frame-slice));
+  --mf-middle: calc(4px - var(--mf-t));
+  --mf-s: calc(1px * var(--modal-frame-slice));
   /* the title's distance from the corner */
   --mf-n: 9px;
   /* the band's outline and its light metal (the title's and the close button's line take them too) */
   --mf-outline: #050203;
   --mf-gold: #e6dfd8;
-  --mf-diamond: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'><path fill='%23050203' d='M3 0h1v1h-1z'/><path fill='%23050203' d='M2 1h1v1h-1z'/><path fill='%23e6dfd8' d='M3 1h1v1h-1z'/><path fill='%23050203' d='M4 1h1v1h-1z'/><path fill='%23050203' d='M1 2h1v1h-1z'/><path fill='%23e6dfd8' d='M2 2h1v1h-1z'/><path fill='%23e6c55a' d='M3 2h1v1h-1z'/><path fill='%238a7d75' d='M4 2h1v1h-1z'/><path fill='%23050203' d='M5 2h1v1h-1z'/><path fill='%23050203' d='M0 3h1v1h-1z'/><path fill='%23e6dfd8' d='M1 3h1v1h-1z'/><path fill='%23e6c55a' d='M2 3h1v1h-1z'/><path fill='%23f5e3a0' d='M3 3h1v1h-1z'/><path fill='%23946f1c' d='M4 3h1v1h-1z'/><path fill='%238a7d75' d='M5 3h1v1h-1z'/><path fill='%23050203' d='M6 3h1v1h-1z'/><path fill='%23050203' d='M1 4h1v1h-1z'/><path fill='%238a7d75' d='M2 4h1v1h-1z'/><path fill='%23946f1c' d='M3 4h1v1h-1z'/><path fill='%238a7d75' d='M4 4h1v1h-1z'/><path fill='%23050203' d='M5 4h1v1h-1z'/><path fill='%23050203' d='M2 5h1v1h-1z'/><path fill='%238a7d75' d='M3 5h1v1h-1z'/><path fill='%23050203' d='M4 5h1v1h-1z'/><path fill='%23050203' d='M3 6h1v1h-1z'/></svg>");
+  --mf-diamond: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11' shape-rendering='crispEdges'><path fill='%23050203' d='M5 0h1v1h-1z'/><path fill='%23050203' d='M4 1h1v1h-1z'/><path fill='%23e6dfd8' d='M5 1h1v1h-1z'/><path fill='%23050203' d='M6 1h1v1h-1z'/><path fill='%23050203' d='M3 2h1v1h-1z'/><path fill='%23e6dfd8' d='M4 2h1v1h-1z'/><path fill='%23e6dfd8' d='M5 2h1v1h-1z'/><path fill='%23e6dfd8' d='M6 2h1v1h-1z'/><path fill='%23050203' d='M7 2h1v1h-1z'/><path fill='%23050203' d='M2 3h1v1h-1z'/><path fill='%23e6dfd8' d='M3 3h1v1h-1z'/><path fill='%23e6dfd8' d='M4 3h1v1h-1z'/><path fill='%23e6c55a' d='M5 3h1v1h-1z'/><path fill='%23e6dfd8' d='M6 3h1v1h-1z'/><path fill='%23e6dfd8' d='M7 3h1v1h-1z'/><path fill='%23050203' d='M8 3h1v1h-1z'/><path fill='%23050203' d='M1 4h1v1h-1z'/><path fill='%23e6dfd8' d='M2 4h1v1h-1z'/><path fill='%23e6dfd8' d='M3 4h1v1h-1z'/><path fill='%23e6c55a' d='M4 4h1v1h-1z'/><path fill='%23f5e3a0' d='M5 4h1v1h-1z'/><path fill='%23e6c55a' d='M6 4h1v1h-1z'/><path fill='%238a7d75' d='M7 4h1v1h-1z'/><path fill='%238a7d75' d='M8 4h1v1h-1z'/><path fill='%23050203' d='M9 4h1v1h-1z'/><path fill='%23050203' d='M0 5h1v1h-1z'/><path fill='%23e6dfd8' d='M1 5h1v1h-1z'/><path fill='%23e6dfd8' d='M2 5h1v1h-1z'/><path fill='%23e6c55a' d='M3 5h1v1h-1z'/><path fill='%23f5e3a0' d='M4 5h1v1h-1z'/><path fill='%23f5e3a0' d='M5 5h1v1h-1z'/><path fill='%23946f1c' d='M6 5h1v1h-1z'/><path fill='%23946f1c' d='M7 5h1v1h-1z'/><path fill='%238a7d75' d='M8 5h1v1h-1z'/><path fill='%238a7d75' d='M9 5h1v1h-1z'/><path fill='%23050203' d='M10 5h1v1h-1z'/><path fill='%23050203' d='M1 6h1v1h-1z'/><path fill='%23e6dfd8' d='M2 6h1v1h-1z'/><path fill='%23e6dfd8' d='M3 6h1v1h-1z'/><path fill='%23e6c55a' d='M4 6h1v1h-1z'/><path fill='%23946f1c' d='M5 6h1v1h-1z'/><path fill='%23946f1c' d='M6 6h1v1h-1z'/><path fill='%238a7d75' d='M7 6h1v1h-1z'/><path fill='%238a7d75' d='M8 6h1v1h-1z'/><path fill='%23050203' d='M9 6h1v1h-1z'/><path fill='%23050203' d='M2 7h1v1h-1z'/><path fill='%23e6dfd8' d='M3 7h1v1h-1z'/><path fill='%238a7d75' d='M4 7h1v1h-1z'/><path fill='%23946f1c' d='M5 7h1v1h-1z'/><path fill='%238a7d75' d='M6 7h1v1h-1z'/><path fill='%238a7d75' d='M7 7h1v1h-1z'/><path fill='%23050203' d='M8 7h1v1h-1z'/><path fill='%23050203' d='M3 8h1v1h-1z'/><path fill='%238a7d75' d='M4 8h1v1h-1z'/><path fill='%238a7d75' d='M5 8h1v1h-1z'/><path fill='%238a7d75' d='M6 8h1v1h-1z'/><path fill='%23050203' d='M7 8h1v1h-1z'/><path fill='%23050203' d='M4 9h1v1h-1z'/><path fill='%238a7d75' d='M5 9h1v1h-1z'/><path fill='%23050203' d='M6 9h1v1h-1z'/><path fill='%23050203' d='M5 10h1v1h-1z'/></svg>");
 }
 
 /* a faint inner line, 8px in from the dialog's edge (its own background, under its content): one pixel, the band's
@@ -53,12 +53,12 @@
   image-rendering: pixelated;
 }
 
-/* a diamond (7 x 7 pixels) on the middle of each side, its middle on the band's */
+/* a diamond (11 x 11 pixels) on the middle of each side, its middle on the band's */
 .ui-modal-frame::after {
-  inset: 0 calc(var(--mf-middle) - var(--mf-px) * 3.5);
+  inset: 0 calc(var(--mf-middle) - var(--mf-px) * 5.5);
   background:
-    var(--mf-diamond) left center / calc(var(--mf-px) * 7) calc(var(--mf-px) * 7) no-repeat,
-    var(--mf-diamond) right center / calc(var(--mf-px) * 7) calc(var(--mf-px) * 7) no-repeat;
+    var(--mf-diamond) left center / calc(var(--mf-px) * 11) calc(var(--mf-px) * 11) no-repeat,
+    var(--mf-diamond) right center / calc(var(--mf-px) * 11) calc(var(--mf-px) * 11) no-repeat;
   image-rendering: pixelated;
 }
 
@@ -91,4 +91,9 @@
   line-height: 1.25;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+/* without its diamonds (the floating Create's modal) */
+.ui-modal-frame.ui-modal-frame-plain::after {
+  display: none;
 }

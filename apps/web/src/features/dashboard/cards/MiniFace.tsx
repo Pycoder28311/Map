@@ -23,44 +23,56 @@ type Rect = [x: number, y: number, w: number, h: number, fill: string]
 const N = MINI_H / PIXEL
 const BW = MINI_BOOK_W / PIXEL
 
-/** A book: outline, spine, cover, its two metal corners, the pages' edge and the ribbon */
+/** A book: outline, spine, cover, its two metal corners, the pages' edge and the forked ribbon */
 const BOOK_MINI: Rect[] = [
-  [1, 0, BW - 1, N, BOOK.outline],
-  [0, 1, 1, N - 2, BOOK.outline],
-  [1, 1, 1, N - 2, BOOK.spine],
-  [2, 1, BW - 3, N - 2, BOOK.cover],
-  [2, 1, BW - 3, 1, BOOK.coverLight],
-  [2, 1, 2, N - 2, BOOK.hinge],
-  [BW - 5, 1, 4, 1, BOOK.gold],
-  [BW - 2, 1, 1, 4, BOOK.gold],
-  [BW - 5, N - 6, 4, 1, BOOK.brass],
-  [BW - 2, N - 9, 1, 4, BOOK.brass],
-  [2, N - 5, BW - 4, 2, BOOK.pages],
-  [2, N - 3, BW - 4, 1, BOOK.pagesShade],
-  [7, N - 5, 3, 4, BOOK.ribbonLight],
+  [2, 0, BW - 2, N, BOOK.outline],
+  [1, 1, 1, N - 2, BOOK.outline],
+  [0, 2, 1, N - 4, BOOK.outline],
+  [1, 2, 2, N - 4, BOOK.spine],
+  [3, 1, BW - 4, N - 2, BOOK.cover],
+  [3, 1, BW - 4, 1, BOOK.coverLight],
+  [3, 1, 3, N - 2, BOOK.hinge],
+  [BW - 7, 1, 6, 2, BOOK.gold],
+  [BW - 3, 1, 2, 6, BOOK.gold],
+  [BW - 7, 1, 6, 1, BOOK.goldLight],
+  [BW - 7, N - 9, 6, 2, BOOK.brass],
+  [BW - 3, N - 13, 2, 6, BOOK.brass],
+  [BW - 2, N - 13, 1, 6, BOOK.brassLight],
+  [3, N - 7, BW - 6, 3, BOOK.pages],
+  [3, N - 7, BW - 6, 1, BOOK.pagesLight],
+  [3, N - 4, BW - 6, 1, BOOK.pagesShade],
+  [10, N - 7, 5, 5, BOOK.ribbonLight],
+  [10, N - 2, 2, 1, BOOK.ribbonTip],
+  [13, N - 2, 2, 1, BOOK.ribbonTip],
 ]
 
-/** A map: the backing and paper, and the frame's four planks round them, their ends sticking out a pixel */
+/** A map: the backing and paper, and the frame's four planks round them, their ends sticking out, a nail at each crossing */
 const MAP_MINI: Rect[] = (() => {
   const plank = (x: number, y: number, w: number, h: number): Rect[] => [
     [x, y, w, h, FRAME.outline],
     [x + 1, y + 1, w - 2, h - 2, FRAME.wood],
+    w > h ? [x + 1, y + h - 2, w - 2, 1, FRAME.grainDark] : [x + w - 2, y + 1, 1, h - 2, FRAME.grainDark],
+  ]
+  const nail = (x: number, y: number): Rect[] => [
+    [x, y, 2, 2, FRAME.nail],
+    [x, y, 1, 1, FRAME.nailLight],
   ]
   return [
-    [4, 4, N - 8, N - 8, FRAME.paper],
-    ...plank(1, 0, 4, N),
-    ...plank(N - 5, 0, 4, N),
-    ...plank(0, 1, N, 4),
-    ...plank(0, N - 5, N, 4),
+    [6, 6, N - 12, N - 12, FRAME.paper],
+    ...plank(2, 0, 6, N),
+    ...plank(N - 8, 0, 6, N),
+    ...plank(0, 2, N, 6),
+    ...plank(0, N - 8, N, 6),
+    ...[4, N - 6].flatMap((x) => [4, N - 6].flatMap((y) => nail(x, y))),
   ]
 })()
 
-/** A folder: its name's plate, and the dark floor a pixel under it */
-const PLATE_H = 8
-const FOLDER_MINI: Rect[] = [...woodPlate(N, PLATE_H), [0, PLATE_H + 1, N, N - PLATE_H - 1, FOLDER.tray]]
+/** A folder: its name's plate, and the dark floor two pixels under it */
+const PLATE_H = 12
+const FOLDER_MINI: Rect[] = [...woodPlate(N, PLATE_H), [0, PLATE_H + 2, N, N - PLATE_H - 2, FOLDER.tray]]
 
 const SHEET = noteSheet()
-const FOLD = 4 * PIXEL
+const FOLD = 6 * PIXEL
 const SHEET_CLIP = paperOutline({ px: PIXEL, fold: FOLD, seed: 11, across: 9, down: 9, wear: 1 })
 
 /** Words on a mini card: the pixel font, small */

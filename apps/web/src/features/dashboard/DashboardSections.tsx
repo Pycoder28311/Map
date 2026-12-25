@@ -133,7 +133,7 @@ export default function DashboardSections() {
   const openedFolder = folder && kids.lists.find((l) => l.resource === folder.resource)?.items.find((i) => String(i.id) === folder.id)
 
   return (
-    <div ref={rootRef} data-flip-root="sections" className="flex flex-col gap-xxl">
+    <div ref={rootRef} data-flip-root="sections" className="flex flex-col gap-xl">
       {rows.map((row) => {
         // What can be added here: in a project, what can have a project as its parent; in the Orphans, anything but notes
         const kinds = CHILDREN.filter((r) => (row.root ? r.parents?.some((p) => p.resource === row.root.resource.name) : inOrphans(r))).map((r) => ({
@@ -245,7 +245,7 @@ export default function DashboardSections() {
       })}
       {/* Below the last project: a new project (it is a root, so it comes in no row's parent) */}
       {projectResource && (
-        <Button tone="gray" icon={AddIcon} onClick={() => setCreating({ resource: projectResource })} className="self-start">
+        <Button tone="gray" iconRight={AddIcon} onClick={() => setCreating({ resource: projectResource })} className="ui-font-smooth self-center">
           Create project
         </Button>
       )}
@@ -304,7 +304,7 @@ function RowSection({ id, title, place, children }: { id: string; title: string;
       ref={setNodeRef}
       data-dash-block={id}
       aria-label={title}
-      className={`relative flex flex-col gap-lg rounded-(--btn-radius) outline-2 outline-offset-4 transition-[opacity,outline-color] ${over ? 'bg-drop/10 outline-drop/55' : 'outline-transparent'}`}
+      className={`relative flex flex-col rounded-(--btn-radius) outline-2 outline-offset-4 transition-[opacity,outline-color] ${over ? 'bg-drop/10 outline-drop/55' : 'outline-transparent'}`}
     >
       {children}
     </section>

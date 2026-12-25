@@ -210,7 +210,7 @@ try {
   console.log(['', '| Screen (full load) | Requests | Which |', '|---|---|---|', ...opens].join('\n'))
 
   // ── sign out ──
-  await owner.goto(`${BASE}/dashboard`)
+  await owner.goto(`${BASE}/profile`)
   await owner.getByRole('button', { name: 'Sign out' }).click()
   await owner.waitForURL((url) => url.pathname.startsWith('/auth/sign-in') || url.pathname === '/')
   check((await status(owner, '/api/projects')) === 401, 'signed out: the API answers 401')

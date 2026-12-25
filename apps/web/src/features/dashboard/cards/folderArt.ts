@@ -21,8 +21,8 @@ export const FOLDER_W = units(CARD_W)
 export const FOLDER_H = units(CARD_H)
 /** The name's plate, at the top left: this many pixels wide, as tall as the ⋯'s */
 export const FOLDER_TAB = { w: scaled(36), h: PLATE } as const
-/** The body's first row: a pixel under the plates */
-export const BODY_TOP = FOLDER_TAB.h + 1
+/** The body's first row: two pixels under the plates */
+export const BODY_TOP = FOLDER_TAB.h + 2
 /** The body: where the items go */
 export const FOLDER_TRAY = { x: 0, y: BODY_TOP, w: FOLDER_W, h: FOLDER_H - BODY_TOP } as const
 
@@ -30,13 +30,13 @@ type Rect = [x: number, y: number, w: number, h: number, fill: string]
 const LAST_X = FOLDER_W - 1
 const LAST_Y = FOLDER_H - 1
 
-/** The folder's pixels: the name's plate and the body, its corners cut by a pixel; each folder has its own grain (its id is the seed) */
+/** The folder's pixels: the name's plate and the body, its corners cut in two steps; each folder has its own grain (its id is the seed) */
 export function folderPixels(seed: string): Rect[] {
   const next = seededRandom(`${seed}:folder`)
   const rects: Rect[] = [...woodPlate(FOLDER_TAB.w, FOLDER_TAB.h)]
   // the floor, in streaks of grain along each row
   for (let y = BODY_TOP; y < FOLDER_H; y++) {
-    const corner = y === BODY_TOP || y === LAST_Y ? 1 : 0
+    const corner = y === BODY_TOP || y === LAST_Y ? 2 : y === BODY_TOP + 1 || y === LAST_Y - 1 ? 1 : 0
     const end = LAST_X - corner + 1
     for (let x = corner; x < end; ) {
       const colour = next() < 0.16 ? FOLDER.trayGrain : FOLDER.tray

@@ -129,7 +129,7 @@ export default function Sidebar() {
                             </div>
                         </div>
                         {/* Explore, then the Trash, at the bottom (docs/plans/41) */}
-                        <div className="flex shrink-0 flex-col gap-(--divider-gap) pt-(--divider-gap)">
+                        <div className="mt-(--divider-gap) flex shrink-0 flex-col gap-(--divider-gap) border-t border-line pt-(--divider-gap)">
                             <ExploreLink compact={!open} />
                             <TrashBin compact={!open} />
                         </div>

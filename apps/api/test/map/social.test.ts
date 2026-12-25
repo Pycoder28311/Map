@@ -68,6 +68,19 @@ describe('rights', () => {
     expect((await bob.fetch(`/api/maps/${map.id}`)).status).toBe(404)
   })
 
+  it("editor counts: the caller's own articles that have editors (readers not counted), nobody else's", async () => {
+    const ann = await person('Ann')
+    const bob = await person('Bob')
+    const cat = await person('Cat')
+    const article = await make(ann, 'articles', { title: 'a', autolinkers: [] })
+    await make(ann, 'articles', { title: 'alone', autolinkers: [] })
+    await give(ann, 'articles', article.id, bob, 'editor')
+    await give(ann, 'articles', article.id, cat, 'reader')
+    const counts = async (p: Person) => (await json<{ items: unknown[] }>(await p.fetch('/api/object-rights/editor-counts'))).items
+    expect(await counts(ann)).toEqual([{ id: article.id, editors: 1 }])
+    expect(await counts(bob)).toEqual([])
+  })
+
   it("nobody is added directly; a layout, or someone else's row, cannot be changed", async () => {
     const ann = await person()
     const eve = await person()

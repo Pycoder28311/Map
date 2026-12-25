@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { PIXEL } from '../../styles/pixelUnit'
 import { DRAWN_PIXEL, FINER, SKY_RATIO } from './nightBackdrop'
+import { finerGrid } from './finer'
 import { DESK_PALETTE, DESK_SPRITES, type DeskSpriteName } from './deskProps'
 
 /** Half the width of what each prop sits beside (rem): the note input and the Create buttons, or the rows of cards under them. A prop
@@ -40,28 +41,10 @@ const PROPS = {
 
 export type DeskPropsSet = keyof typeof PROPS
 
-/** A sprite with twice the pixels each way, its slanted edges smoothed as pixel art's are (Scale2x: a corner takes its neighbours' colour where they agree) */
-function doubled(rows: readonly string[]): string[] {
-  const at = (x: number, y: number) => rows[Math.min(rows.length - 1, Math.max(0, y))][Math.min(rows[0].length - 1, Math.max(0, x))]
-  return rows.flatMap((row, y) => {
-    let [upper, lower] = ['', '']
-    for (let x = 0; x < row.length; x++) {
-      const [up, left, right, down, own] = [at(x, y - 1), at(x - 1, y), at(x + 1, y), at(x, y + 1), row[x]]
-      const mixed = up !== down && left !== right
-      upper += (mixed && left === up ? left : own) + (mixed && up === right ? right : own)
-      lower += (mixed && left === down ? left : own) + (mixed && down === right ? right : own)
-    }
-    return [upper, lower]
-  })
-}
-
 /** A sprite, drawn in pixels of DRAWN_PIXEL px, in the app's: as big on screen */
 function finer(rows: readonly string[]): readonly string[] {
   if (FINER === 1) return rows
-  const big = doubled(doubled(rows))
-  const [w, h] = [Math.round(rows[0].length * FINER), Math.round(rows.length * FINER)]
-  const from = (n: number, to: number, of: number) => Math.floor(((n + 0.5) * of) / to)
-  return Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => big[from(y, h, big.length)][from(x, w, big[0].length)]).join(''))
+  return finerGrid(rows.map((row) => [...row]), FINER).map((row) => row.join(''))
 }
 
 /** One prop as an SVG, its pixels crisp, with a hard pixel shadow on the table down and to its right */

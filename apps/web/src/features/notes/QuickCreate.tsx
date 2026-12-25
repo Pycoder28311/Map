@@ -56,10 +56,10 @@ const TOOL_INK = '[&_button]:[--btn-bracket-color:var(--fg-subtle)] [&_button]:[
 /** tall: small format buttons close together, with no background: hovered, one pops up */
 const TOOL_SIZE = '[&_[role=toolbar]]:gap-0 [&_button]:aspect-auto [&_button]:h-7 [&_button]:px-1.5 [&_button]:py-0 [&_button]:!bg-transparent [&_button]:!shadow-none [&_button]:transition-[translate,scale,color] [&_button:hover]:-translate-y-0.5 [&_button:hover]:scale-110 [&_button>svg]:size-3.5 [&_select]:h-7'
 
-/** tall: Create is its word alone in the buttons' pixel font, in the sheet's ink: hovered, it only rises a little */
+/** tall: Create is its word alone in the body's font, in the sheet's ink: hovered, it only rises a little */
 const CREATE_LOOK =
-  '[--btn-font:var(--font-pixel)] [--btn-font-size:20px] [--btn-line-height:20px] [--btn-font-weight:700] [--btn-letter-spacing:0.5px] [--btn-underline-thickness:0px] [--btn-hover-text:var(--fg)] [--btn-text:var(--fg-muted)] ' +
-  '[-webkit-font-smoothing:none] !transition-[translate,color] enabled:hover:-translate-y-0.5'
+  '[--btn-font:var(--font-body)] [--btn-font-size:16px] [--btn-line-height:20px] [--btn-font-weight:600] [--btn-letter-spacing:normal] [--btn-underline-thickness:0px] [--btn-hover-text:var(--fg)] [--btn-text:var(--fg-muted)] ' +
+  '!transition-[translate,color] enabled:hover:-translate-y-0.5'
 
 /** `tall`: notes only (no Note / Article choice), its text area three lines tall, folded or not, and its bottom bar (format
  *  buttons, Create) always shown as a second row; a sheet of parchment with square corners, the top right one folded over, as on the Dashboard over its big buttons; else one line, and the bar only while open */

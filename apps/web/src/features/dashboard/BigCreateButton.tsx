@@ -1,13 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
 import { openCreate } from '../create/openCreate'
+import { PIXEL } from '../../styles/pixelUnit'
 import PixelRects from './cards/PixelRects'
 import { ARTICLE_PAPER, articleFrames, MAP_PAPER, mapFrames, SPRITE_H, SPRITE_W } from './createSprites'
+import { finerRects } from './finer'
 import { mapFacePixels, seaWidth, mapPencilFrames } from './mapFace'
 import { STONE_BELOW_FACE, STONE_GOLD, STONE_PIXEL, STONE_PRESS, stonePixels, type StonePalette } from './stoneButton'
 
 /** The buttons' size in pixels of the drawing (STONE_PIXEL px each): 16:7, 288 × 126px */
 export const BIG_BUTTON_W = 96
 export const BIG_BUTTON_H = 42
+
+/** The drawings are made in STONE_PIXEL's grid and shown in the app's finer pixel (finer.ts): as many of them each way */
+const FINER = STONE_PIXEL / PIXEL
+type Rects = Parameters<typeof finerRects>[0]
+/** A drawing of the button's (or of its animation's) grid in the app's pixel */
+function Art({ rects, width = BIG_BUTTON_W, height = BIG_BUTTON_H, className }: { rects: Rects; width?: number; height?: number; className?: string }) {
+  const fine = useMemo(() => finerRects(rects, width, height, FINER), [rects, width, height])
+  return <PixelRects rects={fine} width={width * FINER} height={height * FINER} className={className} />
+}
 
 /** How thick the face's light rim is along its top and left (pixels of the drawing): the drawings keep clear of it */
 const RIM = 3
@@ -112,27 +123,27 @@ export default function BigCreateButton({ lines, art, kind, palette = STONE_GOLD
       className="group/stone relative block min-w-0 flex-1 cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-highlight"
       style={{ maxWidth: width * STONE_PIXEL, aspectRatio: `${width} / ${height}` }}
     >
-      <PixelRects rects={base} width={width} height={height} />
+      <Art rects={base} />
       {/* The face and all on it: they sink together while pressed */}
       <span
         className="absolute inset-0 transition-[translate,filter] duration-75 group-hover/stone:brightness-105 group-active/stone:translate-y-(--stone-press) motion-reduce:transition-none"
         style={{ ['--stone-press' as string]: pctY(STONE_PRESS) }}
       >
-        <PixelRects rects={face} width={width} height={height} />
+        <Art rects={face} />
         {map ? (
           // The map button: its face a map, the sea (and an island in it) on its left, golden land on its right
           <>
-            <PixelRects rects={map} width={width} height={height} />
-            {pencilFrame !== null && <PixelRects rects={pencilFrames[pencilFrame]} width={width} height={height} className="overflow-visible" />}
+            <Art rects={map} />
+            {pencilFrame !== null && <Art rects={pencilFrames[pencilFrame]} className="overflow-visible" />}
           </>
         ) : (
           // What it makes, drawing itself (the quill may reach past its box: not clipped)
           <span aria-hidden className="absolute" style={{ left: pctX(spriteX), top: pctY(spriteY), width: pctX(SPRITE_W), height: pctY(SPRITE_H) }}>
-            <PixelRects rects={frames[step]} width={SPRITE_W} height={SPRITE_H} className="overflow-visible" />
+            <Art rects={frames[step]} width={SPRITE_W} height={SPRITE_H} className="overflow-visible" />
           </span>
         )}
         {/* The engraved line round the map's sea */}
-        <PixelRects rects={frame} width={width} height={height} />
+        <Art rects={frame} />
         {/* On hover, a glint of light sweeps once across the face */}
         <span aria-hidden className="absolute overflow-hidden motion-reduce:hidden" style={{ left: pctX(3), top: pctY(3), width: pctX(width - 9), height: pctY(faceRows - 4) }}>
           <span

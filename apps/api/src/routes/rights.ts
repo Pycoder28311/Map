@@ -6,15 +6,16 @@
 //   PATCH  /api/object-rights/:id { role }           the creator changes someone's role
 //   DELETE /api/object-rights/:id                    the creator takes a right away, or the collaborator leaves
 //   POST   /api/object-rights/apply                  the privacy panel's Apply: the visibility and the people taken out, in one batch
+//   GET    /api/object-rights/editor-counts          how many editors each of the caller's own articles has (the Dashboard's cards)
 //
 // Anyone else gets 404, the same as for a row that does not exist.
 import { ROLES, rowId, type Role, type ShareableName, type Visibility } from '@map/shared'
 import { rightsApply, rightsFilter, type Collaborator, type Right, type Sharing } from '@map/shared'
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, count, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { z } from 'zod'
-import { objectRight, user } from '../db/schema'
+import { articles, objectRight, user } from '../db/schema'
 import type { AnyResource, CrudCtx } from '../lib/crud/define'
 import { notFound } from '../lib/errors'
 import { validate } from '../lib/validate'
@@ -119,8 +120,22 @@ async function applyRights(ctx: CrudCtx, input: z.infer<typeof rightsApply>): Pr
   return { visibility, rights: await rightsOf(ctx, name, id) }
 }
 
+/**
+ * How many people besides the caller may edit each of the caller's own articles (not the trashed ones): only the articles that have
+ * some. One read, from the owner's articles to their rights
+ */
+async function editorCounts(ctx: CrudCtx): Promise<{ id: string; editors: number }[]> {
+  return ctx.db
+    .select({ id: articles.id, editors: count() })
+    .from(articles)
+    .innerJoin(objectRight, and(eq(objectRight.resource, 'articles'), eq(objectRight.rowId, articles.id), eq(objectRight.role, 'editor')))
+    .where(and(eq(articles.userId, ctx.user!.id), eq(articles.archived, false)))
+    .groupBy(articles.id)
+}
+
 export const rightsRoutes = new Hono<AuthedEnv>()
   .use(requireAuth)
+  .get('/editor-counts', async (c) => c.json({ items: await editorCounts(ctxOf(c)), nextCursor: null }, 200, { 'Cache-Control': 'private, no-store' }))
   .post('/apply', validate('json', rightsApply), async (c) => c.json(await applyRights(ctxOf(c), c.req.valid('json'))))
   .get('/', validate('query', rightsFilter), async (c) => {
     const { objectType, objectId } = c.req.valid('query')

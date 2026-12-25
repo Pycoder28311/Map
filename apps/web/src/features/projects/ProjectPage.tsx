@@ -14,6 +14,7 @@ import { groupByParent, groupByRoot, type Entry } from '../dashboard/tree'
 import { useOpenLayout } from '../objects/ListRows'
 import { useRecent } from '../recent/recentStore'
 import { single } from '../workspace/layout'
+import FolderBanner from './FolderBanner'
 
 type Item = Record<string, unknown> & { id: string; createdAt?: string }
 
@@ -21,7 +22,7 @@ type Item = Record<string, unknown> & { id: string; createdAt?: string }
 const ROW_LIMIT = 8
 
 /**
- * A project's page (a first layout, its look to come): its title, big and centred at the top; then three sections of cards, the
+ * A project's page (a first layout, its look to come): its title on a folder banner at the top (FolderBanner); then three sections of cards, the
  * Dashboard's own (ItemCard):
  * - Recent: what of this project the user opened lately (Recent History, newest first), one row
  * - Maps: one row (a map has no project yet: none until it can have one)
@@ -66,8 +67,7 @@ export default function ProjectPage({ resource, item }: { resource: AnyResource;
 
   return (
     <div className="relative mx-auto flex max-w-[65rem] flex-col gap-12 px-4 pt-8 pb-24">
-      {/* The project's title, big and centred */}
-      <h1 className="mt-[4vh] text-center text-5xl font-semibold tracking-tight break-words">{resource.ui.row.title(item)}</h1>
+      <FolderBanner title={resource.ui.row.title(item)} />
 
       <Section title="Recent">
         <Row empty={!kids.ready ? 'Loading…' : recentEntries.length === 0 ? 'Nothing opened here yet' : null}>{recentEntries.map(card)}</Row>
@@ -106,8 +106,9 @@ export default function ProjectPage({ resource, item }: { resource: AnyResource;
 /** A section: its name (as the Dashboard's rows'), then its cards */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-lg">
-      <h2 className="text-title font-(family-name:--font-pixel) font-medium tracking-wide">{title}</h2>
+    // The title as a Dashboard row's (RowHeader), its cards as far under it
+    <section aria-label={title} className="flex flex-col">
+      <h2 className="text-[36px] font-medium tracking-wide [text-shadow:2px_2px_0_#000]">{title}</h2>
       {children}
     </section>
   )

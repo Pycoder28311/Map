@@ -16,7 +16,7 @@ const U = PIXEL
 /** Its name's rows are 24px high; the wood goes this far past them above and below (px): one row makes the sign 37px high */
 const PAD_Y = 3.5
 /** A nail's side, in pixels */
-const NAIL = scaled(2)
+const NAIL = 4
 /** Between a nail and the sign's end, and between it and the name (px) */
 const GAP = 6
 
@@ -27,11 +27,12 @@ const GAP = 6
  * It carries `data-card-title-box` and its name `data-card-title`, like every card's title.
  */
 export default function WoodSign({ title, className = '', style }: { title: string; className?: string; style?: CSSProperties }) {
-  const outline: CSSProperties = { padding: U, backgroundColor: FRAME.outline, clipPath: pixelCorners(1), ['--pixel-square' as string]: `${U}px` }
+  const outline: CSSProperties = { padding: U, backgroundColor: FRAME.outline, clipPath: pixelCorners(2), ['--pixel-square' as string]: `${U}px` }
   const wood: CSSProperties = {
     gap: GAP,
-    paddingBlock: PAD_Y,
-    paddingInline: GAP,
+    // (past its spacing: its outline and its nails are a px smaller than the sign was first drawn with)
+    paddingBlock: PAD_Y + 1,
+    paddingInline: GAP + 2,
     backgroundColor: SIGN.wood,
     // grain: streaks along the plank on its middle rows, of different lengths and spacings so they do not line up
     backgroundImage: [

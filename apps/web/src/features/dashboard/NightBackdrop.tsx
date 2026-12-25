@@ -9,14 +9,13 @@ import { textureStyle, useTexture } from './textures'
  * wide as the page and a little darkened, ending at a dark horizon of hills and trees; below it the picked texture pack
  * (textures.ts: wood, stone…), equally light all the way down, a few things lying on it in the margins (DeskProps).
  * It fills its parent (the page, `relative`)
- * behind the content, which follows it in the page; the light theme keeps its plain background. Also behind an article's page (ArticlePanel),
- * darker, with no sky and nothing on the desk.
+ * behind the content, which follows it in the page; the light theme keeps its plain background. Also behind an article's page (ArticlePanel) and a
+ * project's (ProjectPanel), darker, with no sky.
  */
 export default function NightBackdrop({
   props = 'dashboard',
   sky: withSky = true,
   dim = 0,
-  skyImage = sky,
 }: {
   /** which things lie on the desk: the Dashboard's, an article page's, or none */
   props?: DeskPropsSet | null
@@ -24,8 +23,6 @@ export default function NightBackdrop({
   sky?: boolean
   /** how much darker it all is (0 to 1): an article's page has its table darker, so its boxes stand out */
   dim?: number
-  /** the picture across the top (default: the Dashboard's; a project's page has its own) */
-  skyImage?: string
 }) {
   const texture = useTexture()
   const surface = useMemo(() => textureStyle(texture), [texture])
@@ -41,7 +38,7 @@ export default function NightBackdrop({
           <div
             className="absolute inset-0 bg-cover bg-center"
             style={{
-              backgroundImage: `linear-gradient(rgb(0 0 0 / ${SKY_DIM}), rgb(0 0 0 / ${SKY_DIM})), url(${skyImage})`,
+              backgroundImage: `linear-gradient(rgb(0 0 0 / ${SKY_DIM}), rgb(0 0 0 / ${SKY_DIM})), url(${sky})`,
               maskImage: fade,
               WebkitMaskImage: fade,
             }}

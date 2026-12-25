@@ -18,3 +18,6 @@ export const removeRight = (id: string) => request<void>(`/api/object-rights/${i
 /** The privacy panel's Apply: the visibility and the people taken out, in one request; answers the row's visibility and people as they are now */
 export const applyRights = (body: Omit<RightsApply, 'remove'> & Partial<Pick<RightsApply, 'remove'>>) =>
   request<Sharing>('/api/object-rights/apply', { method: 'POST', json: body })
+
+/** How many editors each of my articles has: only the ones that have some */
+export const editorCounts = () => request<{ items: { id: string; editors: number }[] }>('/api/object-rights/editor-counts').then((page) => page.items)

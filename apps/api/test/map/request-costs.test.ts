@@ -82,6 +82,7 @@ describe("rows read / written per request (Map's tables)", () => {
     await measure(other, 'GET /api/invitations?box=inbox', '/api/invitations?box=inbox')
     await measure(other, 'PATCH /api/invitations/:id (accept)', `/api/invitations/${inv.id}`, send('PATCH', { status: 'accepted' }))
     await measure(other, 'GET /api/shared', '/api/shared')
+    await measure(u, 'GET /api/object-rights/editor-counts', '/api/object-rights/editor-counts')
     await measure(u, 'GET /api/object-rights (a row\'s people)', `/api/object-rights?objectType=articles&objectId=${article.id}`)
     await measure(u, 'POST /api/object-rights/apply (public)', '/api/object-rights/apply', send('POST', { objectType: 'articles', objectId: article.id, visibility: 'public' }))
     const msg = await json<Row>(await measure(other, 'POST /api/messages (an editor)', '/api/messages', send('POST', { articleId: article.id, title: 'm' })))

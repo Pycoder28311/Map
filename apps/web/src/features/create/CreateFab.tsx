@@ -11,10 +11,13 @@ import Button from '../../components/ui/buttons/Button'
 import PanelFrame from '../../components/ui/buttons/PanelFrame'
 
 /** The frame's growth and shrink (ms): the form is removed once it has shrunk back */
-const SIZE_MS = 300
+const SIZE_MS = 420
 /** The closed button's side: its drawing, a pixel of it each of the app's */
 const FAB_SIZE = `${FAB_PIXELS * PIXEL}px`
 const CLOSE_MS = SIZE_MS
+/** The open modal's size (px), where there is room for it */
+const MODAL_W = 448
+const MODAL_H = 704
 /** How long "Created …" stays (ms) */
 const TOAST_MS = 6000
 
@@ -40,15 +43,20 @@ export default function CreateFab() {
   const toastTimer = useTimeout()
   const openLayout = useOpenLayout()
   const inset = usePageInset()
+  // The open modal's size (px), from the page area it is in: its form is laid out at it while the frame grows
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [openSize, setOpenSize] = useState<{ width: number; height: number } | null>(null)
 
   const show = useCallback(() => {
+    const area = wrapRef.current?.offsetParent
+    if (area) setOpenSize({ width: Math.min(MODAL_W, area.clientWidth - 48 - inset), height: Math.min(MODAL_H, area.clientHeight - 48) })
     closeTimer.clear()
     toastTimer.clear()
     setMade(null)
     setSession((n) => n + 1)
     setMounted(true)
     setOpen(true)
-  }, [closeTimer, toastTimer])
+  }, [closeTimer, toastTimer, inset])
 
   const hide = useCallback(() => {
     setOpen(false)
@@ -87,12 +95,14 @@ export default function CreateFab() {
     <>
       {/* Bottom right, 24px from the page's edges: the Create button, and the modal it grows into (it keeps its corner) */}
       <div
+        ref={wrapRef}
         style={{
+          ['--fab' as string]: FAB_SIZE,
           insetInlineEnd: `calc(1.5rem + ${inset}px)`,
-          width: open ? `min(28rem, calc(100% - 3rem - ${inset}px))` : FAB_SIZE,
-          height: open ? 'min(44rem, calc(100% - 3rem))' : FAB_SIZE,
+          width: open ? `min(${MODAL_W}px, calc(100% - 3rem - ${inset}px))` : FAB_SIZE,
+          height: open ? `min(${MODAL_H}px, calc(100% - 3rem))` : FAB_SIZE,
         }}
-        className="ui-take-note absolute bottom-6 z-[21] transition-[inset-inline-end,width,height] duration-300 ease-in-out motion-reduce:transition-none"
+        className="ui-take-note absolute bottom-6 z-[21] transition-[inset-inline-end,width,height] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
       >
         {made && !open && (
           <p
@@ -118,7 +128,7 @@ export default function CreateFab() {
         <PanelFrame open={open} art={<FabArt />} label="Create" onPress={() => {
             setKind(undefined)
             show()
-          }} buttonRef={buttonRef} controls="create-modal" className="size-full">
+          }} buttonRef={buttonRef} controls="create-modal" openSize={openSize} className="size-full">
           {mounted && <CreateModal key={session} kind={kind} active={open} onCreated={onCreated} onCancel={hide} />}
         </PanelFrame>
       </div>

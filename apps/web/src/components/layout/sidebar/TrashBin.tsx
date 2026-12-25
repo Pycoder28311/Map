@@ -65,7 +65,7 @@ export default function TrashBin({ compact }: { compact: boolean }) {
         title="Trash"
         // Closed: its icon is as big as the objects' (bigger than open), centred in the square row, growing with the sidebar
         style={compact ? ({ '--tree-row-icon': 'var(--sidebar-icon-closed)', '--tree-row-px': 'var(--sidebar-row-px-closed)' } as CSSProperties) : undefined}
-        className={`${SIDEBAR_ROW} ${`relative w-full justify-start text-fg-muted transition-[max-width,padding] duration-(--sidebar-duration) ${compact ? RAIL_ROW : 'max-w-full'} ${over ? 'bg-drop/16 ring-[1.4px] ring-inset ring-drop/55' : `${TREE_ROW_LOOK} ui-row-brown`}`}`}
+        className={`${SIDEBAR_ROW} ${`relative w-full justify-start text-fg transition-[max-width,padding] duration-(--sidebar-duration) ${compact ? RAIL_ROW : 'max-w-full'} ${over ? 'bg-drop/16 ring-[1.4px] ring-inset ring-drop/55' : TREE_ROW_LOOK}`}`}
       >
         <span data-drop-icon={TRASH_ID} className="ms-(--btn-icon-offset-start) flex shrink-0">
           <TrashIcon open={over || swallowing} />

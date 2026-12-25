@@ -45,16 +45,16 @@ export const FRAME = {
 export const FRAME_W = units(CARD_W)
 export const FRAME_H = units(CARD_H)
 /** How wide a plank is (pixels): its outline on each side and the wood between them (WOOD rows) */
-const PLANK = Math.max(4, scaled(4))
+const PLANK = units(16) - 1
 export const WOOD = PLANK - 2
 /** How far the planks' ends stick out past the ones they cross (pixels) */
-export const OVERHANG = scaled(2)
+export const OVERHANG = units(8)
 /** How far in from the card's edge the frame reaches (pixels): the overhang and a plank */
 export const FRAME_BORDER = OVERHANG + PLANK
 /** Where the paper lies (a pixel in from the planks, the backing showing between, the planks' shadow on its top and left edges) and where
  *  the map printed on it starts (a margin of paper round it) */
 const PAPER_FROM = FRAME_BORDER + 1
-export const MAP_INSET = PAPER_FROM + scaled(3)
+export const MAP_INSET = PAPER_FROM + units(12)
 type Rect = [x: number, y: number, w: number, h: number, fill: string]
 const LAST_X = FRAME_W - 1
 const LAST_Y = FRAME_H - 1
@@ -126,7 +126,11 @@ function woodAt(x: number, y: number): string | null {
   // A crossing: the horizontal plank in front, with a nail through the middle of it
   if (h && v) {
     const [nx, ny] = [v.across, h.across]
-    if (nx >= 1 && nx <= WOOD && ny >= 1 && ny <= WOOD) return nx + ny <= WOOD ? FRAME.nailLight : FRAME.nail
+    // (a round head: a ring of the wood round it, its corners cut in the dark of its hole, lit from the top left)
+    if (nx >= 2 && nx < WOOD && ny >= 2 && ny < WOOD) {
+      if ((nx === 2 || nx === WOOD - 1) && (ny === 2 || ny === WOOD - 1)) return FRAME.outline
+      return nx + ny <= WOOD ? FRAME.nailLight : FRAME.nail
+    }
   }
   if (h) return plankPixel(h.index, h.across, x, LAST_X)
   if (v) {
@@ -146,7 +150,7 @@ export const FRAME_PIXELS: Rect[] = runs(woodAt)
 function tornEdges(next: () => number): number[][] {
   return [0, 1, 2, 3].map(() => Array.from({ length: LONGEST }, () => {
     const roll = next()
-    return roll < 0.88 ? 0 : roll < 0.98 ? 1 : 2
+    return roll < 0.85 ? 0 : roll < 0.93 ? 1 : roll < 0.98 ? 2 : 3
   }))
 }
 
@@ -196,7 +200,7 @@ export function paperMarks(seed: string): Rect[] {
   for (let c = 0; c < CRACK_COUNT; c++) {
     const side = Math.floor(next() * 4)
     const along = MAP_INSET + scaled(3) + Math.floor(next() * ((side % 2 ? FRAME_H : FRAME_W) - 2 * MAP_INSET - 2 * scaled(3)))
-    const deep = 3 + Math.floor(next() * (CRACK_REACH - 2))
+    const deep = 5 + Math.floor(next() * (CRACK_REACH - 4))
     const lean = next() < 0.5 ? -1 : 1
     // A pixel `k` in from the paper's edge on its side, `t` along it, as (x, y)
     const at = (k: number, t: number): [number, number] =>
@@ -207,7 +211,7 @@ export function paperMarks(seed: string): Rect[] {
       rects.push([x, y, 1, 1, FRAME.backing])
       // two wide near the edge; fibres beside it further in
       const [bx, by] = at(k, t + lean)
-      rects.push([bx, by, 1, 1, k < 2 ? FRAME.backing : FRAME.fibre])
+      rects.push([bx, by, 1, 1, k < 3 ? FRAME.backing : FRAME.fibre])
     }
   }
   return rects
@@ -222,17 +226,23 @@ export const PLATE = units(36)
 export function woodPlate(w: number = PLATE, h: number = PLATE): Rect[] {
   const [right, bottom] = [w - 1, h - 1]
   return [
-    [1, h, right, 1, FRAME.shadow],
-    [w, 2, 1, bottom - 1, FRAME.shadow],
-    [right, bottom, 1, 1, FRAME.shadow],
-    [1, 0, w - 2, h, FRAME.outline],
-    [0, 1, w, h - 2, FRAME.outline],
-    [1, 1, w - 2, h - 2, FRAME.wood],
-    [2, 3, scaled(3), 1, FRAME.grainDark],
-    [right - 2 - scaled(4), bottom - 3, scaled(3), 1, FRAME.grainDark],
-    [1, bottom - 2, w - 2, 2, FRAME.joint],
-    [right - 2, 1, 2, h - 2, FRAME.joint],
-    [1, 1, w - 2, 1, FRAME.grainLight],
-    [1, 1, 1, h - 2, FRAME.grainLight],
+    [2, h, w - 3, 1, FRAME.shadow],
+    [w, 3, 1, h - 4, FRAME.shadow],
+    [right, h - 2, 1, 1, FRAME.shadow],
+    [right - 1, bottom, 1, 1, FRAME.shadow],
+    // its corners cut in two steps
+    [2, 0, w - 4, h, FRAME.outline],
+    [1, 1, w - 2, h - 2, FRAME.outline],
+    [0, 2, w, h - 4, FRAME.outline],
+    [2, 1, w - 4, h - 2, FRAME.wood],
+    [1, 2, w - 2, h - 4, FRAME.wood],
+    [3, 4, scaled(3), 1, FRAME.grainDark],
+    [right - 3 - scaled(4), bottom - 4, scaled(3), 1, FRAME.grainDark],
+    [4, 5, scaled(2), 1, FRAME.grainLight],
+    [2, bottom - 3, w - 4, 2, FRAME.joint],
+    [1, bottom - 3, w - 2, 2, FRAME.joint],
+    [right - 3, 2, 2, h - 4, FRAME.joint],
+    [2, 1, w - 4, 1, FRAME.grainLight],
+    [1, 2, 1, h - 4, FRAME.grainLight],
   ]
 }

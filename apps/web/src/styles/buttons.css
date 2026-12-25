@@ -249,15 +249,15 @@
 
   /* ======================= C. THE FIVE TEXT STYLES ======================= */
 
-  /* C0. The frame Primary and Secondary share (defined once): the metal frame in the app's pixel (--pixel-unit: styles/pixelUnit.ts), a 9-slice
-     border-image (components/ui/pixel/frames.ts): its corners as they are, the line through its middle stretched; the panel inside it, 4 pixels in
-     from the sides, 3 from the top and the bottom; the label in the pixel font with a dark outline. Their sizes are fixed, whatever the
-     pixel is. sm / xs: no dark line inside the band, the panel 3 pixels in from the sides, 2 from the top and the bottom */
+  /* C0. The frame Primary and Secondary share (defined once): the metal frame in the app's pixel (styles/pixelUnit.ts), a 9-slice
+     border-image (components/ui/pixel/frames.ts): its corners as they are, the line through its middle stretched; the panel inside it, 11px in
+     from the sides, 8 from the top and the bottom; the label in the pixel font with a dark outline. Their sizes are fixed, whatever the
+     pixel is. sm / xs: no dark line inside the band, the panel 9px in from the sides, 6 from the top and the bottom */
   .ui-btn-primary,
   .ui-btn-secondary {
     --_frame: var(--btn-frame);
     --_slice: var(--btn-frame-slice);
-    --_panel: calc(var(--pixel-unit) * 4) calc(var(--pixel-unit) * 3) / calc(100% - var(--pixel-unit) * 8) calc(100% - var(--pixel-unit) * 6) no-repeat;
+    --_panel: 11px 8px / calc(100% - 22px) calc(100% - 16px) no-repeat;
     --btn-font: var(--font-pixel);
     --btn-letter-spacing: 0.5px;
     --btn-icon-ratio: 1.2;
@@ -288,23 +288,28 @@
     pointer-events: none;
     border-style: solid;
     border-color: transparent;
-    border-width: calc(var(--pixel-unit) * var(--_slice));
-    border-image: var(--_frame) var(--_slice) fill / calc(var(--pixel-unit) * var(--_slice)) / 0 stretch;
+    border-width: calc(1px * var(--_slice));
+    border-image: var(--_frame) var(--_slice) fill / calc(1px * var(--_slice)) / 0 stretch;
     image-rendering: pixelated;
+  }
+
+  .ui-btn-primary {
+    --_frame: var(--btn-frame-primary);
+    --_panel: 9px 6px / calc(100% - 18px) calc(100% - 12px) no-repeat;
   }
 
   :is(.ui-btn-primary, .ui-btn-secondary):is(.ui-btn-sm, .ui-btn-xs) {
     --_frame: var(--btn-frame-sm);
     --_slice: var(--btn-frame-sm-slice);
-    --_panel: calc(var(--pixel-unit) * 3) calc(var(--pixel-unit) * 2) / calc(100% - var(--pixel-unit) * 6) calc(100% - var(--pixel-unit) * 4) no-repeat;
+    --_panel: 9px 6px / calc(100% - 18px) calc(100% - 12px) no-repeat;
     --btn-pad-x: 21px;
     height: 28.5px;
     min-width: 52px;
   }
 
-  /* primary: 4px more at each side of its label and above and below it; its words 16px in every size */
+  /* primary: more at each side of its label (8px past the others) and 4px more above and below it; its words 16px in every size */
   .ui-btn-primary {
-    --btn-pad-x: 22px;
+    --btn-pad-x: 26px;
     height: 46px;
   }
 
@@ -313,8 +318,19 @@
   }
 
   .ui-btn-primary:is(.ui-btn-sm, .ui-btn-xs) {
-    --btn-pad-x: 25px;
+    --_frame: var(--btn-frame-primary-sm);
+    --_panel: 7px 4px / calc(100% - 14px) calc(100% - 8px) no-repeat;
+    --btn-pad-x: 29px;
     height: 36.5px;
+  }
+
+  /* a Primary whose words are in the body's smooth font */
+  .ui-btn.ui-font-smooth {
+    --btn-font: var(--font-body);
+    --btn-letter-spacing: normal;
+    -webkit-font-smoothing: auto;
+    font-smooth: auto;
+    --_tx: 1px;
   }
 
   /* C1. PRIMARY: the frame with its panel always there; the bone label. Hovered or chosen: a lighter panel; pressed: down an art
@@ -344,8 +360,8 @@
     background:
       linear-gradient(115deg, transparent calc(var(--gem-sweep) - 9%), rgb(255 255 255 / 0.5) 0 var(--gem-sweep), transparent 0) var(--_panel),
       linear-gradient(var(--_tint), var(--_tint)) var(--_panel),
-      linear-gradient(to right, rgb(255 255 255 / 0.22) 0 var(--pixel-unit), rgb(255 255 255 / 0.1) 0 calc(var(--pixel-unit) * 2), transparent 0 calc(100% - var(--pixel-unit) * 2), rgb(255 255 255 / 0.1) 0 calc(100% - var(--pixel-unit)), rgb(255 255 255 / 0.22) 0) var(--_panel),
-      linear-gradient(to bottom, #6ff5a4 0 var(--pixel-unit), #41e47c 0 calc(var(--pixel-unit) * 2), #14c956 0 50%, #10b84d 0 calc(100% - var(--pixel-unit) * 2), #009a35 0 calc(100% - var(--pixel-unit)), #007a2a 0) var(--_panel);
+      linear-gradient(to right, rgb(255 255 255 / 0.22) 0 var(--pixel-unit), rgb(255 255 255 / 0.14) 0 calc(var(--pixel-unit) * 2), rgb(255 255 255 / 0.07) 0 calc(var(--pixel-unit) * 3), transparent 0 calc(100% - calc(var(--pixel-unit) * 3)), rgb(255 255 255 / 0.07) 0 calc(100% - calc(var(--pixel-unit) * 2)), rgb(255 255 255 / 0.14) 0 calc(100% - var(--pixel-unit)), rgb(255 255 255 / 0.22) 0) var(--_panel),
+      linear-gradient(to bottom, #9dffc6 0 var(--pixel-unit), #52f28c 0 calc(var(--pixel-unit) * 2), #22d965 0 calc(var(--pixel-unit) * 3), #14c956 0 50%, #0aa341 0 calc(100% - calc(var(--pixel-unit) * 3)), #048a34 0 calc(100% - calc(var(--pixel-unit) * 2)), #006f26 0 calc(100% - var(--pixel-unit)), #004a18 0) var(--_panel);
     transition:
       transform 0.12s steps(3),
       color 0.15s steps(2),
@@ -519,7 +535,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: calc(var(--_p) * 8);
+    min-height: 24px;
     text-shadow: 0 2px 0 rgb(40 18 6 / 0.75);
     transition: background-color 0.15s ease-out, color 0.15s ease-out;
   }
@@ -533,13 +549,13 @@
   .ui-leather-group {
     display: inline-flex;
     align-items: stretch;
-    height: calc(var(--_p) * 8);
+    height: 24px;
   }
 
   .ui-leather-slot {
     position: relative;
     display: flex;
-    width: calc(var(--_p) * 6);
+    width: 18px;
     margin-block: calc(var(--_p) * -1);
   }
 
@@ -586,7 +602,7 @@
     --line: var(--deep);
     flex-direction: column;
     border: 0;
-    padding: 0 0 calc(var(--u) * 2);
+    padding: 0 0 6px;
     color: var(--ink);
     background: none;
   }
@@ -614,8 +630,8 @@
     flex: 1 1 0;
     align-items: center;
     gap: calc((var(--column) - 16px) / 2);
-    margin-inline: calc(var(--u) * 3);
-    padding-left: calc((var(--column) - 16px) / 2 - var(--u) * 2);
+    margin-inline: 9px;
+    padding-left: calc((var(--column) - 16px) / 2 - 6px);
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
@@ -633,24 +649,15 @@
     outline: none;
   }
 
-  /* Cancel: a row like the others, as tall as the ⋯'s place */
-  .ui-panel-head {
-    flex: none;
-    height: calc(var(--head) - var(--u) * 2);
-    margin-top: calc(var(--u) * 3);
-    /* (as far up as down from its middle) */
-    padding-bottom: calc(var(--u) * 2);
-  }
-
-  /* (a note's, as tall as the other rows: the list takes as many shares of the height as it has rows, --rows, and Cancel one) */
-  .ui-panel-paper>div {
+  /* Cancel: a row like the others, as tall as they are (the list takes as many shares of the panel's height as it has rows, --rows,
+     and Cancel one), so it is as far from the panel's top as the last row is from its bottom */
+  .ui-panel-menu>div {
     flex-grow: var(--rows);
   }
 
-  .ui-panel-paper .ui-panel-head {
-    height: auto;
+  .ui-panel-menu .ui-panel-head {
     flex: 1 1 0;
-    padding-bottom: 0;
+    margin-top: 6px;
   }
 
   /* a submenu of a card's menu, in its colours */
@@ -662,11 +669,15 @@
 
   /* a plate in the cards' pixel: outlined, lit along its top and right, deep along its left and bottom */
   .ui-panel-plate {
-    background: var(--face);
+    /* wood: a tile of faint grain streaks over the face, in the cards' pixel */
+    background:
+      url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='46' height='28' shape-rendering='crispEdges'><path fill='%233e2c1d' d='M3 4h11v1h-11zM27 11h7v1h-7zM9 18h5v1h-5zM30 23h13v1h-13z'/><path fill='%23705038' d='M22 2h6v1h-6zM4 13h8v1h-8zM34 17h9v1h-9zM16 26h5v1h-5z'/></svg>") 0 0 / calc(var(--u) * 46) calc(var(--u) * 28),
+      var(--face);
+    image-rendering: pixelated;
     box-shadow:
       inset 0 0 0 var(--u) var(--edge),
-      inset calc(var(--u) * -2) calc(var(--u) * 2) 0 var(--light),
-      inset calc(var(--u) * 2) calc(var(--u) * -2) 0 var(--deep),
+      inset -6px 6px 0 var(--light),
+      inset 6px -6px 0 var(--deep),
       0 4px 0 rgb(0 0 0 / 0.5);
   }
 
@@ -699,7 +710,7 @@
 
   .ui-paper-flap {
     position: absolute;
-    inset-block: 3px;
+    inset-block: var(--pixel-unit);
     right: 0;
     z-index: 1;
     width: 0;
@@ -1147,7 +1158,7 @@
   }
 
   .ui-btn.ui-extend:is([data-open='true'], [data-closing='true']):is(*, :hover) {
-    background: linear-gradient(var(--_bg), var(--_bg)) calc(var(--pixel-unit) * 4) calc(var(--pixel-unit) * 3) / calc(100% - var(--pixel-unit) * 8) calc(100% - var(--pixel-unit) * 6) no-repeat;
+    background: linear-gradient(var(--_bg), var(--_bg)) 11px 8px / calc(100% - 22px) calc(100% - 16px) no-repeat;
   }
 
   /* the framed button's own frame round the open box (the Primary's, a 9-slice border-image at the same pixel size, so its
@@ -1160,8 +1171,8 @@
     pointer-events: none;
     border-style: solid;
     border-color: transparent;
-    border-width: calc(var(--pixel-unit) * var(--btn-frame-slice));
-    border-image: var(--btn-frame) var(--btn-frame-slice) / calc(var(--pixel-unit) * var(--btn-frame-slice)) / 0 stretch;
+    border-width: calc(1px * var(--btn-frame-slice));
+    border-image: var(--btn-frame) var(--btn-frame-slice) / calc(1px * var(--btn-frame-slice)) / 0 stretch;
     image-rendering: pixelated;
     opacity: 0;
     transition: opacity 0s 0.2s;
@@ -1181,6 +1192,18 @@
   }
 
   .ui-tabs-fill .ui-btn.ui-btn-underline:is(:hover:not(:disabled), :focus-visible, [aria-pressed='true']) {
+    background: var(--fill);
+  }
+
+  /* an Underline button in the page's ink that only lights its background when pointed at, with no line (Create layout) */
+  .ui-btn.ui-btn-underline.ui-quiet {
+    --_ul-w: 0%;
+    --btn-underline-thickness: 0px;
+    --btn-text: var(--fg);
+    --btn-hover-text: var(--fg);
+  }
+
+  .ui-btn.ui-btn-underline.ui-quiet:is(:hover:not(:disabled), :focus-visible) {
     background: var(--fill);
   }
 
@@ -1219,6 +1242,20 @@
       margin-left 0.2s ease-out;
   }
 
+  /* one flat brown (the cards' ⋯ menus'), no grain */
+  .ui-extend-row.ui-field-row {
+    --input-bg: var(--brown-paper);
+    --fill: color-mix(in srgb, var(--brown-paper) 85%, #fff);
+    background-image: none;
+  }
+
+  /* "Sort by"'s options: no padding round the list, the options' own 6px above and below and 12px at each side */
+  .ui-extend-wrap-plain .ui-extend-option {
+    min-height: 0;
+    padding: 6px 12px;
+    border-radius: 0;
+  }
+
   /* the box is no row to click: it does not light up with the pointer on it, its options do */
   .ui-extend-row.ui-field-row:is(:hover, :has(:focus-visible)) {
     --input-bg-now: var(--input-bg);
@@ -1234,19 +1271,10 @@
   /* "Add +"'s: the primary button's metal frame for its border, where the button's own was. The box is cut to the frame's outline: an
      empty pixel column at each side, and corners in three steps */
   .ui-extend-framed.ui-field-row {
-    --_u: var(--pixel-unit);
-    --_u2: calc(var(--_u) * 2);
-    --_u3: calc(var(--_u) * 3);
-    --_u4: calc(var(--_u) * 4);
     --row-border-width: 0px;
     --row-border-color: transparent;
     --row-border-color-hover: transparent;
-    clip-path: polygon(var(--_u4) 0, calc(100% - var(--_u4)) 0,
-        calc(100% - var(--_u4)) var(--_u), calc(100% - var(--_u3)) var(--_u), calc(100% - var(--_u3)) var(--_u2), calc(100% - var(--_u2)) var(--_u2), calc(100% - var(--_u2)) var(--_u3), calc(100% - var(--_u)) var(--_u3),
-        calc(100% - var(--_u)) calc(100% - var(--_u3)), calc(100% - var(--_u2)) calc(100% - var(--_u3)), calc(100% - var(--_u2)) calc(100% - var(--_u2)), calc(100% - var(--_u3)) calc(100% - var(--_u2)), calc(100% - var(--_u3)) calc(100% - var(--_u)), calc(100% - var(--_u4)) calc(100% - var(--_u)),
-        calc(100% - var(--_u4)) 100%, var(--_u4) 100%,
-        var(--_u4) calc(100% - var(--_u)), var(--_u3) calc(100% - var(--_u)), var(--_u3) calc(100% - var(--_u2)), var(--_u2) calc(100% - var(--_u2)), var(--_u2) calc(100% - var(--_u3)), var(--_u) calc(100% - var(--_u3)),
-        var(--_u) var(--_u3), var(--_u2) var(--_u3), var(--_u2) var(--_u2), var(--_u3) var(--_u2), var(--_u3) var(--_u), var(--_u4) var(--_u));
+    clip-path: polygon(3px 8px, 5px 8px, 5px 6px, 7px 6px, 7px 4px, 9px 4px, 9px 2px, 11px 2px, 11px 0, calc(100% - 11px) 0, calc(100% - 11px) 2px, calc(100% - 9px) 2px, calc(100% - 9px) 4px, calc(100% - 7px) 4px, calc(100% - 7px) 6px, calc(100% - 5px) 6px, calc(100% - 5px) 8px, calc(100% - 3px) 8px, calc(100% - 3px) calc(100% - 8px), calc(100% - 5px) calc(100% - 8px), calc(100% - 5px) calc(100% - 6px), calc(100% - 7px) calc(100% - 6px), calc(100% - 7px) calc(100% - 4px), calc(100% - 9px) calc(100% - 4px), calc(100% - 9px) calc(100% - 2px), calc(100% - 11px) calc(100% - 2px), calc(100% - 11px) 100%, 11px 100%, 11px calc(100% - 2px), 9px calc(100% - 2px), 9px calc(100% - 4px), 7px calc(100% - 4px), 7px calc(100% - 6px), 5px calc(100% - 6px), 5px calc(100% - 8px), 3px calc(100% - 8px));
   }
 
   .ui-extend-framed.ui-field-row::before {
@@ -1257,8 +1285,8 @@
     pointer-events: none;
     border-style: solid;
     border-color: transparent;
-    border-width: calc(var(--pixel-unit) * var(--btn-frame-slice));
-    border-image: var(--btn-frame) var(--btn-frame-slice) / calc(var(--pixel-unit) * var(--btn-frame-slice)) / 0 stretch;
+    border-width: calc(1px * var(--btn-frame-slice));
+    border-image: var(--btn-frame) var(--btn-frame-slice) / calc(1px * var(--btn-frame-slice)) / 0 stretch;
     image-rendering: pixelated;
   }
 
@@ -1461,6 +1489,23 @@
     background: none;
     box-shadow: none;
     filter: drop-shadow(0 var(--pixel-unit) 0 rgb(0 0 0 / 0.55)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+  }
+
+  /* opening and closing: the gold's and the modal's colours and shadow ease into each other */
+  .ui-btn-venom.ui-btn-gold.ui-btn-panel.ui-btn-art {
+    transition:
+      background-color 0.3s ease-out,
+      box-shadow 0.3s ease-out,
+      filter 0.3s ease-out;
+  }
+
+  /* open, the frame inside it is the whole look */
+  .ui-btn-venom.ui-btn-gold.ui-btn-panel.ui-btn-art[data-open],
+  .ui-btn-venom.ui-btn-gold.ui-btn-panel.ui-btn-art[data-open]:is(:hover, :active) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: var(--btn-soft-shadow);
   }
 
   .ui-btn-art:not([data-open])::before,

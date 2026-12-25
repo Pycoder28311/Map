@@ -379,7 +379,7 @@ function CreateButton({ compact, onClick, className = '' }: { compact: boolean; 
       icon={LayoutIcon}
       onClick={onClick}
       title="Create layout"
-      className={`w-full justify-start overflow-hidden whitespace-nowrap transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${BUTTON_TALL} ${compact ? `${BUTTON_COMPACT} ${BUTTON_SQUARE}` : 'max-w-full'} ${className}`}
+      className={`ui-quiet w-full justify-start overflow-hidden whitespace-nowrap transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${BUTTON_TALL} ${compact ? `${BUTTON_COMPACT} ${BUTTON_SQUARE}` : 'max-w-full'} ${className}`}
     >
       <span
         className={`overflow-hidden transition-[max-width,opacity] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${compact ? 'max-w-0 opacity-0' : 'max-w-40'}`}

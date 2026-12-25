@@ -43,7 +43,15 @@ export const NOTE_FOLD = units(36)
 
 /** How far in from its right edge a note folds with its menu open (pixels): half of it. The menu lies there, a pixel past the card's edges, over the sheet's outline */
 const FOLDED = Math.round(units(CARD_W) / 2)
-/** Every card's open menu is in the "Take a note…" brown, like the floating Create's modal */
+/** A book's, a folder's and a map's open menu is wood, the map frame's (mapFrame.ts) */
+const WOOD = {
+  face: FRAME.woodAlt,
+  light: FRAME.grainLight,
+  deep: FRAME.grainDark,
+  outline: FRAME.outline,
+  ink: FRAME.paperLight,
+}
+/** A note's is in the "Take a note…" brown, like the floating Create's modal */
 const BROWN = {
   face: 'var(--brown-paper)',
   light: 'color-mix(in srgb, var(--brown-paper) 78%, #fff)',
@@ -51,12 +59,12 @@ const BROWN = {
   outline: 'color-mix(in srgb, var(--brown-paper) 30%, #000)',
   ink: '#ede3cc',
 }
-const PLATE_DOTS = [-2, 0, 2].map((d) => FACE + d).flatMap((x): Rect[] => [[x, FACE, 1, 1, 'currentColor'], [x, FACE + 1, 1, 1, FRAME.outline]])
+const PLATE_DOTS = [-3, 0, 3].map((d) => FACE + d).flatMap((x): Rect[] => [[x, FACE, 2, 2, 'currentColor'], [x, FACE + 2, 2, 1, FRAME.outline]])
 
 const FITTINGS: Record<CardLook, Fitting> = {
   image: {
-    panel: BROWN,
-    dot: [CLASP / 2, 4],
+    panel: WOOD,
+    dot: [CLASP / 2, 6],
     menu: [0, -1],
     grid: [BOOK_W, BOOK_H],
     at: [BOOK_W - 1 - CLASP, 1, CLASP, CLASP],
@@ -74,7 +82,7 @@ const FITTINGS: Record<CardLook, Fitting> = {
     ],
   },
   folder: {
-    panel: BROWN,
+    panel: WOOD,
     dot: [FACE, FACE],
     menu: [0, 0],
     grid: [FOLDER_W, FOLDER_H],
@@ -85,7 +93,7 @@ const FITTINGS: Record<CardLook, Fitting> = {
     art: [...woodPlate(), ...PLATE_DOTS],
   },
   map: {
-    panel: BROWN,
+    panel: WOOD,
     dot: [FACE, FACE],
     menu: [0, 0],
     grid: [FRAME_W, FRAME_H],
@@ -96,14 +104,14 @@ const FITTINGS: Record<CardLook, Fitting> = {
   },
   plain: {
     panel: BROWN,
-    dot: [3, Math.round((NOTE_FOLD * 2) / 3)],
+    dot: [5, Math.round((NOTE_FOLD * 2) / 3)],
     menu: [NOTE_FOLD - FOLDED, -1],
     grid: [units(CARD_W), units(CARD_H)],
     at: [units(CARD_W) - NOTE_FOLD, 0, NOTE_FOLD, NOTE_FOLD],
     // always the same, in the sheet's ink: only the paper moves
     quiet: SHEET.fg,
     bright: SHEET.fg,
-    art: [1, 3, 5].map((x): Rect => [x, Math.round((NOTE_FOLD * 2) / 3), 1, 1, 'currentColor']),
+    art: [2, 5, 8].map((x): Rect => [x, Math.round((NOTE_FOLD * 2) / 3), 2, 2, 'currentColor']),
   },
 }
 
@@ -122,7 +130,8 @@ function DotsCross() {
   return (
     <svg aria-hidden viewBox={`0 0 ${CLASP} ${CLASP}`} shapeRendering="crispEdges" className="pointer-events-none absolute inset-0 size-full overflow-visible">
       {/* all the light lines first, so no pixel lies under its neighbour's */}
-      <g transform={`translate(${(CLASP - 9) / 2} ${Math.floor((CLASP - 9) / 2)})`}>
+      {/* (the cross is placed in a 9 x 9 grid of one and a half of the drawing's pixels each) */}
+      <g transform="translate(2 2) scale(1.5)">
       {[1, 0].map((under) =>
         CROSS.map(([dot, x, y]) => (
           <rect key={`${under}:${x}:${y}`} x={x} y={y + under} width={1} height={1} className={MOVES} style={{ fill: under ? BOOK.goldLight : 'currentColor', '--dx': `${dot - x}px`, '--dy': `${3 - y}px` } as CSSProperties} />
@@ -155,7 +164,7 @@ const BARE_TRIGGER = '[&>span>button]:!bg-transparent [&>span>button]:!bg-none [
 
 /**
  * Goes in a card's `marks`: a click on it does not open the card. Its menu is a panel as tall as the card, its left end over the ⋯ (whose dots become its ✕,
- * Cancel), in one brown for every card. A note's lies under the note: its right half folds in over the left one and uncovers it
+ * Cancel), in wood (a note's in brown). A note's lies under the note: its right half folds in over the left one and uncovers it
  */
 export default function CardMenu({ look, title, groups }: { look: CardLook; title: string; groups: TreeMenuGroup[] }) {
   const { grid, at, art, quiet, bright, dot, menu, panel: colours } = FITTINGS[look]
@@ -199,11 +208,12 @@ export default function CardMenu({ look, title, groups }: { look: CardLook; titl
   )
 }
 
-/** A map's or a folder's zoom button, a wooden plate beside its ⋯: two arrows pointing apart, corner to corner, in pixels */
+/** A map's or a folder's zoom button, a wooden plate beside its ⋯: two arrows pointing apart, corner to corner, in pixels (drawn in an
+ *  11 x 11 box from the plate's third pixel) */
 const ZOOM: Rect[] = [
   ...woodPlate(),
-  ...([[6, 2, 3, 1], [8, 2, 1, 3], [2, 8, 3, 1], [2, 6, 1, 3], [7, 3, 1, 1], [6, 4, 1, 1], [5, 5, 1, 1], [4, 6, 1, 1], [3, 7, 1, 1]] as const).map(
-    ([x, y, w, h]): Rect => [x + FACE - 5, y + FACE - 5, w, h, 'currentColor'],
+  ...([[6, 0, 5, 2], [9, 0, 2, 5], [0, 9, 5, 2], [0, 6, 2, 5], ...Array.from({ length: 8 }, (_, i) => [i + 1, 8 - i, 2, 1] as const)] as const).map(
+    ([x, y, w, h]): Rect => [x + 3, y + 3, w, h, 'currentColor'],
   ),
 ]
 /** Left of the ⋯, a pixel between them */
@@ -229,18 +239,22 @@ export function ZoomButton({ title, onZoom, look = 'map' }: { title: string; onZ
 /** A pinned card's sign: a red pushpin at its top (not a button: Pin / Unpin is in the ⋯) */
 const PIN_W = s(6)
 const HEAD = s(3)
-const PIN_H = HEAD + 2 + s(2)
+const PIN_H = HEAD + 3 + s(2)
 const SHAFT = Math.floor(PIN_W / 2) - 1
 const PIN: Rect[] = [
-  [1, 0, PIN_W - 2, 1, '#0d0806'],
-  [0, 1, 1, HEAD, '#0d0806'],
-  [PIN_W - 1, 1, 1, HEAD, '#0d0806'],
-  [1, HEAD + 1, PIN_W - 2, 1, '#0d0806'],
-  [1, 1, PIN_W - 2, HEAD, '#9a2a2c'],
-  [1, 1, s(2), 1, '#d8625a'],
-  [1, HEAD, PIN_W - 2, 1, '#70161f'],
-  [SHAFT, HEAD + 2, 1, s(2), '#9b9994'],
-  [SHAFT + 1, HEAD + 2, 1, s(2), '#494642'],
+  // its head, the corners cut in two steps
+  [2, 0, PIN_W - 4, 1, '#0d0806'],
+  [1, 1, PIN_W - 2, HEAD, '#0d0806'],
+  [0, 2, PIN_W, HEAD - 2, '#0d0806'],
+  [2, HEAD + 1, PIN_W - 4, 1, '#0d0806'],
+  [2, 1, PIN_W - 4, HEAD, '#9a2a2c'],
+  [1, 2, PIN_W - 2, HEAD - 2, '#9a2a2c'],
+  [2, 2, 3, 2, '#d8625a'],
+  [3, 1, 2, 1, '#d8625a'],
+  [2, HEAD, PIN_W - 4, 1, '#70161f'],
+  [PIN_W - 3, 2, 1, HEAD - 2, '#70161f'],
+  [SHAFT, HEAD + 2, 2, s(2), '#9b9994'],
+  [SHAFT + 2, HEAD + 2, 1, s(2), '#494642'],
 ]
 export function PinMark({ look }: { look: CardLook }) {
   return (

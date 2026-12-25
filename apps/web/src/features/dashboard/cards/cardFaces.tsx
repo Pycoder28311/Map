@@ -9,6 +9,7 @@ import { CARD_SIZE } from './cardStyles'
 import { BOOK, BOOK_FRAME, BOOK_SIZE, BOOK_TITLE, bookAt } from './book'
 import BookArt from './BookArt'
 import PixelRects from './PixelRects'
+import { useEditors } from './useEditors'
 import { FRAME_H, FRAME_PIXELS, FRAME_W, MAP_INSET, paperMarks, paperPixels } from './mapFrame'
 import { FOLDER, FOLDER_H, FOLDER_TAB, FOLDER_TRAY, FOLDER_W, folderPixels } from './folderArt'
 import FolderFace from './FolderFace'
@@ -85,6 +86,8 @@ export default function CardFace({ resource, item, title, contents, dropping, la
   const Icon = resource.ui.icon
   const created = item.createdAt ? new Date(item.createdAt) : null
   const look = resource.ui.card ?? 'plain'
+  const editors = useEditors(look === 'image' ? String(item.id) : null)
+  const updated = item.updatedAt ? new Date(String(item.updatedAt)) : null
   const date = created && <span className="shrink-0 text-small text-fg-subtle">{DAY_MONTH.format(created)}</span>
   const subtitle = resource.ui.row.subtitle?.(item) || 'Empty'
 
@@ -131,15 +134,29 @@ export default function CardFace({ resource, item, title, contents, dropping, la
             <div aria-hidden className="pointer-events-none absolute inset-0 shadow-[inset_0_0_14px_3px_rgb(0_0_0/0.55)]" />
           </div>
           {/* The title, in the pixel font, on the leather under the picture */}
-          <div data-card-title-box className="flex items-center justify-center px-1 text-center" style={bookAt(BOOK_TITLE.x, BOOK_TITLE.y, BOOK_TITLE.w, BOOK_TITLE.h)}>
+          <div data-card-title-box className="flex flex-col items-center justify-start px-1 pt-1 text-center" style={bookAt(BOOK_TITLE.x, BOOK_TITLE.y, BOOK_TITLE.w, BOOK_TITLE.h)}>
             <span
               data-card-title
-              className="line-clamp-3 font-(family-name:--font-pixel) text-[24px] leading-[25px] font-medium"
+              className={`${editors ? 'line-clamp-2' : 'line-clamp-3'} font-(family-name:--font-pixel) text-[24px] leading-[25px] font-medium`}
               style={{ textShadow: `0 2px 0 ${BOOK.inkShadow}, 0 0 6px rgb(170 40 25 / 0.45)` }}
             >
               {title}
             </span>
+            {editors && (
+              <span className="flex max-w-full gap-1 text-small opacity-75">
+                <span className="truncate">{editors.first}</span>
+                <span className="shrink-0">+{editors.others}</span>
+              </span>
+            )}
           </div>
+          {/* When it was last changed, faint, in the cover's bottom right */}
+          {updated && (
+            <div className="pointer-events-none flex items-end justify-end" style={bookAt(BOOK_TITLE.x, BOOK_TITLE.y, BOOK_TITLE.w, BOOK_TITLE.h)}>
+              <time dateTime={updated.toISOString()} title={`Last updated ${updated.toLocaleString()}`} className="text-[12px] leading-none opacity-80">
+                {DAY_MONTH.format(updated)}
+              </time>
+            </div>
+          )}
         </div>
         {marks}
       </div>
@@ -157,14 +174,14 @@ export default function CardFace({ resource, item, title, contents, dropping, la
         <div
           data-card-title-box
           className="absolute flex min-w-0 items-center gap-1.5 px-2"
-          style={{ left: pctX(1), top: pctY(1), width: pctX(FOLDER_TAB.w - 3), height: pctY(FOLDER_TAB.h - 3), color: FOLDER.ink }}
+          style={{ left: pctX(1.5), top: pctY(1.5), width: pctX(FOLDER_TAB.w - 5), height: pctY(FOLDER_TAB.h - 4.5), color: FOLDER.ink }}
         >
           <Icon aria-hidden className="size-3.5 shrink-0" />
           <span data-card-title className="min-w-0 truncate font-(family-name:--font-pixel) text-[15px] leading-none font-medium" style={{ textShadow: '0 2.5px 0 #000' }}>
             {title}
           </span>
         </div>
-        <div className="absolute flex flex-col p-[3px]" style={{ left: pctX(t.x + 1), top: pctY(t.y + 1), width: pctX(t.w - 2), height: pctY(t.h - 2) }}>
+        <div className="absolute flex flex-col p-[3px]" style={{ left: pctX(t.x + 1.5), top: pctY(t.y + 1), width: pctX(t.w - 3), height: pctY(t.h - 2.5) }}>
           <FolderFace contents={contents ?? []} dropping={dropping} landing={landing} pending={pending} readOnly={readOnly} />
         </div>
         {marks}

@@ -247,17 +247,17 @@ const GOLD = { face: '#a17b2f', light: '#c3a767', deep: '#5d4413' } as const
 /** Which way each corner faces: the top left as drawn, the others mirrored */
 const CORNERS = ['', 'x', 'y', 'xy'] as const
 /**
- * A gold corner over one of the box's corners, flush with its outer edge: an L two pixels thick and six long over the border and a little
+ * A gold corner over one of the box's corners, flush with its outer edge: an L three pixels thick and nine long over the border and a little
  * inside it, lit along its outer edges, darker at its inner ends. Drawn for the top left; `flip` mirrors it to the other corners
  */
 function GoldCorner({ flip }: { flip: (typeof CORNERS)[number] }) {
-  const size = 6 * CORNER_PX
+  const size = 9 * CORNER_PX
   const right = flip.includes('x')
   const bottom = flip.includes('y')
   return (
     <svg
       aria-hidden
-      viewBox="0 0 6 6"
+      viewBox="0 0 9 9"
       width={size}
       height={size}
       shapeRendering="crispEdges"
@@ -269,12 +269,12 @@ function GoldCorner({ flip }: { flip: (typeof CORNERS)[number] }) {
         transform: `scale(${right ? -1 : 1}, ${bottom ? -1 : 1})`,
       }}
     >
-      <rect x={0} y={0} width={6} height={2} fill={GOLD.face} />
-      <rect x={0} y={0} width={2} height={6} fill={GOLD.face} />
-      <rect x={0} y={0} width={6} height={1} fill={GOLD.light} />
-      <rect x={0} y={0} width={1} height={6} fill={GOLD.light} />
-      <rect x={5} y={1} width={1} height={1} fill={GOLD.deep} />
-      <rect x={1} y={5} width={1} height={1} fill={GOLD.deep} />
+      <rect x={0} y={0} width={9} height={3} fill={GOLD.face} />
+      <rect x={0} y={0} width={3} height={9} fill={GOLD.face} />
+      <rect x={0} y={0} width={9} height={1} fill={GOLD.light} />
+      <rect x={0} y={0} width={1} height={9} fill={GOLD.light} />
+      <rect x={8} y={1} width={1} height={2} fill={GOLD.deep} />
+      <rect x={1} y={8} width={2} height={1} fill={GOLD.deep} />
     </svg>
   )
 }

@@ -153,6 +153,7 @@ project), 1 project, 2 folders, 1 map and 1 article; another user has 20 notes. 
 | GET /api/invitations?box=inbox | 200 | 5 | 0 | 1 |
 | PATCH /api/invitations/:id (accept) | 200 | 12 | 7 | 4 |
 | GET /api/shared | 200 | 3 | 0 | 1 |
+| GET /api/object-rights/editor-counts | 200 | 3 | 0 | 1 |
 | GET /api/object-rights (a row's people) | 200 | 5 | 0 | 2 |
 | POST /api/object-rights/apply (public) | 200 | 5 | 2 | 3 |
 | POST /api/messages (an editor) | 201 | 3 | 4 | 2 |

@@ -11,9 +11,8 @@ import { CARD_H } from './cardStyles'
 // card's content (its picture, title, preview and date) is laid on the cover by cardFaces.tsx, placed on the same grid with `bookAt`.
 
 // ── The colours to change ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** The leather: the "Take a note…" sheet's colour (brown_paper, styles/colourStyles.ts) warmed with a brown; every leather colour below is
- *  lighter or darker from it */
-const LEATHER = 'color-mix(in srgb, var(--brown-paper) 25%, #663618)'
+/** The leather: a dark brown; every leather colour below is lighter or darker from it */
+const LEATHER = '#3f2415'
 export const BOOK = {
   /** The hard outline round everything */
   outline: '#0d0806',
@@ -35,6 +34,7 @@ export const BOOK = {
   hinge: `color-mix(in srgb, ${LEATHER} 78%, #000)`,
   rivet: '#8d8b86',
   rivetShade: '#3b3936',
+  rivetLight: '#c4c2bc',
   /** The metal corner at the bottom */
   brass: '#a17b2f',
   brassDeep: '#5d4413',
@@ -72,7 +72,7 @@ const R = BOOK_W - 2
 /** How wide the hinge is, and its rivets */
 const HINGE = s(2)
 /** The cover's left edge, past the spine (one pixel, and its outline) */
-const C = 2
+const C = 3
 /** The bottom row (the outline), where the bottom parts are placed from */
 const B = BOOK_H - 1
 
@@ -96,10 +96,10 @@ export const BOOK_INNER = { left: s(6), right: R - s(2), top: s(3), bottom: FRON
 const INNER = BOOK_INNER
 /** The picture's box: a one-pixel outline, the picture filling the rest; inside the border, a pixel from its lines (past the light line),
  *  centred across it, down to the middle of the book */
-export const BOOK_FRAME = { x: INNER.left + 2, y: INNER.top + 2, w: INNER.right - INNER.left - 3, h: Math.round(BOOK_H / 2) - (INNER.top + 2) } as const
+export const BOOK_FRAME = { x: INNER.left + 3, y: INNER.top + 3, w: INNER.right - INNER.left - 5, h: Math.round(BOOK_H / 2) - (INNER.top + 3) } as const
 /** The title, under the picture, as wide as it and centred in the border, down to its bottom: three rows of 24px words */
 const TITLE_TOP = BOOK_FRAME.y + BOOK_FRAME.h + 1
-export const BOOK_TITLE = { x: BOOK_FRAME.x, y: TITLE_TOP, w: BOOK_FRAME.w, h: INNER.bottom - TITLE_TOP - 1 } as const
+export const BOOK_TITLE = { x: BOOK_FRAME.x, y: TITLE_TOP, w: BOOK_FRAME.w, h: INNER.bottom - TITLE_TOP - 2 } as const
 
 type Rect = [x: number, y: number, w: number, h: number, fill: string]
 
@@ -129,6 +129,9 @@ const corner = (down: boolean): Rect[] => {
     // darker at the inner ends of the L
     [x, down ? along : along + 1, 1, thick - 1, deep],
     [R - thick + 1, down ? upright : upright + n - 1, thick, 1, deep],
+    // a small nail head where the arms meet
+    [R - thick + 2, down ? edge - thick + 2 : edge + 2, 2, 2, deep],
+    [R - thick + 2, down ? edge - thick + 2 : edge + 2, 1, 1, light],
   ]
 }
 
@@ -136,7 +139,7 @@ const corner = (down: boolean): Rect[] => {
 function grain(): Rect[] {
   const next = seeded(7)
   const rects: Rect[] = []
-  for (let y = 5; y < B - 4; y += 5) {
+  for (let y = 8; y < B - 6; y += 8) {
     for (let x = s(8 + next() * 16); x < R - s(6); x += s(20 + next() * 16)) rects.push([x, y, s(3 + next() * 3), 1, BOOK.grainDark])
   }
   return rects
@@ -152,18 +155,20 @@ const border = (): Rect[] => [
   [INNER.left + 1, INNER.top + 1, 1, INNER.bottom - INNER.top - 1, BOOK.emboss],
 ]
 
-/** The hinge's rivets: a light head with a shaded lower right */
+/** The hinge's rivets: a round head, lit at its top left, shaded at its lower right */
 const rivets = (): Rect[] => [s(13), Math.round(BOOK_H / 2) - s(4), B - s(20)].flatMap((y): Rect[] => [
-  [C, y, HINGE, HINGE, BOOK.rivet],
-  [C + 1, y + HINGE - 1, HINGE - 1, 1, BOOK.rivetShade],
-  [C + HINGE - 1, y + 1, 1, HINGE - 1, BOOK.rivetShade],
+  [C + 1, y, HINGE - 2, HINGE, BOOK.rivet],
+  [C, y + 1, HINGE, HINGE - 2, BOOK.rivet],
+  [C + 1, y + HINGE - 1, HINGE - 2, 1, BOOK.rivetShade],
+  [C + HINGE - 1, y + 1, 1, HINGE - 2, BOOK.rivetShade],
+  [C + 1, y + 1, 1, 1, BOOK.rivetLight],
 ])
 
-/** The spine (its outline and a pixel): its ridges (a light line, a shade under it) and its stitches down it between them */
+/** The spine (two pixels): its ridges (a light line, a shade under it) and its stitches down it between them */
 const spine = (): Rect[] => [
   ...[s(7), s(10), B - s(12), B - s(9)].flatMap((y): Rect[] => [
-    [1, y, 1, 1, BOOK.ridge],
-    [1, y + 1, 1, 1, BOOK.ridgeShade],
+    [1, y, 2, 1, BOOK.ridge],
+    [1, y + 1, 2, 1, BOOK.ridgeShade],
   ]),
   ...Array.from({ length: Math.floor((B - s(30)) / s(5)) }, (_, i): Rect => [1, s(15) + i * s(5), 1, s(2), BOOK.stitch]),
 ]
@@ -172,7 +177,7 @@ const spine = (): Rect[] => [
 function pageLines(): Rect[] {
   const next = seeded(41)
   const rects: Rect[] = []
-  for (let y = PAGES + 1; y < PAGES + PAGE_ROWS - 1; y++) {
+  for (let y = PAGES + 2; y < PAGES + PAGE_ROWS - 1; y += 2) {
     for (let x = C + 1 + Math.floor(next() * 4); x < R - s(4); x += s(6 + next() * 8)) rects.push([x, y, Math.min(s(3 + next() * 8), R - s(3) - x), 1, BOOK.pagesLine])
   }
   return rects
@@ -183,8 +188,10 @@ const RIBBON = { x: s(14), w: s(7), fork: Math.max(2, s(2)) } as const
 
 /** The pixels of the book, back to front */
 export const BOOK_PIXELS: Rect[] = [
-  // The spine (the back cover, seen along the left, one pixel), its top and bottom stepping in to the cover's corners
-  [1, 2, 1, B - 3, BOOK.spine],
+  // The spine (the back cover, seen along the left, two pixels), its top and bottom stepping in to the cover's corners
+  [1, 3, 2, B - 5, BOOK.spine],
+  [2, 2, 1, 1, BOOK.spine],
+  [2, B - 2, 1, 1, BOOK.spine],
   ...spine(),
   // The front cover: its face, a light line along the top, a shade along the right and bottom, the hinge and its rivets
   [C, 1, R - C + 1, B - 1, BOOK.cover],
@@ -192,6 +199,7 @@ export const BOOK_PIXELS: Rect[] = [
   [R, 1, 1, B - 1, BOOK.coverShade],
   [C, B - 1, R - C + 1, 1, BOOK.coverShade],
   [C, 1, HINGE, B - 1, BOOK.hinge],
+  [C + HINGE - 1, 1, 1, B - 1, BOOK.deboss],
   [C + HINGE, 2, 1, B - 3, BOOK.coverLight],
   ...rivets(),
   ...grain(),
@@ -208,15 +216,18 @@ export const BOOK_PIXELS: Rect[] = [
   [C, 0, BOOK_W - C, 1, BOOK.outline],
   [BOOK_W - 1, 1, 1, B, BOOK.outline],
   [C, B, BOOK_W - C, 1, BOOK.outline],
-  [0, 2, 1, B - 3, BOOK.outline],
-  [1, 1, 1, 1, BOOK.outline],
-  [1, B - 1, 1, 1, BOOK.outline],
+  [0, 3, 1, B - 5, BOOK.outline],
+  [2, 1, 1, 1, BOOK.outline],
+  [1, 2, 1, 1, BOOK.outline],
+  [1, B - 2, 1, 1, BOOK.outline],
+  [2, B - 1, 1, 1, BOOK.outline],
   // The ribbon: in the pages (a lighter fold down its left), out over the bottom of the cover, its forked tip on the bottom edge
   [RIBBON.x, PAGES, RIBBON.w, PAGE_ROWS, BOOK.ribbon],
   [RIBBON.x, PAGES, 1, PAGE_ROWS, BOOK.ribbonFold],
-  [RIBBON.x, B - STRIP, RIBBON.w, STRIP - 1, BOOK.ribbonLight],
-  [RIBBON.x, B - 1, RIBBON.fork, 1, BOOK.ribbonTip],
-  [RIBBON.x + RIBBON.w - RIBBON.fork, B - 1, RIBBON.fork, 1, BOOK.ribbonTip],
-  [RIBBON.x, B, RIBBON.fork - 1, 1, BOOK.ribbonTip],
-  [RIBBON.x + RIBBON.w - RIBBON.fork + 1, B, RIBBON.fork - 1, 1, BOOK.ribbonTip],
+  [RIBBON.x, B - STRIP, RIBBON.w, STRIP - 2, BOOK.ribbonLight],
+  // the forked tip: each side narrowing, row by row
+  ...[0, 1, 2].flatMap((row): Rect[] => [
+    [RIBBON.x, B - 2 + row, RIBBON.fork - row, 1, BOOK.ribbonTip],
+    [RIBBON.x + RIBBON.w - RIBBON.fork + row, B - 2 + row, RIBBON.fork - row, 1, BOOK.ribbonTip],
+  ]),
 ]

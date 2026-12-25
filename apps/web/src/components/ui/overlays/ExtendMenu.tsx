@@ -19,8 +19,8 @@ const BOX = {
 /** The options' list: its distance to the box's edge */
 const LIST = {
   ghost: '',
-  create: 'px-[calc(var(--pixel-unit)*4+2px)] pb-[calc(var(--pixel-unit)*3)]',
-  underline: 'px-[calc(var(--pixel-unit)*4)] pb-[calc(var(--pixel-unit)*3)]',
+  create: 'px-[14px] pb-[9px]',
+  underline: '',
 } as const
 
 /** create's and underline's open boxes have the same sizes (px): this wide (wider only for a wider option), the button in a head as tall as a primary button
@@ -95,7 +95,7 @@ export default function ExtendMenu<T extends string>({
     setClosing(true)
     setClosingTimer(() => setClosing(false), CLOSE_MS)
   }, [setClosingTimer])
-  const above = variant !== 'ghost' && button ? Math.max(0, (OPEN.head - button.height) / 2) : 0
+  const above = variant === 'create' && button ? Math.max(0, (OPEN.head - button.height) / 2) : 0
   const openWidth = Math.max(button?.width ?? 0, options.width, variant === 'ghost' ? 0 : OPEN.width)
   const show = (next: boolean) => {
     if (!next) return close()
@@ -151,7 +151,7 @@ export default function ExtendMenu<T extends string>({
   const look = variant === 'create' ? 'primary' : variant === 'underline' ? 'underline' : 'secondary'
 
   const row = variant !== 'ghost'
-  const ITEM_LOOK = row ? `${LIST_ITEM} min-h-(--sidebar-row) text-body whitespace-nowrap ${FOCUS_RING}` : 'ui-extend-item'
+  const ITEM_LOOK = row ? `${LIST_ITEM} ${variant === 'underline' ? 'ui-extend-option' : 'min-h-(--sidebar-row)'} text-body whitespace-nowrap ${FOCUS_RING}` : 'ui-extend-item'
   // While it is open, and until it has folded back
   const showing = open || closing
 

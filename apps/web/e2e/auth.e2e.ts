@@ -1,12 +1,12 @@
 // BackendFormat's end-to-end run of the sign-in flows and the admin gate, adapted to Map (docs/plans/53): a real browser, the real
 // app, the LOCAL database (never the real one). How to run it: see the top of map.e2e.ts (both use the same local Worker).
 // Map's differences from BackendFormat's run: sign-up confirms the email first (the account is confirmed in the local database),
-// the pages land on /dashboard, and signing out is the Dashboard's button. Screenshots go to E2E_OUT (default: e2e/out, git-ignored).
+// the pages land on /dashboard, and signing out is the Profile page's button. Screenshots go to E2E_OUT (default: e2e/out, git-ignored).
 import { chromium, type Page } from 'playwright'
 import { BASE, OUT, PASSWORD, check, fakeIp, localSql, signIn, signUp, status, step } from './helpers.ts'
 
 async function signOut(page: Page) {
-  await page.goto(`${BASE}/dashboard`)
+  await page.goto(`${BASE}/profile`)
   await page.getByRole('button', { name: 'Sign out' }).click()
   await page.waitForURL((url) => url.pathname.startsWith('/auth/sign-in') || url.pathname === '/')
 }
@@ -38,7 +38,10 @@ try {
 
   // an unconfirmed account can't sign in; helpers.signUp confirmed this one in the local database
   await signIn(page, email)
-  await page.getByText(`Signed in as E2E (${email})`).waitFor()
+  await page.waitForURL((url) => url.pathname === '/dashboard')
+  await page.goto(`${BASE}/profile`)
+  await page.getByText(`Signed in as ${email}`).waitFor()
+  await page.goto(`${BASE}/dashboard`)
   await page.screenshot({ path: `${OUT}/auth-1-dashboard.png`, fullPage: true })
   step('signed in with the password → /dashboard')
 

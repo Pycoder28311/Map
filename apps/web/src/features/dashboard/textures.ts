@@ -403,38 +403,41 @@ function pebbles(k: number): Tile {
  *  shadow on what is below */
 function stoneLedge(): Record<string, string> {
   const next = seeded(31)
-  // 960px across; 15px high: a joint, the light top, the face, its shaded foot, a joint
-  const [W, H] = [units(960), 5]
+  // 960px across (in pixels of the app's) and 15px high (drawn a unit per px downward): a joint, the light top, the face, its shaded foot, a joint
+  const [W, H] = [units(960), 15]
   const JOINT = '#070606'
-  let body = rect(0, 0, W, H, JOINT)
+  /** `w` pixels from `x`, over the rows from px `from` to px `to` */
+  const part = (x: number, from: number, w: number, to: number, fill: string) => rect(x * PIXEL, from, w * PIXEL, to - from, fill)
+  let body = part(0, 0, W, H, JOINT)
   for (let x = 0; x < W; ) {
     // the last one takes what is left of the tile, so that it repeats without a sliver
     const length = W - x < units(112) ? W - x : units(40 + next() * 48)
     const w = length - 1
-    body += rect(x, 1, w, 1, '#514b46') + rect(x, 2, w, 1, '#36312e') + rect(x, 3, w, 1, '#221f1d')
+    body += part(x, 2, w, 5, '#514b46') + part(x, 5, w, 9, '#36312e') + part(x, 9, w, 13, '#221f1d')
     // each stone a little lighter or darker
     const tone = next() - 0.5
-    body += rect(x, 1, w, 3, tone < 0 ? `rgb(0 0 0 / ${(-tone * 0.4).toFixed(3)})` : `rgb(228 218 208 / ${(tone * 0.06).toFixed(3)})`)
+    body += part(x, 2, w, 13, tone < 0 ? `rgb(0 0 0 / ${(-tone * 0.4).toFixed(3)})` : `rgb(228 218 208 / ${(tone * 0.06).toFixed(3)})`)
     // its light left side and dark right one, and its corners worn off
-    body += rect(x, 2, 1, 1, 'rgb(228 218 208 / 0.06)') + rect(x + w - 1, 2, 1, 1, 'rgb(0 0 0 / 0.3)')
-    for (const [cx, cy] of [[x, 1], [x + w - 1, 1], [x, 3], [x + w - 1, 3]]) body += rect(cx, cy, 1, 1, JOINT)
+    body += part(x, 4, 1, 11, 'rgb(228 218 208 / 0.06)') + part(x + w - 1, 4, 1, 11, 'rgb(0 0 0 / 0.3)')
+    for (const cx of [x, x + w - 1]) body += part(cx, 2, 1, 4, JOINT) + part(cx, 11, 1, 13, JOINT)
     // pits and chips on its face
     for (let n = Math.floor(length / 6); n > 0; n--) {
-      body += rect(x + 2 + Math.floor(next() * (w - 5)), 2 + Math.floor(next() * 2), 1, 1, next() < 0.65 ? 'rgb(0 0 0 / 0.28)' : 'rgb(228 218 208 / 0.08)')
+      const [cx, cy] = [x + 2 + Math.floor(next() * (w - 5)), 5 + 2 * Math.floor(next() * 3)]
+      body += part(cx, cy, 1, cy + 2, next() < 0.65 ? 'rgb(0 0 0 / 0.28)' : 'rgb(228 218 208 / 0.08)')
     }
     // now and then a crack down from the top
     if (next() < 0.3) {
       const cx = x + 4 + Math.floor(next() * (w - 8))
-      body += rect(cx, 1, 1, 1, JOINT) + rect(cx + 1, 2, 1, 1, 'rgb(0 0 0 / 0.45)')
+      body += part(cx, 2, 1, 5, JOINT) + part(cx + 1, 5, 1, 7, 'rgb(0 0 0 / 0.45)') + part(cx, 7, 1, 9, 'rgb(0 0 0 / 0.45)')
     }
     x += length
   }
   return {
-    backgroundImage: tile(W, H, body, PIXEL),
+    backgroundImage: tile(W * PIXEL, H, body, 1),
     backgroundRepeat: 'repeat-x',
-    backgroundSize: `${W * PIXEL}px ${H * PIXEL}px`,
-    height: `${H * PIXEL}px`,
-    boxShadow: `0 ${PIXEL}px 0 rgb(0 0 0 / 0.45), 0 ${2 * PIXEL}px 0 rgb(0 0 0 / 0.2)`,
+    backgroundSize: `${W * PIXEL}px ${H}px`,
+    height: `${H}px`,
+    boxShadow: `0 ${PIXEL}px 0 rgb(0 0 0 / 0.45), 0 ${2 * PIXEL}px 0 rgb(0 0 0 / 0.2), 0 ${3 * PIXEL}px 0 rgb(0 0 0 / 0.2)`,
   }
 }
 
@@ -448,17 +451,16 @@ export function textureStyle(texture: Texture): Record<string, string> {
   return { backgroundImage: t.image, backgroundRepeat: 'repeat', backgroundSize: `${t.w}px ${t.h}px` }
 }
 
-/** The border under the sky picture is this tall (pixels); its bottom outline is drawn under it, as its shadow */
-const EDGE_ROWS = 3
+/** The border under the sky picture is this tall (px); its bottom outline is drawn under it, as its shadow */
+const EDGE_HEIGHT = 9
 
 /** A plain ledge of the pack's material between two dark lines, a slightly lighter top edge: the Dashboard's border under its sky picture */
 export function edgeStyle(texture: Texture): Record<string, string> {
   if (texture.ledge) return texture.ledge()
   const [outline, light, face] = texture.edge
-  const stop = (row: number) => `${row * PIXEL}px`
   return {
-    backgroundImage: `linear-gradient(${outline} 0 ${stop(1)}, ${light} 0 ${stop(2)}, ${face} 0)`,
-    height: stop(EDGE_ROWS),
+    backgroundImage: `linear-gradient(${outline} 0 ${PIXEL}px, ${light} 0 ${2 * PIXEL}px, ${face} 0)`,
+    height: `${EDGE_HEIGHT}px`,
     boxShadow: `0 ${PIXEL}px 0 ${outline}`,
   }
 }
