@@ -243,20 +243,15 @@
 
   /* ======================= C. THE FIVE TEXT STYLES ======================= */
 
-  /* C0. The frame Primary and Secondary share (defined once): the metal frame in pixel art, 19 x 19 art pixels (--vpx each): a
-     9-pixel cap each side, one middle column that stretches; the panel inside it (art columns 5.. from each side, rows 3..14);
-     the label in the pixel font with a dark outline. sm / xs: art pixels of 1.5px */
-  /* the pixel frame: of the framed buttons, and of an open dropdown (E1) */
-  .ui-btn-primary,
-  .ui-btn-secondary,
-  .ui-btn.ui-extend {
-    --btn-frame-art: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='19' height='19' viewBox='0 0 19 19' shape-rendering='crispEdges'><path fill='%23050203' d='M6 0h7v1h-7zM5 1h1v1h-1zM13 1h1v1h-1zM4 2h1v1h-1zM7 2h5v1h-5zM14 2h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM13 6h1v1h-1zM16 6h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM2 9h1v1h-1zM5 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM13 11h1v1h-1zM16 11h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM13 12h1v1h-1zM16 12h1v1h-1zM2 13h1v1h-1zM5 13h1v1h-1zM13 13h1v1h-1zM16 13h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM4 15h1v1h-1zM7 15h5v1h-5zM14 15h1v1h-1zM5 16h1v1h-1zM13 16h1v1h-1zM6 17h7v1h-7z'/><path fill='%23a89a91' d='M6 1h7v1h-7zM5 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM14 3h1v1h-1zM3 4h1v1h-1zM15 4h1v1h-1zM3 5h1v1h-1zM15 5h1v1h-1zM3 6h1v1h-1zM15 6h1v1h-1zM3 7h1v1h-1zM15 7h1v1h-1zM3 8h1v1h-1zM15 8h1v1h-1z'/><path fill='%238a7b74' d='M6 2h1v1h-1zM12 2h1v1h-1zM5 3h1v1h-1zM13 3h1v1h-1zM4 4h1v1h-1zM14 4h1v1h-1zM4 5h1v1h-1zM14 5h1v1h-1zM4 6h1v1h-1zM14 6h1v1h-1zM4 7h1v1h-1zM14 7h1v1h-1zM4 8h1v1h-1zM14 8h1v1h-1z'/><path fill='rgba(255,255,255,0.14)' d='M7 3h5v1h-5zM6 4h1v1h-1zM12 4h1v1h-1zM6 5h1v1h-1zM12 5h1v1h-1zM6 6h1v1h-1zM12 6h1v1h-1zM6 7h1v1h-1zM12 7h1v1h-1zM6 8h1v1h-1zM12 8h1v1h-1zM6 9h1v1h-1zM12 9h1v1h-1zM6 10h1v1h-1zM12 10h1v1h-1zM6 11h1v1h-1zM12 11h1v1h-1zM6 12h1v1h-1zM12 12h1v1h-1zM6 13h1v1h-1zM12 13h1v1h-1zM7 14h5v1h-5z'/><path fill='rgba(0,0,0,0.22)' d='M7 4h1v1h-1zM11 4h1v1h-1zM7 5h1v1h-1zM11 5h1v1h-1zM7 6h1v1h-1zM11 6h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM7 8h1v1h-1zM11 8h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM7 10h1v1h-1zM11 10h1v1h-1zM7 11h1v1h-1zM11 11h1v1h-1zM7 12h1v1h-1zM11 12h1v1h-1zM7 13h1v1h-1zM11 13h1v1h-1z'/><path fill='%236c5c56' d='M3 9h1v1h-1zM15 9h1v1h-1zM3 10h1v1h-1zM15 10h1v1h-1zM3 11h1v1h-1zM15 11h1v1h-1zM3 12h1v1h-1zM15 12h1v1h-1zM3 13h1v1h-1zM15 13h1v1h-1zM4 14h1v1h-1zM14 14h1v1h-1zM5 15h1v1h-1zM13 15h1v1h-1z'/><path fill='%234a3d3c' d='M4 9h1v1h-1zM14 9h1v1h-1zM4 10h1v1h-1zM14 10h1v1h-1zM4 11h1v1h-1zM14 11h1v1h-1zM4 12h1v1h-1zM14 12h1v1h-1zM4 13h1v1h-1zM14 13h1v1h-1zM5 14h1v1h-1zM13 14h1v1h-1zM6 15h1v1h-1zM12 15h1v1h-1z'/><path fill='rgba(0,0,0,0.35)' d='M2 14h1v1h-1zM16 14h1v1h-1zM3 15h1v1h-1zM15 15h1v1h-1zM4 16h1v1h-1zM14 16h1v1h-1zM5 17h1v1h-1zM13 17h1v1h-1zM6 18h7v1h-7z'/><path fill='%23625758' d='M6 16h7v1h-7z'/></svg>");
-  }
-
+  /* C0. The frame Primary and Secondary share (defined once): the metal frame in the app's pixel (--pixel-unit: styles/pixelUnit.ts), a 9-slice
+     border-image (components/ui/pixel/frames.ts): its corners as they are, the line through its middle stretched; the panel inside it, 4 pixels in
+     from the sides, 3 from the top and the bottom; the label in the pixel font with a dark outline. Their sizes are fixed, whatever the
+     pixel is. sm / xs: no dark line inside the band, the panel 3 pixels in from the sides, 2 from the top and the bottom */
   .ui-btn-primary,
   .ui-btn-secondary {
-    --vpx: var(--px);
-    --_panel: calc(var(--vpx) * 5) calc(var(--vpx) * 3) / calc(100% - var(--vpx) * 10) calc(var(--vpx) * 12) no-repeat;
+    --_frame: var(--btn-frame);
+    --_slice: var(--btn-frame-slice);
+    --_panel: calc(var(--pixel-unit) * 4) calc(var(--pixel-unit) * 3) / calc(100% - var(--pixel-unit) * 8) calc(100% - var(--pixel-unit) * 6) no-repeat;
     --btn-font: var(--font-pixel);
     --btn-letter-spacing: 0.5px;
     --btn-icon-ratio: 1.2;
@@ -267,9 +262,9 @@
     position: relative;
     isolation: isolate;
     box-sizing: border-box;
-    height: calc(var(--vpx) * 19);
+    height: 38px;
     min-width: 70px;
-    padding-block: 0 var(--vpx);
+    padding-block: 0;
     text-align: center;
     -webkit-font-smoothing: none;
     font-smooth: never;
@@ -287,32 +282,29 @@
     pointer-events: none;
     border-style: solid;
     border-color: transparent;
-    border-width: 0 calc(var(--vpx) * 9);
-    border-image: var(--btn-frame-art) 0 9 fill / 0 calc(var(--vpx) * 9) / 0 stretch;
+    border-width: calc(var(--pixel-unit) * var(--_slice));
+    border-image: var(--_frame) var(--_slice) fill / calc(var(--pixel-unit) * var(--_slice)) / 0 stretch;
     image-rendering: pixelated;
   }
 
   :is(.ui-btn-primary, .ui-btn-secondary):is(.ui-btn-sm, .ui-btn-xs) {
-    --vpx: 1.5px;
+    --_frame: var(--btn-frame-sm);
+    --_slice: var(--btn-frame-sm-slice);
+    --_panel: calc(var(--pixel-unit) * 3) calc(var(--pixel-unit) * 2) / calc(100% - var(--pixel-unit) * 6) calc(100% - var(--pixel-unit) * 4) no-repeat;
     --btn-pad-x: 21px;
+    height: 28.5px;
     min-width: 52px;
   }
 
-  /* primary: 2px more at each side of its label and above and below it. The frame's 19 rows keep their pixels: the 9 at the top and the bottom are
-     drawn as they are, and only the middle row stretches */
+  /* primary: 2px more at each side of its label and above and below it */
   .ui-btn-primary {
     --btn-pad-x: 20px;
-    height: calc(var(--vpx) * 19 + 4px);
-    --_panel: calc(var(--vpx) * 5) calc(var(--vpx) * 3) / calc(100% - var(--vpx) * 10) calc(var(--vpx) * 12 + 4px) no-repeat;
-  }
-
-  .ui-btn-primary::before {
-    border-width: calc(var(--vpx) * 9);
-    border-image: var(--btn-frame-art) 9 fill / calc(var(--vpx) * 9) / 0 stretch;
+    height: 42px;
   }
 
   .ui-btn-primary:is(.ui-btn-sm, .ui-btn-xs) {
     --btn-pad-x: 23px;
+    height: 32.5px;
   }
 
   /* C1. PRIMARY: the frame with its panel always there; the bone label. Hovered or chosen: a lighter panel; pressed: down an art
@@ -332,7 +324,7 @@
 
   .ui-btn-primary:active:not(:disabled) {
     --_bg: #3a3a3a;
-    transform: translateY(var(--vpx));
+    transform: translateY(var(--pixel-unit));
   }
 
   /* green: emerald. From the top, all on the panel: a glint that crosses it once when pointed at (--gem-sweep), the state's
@@ -342,8 +334,8 @@
     background:
       linear-gradient(115deg, transparent calc(var(--gem-sweep) - 9%), rgb(255 255 255 / 0.5) 0 var(--gem-sweep), transparent 0) var(--_panel),
       linear-gradient(var(--_tint), var(--_tint)) var(--_panel),
-      linear-gradient(to right, rgb(255 255 255 / 0.22) 0 calc(var(--vpx) * 2), rgb(255 255 255 / 0.1) 0 calc(var(--vpx) * 4), transparent 0 calc(100% - var(--vpx) * 4), rgb(255 255 255 / 0.1) 0 calc(100% - var(--vpx) * 2), rgb(255 255 255 / 0.22) 0) var(--_panel),
-      linear-gradient(to bottom, #6ff5a4 0 calc(var(--vpx) * 1), #41e47c 0 calc(var(--vpx) * 3), #14c956 0 50%, #10b84d 0 calc(100% - var(--vpx) * 3), #009a35 0 calc(100% - var(--vpx)), #007a2a 0) var(--_panel);
+      linear-gradient(to right, rgb(255 255 255 / 0.22) 0 var(--pixel-unit), rgb(255 255 255 / 0.1) 0 calc(var(--pixel-unit) * 2), transparent 0 calc(100% - var(--pixel-unit) * 2), rgb(255 255 255 / 0.1) 0 calc(100% - var(--pixel-unit)), rgb(255 255 255 / 0.22) 0) var(--_panel),
+      linear-gradient(to bottom, #6ff5a4 0 var(--pixel-unit), #41e47c 0 calc(var(--pixel-unit) * 2), #14c956 0 50%, #10b84d 0 calc(100% - var(--pixel-unit) * 2), #009a35 0 calc(100% - var(--pixel-unit)), #007a2a 0) var(--_panel);
     transition:
       transform 0.12s steps(3),
       color 0.15s steps(2),
@@ -414,14 +406,18 @@
 
   .ui-btn-secondary:is(:hover:not(:disabled), :focus-visible, [aria-current='page'], [aria-pressed='true'], .ui-btn-selected) {
     --_shown: 1;
-    --_lift: var(--vpx);
-    --_drop: calc(var(--vpx) * 2);
+    --_lift: var(--pixel-unit);
+    --_drop: calc(var(--pixel-unit) * 2);
+  }
+
+  .ui-btn-secondary:is(.ui-btn-sm, .ui-btn-xs):is(:hover:not(:disabled), :focus-visible, [aria-current='page'], [aria-pressed='true'], .ui-btn-selected):not(:active) {
+    --_drop: var(--pixel-unit);
   }
 
   .ui-btn-secondary:active:not(:disabled) {
     --_shown: 1;
     --_lift: 0px;
-    --_drop: calc(var(--vpx) / 2);
+    --_drop: 0px;
     transition: none;
   }
 
@@ -440,15 +436,15 @@
     --btn-bg: transparent;
     --btn-hover-text: var(--color-bone);
     --btn-underline-color: var(--color-bone);
-    --btn-underline-thickness: var(--px);
+    --btn-underline-thickness: var(--pixel-unit);
     --btn-underline-offset: 3px;
     --btn-underline-shadow-color: #000;
     --btn-underline-speed: 0.25s;
     --_ul-w: 0%;
     padding: calc(var(--btn-pad-y) + var(--btn-underline-offset)) calc(var(--btn-pad-x) + var(--px)) calc(var(--btn-pad-y) + var(--btn-underline-offset)) var(--btn-pad-x);
     background:
-      linear-gradient(var(--btn-underline-color), var(--btn-underline-color)) left 0 bottom calc(var(--px) + 2px) / var(--_ul-w) var(--btn-underline-thickness) no-repeat,
-      linear-gradient(var(--btn-underline-shadow-color), var(--btn-underline-shadow-color)) left var(--px) bottom 2px / var(--_ul-w) var(--btn-underline-thickness) no-repeat,
+      linear-gradient(var(--btn-underline-color), var(--btn-underline-color)) left 0 bottom 4px / var(--_ul-w) var(--btn-underline-thickness) no-repeat,
+      linear-gradient(var(--btn-underline-shadow-color), var(--btn-underline-shadow-color)) left var(--pixel-unit) bottom calc(4px - var(--pixel-unit)) / var(--_ul-w) var(--btn-underline-thickness) no-repeat,
       var(--btn-bg);
     transition: color 0.2s ease-out, background-size var(--btn-underline-speed) ease-out;
   }
@@ -479,7 +475,7 @@
     --btn-bg: var(--leather);
     --btn-hover-bg: var(--leather-hover);
     /* its pixel: the Dashboard cards' pixel art (dashboard/cards: 3.75px); its grain, its edge and its corners' steps are in it */
-    --leather-px: 3.75px;
+    --leather-px: var(--pixel-unit);
     --leather-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='rgba(60,25,8,0.22)' d='M1 1h2v1h-2zM7 2h1v1h-1zM4 5h2v1h-2zM10 6h1v1h-1zM0 4h1v1h-1z'/%3E%3Cpath fill='rgba(255,220,170,0.16)' d='M5 0h1v1h-1zM9 3h2v1h-2zM2 6h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
     --_p: var(--leather-px);
     --_bg: var(--btn-bg);
@@ -579,6 +575,100 @@
     color: #f6e9cf;
   }
 
+  /* a book card's clasp, opened (TreeMenu skin="brass"): the same brass (cards/book.ts gold), as wide as the clasp (--tab) and hanging
+     from it, over its two bottom rows: dark outline at the left and the bottom, lit along the right and deep along the left and bottom,
+     in the cards' pixel. The edges are backgrounds, not borders (a border is rounded to whole pixels, the clasp is not), and the side
+     ones are drawn on up over the clasp (::before, ::after), so they are one line from its top to the menu's bottom */
+  .ui-brass-menu {
+    --u: var(--pixel-unit);
+    --line: #5d4413;
+    --_left: linear-gradient(to right, #0d0806 0 var(--u), #5d4413 0 calc(var(--u) * 2), transparent 0);
+    color: #241603;
+    background:
+      linear-gradient(#0d0806 0 0) bottom / 100% var(--u) no-repeat,
+      var(--_left),
+      linear-gradient(#c3a767 0 0) right / var(--u) 100% no-repeat,
+      linear-gradient(#5d4413 0 0) left 0 bottom var(--u) / 100% var(--u) no-repeat,
+      #a17b2f;
+    border: 0;
+    padding: var(--u) var(--u) calc(var(--u) * 2) calc(var(--u) * 2);
+    box-shadow: 0 4px 0 rgb(0 0 0 / 0.5);
+  }
+
+  /* the side edges, up over the clasp (its deep line starts under the lit top row) */
+  .ui-brass-menu::before,
+  .ui-brass-menu::after {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    height: calc(var(--tab) - var(--u) * 2);
+    pointer-events: none;
+  }
+
+  .ui-brass-menu::before {
+    left: 0;
+    width: calc(var(--u) * 2);
+    background:
+      linear-gradient(#0d0806 0 0) left / var(--u) 100% no-repeat,
+      linear-gradient(#5d4413 0 0) right bottom / var(--u) calc(100% - var(--u)) no-repeat;
+  }
+
+  .ui-brass-menu::after {
+    right: 0;
+    width: var(--u);
+    background: #c3a767;
+  }
+
+  /* its lines between groups: short, in the middle */
+  .ui-brass-menu [role='separator'] {
+    margin: 2px 2px;
+  }
+
+  /* an item: its icon alone */
+  .ui-brass-item {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .ui-brass-item>svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .ui-brass-item:is(:hover, :focus-visible) {
+    background: rgb(255 240 200 / 0.45);
+    outline: none;
+  }
+
+  /* its name, on a tag at its right: brass too, a pixel outline round it */
+  .ui-brass-tag {
+    position: absolute;
+    left: calc(100% + var(--u));
+    top: 50%;
+    translate: 0 -50%;
+    padding: 3px 8px;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    background: #c3a767;
+    color: #241603;
+    box-shadow:
+      0 0 0 2px #0d0806,
+      inset 0 -2px 0 #a17b2f;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease-out;
+  }
+
+  .ui-brass-item:is(:hover, :focus-visible)>.ui-brass-tag {
+    opacity: 1;
+  }
+
   /* C5. LINK (LinkButton): just small text that lightens when hovered: no padding, background, frame or underline. Not a .ui-btn,
      so none of the settings above apply to it */
   .ui-btn-link {
@@ -664,7 +754,7 @@
     --btn-bracket-gap: calc(var(--px) * 1.5);
     --btn-bracket-len-x: calc(var(--px) * 4);
     --btn-bracket-len-y: calc(var(--px) * 3);
-    --btn-bracket-width: var(--px);
+    --btn-bracket-width: var(--pixel-unit);
     --btn-hover-pull: calc(var(--btn-bracket-len-x) / 4);
     --btn-inner-shadow: none;
     --btn-press-depth: calc(var(--px) / 2);
@@ -723,7 +813,7 @@
     --btn-bevel-top: var(--color-venom-light);
     --btn-bevel-bottom: var(--color-venom-dark);
     --btn-inner-shadow: linear-gradient(to top, rgba(0, 0, 0, 0.2), transparent 50%);
-    --btn-shadow-y: var(--px);
+    --btn-shadow-y: var(--pixel-unit);
     --btn-shadow-color: rgba(0, 0, 0, 0.6);
     --btn-split-text-edge: var(--btn-pad-x);
     --btn-hover-text: var(--color-bone-hover);
@@ -738,8 +828,8 @@
     --_bevel-bottom: var(--btn-bevel-bottom);
     --_shadow-y: var(--btn-shadow-y);
     box-shadow:
-      inset 0 var(--px) 0 0 var(--_bevel-top),
-      inset 0 var(--px-neg) 0 0 var(--_bevel-bottom),
+      inset 0 var(--pixel-unit) 0 0 var(--_bevel-top),
+      inset 0 calc(var(--pixel-unit) * -1) 0 0 var(--_bevel-bottom),
       0 var(--_shadow-y) 0 0 var(--btn-shadow-color);
     transition:
       transform 0.12s steps(3),
@@ -953,7 +1043,6 @@
      pixel font, and the button has no frame of its own */
   .ui-btn.ui-extend,
   .ui-btn.ui-extend:is(:hover, :active) {
-    --vpx: calc(var(--px) * 0.75);
     --btn-pad-x: calc(var(--px) * 6);
     --btn-pad-y: var(--btn-md-pad-y);
     --btn-icon-ratio: 1.2;
@@ -990,10 +1079,10 @@
   }
 
   .ui-btn.ui-extend:is([data-open='true'], [data-closing='true']):is(*, :hover) {
-    background: linear-gradient(var(--_bg), var(--_bg)) calc(var(--px) * 5) calc(var(--px) * 3) / calc(100% - var(--px) * 10) calc(100% - var(--px) * 7) no-repeat;
+    background: linear-gradient(var(--_bg), var(--_bg)) calc(var(--pixel-unit) * 4) calc(var(--pixel-unit) * 3) / calc(100% - var(--pixel-unit) * 8) calc(100% - var(--pixel-unit) * 6) no-repeat;
   }
 
-  /* the framed button's own frame round the open box (a 9-slice border-image of the same art at the same pixel size, so its
+  /* the framed button's own frame round the open box (the Primary's, a 9-slice border-image at the same pixel size, so its
      rounded corners are the closed button's and it grows with the box): shows at once on opening, stays while it folds back (0.2s) */
   .ui-btn.ui-extend::before {
     content: '';
@@ -1003,8 +1092,8 @@
     pointer-events: none;
     border-style: solid;
     border-color: transparent;
-    border-width: calc(var(--px) * 9);
-    border-image: var(--btn-frame-art) 9 / calc(var(--px) * 9) / 0 stretch;
+    border-width: calc(var(--pixel-unit) * var(--btn-frame-slice));
+    border-image: var(--btn-frame) var(--btn-frame-slice) / calc(var(--pixel-unit) * var(--btn-frame-slice)) / 0 stretch;
     image-rendering: pixelated;
     opacity: 0;
     transition: opacity 0s 0.2s;
@@ -1119,7 +1208,7 @@
 
   /* (on the last option, not the list: ExtendMenu measures the options alone to size the box) */
   .ui-extend .ui-extend-item:last-child {
-    padding-bottom: calc(var(--btn-pad-y) + var(--vpx) * 5);
+    padding-bottom: calc(var(--btn-pad-y) + 7.5px);
   }
 
   /* the button inside an open (or folding) box: its content only, no frame, panel, glow, lift or press */
@@ -1258,8 +1347,8 @@
 
   .ui-btn-venom.ui-btn-gold.ui-btn-panel {
     box-shadow:
-      inset 0 var(--px) 0 0 var(--_bevel-top),
-      inset 0 var(--px-neg) 0 0 var(--_bevel-bottom),
+      inset 0 var(--pixel-unit) 0 0 var(--_bevel-top),
+      inset 0 calc(var(--pixel-unit) * -1) 0 0 var(--_bevel-bottom),
       0 var(--_shadow-y) 0 0 var(--btn-shadow-color),
       var(--btn-soft-shadow);
   }
@@ -1279,8 +1368,8 @@
   .ui-btn.ui-modal-close {
     position: absolute;
     /* its middle on the band's middle, at the corner */
-    top: calc(var(--mf-px, 2px) * -1.5);
-    right: calc(var(--mf-px, 2px) * -1.5);
+    top: var(--mf-middle);
+    right: var(--mf-middle);
     z-index: 1;
     /* as tall as the title's plaque, its middle on the frame's corner: it covers the corner's step, and the lines meet its edges */
     width: 33px;
@@ -1289,10 +1378,10 @@
     display: grid;
     place-items: center;
     color: var(--color-bone);
-    /* the title plaque's pixel border (modalFrame.css): 6px, pixel-stepped round corners */
+    /* the title plaque's pixel border (modalFrame.css), pixel-stepped round corners */
     background: var(--mf-plaque-bg) padding-box;
     border: 6px solid transparent;
-    border-image: var(--mf-plaque-border) 6 / 12px / 0 stretch;
+    border-image: var(--modal-frame) var(--modal-frame-slice) / var(--mf-s) / 0 stretch;
     image-rendering: pixelated;
     transform: translate(50%, -50%);
     transition: color 0.15s ease-out, background-color 0.15s ease-out;

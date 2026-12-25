@@ -1,9 +1,11 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { NoImageIcon } from '../../../components/ui/icons/icons'
 import ButtonLook from '../../../components/ui/buttons/ButtonLook'
-import { dogEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk } from '../../../components/ui/pixel/paperSheet'
+import { cornerCut, dogEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk } from '../../../components/ui/pixel/paperSheet'
 import type { AnyResource } from '../../../resources/types'
 import type { Entry } from '../../../lib/resource/reorder'
+import { PIXEL, units } from '../../../styles/pixelUnit'
+import { NOTE_FOLD } from './CardMenu'
 import { CARD_SIZE } from './cardStyles'
 import { BOOK, BOOK_FRAME, BOOK_SIZE, BOOK_TITLE, bookAt } from './book'
 import BookArt from './BookArt'
@@ -23,18 +25,26 @@ function firstImage(item: CardItem): string | null {
   return /<img\b[^>]*\bsrc="([^"]+)"/i.exec(html)?.[1] ?? infobox?.image ?? infobox?.banner ?? null
 }
 
-/** A plain card's sheet: the take-a-note box's (features/notes/QuickCreate.tsx), in its pixels, worn edge, dog-ear and colours */
-const PX = 2
-const FOLD = 8 * PX
+/** A plain card's sheet: the take-a-note box's (features/notes/QuickCreate.tsx), its worn edge, dog-ear and colours, in the cards' pixel */
+const PX = PIXEL
+const FOLD = units(16) * PX
+/** The sheet starts this far in (px): its outline, drawn round it, reaches as far out as one of 2px round the card */
+const SHEET_IN = Math.max(0, PX - 2)
 const SHEET = noteSheet()
 const SHEET_LOOK = {
-  clipPath: paperOutline({ px: PX, fold: FOLD, seed: 11, across: 24, down: 24 }),
+  clipPath: paperOutline({ px: PX, fold: FOLD, seed: 11, across: 25, down: 25 }),
   backgroundColor: SHEET.bg,
   backgroundImage: PAPER_STAINS,
   boxShadow: SHEET.edge,
   color: SHEET.fg,
   ...sheetInk(SHEET),
 } as CSSProperties
+
+/** With a ⋯ (CardMenu), the corner folds down further while the card is pointed at, the ⋯ on its back (always, on a touch screen) */
+const FOLD_OPEN = NOTE_FOLD * PX
+const FOLDS = { '--cut': cornerCut(PX, FOLD_OPEN) } as CSSProperties
+const CUT = 'group-hover/card:[clip-path:var(--cut)] group-has-[:focus-visible]/card:[clip-path:var(--cut)] group-has-[:popover-open]/card:[clip-path:var(--cut)] [@media(hover:none)]:[clip-path:var(--cut)]'
+const EAR_OPEN = 'hidden group-hover/card:block group-has-[:focus-visible]/card:block group-has-[:popover-open]/card:block [@media(hover:none)]:block'
 
 export type CardItem = Record<string, unknown> & { id: string; createdAt?: string }
 
@@ -102,10 +112,10 @@ export default function CardFace({ resource, item, title, contents, dropping, pe
       // A pixel-art book (book.ts): its picture in a one-pixel outline on the cover, its title under it (no plate, no preview or date); its
       // pages and a ribbon along the bottom. On hover it lifts a little off the shelf
       <div {...box} className={`group/card relative shrink-0 snap-start text-start ${BOOK_SIZE} ${className}`} style={{ color: BOOK.ink }}>
-        <div className="absolute inset-0 transition-transform duration-200 ease-out group-hover/card:-translate-y-[3px] motion-reduce:transition-none">
+        <div className="absolute inset-0 transition-transform duration-200 ease-out group-hover/card:-translate-y-[3px] group-has-[:popover-open]/card:-translate-y-[3px] motion-reduce:transition-none">
           <BookArt className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
-          {/* The picture, filling its box inside the one-pixel outline */}
-          <div className="overflow-hidden" style={{ ...bookAt(frame.x + 1, frame.y + 1, frame.w - 2, frame.h - 2), backgroundColor: BOOK.picture }}>
+          {/* The picture, filling its box */}
+          <div className="overflow-hidden" style={{ ...bookAt(frame.x, frame.y, frame.w, frame.h), backgroundColor: BOOK.picture }}>
             {src ? (
               <img data-card-body data-card-bleed src={src} alt="" className="size-full object-cover [filter:saturate(0.8)_brightness(0.88)_contrast(1.05)]" />
             ) : (
@@ -120,7 +130,7 @@ export default function CardFace({ resource, item, title, contents, dropping, pe
           <div data-card-title-box className="flex items-center justify-center px-1 text-center" style={bookAt(BOOK_TITLE.x, BOOK_TITLE.y, BOOK_TITLE.w, BOOK_TITLE.h)}>
             <span
               data-card-title
-              className="line-clamp-2 font-(family-name:--font-pixel) text-[24px] leading-[25px] font-medium"
+              className="line-clamp-3 font-(family-name:--font-pixel) text-[24px] leading-[25px] font-medium"
               style={{ textShadow: `0 2px 0 ${BOOK.inkShadow}, 0 0 6px rgb(170 40 25 / 0.45)` }}
             >
               {title}
@@ -160,19 +170,22 @@ export default function CardFace({ resource, item, title, contents, dropping, pe
   return (
     <div {...box} className={`group/card relative shrink-0 snap-start text-start ${CARD_SIZE} ${className}`}>
       {/* The border follows the sheet's clipped outline, so it is drawn round it by a wrapper */}
-      <div className="size-full" style={{ filter: pixelOutline(PX, SHEET.border) }}>
-        <div className="relative flex size-full flex-col gap-2 overflow-hidden p-3" style={SHEET_LOOK}>
-          {/* the dog-ear's back, the corner folded down onto the sheet */}
-          <div aria-hidden className="pointer-events-none absolute top-0 right-0" style={{ width: FOLD, height: FOLD, backgroundColor: SHEET.fold, clipPath: dogEar(PX, FOLD) }} />
-          <div data-card-body className="flex items-center gap-2 pe-8">
-            <ButtonLook data-card-title-box size="sm" icon={Icon} className="min-w-0">
-              <span data-card-title className="min-w-0 truncate">
-                {title}
-              </span>
-            </ButtonLook>
-            {date}
+      <div className="size-full" style={{ padding: SHEET_IN, filter: pixelOutline(PX, SHEET.border) }}>
+        <div className={`size-full ${marks ? CUT : ''}`} style={FOLDS}>
+          <div className="relative flex size-full flex-col gap-2 overflow-hidden" style={{ ...SHEET_LOOK, padding: 12 - SHEET_IN }}>
+            {/* the dog-ear's back, the corner folded down onto the sheet */}
+            <div aria-hidden className="pointer-events-none absolute top-0 right-0" style={{ width: FOLD, height: FOLD, backgroundColor: SHEET.fold, clipPath: dogEar(PX, FOLD) }} />
+            {marks && <div aria-hidden className={`pointer-events-none absolute top-0 right-0 ${EAR_OPEN}`} style={{ width: FOLD_OPEN, height: FOLD_OPEN, backgroundColor: SHEET.fold, backgroundImage: 'linear-gradient(rgb(0 0 0 / 0.25) 0 0)', clipPath: dogEar(PX, FOLD_OPEN) }} />}
+            <div data-card-body className="flex items-center gap-2 pe-8">
+              <ButtonLook data-card-title-box size="sm" icon={Icon} className="min-w-0">
+                <span data-card-title className="min-w-0 truncate">
+                  {title}
+                </span>
+              </ButtonLook>
+              {date}
+            </div>
+            <p data-card-body className="line-clamp-4 border-s-2 border-line ps-2 text-body text-fg-muted [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">{subtitle}</p>
           </div>
-          <p data-card-body className="line-clamp-4 border-s-2 border-line ps-2 text-body text-fg-muted [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">{subtitle}</p>
         </div>
       </div>
       {marks}

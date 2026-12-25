@@ -76,6 +76,7 @@ export function stonePalette(face: string): StonePalette {
 export const STONE_GOLD: StonePalette = stonePalette(COLOUR_STYLES.create_gold)
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** (their edges are drawn pixel by pixel for this one: they do not follow styles/pixelUnit.ts) */
 export const STONE_PIXEL = 3
 
 // The slab's edges, copied pixel for pixel from the reference button: each row's left 12 and right 10 pixels, the middle of the row

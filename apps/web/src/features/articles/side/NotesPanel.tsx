@@ -11,14 +11,13 @@ import {
 import Button from '../../../components/ui/buttons/Button'
 import SearchInput from '../../../components/ui/fields/SearchInput'
 import ResourceDeleteDialog from '../../../components/ui/resource/ResourceDeleteDialog'
-import TreeMenu from '../../../components/ui/tree/TreeMenu'
 import type { TreeMenuGroup } from '../../../components/ui/tree/types'
 import { useResourceActions, useResourceList } from '../../../lib/resource/hooks'
 import { resourceByName } from '../../../resources/registry'
 import type { AnyResource } from '../../../resources/types'
 import { useOptionalItemModal } from '../../items/ItemModal'
 import CardFace from '../../dashboard/cards/cardFaces'
-import { ON_HOVER } from '../../dashboard/cards/cardStyles'
+import CardMenu from '../../dashboard/cards/CardMenu'
 import { fold } from '../../search/search'
 import { attachFields, attachNote, isAttached, useAttachedNotes, type Note } from '../../notes/attachedNotes'
 import { useWorkspace } from '../../workspace/useWorkspace'
@@ -38,9 +37,7 @@ function NoteCard({ notes, item, menu, onOpen }: { notes: AnyResource; item: Not
       box={{ role: 'button', tabIndex: 0, 'aria-label': title, 'data-card-id': String(item.id), onClick: onOpen, onKeyDown: (e) => e.key === 'Enter' && e.target === e.currentTarget && onOpen() }}
       marks={
         // Its own menu: clicking it doesn't open the card
-        <div onClick={(e) => e.stopPropagation()} className={`absolute end-2 top-2 flex ${ON_HOVER}`}>
-          <TreeMenu label={`More: ${title}`} groups={menu} />
-        </div>
+        <CardMenu look="plain" title={title} groups={menu} />
       }
     />
   )

@@ -1,5 +1,5 @@
 // The pixel square element type (PixelSquare.tsx): corners cut in steps of one pixel unit, and optionally a bevel inside (styles/pixelSquare.css).
-// The size of ONE pixel unit is the CSS variable --pixel-square in styles/tokens.css (2px): every step of a corner and every edge of the bevel is
+// The size of ONE pixel unit is the CSS variable --pixel-square in styles/tokens.css (the app's pixel): every step of a corner and every edge of the bevel is
 // one of it. How many steps a corner has is the `steps` argument (default PIXEL_STEPS). Pure (pixelSquare.test.ts).
 import type { CSSProperties } from 'react'
 

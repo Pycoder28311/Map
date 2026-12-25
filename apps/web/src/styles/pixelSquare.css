@@ -1,5 +1,5 @@
 /* The "pixel square" element type (components/ui/pixel/PixelSquare.tsx): a box whose four corners are cut in steps of one pixel unit
-   (--pixel-square, tokens.css: 2px, finer than the pixel theme's; how many steps: pixelSquare.ts, which makes the clip-path), and, with
+   (--pixel-square, tokens.css: the app's pixel; how many steps: pixelSquare.ts, which makes the clip-path), and, with
    `pixel-bevel`, a bevel inside it like Minecraft's buttons: a lighter edge along the top and left, a darker one of the same size
    along the bottom and right, both from the element's own colour; pressed, they turn.
    The corner steps clip the element, so an outline moves inside it and a shadow outside it is cut: put a drop-shadow on a parent. */

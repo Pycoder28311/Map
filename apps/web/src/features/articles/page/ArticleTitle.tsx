@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import TitleInput from '../../../components/ui/fields/TitleInput'
 import { measureText } from '../../../lib/measureText'
+import { PIXEL, units } from '../../../styles/pixelUnit'
 import { TITLE_MAX } from './pageConfig'
 
 type Props = {
@@ -15,13 +16,13 @@ type Props = {
 }
 
 /** The ribbon's pixels (px): its swallowtail and its fold are drawn in steps of this */
-const PX = 4
-/** The ribbon's height (px): a little taller than the title input (TitleInput xl, h-14) */
-const HEIGHT = 68
+const PX = PIXEL
+/** The ribbon's height (px): a little taller than the title input (TitleInput xl, h-14); with its outline, 76px as near as whole pixels go */
+const HEIGHT = 2 * units(38) * PX - 2 * PX
 /** How deep the swallowtail cut into its right end is (px) */
-const NOTCH = 6 * PX
+const NOTCH = units(24) * PX
 /** Its outline's thickness (px) */
-const BORDER = 4
+const BORDER = PX
 /** The ribbon's cloth: dark red leather, as the books' (cards/book.ts), plain, with one thick gold outline */
 const RIBBON = {
   cloth: '#7e3922',
@@ -37,7 +38,7 @@ const RIBBON = {
 function ribbonShape() {
   const steps = HEIGHT / 2 / PX
   // the row k pixels from the top (and the same from the bottom) is cut this far in from the right
-  const cut = (k: number) => `calc(100% - ${Math.round((k * NOTCH) / (steps - 1))}px)`
+  const cut = (k: number) => `calc(100% - ${Math.round((k * NOTCH) / PX / (steps - 1)) * PX}px)`
   const pts = ['0 0']
   for (let k = 0; k < steps; k++) pts.push(`${cut(k)} ${k * PX}px`, `${cut(k)} ${(k + 1) * PX}px`)
   for (let k = steps - 1; k >= 0; k--) pts.push(`${cut(k)} ${HEIGHT - (k + 1) * PX}px`, `${cut(k)} ${HEIGHT - k * PX}px`)
@@ -46,7 +47,7 @@ function ribbonShape() {
 }
 const SHAPE = ribbonShape()
 /** Its fold under its left end: the ribbon's back going round the frame's edge, a pixel staircase */
-const FOLD_W = 3 * PX
+const FOLD_W = units(12) * PX
 const FOLD = `polygon(${[...Array(FOLD_W / PX).keys()].flatMap((k) => [`${k * PX}px ${k * PX}px`, `${(k + 1) * PX}px ${k * PX}px`]).join(', ')}, ${FOLD_W}px 0, ${FOLD_W}px ${FOLD_W}px, 0 ${FOLD_W}px, 0 0)`
 /** Its outline all round its shape, and its shadow on the page under it */
 const OUTLINE = `drop-shadow(${BORDER}px 0 0 ${RIBBON.outline}) drop-shadow(-${BORDER}px 0 0 ${RIBBON.outline}) drop-shadow(0 ${BORDER}px 0 ${RIBBON.outline}) drop-shadow(0 -${BORDER}px 0 ${RIBBON.outline}) drop-shadow(0 ${PX}px 0 rgb(0 0 0 / 0.35))`

@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react'
+import { scaled as s, units } from '../../../styles/pixelUnit'
 
 // An article's Dashboard card drawn as a pixel-art book (BookArt.tsx draws it from the pixels here): a closed tome of brown leather seen from the front (in
 // the map card's colours: its outlines, its paper),
 // its stitched spine along the left with rivets on the hinge, a cover with faint diamonds, grain, scratches, worn edges and a debossed border,
 // brass corners, its picture in a one-pixel outline, its pages and a ribbon bookmark
 // along the bottom. The book fills the card's box, BOOK_W × BOOK_H
-// pixels of the drawing (4:5, taller than wide, as tall as the other cards), each BOOK_PIXEL px on screen: the cards' pixel (mapFrame.ts FRAME_PIXEL). The
+// pixels of the drawing (4:5, taller than wide, as tall as the other cards), in the app's pixel (styles/pixelUnit.ts; `s` turns a length of the first drawing, in 3.75px pixels, into it). The
 // card's content (its picture, title, preview and date) is laid on the cover by cardFaces.tsx, placed on the same grid with `bookAt`.
 
 // ── The colours to change ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -57,15 +58,15 @@ export const BOOK = {
 } as const
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** One pixel of the drawing on screen (px): the cards' pixel (mapFrame.ts FRAME_PIXEL), so four cards fill a row */
-export const BOOK_PIXEL = 3.75
 /** Pixels across and down the drawing: 4:5 (as near as whole pixels go), as tall as every other card (240px), so a row lines up */
-export const BOOK_W = 51
-export const BOOK_H = 64
-/** The card's box: BOOK_W × BOOK_PIXEL by BOOK_H × BOOK_PIXEL (191.25 × 240px) */
+export const BOOK_W = units(191.25)
+export const BOOK_H = units(240)
+/** The card's box (191.25 × 240px whatever the pixel is: the drawing fills it) */
 export const BOOK_SIZE = 'h-60 w-[191.25px]'
 /** The cover's right edge (its shaded column), where the right-hand parts are placed from */
 const R = BOOK_W - 2
+/** How wide the hinge is, and its rivets */
+const HINGE = s(2)
 /** The cover's left edge, past the spine (one pixel, and its outline) */
 const C = 2
 /** The bottom row (the outline), where the bottom parts are placed from */
@@ -77,22 +78,23 @@ export function bookAt(x: number, y: number, w: number, h: number): CSSPropertie
   return { position: 'absolute', left: pct(x, BOOK_W), top: pct(y, BOOK_H), width: pct(w, BOOK_W), height: pct(h, BOOK_H) }
 }
 
-/** The pages: three rows (a light one, one with its lines, a shaded one), between the cover's front above them and its bottom strip (two
- *  rows, the outline under it) */
-const PAGES = B - 5
+/** The pages' rows (a light one, their lines, a shaded one), and the cover's bottom strip under them (the outline below it): 22.5px in all */
+const PAGE_ROWS = s(3)
+const STRIP = s(6) - PAGE_ROWS - 1
+const PAGES = B - STRIP - PAGE_ROWS
 /** The front cover's bottom row, above the pages: where its bottom corner is */
 const FRONT_LOW = PAGES - 1
 /**
  * The debossed border on the cover (a pressed line, a light line inside it): its lines' columns and rows, two pixels in from the cover's top
  * (under the outline) and from the front's bottom (above the pages)
  */
-export const BOOK_INNER = { left: 6, right: R - 2, top: 3, bottom: FRONT_LOW - 2 } as const
+export const BOOK_INNER = { left: s(6), right: R - s(2), top: s(3), bottom: FRONT_LOW - s(2) } as const
 const INNER = BOOK_INNER
 /** The picture's box: a one-pixel outline, the picture filling the rest; inside the border, a pixel from its lines (past the light line),
  *  centred across it, down to the middle of the book */
-export const BOOK_FRAME = { x: INNER.left + 2, y: INNER.top + 2, w: INNER.right - INNER.left - 3, h: BOOK_H / 2 - (INNER.top + 2) } as const
-/** The title, under the picture, as wide as it and centred in the border: two rows of 24px words */
-export const BOOK_TITLE = { x: BOOK_FRAME.x, y: BOOK_FRAME.y + BOOK_FRAME.h + 1, w: BOOK_FRAME.w, h: 13 } as const
+export const BOOK_FRAME = { x: INNER.left + 2, y: INNER.top + 2, w: INNER.right - INNER.left - 3, h: Math.round(BOOK_H / 2) - (INNER.top + 2) } as const
+/** The title, under the picture, as wide as it and centred in the border, down to its bottom: three rows of 24px words */
+export const BOOK_TITLE = { x: BOOK_FRAME.x, y: BOOK_FRAME.y + BOOK_FRAME.h + 1, w: BOOK_FRAME.w, h: s(21) } as const
 
 type Rect = [x: number, y: number, w: number, h: number, fill: string]
 
@@ -102,21 +104,25 @@ function seeded(start: number) {
   return () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
 }
 
-/** A brass corner on the front cover's right corner (the bottom one above the pages), flush with its edges: an L two pixels thick along the top (or bottom) and down (or up) the
+/** A brass corner on the front cover's right corner (the bottom one above the pages), flush with its edges: an L 7.5px thick along the top (or bottom) and down (or up) the
  *  right, lit along its outer edge, darker at its inner ends. `down`: the bottom corner */
 const corner = (down: boolean): Rect[] => {
   // the cover's rows at the corner: its top one (1) or the front's bottom one, above the pages (FRONT_LOW)
   const edge = down ? FRONT_LOW : 1
-  const along = down ? edge - 1 : edge
-  const upright = down ? edge - 5 : edge
+  // its arms' length: the bottom one is a pixel longer
+  const n = down ? s(7) : s(6)
+  const thick = s(2)
+  const x = R + 1 - n
+  const along = down ? edge - thick + 1 : edge
+  const upright = down ? edge - n + 1 : edge
   return [
-    [R - 5, along, 6, 2, BOOK.gold],
-    [R - 1, upright, 2, 6, BOOK.gold],
+    [x, along, n, thick, BOOK.gold],
+    [R - thick + 1, upright, thick, n, BOOK.gold],
     // lit along the outer edge (the top's top row, the bottom's right column)
-    down ? [R, upright, 1, 6, BOOK.goldLight] : [R - 5, edge, 6, 1, BOOK.goldLight],
+    down ? [R, upright, 1, n, BOOK.goldLight] : [x, edge, n, 1, BOOK.goldLight],
     // darker at the inner ends of the L
-    [R - 5, down ? along : along + 1, 1, 1, BOOK.goldDeep],
-    [R - 1, down ? upright : upright + 5, 2, 1, BOOK.goldDeep],
+    [x, down ? along : along + 1, 1, thick - 1, BOOK.goldDeep],
+    [R - thick + 1, down ? upright : upright + n - 1, thick, 1, BOOK.goldDeep],
   ]
 }
 
@@ -125,8 +131,8 @@ function grain(): Rect[] {
   const next = seeded(7)
   const rects: Rect[] = []
   for (let y = 2; y < B - 2; y += 2) {
-    for (let x = 8 + Math.floor(next() * 6); x < R - 2; x += 5 + Math.floor(next() * 9)) {
-      const length = Math.min(2 + Math.floor(next() * 5), R - 1 - x)
+    for (let x = s(8 + next() * 6); x < R - 2; x += s(5 + next() * 9)) {
+      const length = Math.min(s(2 + next() * 5), R - 1 - x)
       rects.push([x, y + (next() < 0.3 ? 1 : 0), length, 1, next() < 0.6 ? BOOK.grainDark : BOOK.grainLight])
     }
   }
@@ -136,8 +142,8 @@ function grain(): Rect[] {
 /** A faint pattern of small diamonds over the cover (each a ring of four pixels), every other row of them shifted half a step */
 function diamonds(): Rect[] {
   const rects: Rect[] = []
-  for (let row = 0, cy = 9; cy < B - 4; row++, cy += 6) {
-    for (let cx = 11 + (row % 2) * 4; cx < R - 2; cx += 8) {
+  for (let row = 0, cy = s(9); cy < B - 4; row++, cy += s(6)) {
+    for (let cx = s(11) + (row % 2) * s(4); cx < R - 2; cx += 2 * s(4)) {
       rects.push([cx, cy - 1, 1, 1, BOOK.motif], [cx - 1, cy, 1, 1, BOOK.motif], [cx + 1, cy, 1, 1, BOOK.motif], [cx, cy + 1, 1, 1, BOOK.motif])
     }
   }
@@ -146,12 +152,12 @@ function diamonds(): Rect[] {
 
 /** A few faint scratches on the cover, diagonal: where each starts, how long, and which way it slopes (1: down, -1: up) */
 const SCRATCHES: [x: number, y: number, length: number, slope: 1 | -1][] = [
-  [11, 38, 4, 1],
-  [24, 46, 3, -1],
-  [34, 37, 4, 1],
-  [R - 7, 45, 3, -1],
-  [29, 42, 2, 1],
-  [R - 5, 14, 3, 1],
+  [s(11), s(38), s(4), 1],
+  [s(24), s(46), s(3), -1],
+  [s(34), s(37), s(4), 1],
+  [R - s(7), s(45), s(3), -1],
+  [s(29), s(42), s(2), 1],
+  [R - s(5), s(14), s(3), 1],
 ]
 const scratches = (): Rect[] => SCRATCHES.flatMap(([x, y, length, slope]) => Array.from({ length }, (_, i): Rect => [x + i, y + i * slope, 1, 1, BOOK.scratch]))
 
@@ -159,8 +165,8 @@ const scratches = (): Rect[] => SCRATCHES.flatMap(([x, y, length, slope]) => Arr
 function wear(): Rect[] {
   const next = seeded(23)
   const rects: Rect[] = []
-  for (let x = 8; x < R - 1; x += 2 + Math.floor(next() * 5)) rects.push([x, 2, 1 + Math.floor(next() * 2), 1, BOOK.wear])
-  for (let y = 10; y < INNER.bottom - 2; y += 2 + Math.floor(next() * 5)) rects.push([R - 1, y, 1, 1 + Math.floor(next() * 2), BOOK.wear])
+  for (let x = s(8); x < R - 1; x += 2 + Math.floor(next() * 5)) rects.push([x, 2, 1 + Math.floor(next() * 2), 1, BOOK.wear])
+  for (let y = s(10); y < INNER.bottom - 2; y += 2 + Math.floor(next() * 5)) rects.push([R - 1, y, 1, 1 + Math.floor(next() * 2), BOOK.wear])
   return rects
 }
 
@@ -175,29 +181,33 @@ const border = (): Rect[] => [
 ]
 
 /** The hinge's rivets: a light head with a shaded lower right */
-const rivets = (): Rect[] => [13, Math.round(BOOK_H / 2) - 4, B - 20].flatMap((y): Rect[] => [
-  [C, y, 2, 2, BOOK.rivet],
-  [C + 1, y + 1, 1, 1, BOOK.rivetShade],
+const rivets = (): Rect[] => [s(13), Math.round(BOOK_H / 2) - s(4), B - s(20)].flatMap((y): Rect[] => [
+  [C, y, HINGE, HINGE, BOOK.rivet],
+  [C + 1, y + HINGE - 1, HINGE - 1, 1, BOOK.rivetShade],
+  [C + HINGE - 1, y + 1, 1, HINGE - 1, BOOK.rivetShade],
 ])
 
-/** The spine (two pixels wide): its ridges (a light line, a shade under it) and its stitches down it between them */
+/** The spine (its outline and a pixel): its ridges (a light line, a shade under it) and its stitches down it between them */
 const spine = (): Rect[] => [
-  ...[7, 10, B - 12, B - 9].flatMap((y): Rect[] => [
+  ...[s(7), s(10), B - s(12), B - s(9)].flatMap((y): Rect[] => [
     [1, y, 1, 1, BOOK.ridge],
     [1, y + 1, 1, 1, BOOK.ridgeShade],
   ]),
-  ...Array.from({ length: Math.floor((B - 30) / 5) }, (_, i): Rect => [1, 15 + i * 5, 1, 2, BOOK.stitch]),
+  ...Array.from({ length: Math.floor((B - s(30)) / s(5)) }, (_, i): Rect => [1, s(15) + i * s(5), 1, s(2), BOOK.stitch]),
 ]
 
 /** The pages' edge: lines between the pages, broken here and there */
 function pageLines(): Rect[] {
   const next = seeded(41)
   const rects: Rect[] = []
-  for (const y of [PAGES + 1]) {
-    for (let x = C + 1 + Math.floor(next() * 4); x < R - 4; x += 6 + Math.floor(next() * 8)) rects.push([x, y, Math.min(3 + Math.floor(next() * 8), R - 3 - x), 1, BOOK.pagesLine])
+  for (let y = PAGES + 1; y < PAGES + PAGE_ROWS - 1; y++) {
+    for (let x = C + 1 + Math.floor(next() * 4); x < R - s(4); x += s(6 + next() * 8)) rects.push([x, y, Math.min(s(3 + next() * 8), R - s(3) - x), 1, BOOK.pagesLine])
   }
   return rects
 }
+
+/** The ribbon: where it starts, how wide it is, and each side of its fork */
+const RIBBON = { x: s(14), w: s(7), fork: Math.max(2, s(2)) } as const
 
 /** The pixels of the book, back to front */
 export const BOOK_PIXELS: Rect[] = [
@@ -209,8 +219,8 @@ export const BOOK_PIXELS: Rect[] = [
   [C, 1, R - C + 1, 1, BOOK.coverLight],
   [R, 1, 1, B - 1, BOOK.coverShade],
   [C, B - 1, R - C + 1, 1, BOOK.coverShade],
-  [C, 1, 2, B - 1, BOOK.hinge],
-  [C + 2, 2, 1, B - 3, BOOK.coverLight],
+  [C, 1, HINGE, B - 1, BOOK.hinge],
+  [C + HINGE, 2, 1, B - 3, BOOK.coverLight],
   ...rivets(),
   // The faint shapes on the cover
   ...diamonds(),
@@ -221,13 +231,11 @@ export const BOOK_PIXELS: Rect[] = [
   // The brass corners
   ...corner(false),
   ...corner(true),
-  // The picture's outline
-  [BOOK_FRAME.x, BOOK_FRAME.y, BOOK_FRAME.w, BOOK_FRAME.h, BOOK.outline],
   // The pages' edge, between the cover's bottom rows
-  [C, PAGES, R - C - 2, 3, BOOK.pages],
-  [C, PAGES, R - C - 2, 1, BOOK.pagesLight],
+  [C, PAGES, R - C - s(2), PAGE_ROWS, BOOK.pages],
+  [C, PAGES, R - C - s(2), 1, BOOK.pagesLight],
   ...pageLines(),
-  [C, PAGES + 2, R - C - 2, 1, BOOK.pagesShade],
+  [C, PAGES + PAGE_ROWS - 1, R - C - s(2), 1, BOOK.pagesShade],
   // The outline: top, right, bottom, and the spine's left with its steps
   [C, 0, BOOK_W - C, 1, BOOK.outline],
   [BOOK_W - 1, 1, 1, B, BOOK.outline],
@@ -236,11 +244,11 @@ export const BOOK_PIXELS: Rect[] = [
   [1, 1, 1, 1, BOOK.outline],
   [1, B - 1, 1, 1, BOOK.outline],
   // The ribbon: in the pages (a lighter fold down its left), out over the bottom of the cover, its forked tip on the bottom edge
-  [14, PAGES, 6, 3, BOOK.ribbon],
-  [14, PAGES, 1, 3, BOOK.ribbonFold],
-  [14, B - 2, 6, 1, BOOK.ribbonLight],
-  [14, B - 1, 2, 1, BOOK.ribbonTip],
-  [18, B - 1, 2, 1, BOOK.ribbonTip],
-  [14, B, 1, 1, BOOK.ribbonTip],
-  [19, B, 1, 1, BOOK.ribbonTip],
+  [RIBBON.x, PAGES, RIBBON.w, PAGE_ROWS, BOOK.ribbon],
+  [RIBBON.x, PAGES, 1, PAGE_ROWS, BOOK.ribbonFold],
+  [RIBBON.x, B - STRIP, RIBBON.w, STRIP - 1, BOOK.ribbonLight],
+  [RIBBON.x, B - 1, RIBBON.fork, 1, BOOK.ribbonTip],
+  [RIBBON.x + RIBBON.w - RIBBON.fork, B - 1, RIBBON.fork, 1, BOOK.ribbonTip],
+  [RIBBON.x, B, RIBBON.fork - 1, 1, BOOK.ribbonTip],
+  [RIBBON.x + RIBBON.w - RIBBON.fork + 1, B, RIBBON.fork - 1, 1, BOOK.ribbonTip],
 ]

@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/react'
+import { PIXEL, units } from '../../styles/pixelUnit'
 import { dogEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk } from '../../components/ui/pixel/paperSheet'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import Button from '../../components/ui/buttons/Button'
@@ -40,11 +41,11 @@ const FIELD = 'w-full resize-none bg-transparent px-4 text-fg outline-none place
  * on the server (and says so if it could not); a click outside or Esc folds the card back, keeping the draft.
  */
 /** The tall box's pixels (px): its worn edge, its dog-ear and its border are drawn in steps of this, like the pixel art round it */
-const PX = 2
+const PX = PIXEL
 /** The tall box's colours: its sheet's (paperSheet.ts, from brown_paper in styles/colourStyles.ts) */
 const TALL = noteSheet()
 /** The tall box's paper corners: square, as a sheet's, the top right one folded over (a dog-ear this many px along each edge) */
-const FOLD = 8 * PX
+const FOLD = units(16) * PX
 /** The sheet's outline in pixel steps, its edges worn, the dog-ear cut off the top right */
 const PAPER_CORNERS = paperOutline({ px: PX, fold: FOLD, seed: 11, across: 48, down: 8 })
 const DOG_EAR = dogEar(PX, FOLD)
@@ -192,7 +193,7 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
       style={{
         height: size.folded || undefined,
         // tall: its border drawn round its worn paper edge and the dog-ear's steps (an outline 1px thick that follows the clipped shape)
-        filter: tall ? pixelOutline(2, TALL.border) : undefined,
+        filter: tall ? pixelOutline(PX, TALL.border) : undefined,
       }}
       className={`relative ${open ? 'z-30' : ''}`}
     >

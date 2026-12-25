@@ -13,8 +13,8 @@ export type ChainConfig = {
   side: 'left' | 'right'
   /** How far the chain is from that side (px; 0 is against the edge) */
   edge: number
-  /** How big it is: the size of one of its pixels (px). 1 is tiny, 2 small, 3 big, 4 bigger. A chain is 5 pixels wide */
-  size: number
+  /** How big its links are: small ones are 5 of the app's pixels wide, big ones 7 (their drawings: SidebarChains.tsx) */
+  links: 'small' | 'big'
   /** How faded it is: 0 is its full colour, 1 is gone. The fainter, the deeper it looks */
   fade: number
   /** Where it begins from the top of the sidebar (% of its height) and how long it is (%): 0 and 100 is the full height */
@@ -31,9 +31,9 @@ export type ChainConfig = {
  * the big left one and partly behind it, then the big one against the left side (the biggest), then the big one on the right.
  */
 export const CHAINS: ChainConfig[] = [
-  { side: 'left', edge: 70, size: 2.5, fade: 0.5, top: 50, length: 50, offset: 9 },
-  { side: 'left', edge: 25, size: 4, fade: 0.1, top: 0, length: 100, offset: 0, centredInRail: true },
-  { side: 'right', edge: 20, size: 3, fade: 0.2, top: 0, length: 100, offset: 14 },
+  { side: 'left', edge: 70, links: 'small', fade: 0.5, top: 50, length: 50, offset: 9 },
+  { side: 'left', edge: 25, links: 'big', fade: 0.1, top: 0, length: 100, offset: 0, centredInRail: true },
+  { side: 'right', edge: 20, links: 'small', fade: 0.2, top: 0, length: 100, offset: 14 },
 ]
 
 /**

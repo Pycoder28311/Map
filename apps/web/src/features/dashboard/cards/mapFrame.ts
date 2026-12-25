@@ -1,4 +1,5 @@
 import { seededRandom } from '../../../lib/seededRandom'
+import { scaled, units } from '../../../styles/pixelUnit'
 
 // A map's Dashboard card, in pixel art, in three layers (cardFaces.tsx stacks them): a sheet of old paper with a torn, slightly cracked edge
 // in a frame of four wooden planks, the map (smooth, not pixel art) printed on the paper. The frame (FRAME_PIXELS): two horizontal planks
@@ -6,7 +7,7 @@ import { seededRandom } from '../../../lib/seededRandom'
 // horizontal ones in front (casting a shadow on the vertical ones), a nail through each crossing; each plank outlined, its grain running
 // along it, its outer row lighter. The paper (paperPixels): speckled, darker along its torn edge, on the dark backing behind it. The marks
 // (paperMarks): its folds, and a few cracks running in from its edge. Each map has its own paper (its id is the seed); the frame is the same
-// on every card. FRAME_SIZE × FRAME_SIZE pixels of FRAME_PIXEL px each: the cards' pixel, so four cards fill a Dashboard row (book.ts uses it too).
+// on every card. FRAME_SIZE × FRAME_SIZE pixels of the app's pixel (styles/pixelUnit.ts), 240px whatever that is.
 
 // ── The colours to change ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 export const FRAME = {
@@ -39,21 +40,21 @@ export const FRAME = {
 } as const
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Pixels across (and down): the 240px card at FRAME_PIXEL px a pixel */
-export const FRAME_SIZE = 64
-export const FRAME_PIXEL = 3.75
-/** How wide a plank is (pixels): its outline on each side and two of wood */
-const PLANK = 4
+/** Pixels across (and down) the 240px card */
+export const FRAME_SIZE = units(240)
+/** How wide a plank is (pixels): its outline on each side and the wood between them (WOOD rows) */
+const PLANK = Math.max(4, scaled(4))
+export const WOOD = PLANK - 2
 /** How far the planks' ends stick out past the ones they cross (pixels) */
-const OVERHANG = 2
+export const OVERHANG = scaled(2)
 /** Where the bottom plank's middle is (pixels from the top): where a map card's name sign is centred */
-export const BOTTOM_PLANK_MIDDLE = FRAME_SIZE - OVERHANG - PLANK / 2
+export const BOTTOM_PLANK_MIDDLE = Math.round(FRAME_SIZE - OVERHANG - PLANK / 2)
 /** How far in from the card's edge the frame reaches (pixels): the overhang and a plank */
 export const FRAME_BORDER = OVERHANG + PLANK
 /** Where the paper lies (a pixel in from the planks, the backing showing between, the planks' shadow on its top and left edges) and where
  *  the map printed on it starts (a margin of paper round it) */
 const PAPER_FROM = FRAME_BORDER + 1
-export const MAP_INSET = PAPER_FROM + 3
+export const MAP_INSET = PAPER_FROM + scaled(3)
 /** The map's size in pixels */
 export const MAP_GRID = FRAME_SIZE - 2 * MAP_INSET
 
@@ -81,17 +82,17 @@ function runs(colourAt: (x: number, y: number) => string | null): Rect[] {
   return rects
 }
 
-/** The planks' grain: for each plank (top, bottom, left, right) and each of its two rows of wood, a colour per pixel along it, in streaks */
+/** The planks' grain: for each plank (top, bottom, left, right) and each of its rows of wood, a colour per pixel along it, in streaks */
 const GRAIN: string[][][] = (() => {
   const next = seededRandom('map-frame-wood')
   return [0, 1, 2, 3].map(() =>
-    [0, 1].map((row) => {
-      const base = row === 1 ? FRAME.woodAlt : FRAME.wood
+    Array.from({ length: WOOD }, (_, row) => {
+      const base = row >= WOOD / 2 ? FRAME.woodAlt : FRAME.wood
       const line: string[] = []
       while (line.length < FRAME_SIZE) {
         const roll = next()
         const colour = roll < 0.22 ? FRAME.grainDark : roll < 0.38 ? FRAME.grainLight : base
-        const length = colour === base ? 3 + Math.floor(next() * 8) : 2 + Math.floor(next() * 6)
+        const length = colour === base ? scaled(3 + next() * 8) : scaled(2 + next() * 6)
         for (let i = 0; i < length; i++) line.push(colour)
         if (next() < 0.06) line.push(FRAME.knot)
       }
@@ -116,7 +117,7 @@ function plankPixel(plank: number, across: number, along: number, outer: boolean
   const row = across - 1
   const grain = GRAIN[plank][row][along]
   // its outer row a touch lighter
-  return outer && row === (plank === 1 || plank === 3 ? 1 : 0) && grain === FRAME.wood ? FRAME.grainLight : grain
+  return outer && row === (plank === 1 || plank === 3 ? WOOD - 1 : 0) && grain === FRAME.wood ? FRAME.grainLight : grain
 }
 
 /** The colour of a pixel of the frame (none: off the planks and out of the paper's shadow) */
@@ -126,7 +127,7 @@ function woodAt(x: number, y: number): string | null {
   // A crossing: the horizontal plank in front, with a nail through the middle of it
   if (h && v) {
     const [nx, ny] = [v.across, h.across]
-    if (nx >= 1 && nx <= 2 && ny >= 1 && ny <= 2) return nx === 1 && ny === 1 ? FRAME.nailLight : FRAME.nail
+    if (nx >= 1 && nx <= WOOD && ny >= 1 && ny <= WOOD) return nx + ny <= WOOD ? FRAME.nailLight : FRAME.nail
   }
   if (h) return plankPixel(h.index, h.across, x, true)
   if (v) {
@@ -162,7 +163,7 @@ export function paperPixels(seed: string): Rect[] {
     x >= PAPER_FROM + left[y] && x <= to - right[y] && y >= PAPER_FROM + top[x] && y <= to - bottom[x] &&
     // its corners a little rounded off by wear
     !((x === PAPER_FROM || x === to) && (y === PAPER_FROM || y === to))
-  const stains = Array.from({ length: 2 }, () => ({ x: PAPER_FROM + next() * (to - PAPER_FROM), y: PAPER_FROM + next() * (to - PAPER_FROM), r: 3 + next() * 4 }))
+  const stains = Array.from({ length: 2 }, () => ({ x: PAPER_FROM + next() * (to - PAPER_FROM), y: PAPER_FROM + next() * (to - PAPER_FROM), r: scaled(3 + next() * 4) }))
   const speck = seededRandom(`${seed}:speck`)
   return runs((x, y) => {
     if (!inOpening(x, y)) return null
@@ -176,7 +177,7 @@ export function paperPixels(seed: string): Rect[] {
 
 /** How many cracks a map's paper has, and how far in (pixels) the longest goes from its edge */
 export const CRACK_COUNT = 4
-export const CRACK_REACH = 4
+export const CRACK_REACH = scaled(4)
 
 /**
  * What lies over a map's paper and its map: the two folds across it (a crease in shade, a light ridge beside it), and a few
@@ -195,7 +196,7 @@ export function paperMarks(seed: string): Rect[] {
   ]
   for (let c = 0; c < CRACK_COUNT; c++) {
     const side = Math.floor(next() * 4)
-    const along = MAP_INSET + 3 + Math.floor(next() * (MAP_GRID - 6))
+    const along = MAP_INSET + scaled(3) + Math.floor(next() * (MAP_GRID - 2 * scaled(3)))
     const deep = 3 + Math.floor(next() * (CRACK_REACH - 2))
     const lean = next() < 0.5 ? -1 : 1
     // A pixel `k` in from the paper's edge on its side, `t` along it, as (x, y)

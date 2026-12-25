@@ -61,6 +61,12 @@ export default function DraftCard({ resource, initial, onCreated, onDone }: Prop
     setPlace({ left, top: box.top - base.top, width: Math.max(box.width, base.width - 2 * left), height: box.height })
   }, [])
 
+  // Its input takes the focus once it is placed: until then it is hidden, and a hidden input cannot have it
+  const placed = place !== null
+  useEffect(() => {
+    if (placed) inputRef.current?.focus({ preventScroll: true })
+  }, [placed])
+
   const make = async () => {
     if (!valid || busy || settling) return
     setBusy(true)
@@ -142,7 +148,6 @@ export default function DraftCard({ resource, initial, onCreated, onDone }: Prop
             aria-label="Title"
             maxLength={MAX_TITLE}
             readOnly={busy || settling}
-            autoFocus
           />
         </div>
       </div>

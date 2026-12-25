@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { reducedMotion } from '../../ui/tree/dragEffects'
 import { BURN_EVENT } from './burnDown'
+import { PIXEL, units } from '../../../styles/pixelUnit'
 
 /** A pseudo-random number in [0, 1) from two small integers: the same every time, so the pixels never change on a re-render */
 function random(a: number, b: number) {
@@ -9,10 +10,10 @@ function random(a: number, b: number) {
 }
 
 /** Size of one cell (px), and how many columns and rows the pattern has: nothing is drawn above the last row.
- *  The pattern is as wide as the open sidebar (COLUMNS × CELL = 225px: 1px more than its width, which the sidebar clips) and 640px high; smaller cells give a finer grain */
-const CELL = 5
-const COLUMNS = 45
-const ROWS = 128
+ *  The pattern is as wide as the open sidebar (at least 225px: 1px more than its width, which the sidebar clips) and 640px high */
+const CELL = PIXEL
+const COLUMNS = Math.ceil(225 / CELL)
+const ROWS = units(640)
 
 /**
  * The chance a cell is lit at a fraction `up` (0 at the bottom, 1 at its column's reach) of the way up: 95% at the bottom,

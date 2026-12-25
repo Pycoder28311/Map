@@ -9,11 +9,14 @@ import { AppProvider } from './context/AppContext'
 import './index.css'
 import { RouteError } from './components/RouteError'
 import AppRoutes from './routes'
+import { applyPixelUnit } from './components/ui/pixel/frames'
 import { applyRockEdge } from './components/ui/buttons/rockEdge'
 import { installNumberScrub } from './components/ui/fields/numberScrub'
 import { applyTheme } from './lib/theme'
 
 applyTheme()
+// The pixel-art unit (styles/pixelUnit.ts) and the metal frames drawn in it
+applyPixelUnit()
 // The Stone buttons' rocky border (components/ui/buttons/rockEdge.ts)
 applyRockEdge()
 installNumberScrub()

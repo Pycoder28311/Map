@@ -1,3 +1,4 @@
+import { PIXEL } from '../../styles/pixelUnit'
 import type { Infobox, InfoRow } from '@map/shared'
 import {
   DndContext,
@@ -241,7 +242,7 @@ function Frame({ boxed, children }: { boxed: boolean; children: ReactNode }) {
 }
 
 /** The gold corners' pixel (px) and colours: the brass of the book cards' corners (dashboard/cards/book.ts) */
-const CORNER_PX = 3
+const CORNER_PX = PIXEL
 const GOLD = { face: '#a17b2f', light: '#c3a767', deep: '#5d4413' } as const
 /** Which way each corner faces: the top left as drawn, the others mirrored */
 const CORNERS = ['', 'x', 'y', 'xy'] as const

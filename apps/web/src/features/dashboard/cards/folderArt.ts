@@ -1,9 +1,10 @@
 import { seededRandom } from '../../../lib/seededRandom'
+import { scaled, units } from '../../../styles/pixelUnit'
 
 // A folder's Dashboard card, in pixel art: a simple wooden file folder seen from the front. One shape, a tab on its top left (where its
 // name is written) and the body under it, outlined in dark brown with its corners cut by a pixel; warm wood with a few grain streaks,
 // lit along its top rows and shaded along its bottom row; in the body a darker recessed tray, where the folder's items lie. No planks
-// or nails (that is the map's frame): its own look. FOLDER_SIZE × FOLDER_SIZE pixels of 3.75px, the cards' pixel (240px).
+// or nails (that is the map's frame): its own look. FOLDER_SIZE × FOLDER_SIZE pixels of the app's pixel (styles/pixelUnit.ts): 240px.
 
 // ── The colours to change ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 export const FOLDER = {
@@ -23,12 +24,13 @@ export const FOLDER = {
 } as const
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const FOLDER_SIZE = 64
+export const FOLDER_SIZE = units(240)
 /** The tab: from the left edge, this many pixels wide, this many tall (the body starts below its last row but one) */
-export const FOLDER_TAB = { w: 36, h: 9 } as const
-const BODY_TOP = FOLDER_TAB.h - 2
+export const FOLDER_TAB = { w: scaled(36), h: scaled(9) } as const
+/** The body's first row */
+export const BODY_TOP = FOLDER_TAB.h - 2
 /** The tray inside the body (its rim included): where the items go */
-export const FOLDER_TRAY = { x: 4, y: BODY_TOP + 5, w: FOLDER_SIZE - 8, h: FOLDER_SIZE - (BODY_TOP + 5) - 4 } as const
+export const FOLDER_TRAY = { x: scaled(4), y: BODY_TOP + scaled(5), w: FOLDER_SIZE - 2 * scaled(4), h: FOLDER_SIZE - (BODY_TOP + scaled(5)) - scaled(4) } as const
 
 type Rect = [x: number, y: number, w: number, h: number, fill: string]
 const LAST = FOLDER_SIZE - 1
@@ -57,7 +59,7 @@ export function folderPixels(seed: string): Rect[] {
       while (line.length < FOLDER_SIZE) {
         const roll = next()
         const colour = roll < 0.1 ? dark : roll < 0.16 ? light : base
-        const length = colour === base ? 5 + Math.floor(next() * 12) : 2 + Math.floor(next() * 6)
+        const length = colour === base ? scaled(5 + next() * 12) : scaled(2 + next() * 6)
         for (let i = 0; i < length; i++) line.push(colour)
       }
       return line

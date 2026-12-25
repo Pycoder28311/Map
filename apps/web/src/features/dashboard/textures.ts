@@ -3,7 +3,8 @@
 // to TEXTURES; its button appears by itself. A tile is see-through pixel art over the pack's base colour, drawn from a fixed seed, so
 // it is the same every time.
 import { localStore, useLocalStore } from '../../lib/localStore'
-import { BACKDROP_PIXEL, rect, tile } from './nightBackdrop'
+import { PIXEL, units } from '../../styles/pixelUnit'
+import { DRAWN_PIXEL, FINER, rect, tile } from './nightBackdrop'
 
 type Tile = { image: string; w: number; h: number }
 
@@ -42,7 +43,10 @@ export const useTextureName = (): TextureName => useLocalStore(store, (name) => 
 /** The picked pack, followed */
 export const useTexture = (): Texture => TEXTURES[useTextureName()]
 
-const U = BACKDROP_PIXEL
+// The patterns' lengths are in the pixels they were first drawn in (DRAWN_PIXEL px); their pixels on screen are the app's (styles/pixelUnit.ts),
+// FINER of them for each of those, so a pattern is as big whatever the pixel is
+const U = PIXEL
+const s = (drawn: number) => units(drawn * DRAWN_PIXEL)
 
 function seeded(start: number) {
   let seed = start
@@ -56,8 +60,8 @@ function seeded(start: number) {
  */
 function wood(k: number): Tile {
   const next = seeded(9)
-  const W = 128
-  const BOARD = 10
+  const W = s(128)
+  const BOARD = s(10)
   const BOARDS = 4
   const H = BOARD * BOARDS
   const a = (alpha: number) => Math.min(1, alpha * k).toFixed(3)
@@ -70,14 +74,14 @@ function wood(k: number): Tile {
     body += rect(0, top, W, BOARD, tones[b].replace(/[\d.]+\)$/, (m) => `${a(parseFloat(m))})`))
     // grain streaks along it, long and faint
     for (let row = top; row < top + BOARD - 1; row++) {
-      for (let x = Math.floor(next() * 10); x < W; x += 10 + Math.floor(next() * 18)) {
-        const length = Math.min(6 + Math.floor(next() * 18), W - x)
+      for (let x = Math.floor(next() * s(10)); x < W; x += s(10 + next() * 18)) {
+        const length = Math.min(s(6 + next() * 18), W - x)
         body += rect(x, row, length, 1, next() < 0.65 ? `rgb(0 0 0 / ${a(0.08)})` : `rgb(255 218 180 / ${a(0.035)})`)
       }
     }
     // the seam under it, and where it ends (its joint with the next board along), staggered from board to board
     body += rect(0, top + BOARD - 1, W, 1, `rgb(0 0 0 / ${Math.min(0.42, 0.22 * k)})`)
-    const joint = (b * 53 + 30) % W
+    const joint = s(b * 53 + 30) % W
     body += rect(joint, top, 1, BOARD - 1, `rgb(0 0 0 / ${Math.min(0.36, 0.18 * k)})`)
   }
   return { image: tile(W, H, body), w: W * U, h: H * U }
@@ -128,8 +132,8 @@ function shadesOf(W: number, H: number, colour: (i: number) => string): string {
  */
 function stone(k: number): Tile {
   const next = seeded(41)
-  const W = 192
-  const H = 120
+  const [W, H] = [192, 120]
+  const [across, down] = [s(W), s(H)]
   const patches = (cell: number) => patchesOf(next, W, H, cell)
   const [wide, fine, bendX, bendY] = [patches(12), patches(3), patches(6), patches(6)]
 
@@ -145,11 +149,12 @@ function stone(k: number): Tile {
   }))
 
   // Each pixel's shade: below 0 darker than the base, above 0 lighter
-  const shade = new Float32Array(W * H)
-  const joint = new Uint8Array(W * H)
-  const moss = new Uint8Array(W * H)
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
+  const shade = new Float32Array(across * down)
+  const joint = new Uint8Array(across * down)
+  const moss = new Uint8Array(across * down)
+  for (let Y = 0; Y < down; Y++) {
+    for (let X = 0; X < across; X++) {
+      const [x, y] = [(X * W) / across, (Y * H) / down]
       // bent a little, so the stones' edges are ragged
       const px = x + (bendX(x, y) - 0.5) * 7
       const py = y + (bendY(x, y) - 0.5) * 7
@@ -173,7 +178,7 @@ function stone(k: number): Tile {
         }
       }
       const edge = second - first
-      const i = y * W + x
+      const i = Y * across + X
       if (edge < 1.5) {
         joint[i] = 1
         // the joint fades in and out along its way: gone in the lighter patches
@@ -191,23 +196,23 @@ function stone(k: number): Tile {
 
   // Cracks: thin wandering lines, their lower side catching a little light
   for (let c = 0; c < 6; c++) {
-    let [x, y] = [Math.floor(next() * W), Math.floor(next() * H)]
+    let [x, y] = [Math.floor(next() * across), Math.floor(next() * down)]
     const [goX, goY] = [next() < 0.5 ? 1 : -1, next() < 0.5 ? 1 : -1]
-    const across = 0.35 + next() * 0.4
-    for (let n = 8 + Math.floor(next() * 18); n > 0; n--) {
-      const i = wrap(y, H) * W + wrap(x, W)
-      const under = wrap(y + 1, H) * W + wrap(x, W)
+    const sideways = 0.35 + next() * 0.4
+    for (let n = s(8 + next() * 18); n > 0; n--) {
+      const i = wrap(y, down) * across + wrap(x, across)
+      const under = wrap(y + 1, down) * across + wrap(x, across)
       if (!joint[i]) shade[i] -= 0.12
       if (!joint[under] && shade[under] > -0.3) shade[under] += 0.02
-      if (next() < across) x += goX
+      if (next() < sideways) x += goX
       else y += goY
     }
   }
 
-  const body = shadesOf(W, H, (i) =>
+  const body = shadesOf(across, down, (i) =>
     moss[i] ? `rgb(96 128 104 / ${(joint[i] ? 0.16 * k : 0.1 * k).toFixed(3)})` : shadeColour(shade[i], '186 198 232', k),
   )
-  return { image: tile(W, H, body), w: W * U, h: H * U }
+  return { image: tile(across, down, body), w: across * U, h: down * U }
 }
 
 /**
@@ -219,21 +224,23 @@ function leather(k: number): Tile {
   const next = seeded(77)
   const W = 240
   const H = 160
-  const at = (x: number, y: number) => wrap(Math.round(y), H) * W + wrap(Math.round(x), W)
+  const [across, down] = [s(W), s(H)]
+  const at = (x: number, y: number) => wrap(Math.round(y), down) * across + wrap(Math.round(x), across)
   const patches = (cell: number) => patchesOf(next, W, H, cell)
   const [wide, mid] = [patches(20), patches(8)]
-  const shade = new Float32Array(W * H)
+  const shade = new Float32Array(across * down)
 
   // The folds: lines that wander, thin out along their way and branch. `near` is how close to one each pixel is (0 to 1)
-  const near = new Float32Array(W * H)
+  const near = new Float32Array(across * down)
   const fold = (startX: number, startY: number, startAngle: number, length: number, depth: number) => {
     let [x, y, angle] = [startX, startY, startAngle]
-    for (let n = 0; n < length; n++) {
+    for (let step = 0; step < length * FINER; step++) {
+      const n = step / FINER
       const strength = depth * Math.min(1, (n + 4) / 12, (length - n) / 18)
       shade[at(x, y)] = Math.min(shade[at(x, y)], -0.34 * strength)
       const lip = at(x, y + 1)
       if (shade[lip] >= 0) shade[lip] = Math.max(shade[lip], 0.16 * strength)
-      const REACH = 7
+      const REACH = s(7)
       for (let dy = -REACH; dy <= REACH; dy++) {
         for (let dx = -REACH; dx <= REACH; dx++) {
           const close = (1 - Math.hypot(dx, dy) / REACH) * strength
@@ -241,14 +248,14 @@ function leather(k: number): Tile {
           if (close > near[i]) near[i] = close
         }
       }
-      if (depth > 0.5 && n > 10 && next() < 0.035) fold(x, y, angle + (next() < 0.5 ? 0.7 : -0.7), 14 + next() * 22, depth * 0.65)
-      angle += (next() - 0.5) * 0.42
+      if (depth > 0.5 && n > 10 && next() < 0.035 / FINER) fold(x, y, angle + (next() < 0.5 ? 0.7 : -0.7), 14 + next() * 22, depth * 0.65)
+      angle += ((next() - 0.5) * 0.42) / Math.sqrt(FINER)
       x += Math.cos(angle)
       y += Math.sin(angle)
     }
   }
   for (const [x, y, angle] of [[0.08, 0.5, 0.3], [0.5, 0.1, 0.9], [0.62, 0.72, -0.35], [0.9, 0.36, 2.2]]) {
-    fold(x * W, y * H, angle, 55 + next() * 35, 1)
+    fold(x * across, y * down, angle, 55 + next() * 35, 1)
   }
 
   // The grain: pebbles of one size, each pixel in the nearest one; lit on their top left, a dark crease between them
@@ -275,10 +282,11 @@ function leather(k: number): Tile {
     }
   }
   const [fine, coarse] = [pebbled(4), pebbled(8)]
-  const rubbed = new Uint8Array(W * H)
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x
+  const rubbed = new Uint8Array(across * down)
+  for (let Y = 0; Y < down; Y++) {
+    for (let X = 0; X < across; X++) {
+      const i = Y * across + X
+      const [x, y] = [(X * W) / across, (Y * H) / down]
       const worn = wide(x, y) * 0.65 + mid(x, y) * 0.35
       const grain = near[i] > 0.25 ? coarse(x, y) * 1.5 : fine(x, y)
       // rubbed smooth: the grain flatter, the colour lighter and warmer
@@ -289,9 +297,9 @@ function leather(k: number): Tile {
 
   // Scratches: short thin light lines
   for (let n = 0; n < 11; n++) {
-    let [x, y] = [next() * W, next() * H]
+    let [x, y] = [next() * across, next() * down]
     const angle = 0.5 + (next() - 0.5) * 1.4
-    for (let left = 5 + next() * 13; left > 0; left--) {
+    for (let left = (5 + next() * 13) * FINER; left > 0; left--) {
       shade[at(x, y)] += 0.13
       x += Math.cos(angle)
       y += Math.sin(angle)
@@ -299,31 +307,34 @@ function leather(k: number): Tile {
   }
 
   // The seams: one across and one down from it, a little uneven; a dark groove, the hide swelling beside it, the thread along it
-  const thread = new Uint8Array(W * H)
-  const acrossAt = (x: number) => Math.round(0.28 * H + 2.4 * Math.sin((2 * Math.PI * x) / W) + 1.2 * Math.sin((2 * Math.PI * 3 * x) / W + 1))
-  const downAt = (y: number) => Math.round(0.36 * W + 2.4 * Math.sin((2 * Math.PI * y) / H + 2) + 1.2 * Math.sin((2 * Math.PI * 2 * y) / H))
+  const thread = new Uint8Array(across * down)
+  const acrossAt = (x: number) => Math.round(0.28 * down + FINER * (2.4 * Math.sin((2 * Math.PI * x) / across) + 1.2 * Math.sin((2 * Math.PI * 3 * x) / across + 1)))
+  const downAt = (y: number) => Math.round(0.36 * across + FINER * (2.4 * Math.sin((2 * Math.PI * y) / down + 2) + 1.2 * Math.sin((2 * Math.PI * 2 * y) / down)))
   /** One step of a seam: `n` along it, `put` gives the pixel so many pixels to its side */
   const seam = (n: number, put: (side: number) => number) => {
-    shade[put(0)] = -0.5
-    shade[put(1)] = Math.max(shade[put(1)], 0) + 0.09
+    const thick = s(1)
+    for (let t = 0; t < thick; t++) shade[put(t)] = -0.5
+    shade[put(thick)] = Math.max(shade[put(thick)], 0) + 0.09
     shade[put(-1)] -= 0.12
-    for (const side of [-4, 4]) {
+    for (const side of [-s(4), s(4)]) {
       // stitches 5 long, 3 apart; a dark hole at each end and a shadow beside them
-      const step = n % 8
-      if (step < 5) thread[put(side)] = step === 0 || step === 4 ? 1 : 2
-      else shade[put(side)] = step === 6 ? shade[put(side)] : -0.42
-      if (step < 5) shade[put(side + 1)] = -0.34
+      const [step, long, gap] = [n % (s(5) + s(3)), s(5), s(3)]
+      for (let t = 0; t < thick; t++) {
+        if (step < long) thread[put(side + t)] = step === 0 || step === long - 1 ? 1 : 2
+        else if (step === long || step === long + gap - 1) shade[put(side + t)] = -0.42
+      }
+      if (step < long) shade[put(side + thick)] = -0.34
     }
   }
-  for (let x = 0; x < W; x++) seam(x, (side) => at(x, acrossAt(x) + side))
+  for (let x = 0; x < across; x++) seam(x, (side) => at(x, acrossAt(x) + side))
   // (it starts and ends at the seam across, the tile's height further down)
-  for (let y = acrossAt(downAt(0)) + 6; y < acrossAt(downAt(0)) + H - 5; y++) seam(y, (side) => at(downAt(y) + side, y))
+  for (let y = acrossAt(downAt(0)) + s(6); y < acrossAt(downAt(0)) + down - s(5); y++) seam(y, (side) => at(downAt(y) + side, y))
 
-  const body = shadesOf(W, H, (i) => {
+  const body = shadesOf(across, down, (i) => {
     if (thread[i]) return `rgb(${thread[i] === 2 ? '196 152 88' : '150 110 62'} / ${Math.min(1, 0.5 * k).toFixed(3)})`
     return shadeColour(shade[i], rubbed[i] ? '214 150 96' : '236 214 190', k)
   })
-  return { image: tile(W, H, body), w: W * U, h: H * U }
+  return { image: tile(across, down, body), w: across * U, h: down * U }
 }
 
 /**
@@ -335,6 +346,7 @@ function pebbles(k: number): Tile {
   const W = 240
   const H = 160
   const patches = (cell: number) => patchesOf(next, W, H, cell)
+  const [across, down] = [s(W), s(H)]
   const [wide, mid, bendX, bendY] = [patches(20), patches(8), patches(5), patches(5)]
 
   // One point somewhere in each place of a small grid, about half left out: their neighbours grow, so the sizes are mixed
@@ -345,10 +357,11 @@ function pebbles(k: number): Tile {
   const cellH = H / rows
   const rocks = Array.from({ length: cols * rows }, () => ({ x: next(), y: next(), tone: next(), warm: next() < 0.4, cracked: next() < 0.12, there: next() > 0.45 }))
 
-  const shade = new Float32Array(W * H)
-  const warm = new Uint8Array(W * H)
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
+  const shade = new Float32Array(across * down)
+  const warm = new Uint8Array(across * down)
+  for (let Y = 0; Y < down; Y++) {
+    for (let X = 0; X < across; X++) {
+      const [x, y] = [(X * W) / across, (Y * H) / down]
       // bent a little, so the rocks are not straight-sided
       const px = x + (bendX(x, y) - 0.5) * 4
       const py = y + (bendY(x, y) - 0.5) * 4
@@ -367,7 +380,7 @@ function pebbles(k: number): Tile {
           } else if (distance < second) [second, otherX, otherY] = [distance, dx, dy]
         }
       }
-      const i = y * W + x
+      const i = Y * across + X
       // how far it is from the line halfway to the next rock (even all along the gap, also between two points close together)
       const edge = (second * second - first * first) / (2 * Math.hypot(ownX - otherX, ownY - otherY))
       const side = ownX + ownY
@@ -382,36 +395,37 @@ function pebbles(k: number): Tile {
       shade[i] = (own.tone - 0.5) * 0.14 + (worn - 0.5) * 0.34 + rim + crack
     }
   }
-  const body = shadesOf(W, H, (i) => shadeColour(shade[i], warm[i] ? '204 168 138' : '228 218 208', k))
-  return { image: tile(W, H, body), w: W * U, h: H * U }
+  const body = shadesOf(across, down, (i) => shadeColour(shade[i], warm[i] ? '204 168 138' : '228 218 208', k))
+  return { image: tile(across, down, body), w: across * U, h: down * U }
 }
 
 /** A castle wall's coping: one row of long cut stones of different lengths, lit along the top, with dark joints between them and a
  *  shadow on what is below */
 function stoneLedge(): Record<string, string> {
   const next = seeded(31)
-  const [W, H, PIXEL] = [480, 8, 2]
+  // 960px across; 15px high: a joint, the light top, the face, its shaded foot, a joint
+  const [W, H] = [units(960), 5]
   const JOINT = '#070606'
   let body = rect(0, 0, W, H, JOINT)
   for (let x = 0; x < W; ) {
     // the last one takes what is left of the tile, so that it repeats without a sliver
-    const length = W - x < 56 ? W - x : 20 + Math.floor(next() * 24)
+    const length = W - x < units(112) ? W - x : units(40 + next() * 48)
     const w = length - 1
-    body += rect(x, 1, w, 1, '#514b46') + rect(x, 2, w, 4, '#36312e') + rect(x, 6, w, 1, '#221f1d')
+    body += rect(x, 1, w, 1, '#514b46') + rect(x, 2, w, 1, '#36312e') + rect(x, 3, w, 1, '#221f1d')
     // each stone a little lighter or darker
     const tone = next() - 0.5
-    body += rect(x, 1, w, 6, tone < 0 ? `rgb(0 0 0 / ${(-tone * 0.4).toFixed(3)})` : `rgb(228 218 208 / ${(tone * 0.06).toFixed(3)})`)
+    body += rect(x, 1, w, 3, tone < 0 ? `rgb(0 0 0 / ${(-tone * 0.4).toFixed(3)})` : `rgb(228 218 208 / ${(tone * 0.06).toFixed(3)})`)
     // its light left side and dark right one, and its corners worn off
-    body += rect(x, 2, 1, 4, 'rgb(228 218 208 / 0.06)') + rect(x + w - 1, 2, 1, 4, 'rgb(0 0 0 / 0.3)')
-    for (const [cx, cy] of [[x, 1], [x + w - 1, 1], [x, 6], [x + w - 1, 6]]) body += rect(cx, cy, 1, 1, JOINT)
+    body += rect(x, 2, 1, 1, 'rgb(228 218 208 / 0.06)') + rect(x + w - 1, 2, 1, 1, 'rgb(0 0 0 / 0.3)')
+    for (const [cx, cy] of [[x, 1], [x + w - 1, 1], [x, 3], [x + w - 1, 3]]) body += rect(cx, cy, 1, 1, JOINT)
     // pits and chips on its face
     for (let n = Math.floor(length / 6); n > 0; n--) {
-      body += rect(x + 2 + Math.floor(next() * (w - 5)), 2 + Math.floor(next() * 4), 1 + Math.floor(next() * 2), 1, next() < 0.65 ? 'rgb(0 0 0 / 0.28)' : 'rgb(228 218 208 / 0.08)')
+      body += rect(x + 2 + Math.floor(next() * (w - 5)), 2 + Math.floor(next() * 2), 1, 1, next() < 0.65 ? 'rgb(0 0 0 / 0.28)' : 'rgb(228 218 208 / 0.08)')
     }
     // now and then a crack down from the top
     if (next() < 0.3) {
       const cx = x + 4 + Math.floor(next() * (w - 8))
-      body += rect(cx, 1, 1, 2, JOINT) + rect(cx + 1, 3, 1, 2, 'rgb(0 0 0 / 0.45)')
+      body += rect(cx, 1, 1, 1, JOINT) + rect(cx + 1, 2, 1, 1, 'rgb(0 0 0 / 0.45)')
     }
     x += length
   }
@@ -420,7 +434,7 @@ function stoneLedge(): Record<string, string> {
     backgroundRepeat: 'repeat-x',
     backgroundSize: `${W * PIXEL}px ${H * PIXEL}px`,
     height: `${H * PIXEL}px`,
-    boxShadow: '0 4px 0 rgb(0 0 0 / 0.45), 0 8px 0 rgb(0 0 0 / 0.2)',
+    boxShadow: `0 ${PIXEL}px 0 rgb(0 0 0 / 0.45), 0 ${2 * PIXEL}px 0 rgb(0 0 0 / 0.2)`,
   }
 }
 
@@ -434,18 +448,17 @@ export function textureStyle(texture: Texture): Record<string, string> {
   return { backgroundImage: t.image, backgroundRepeat: 'repeat', backgroundSize: `${t.w}px ${t.h}px` }
 }
 
-/** The border under the sky picture: one pixel of it on screen (px), and how tall it is in them */
-const EDGE_PIXEL = 2
-const EDGE_ROWS = 5
+/** The border under the sky picture is this tall (pixels); its bottom outline is drawn under it, as its shadow */
+const EDGE_ROWS = 3
 
 /** A plain ledge of the pack's material between two dark lines, a slightly lighter top edge: the Dashboard's border under its sky picture */
 export function edgeStyle(texture: Texture): Record<string, string> {
   if (texture.ledge) return texture.ledge()
   const [outline, light, face] = texture.edge
-  const stop = (row: number) => `${row * EDGE_PIXEL}px`
+  const stop = (row: number) => `${row * PIXEL}px`
   return {
-    backgroundImage: `linear-gradient(${outline} 0 ${stop(1)}, ${light} 0 ${stop(2)}, ${face} 0 ${stop(4)}, ${outline} 0)`,
+    backgroundImage: `linear-gradient(${outline} 0 ${stop(1)}, ${light} 0 ${stop(2)}, ${face} 0)`,
     height: stop(EDGE_ROWS),
-    boxShadow: `0 ${EDGE_PIXEL}px 0 rgb(0 0 0 / 0.4)`,
+    boxShadow: `0 ${PIXEL}px 0 ${outline}`,
   }
 }

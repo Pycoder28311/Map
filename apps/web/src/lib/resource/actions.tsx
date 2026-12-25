@@ -14,6 +14,7 @@ import {
   AddIcon,
   ResetIcon,
   DeleteIcon,
+  ShareIcon,
 } from '../../components/ui/icons/icons'
 import ResourceCreateDialog from '../../components/ui/resource/ResourceCreateDialog'
 import ResourceDeleteDialog from '../../components/ui/resource/ResourceDeleteDialog'
@@ -43,6 +44,8 @@ type MenuOptions = {
   firstPosition?: () => string
   /** Add ▸ a folder inside it: the owner shows a draft (the sidebar's draft row). Without it, every kind opens its Create modal */
   onDraft?: (kind: AnyResource) => void
+  /** A book card's short menu (icons only): Edit and Share first, Archive shown as Trash, and no Delete for good (that is in the Trash) */
+  book?: { onEdit: () => void; onShare: () => void }
 }
 
 export function useResourceMenu(resource: AnyResource) {
@@ -77,14 +80,14 @@ export function useResourceMenu(resource: AnyResource) {
     return { type, kinds: type ? RESOURCES.filter((r) => r.parents?.some((p) => p.type === type)) : [] }
   }
 
-  /** The + menu of a card (a folder's): a list of what to create inside it, each opening its Create modal (a folder: `onDraft`, a draft card beside it). Empty when nothing can be made inside it */
+  /** The + menu of an empty sidebar row (a folder's): a list of what to create inside it, each opening its Create modal (a folder: `onDraft`, a draft card beside it). Empty when nothing can be made inside it */
   const addMenuOf = (item: MenuItem, onDraft?: (kind: AnyResource) => void): TreeMenuGroup[] => {
     const { type, kinds } = kindsIn()
     if (!type || kinds.length === 0) return []
     return [kinds.map((kind) => ({ label: kind.ui.label, icon: kind.ui.icon, onClick: () => (onDraft && DRAFTED.includes(kind.name) ? onDraft(kind) : setCreating({ kind, initial: parentFields({ type, id: item.id }) })) }))]
   }
 
-  const menuOf = (item: MenuItem, { onRename, trashed = false, onTrashed, onArchiving, onDraft, firstPosition }: MenuOptions = {}): TreeMenuGroup[] => {
+  const menuOf = (item: MenuItem, { onRename, trashed = false, onTrashed, onArchiving, onDraft, firstPosition, book }: MenuOptions = {}): TreeMenuGroup[] => {
     if (trashed) {
       return [
         [{ label: 'Restore', icon: ResetIcon, onClick: () => void attempt('restore it', () => actions.restore(item.id)) }],
@@ -106,7 +109,7 @@ export function useResourceMenu(resource: AnyResource) {
           onDraft && DRAFTED.includes(kind.name) ? onDraft(kind) : setCreating({ kind, initial: { ...parentFields({ type: parentType ?? null, id: item.id }), ...(firstPosition ? { position: firstPosition() } : {}) } }),
       })),
     }
-    return [
+    const groups: TreeMenuGroup[] = [
       [
         ...(onRename ? [{ label: 'Rename', icon: EditIcon, onClick: onRename }] : []),
         ...(canPin
@@ -133,6 +136,17 @@ export function useResourceMenu(resource: AnyResource) {
       ],
       [{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: () => setDeleting(item) }],
     ].filter((group) => group.length > 0)
+    if (!book) return groups
+    const all = groups.flat()
+    const archive = all.find((entry) => entry.label === 'Archive')!
+    return [
+      [
+        { label: 'Edit', icon: EditIcon, onClick: book.onEdit },
+        { label: 'Share', icon: ShareIcon, onClick: book.onShare },
+        ...all.filter((entry) => entry !== archive && entry.label !== 'Delete'),
+      ],
+      [{ ...archive, label: 'Trash', icon: DeleteIcon }],
+    ]
   }
 
   const dialogs: ReactNode = (

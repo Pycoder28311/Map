@@ -2,13 +2,14 @@ import { useRef, useState, type DragEvent } from 'react'
 import { AddImageIcon, CloseIcon } from '../../../components/ui/icons/icons'
 import Button from '../../../components/ui/buttons/Button'
 import IconButton from '../../../components/ui/buttons/IconButton'
+import { PIXEL, units } from '../../../styles/pixelUnit'
 
 /** The banner's pixels (px): at its foot, where the body begins, it breaks up into pixels of this size */
-const PX = 4
+const PX = PIXEL
 /** How tall that band is, in pixels: the picture thins out over it, more of its pixels gone the further down, none left at its foot */
-const ROWS = 9
+const ROWS = units(36)
 /** How wide the band's pattern is before it repeats across the banner, in pixels */
-const COLS = 80
+const COLS = units(320)
 /**
  * The band at the banner's foot as a mask: a grid of pixels, each kept or not, fewer kept row by row going down (a random pattern, the same every
  * time, so the picture crumbles into the body rather than ending at a line)

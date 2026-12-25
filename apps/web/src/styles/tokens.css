@@ -111,7 +111,7 @@
    --popout-radius: 16px;
    /* the pixel square element (styles/pixelSquare.css, components/ui/pixel): one pixel of its stepped corners and bevel, and how much white
       and black the bevel's light and dark edges take from the element's own colour (--pixel-face) */
-   --pixel-square: 2.5px;
+   --pixel-square: var(--pixel-unit, 3px);
    --pixel-light-mix: 20%;
    --pixel-dark-mix: 28%;
    /* the frame of a workspace pane (Pane, paneStyles.ts): a thick gray border with a very thin light gray line just outside it */
@@ -131,7 +131,7 @@
    /* faint pixel chains down the sidebar's inside edges (SidebarChains.tsx): off in the base theme */
    --sidebar-chains-display: none;
    --sidebar-chain-color: transparent;
-   /* the desk objects and stars behind the app's name in the navbar (DeskStrip.tsx): as faint as the sidebar's chains are in the themes that show them */
+   /* the desk objects behind the app's name in the navbar (DeskStrip.tsx): as faint as the sidebar's chains are in the themes that show them */
    --desk-color: color-mix(in srgb, var(--fg) 9%, transparent);
    --desk-soft: color-mix(in srgb, var(--desk-color) 40%, transparent);
    --sidebar-pixel-color: transparent;

@@ -14,31 +14,48 @@ import {
   SIDEBAR_RAIL,
   SIDEBAR_WIDTH,
 } from './chainsConfig'
+import { PIXEL } from '../../../styles/pixelUnit'
 
-// One repeat of the chain, a pixel per character: a ring with a short link joining it to the next ring
-const STRAIGHT = [
-  '.XXX.',
-  'X...X',
-  'X...X',
-  'X.X.X',
-  'X.X.X',
-  'X...X',
-  '.XXX.',
-  '..X..',
-  '..X..',
-  '..X..',
-]
+// One repeat of each chain, a pixel (the app's: styles/pixelUnit.ts) per character: a ring with a short link joining it to the next ring
+const LINKS = {
+  small: [
+    '.XXX.',
+    'X...X',
+    'X...X',
+    'X.X.X',
+    'X.X.X',
+    'X...X',
+    '.XXX.',
+    '..X..',
+    '..X..',
+    '..X..',
+  ],
+  big: [
+    '..XXX..',
+    '.X...X.',
+    'X.....X',
+    'X.....X',
+    'X..X..X',
+    'X..X..X',
+    'X.....X',
+    '.X...X.',
+    '..XXX..',
+    '...X...',
+    '...X...',
+    '...X...',
+    '...X...',
+  ],
+} as const
 
 // Turned about 30° to the left, seen from an angle: the same links, each with a darker copy a pixel to the right behind it,
 // its thickness (like the side of a block), so the chain looks solid and turned. The chain is a pixel wider for it
 const DEPTH = 1
 
-const CHAIN = STRAIGHT
-const WIDTH = STRAIGHT[0].length + (CHAINS_TURNED ? DEPTH : 0)
+const widthOf = (chain: readonly string[]) => (chain[0].length + (CHAINS_TURNED ? DEPTH : 0)) * PIXEL
 
-/** The rectangles of one repeat at a pixel size: each run of pixels in a row is one */
-const rects = (pixel: number) => {
-  const runs = CHAIN.flatMap((row, y) => [...row.matchAll(/X+/g)].map((run) => ({ column: run.index ?? 0, y, length: run[0].length })))
+/** The rectangles of one repeat: each run of pixels in a row is one */
+const rects = (chain: readonly string[], pixel = PIXEL) => {
+  const runs = chain.flatMap((row, y) => [...row.matchAll(/X+/g)].map((run) => ({ column: run.index ?? 0, y, length: run[0].length })))
   const draw = (offset: number, opacity: number) =>
     runs.map((run) => ({ x: (run.column + offset) * pixel, y: run.y * pixel, width: run.length * pixel, opacity }))
   // Turned: the dark copy first, the chain itself over it
@@ -88,9 +105,9 @@ export default function SidebarChains({ band, compact = false }: { band: Band | 
         m.factor = 0
         return
       }
-      CHAINS.forEach(({ fade, size }, n) => {
+      CHAINS.forEach(({ fade, links }, n) => {
         const speed = DRAG_SPEED_NEAR + (DRAG_SPEED_FAR - DRAG_SPEED_NEAR) * fade
-        m.offsets[n] = (m.offsets[n] + m.directions[n] * speed * m.factor * dt) % (CHAIN.length * size)
+        m.offsets[n] = (m.offsets[n] + m.directions[n] * speed * m.factor * dt) % (LINKS[links].length * PIXEL)
       })
       apply()
       frame = requestAnimationFrame(step)
@@ -106,17 +123,18 @@ export default function SidebarChains({ band, compact = false }: { band: Band | 
   // The top fades in along an eased ramp (smoothstep: slow, quicker, slow), as a mask: black is nothing, white is full strength
   const ramp = [0, 0.25, 0.5, 0.75, 1].map((t) => ({ at: t * FADE_TOP, level: Math.round(t * t * (3 - 2 * t) * 255) }))
   // One chain: its tile (a pattern) and the strip it fills
-  const chains = CHAINS.map(({ side, edge, size, fade, top, length, offset, centredInRail }, n) => {
-    const width = WIDTH * size
-    const height = CHAIN.length * size
+  const chains = CHAINS.map(({ side, edge, links, fade, top, length, offset, centredInRail }, n) => {
+    const chain = LINKS[links]
+    const width = widthOf(chain)
+    const height = chain.length * PIXEL
     const x = side === 'left' ? edge : SIDEBAR_WIDTH - edge - width
     // Closed: how far left it moves to stand in the middle of the rail
     const shift = centredInRail && compact ? (SIDEBAR_RAIL - width) / 2 - x : 0
     return {
       pattern: (
         <pattern key={n} ref={(el) => { patterns.current[n] = el }} id={`${id}-${n}`} x={x} y={offset} width={width} height={height} patternUnits="userSpaceOnUse">
-          {rects(size).map((r) => (
-            <rect key={`${r.opacity}:${r.x}:${r.y}`} x={r.x} y={r.y} width={r.width} height={size} opacity={r.opacity} />
+          {rects(chain).map((r) => (
+            <rect key={`${r.opacity}:${r.x}:${r.y}`} x={r.x} y={r.y} width={r.width} height={PIXEL} opacity={r.opacity} />
           ))}
         </pattern>
       ),

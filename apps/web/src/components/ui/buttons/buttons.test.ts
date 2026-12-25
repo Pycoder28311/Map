@@ -26,7 +26,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'components/ui/overlays/SideMenu.tsx': { count: 1, why: 'the menu items' },
   'components/ui/tree/IconMenu.tsx': { count: 2, why: 'a tree row icon (+) and the menu items' },
   'components/ui/tree/TreeIcon.tsx': { count: 1, why: 'a tree row icon' },
-  'components/ui/tree/TreeMenu.tsx': { count: 4, why: 'a tree row icon (⋯), the menu items, an item that opens a submenu and the submenu items' },
+  'components/ui/tree/TreeMenu.tsx': { count: 5, why: 'a tree row icon (⋯), the menu items, an item that opens a submenu and the submenu items' },
   'components/ui/tree/TreeRowIcon.tsx': { count: 1, why: 'a tree row icon' },
   'features/board/BranchesPopout.tsx': { count: 1, why: 'list rows' },
   'features/board/ForwardLink.tsx': { count: 1, why: 'list rows' },

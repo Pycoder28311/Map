@@ -64,10 +64,6 @@ export default function Navbar() {
                     <RecentHistory />
                 </div>
 
-                {/* The right side's faint pixel desk (a book, a map, dividers, a potion and stars), from the Recent button's gap to the bar's end,
-                    behind the buttons (they are positioned, so they paint over it); on narrow screens none */}
-                <DeskStrip side="right" className="absolute inset-y-0 right-0 left-[calc(50%+7rem)] max-lg:hidden" />
-
                 <div className="relative ms-auto flex h-full items-center gap-4">
                     <NavSearch />
                     <ProfileCircle />

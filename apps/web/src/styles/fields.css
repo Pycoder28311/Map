@@ -75,8 +75,8 @@
   --row-border-color-hover: var(--row-border-color);
   /* hovered, or the current page */
   --row-border-width: 1px;
-  /* the sidebar's objects (.ui-field-row) and the input boxes (.ui-field): as thick as the buttons' gray frame at its top and bottom (one art pixel of 2px) */
-  --sidebar-row-border-width: 2px;
+  /* the sidebar's objects (.ui-field-row) and the input boxes (.ui-field): as thick as the buttons' gray frame at its top and bottom (one of the app's pixels) */
+  --sidebar-row-border-width: var(--pixel-unit, 3px);
   /* and their border's colour: a little lighter than --row-border-color */
   --sidebar-row-border-color: #474747;
 }
@@ -120,10 +120,10 @@
     --row-border-width: var(--sidebar-row-border-width);
     --row-border-color: var(--sidebar-row-border-color);
     --row-border-color-hover: var(--sidebar-row-border-color);
-    /* a pixel rounding of two pixels (of 2px): square corners, each corner's three pixels in a step (an L) cut away, and the pixel
+    /* a pixel rounding of two of the app's pixels: square corners, each corner's three pixels in a step (an L) cut away, and the pixel
        inside the step painted the border's colour, so the border follows the step. The clip reaches 48px out so the shadow around the
        box still shows; the four corner Ls are holes in it (even-odd, each reached by a line from the clip's top left corner and back) */
-    --_c: var(--px, 2px);
+    --_c: var(--pixel-unit, 3px);
     --_d: calc(var(--_c) * 2);
     --_cp: linear-gradient(var(--row-border-color), var(--row-border-color));
     border-radius: 0;

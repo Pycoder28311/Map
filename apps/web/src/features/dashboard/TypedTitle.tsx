@@ -78,7 +78,11 @@ export default function TypedTitle({ text, slip, className = '' }: { text: strin
       <span aria-hidden className="relative inline-block">
         <span className="invisible">{text}</span>
         <span className="absolute top-0 -right-[0.5em] left-0 text-left">
-        <span className={`rounded-full ${done && !skip ? 'animate-word-light' : ''}`}>
+        <span className="relative isolate">
+          {/* the gold light behind the word, as the phrase is finished: wider than the word, fading out to nothing */}
+          {done && !skip && (
+            <span className="pointer-events-none absolute -inset-x-[0.25em] -inset-y-[0.1em] -z-10 animate-word-light bg-[radial-gradient(closest-side,rgb(255_205_90/0.34),rgb(255_195_70/0.16)_55%,transparent)]" />
+          )}
           {i < 0 ? (
             word
           ) : (

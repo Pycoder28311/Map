@@ -82,6 +82,14 @@ export function dogEar(px: number, fold: number) {
   return `polygon(${pts.join(', ')})`
 }
 
+/** A box with its top right corner cut off as the sheet's dog-ear is: over a sheet, folds that corner further than its own */
+export function cornerCut(px: number, fold: number) {
+  const pts = ['0 0', `calc(100% - ${fold}px) 0`]
+  for (let k = 0; k < fold / px; k++) pts.push(`calc(100% - ${fold - (k + 1) * px}px) ${k * px}px`, `calc(100% - ${fold - (k + 1) * px}px) ${(k + 1) * px}px`)
+  pts.push('100% 100%', '0 100%')
+  return `polygon(${pts.join(', ')})`
+}
+
 /** Age on the sheet: a few faint brown stains near its edges and corners, over its colour */
 export const PAPER_STAINS = [
   'radial-gradient(ellipse 90px 40px at 6% 92%, rgb(0 0 0 / 0.22), transparent 70%)',

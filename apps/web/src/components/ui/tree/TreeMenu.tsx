@@ -1,4 +1,5 @@
 import { Fragment, useId, useRef, type ToggleEvent } from 'react'
+import { PIXEL } from '../../../styles/pixelUnit'
 import { ForwardIcon, MoreIcon } from '../icons/icons'
 import {
   DOT,
@@ -33,6 +34,10 @@ const MENU =
 // The same, in leather (skin="leather"): its words cream, its padding clear of the leather's edge (styles/buttons.css .ui-leather-menu)
 const LEATHER_MENU =
   'ui-leather-menu inset-auto m-0 overflow-visible min-w-(--menu-min-w) border-(length:--menu-border) border-transparent bg-transparent p-(--menu-p)'
+
+// Brass (skin="brass": a book card's ⋯): no animation, it hangs from the trigger as wide as it, one piece with it, its items icons
+// only, each named by a tag at its right while pointed at (styles/buttons.css .ui-brass-menu)
+const BRASS_MENU = 'ui-brass-menu inset-auto m-0 overflow-visible w-(--tab)'
 
 // Fixed height: the dots animation computes where each item is from it
 export const ITEM =
@@ -75,8 +80,8 @@ type Props = {
   under?: () => Element | null
   /** No dots animation: the menu is a plain card that shows and hides at once, and the trigger's ⋯ stays a ⋯ */
   plain?: boolean
-  /** The menu's look: the app's card (default), or leather (a book card's ⋯: the same leather, gold edge and corners as its Open) */
-  skin?: 'card' | 'leather'
+  /** The menu's look: the app's card (default), leather (a card's ⋯: gold edge and pixel corners), or brass (a book card's clasp) */
+  skin?: 'card' | 'leather' | 'brass'
 }
 
 /**
@@ -89,6 +94,8 @@ type Props = {
 export default function TreeMenu({ label, show = 'always', bg, effects, groups, anchor, fill = false, under, plain = false, skin = 'card' }: Props) {
   const id = useId()
   const count = groups.reduce((n, group) => n + group.length, 0)
+  const brass = skin === 'brass'
+  if (brass) plain = true
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -105,8 +112,11 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
     // Under a bar: its own left edge, not moved left of it
     const left = anchor || under ? rect.left : Math.max(EDGE, rect.left - (parseFloat(style.borderTopLeftRadius) || 0))
     if (anchor) menu.style.maxWidth = `${rect.width}px`
-    const top = rect.bottom + (under ? 4 : parseFloat(style.getPropertyValue('--menu-offset')) || 0)
-    menu.style.left = `${left}px`
+    // Brass hangs from the trigger itself: their left edges in line, over the trigger's two bottom rows (its shade and outline); its side edges
+    // are drawn on up over the trigger (.ui-brass-menu::before), so each is one line
+    const top = brass ? rect.bottom - 2 * PIXEL : rect.bottom + (under ? 4 : parseFloat(style.getPropertyValue('--menu-offset')) || 0)
+    if (brass) menu.style.setProperty('--tab', `${rect.width}px`)
+    menu.style.left = `${brass ? rect.left : left}px`
     menu.style.top = `${top}px`
     setTriggerOrigin(menu, trigger.getBoundingClientRect(), left, top)
   }
@@ -136,7 +146,7 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
         {plain ? <MoreIcon aria-hidden className={fill ? 'size-5' : 'size-(--btn-icon-size)'} /> : <TriggerIcon className={iconEffectClass(effects)} big={fill} />}
       </button>
 
-      <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} className={plain ? `${SUBMENU} origin-top-left animate-dropdown-in motion-reduce:animate-none` : skin === 'leather' ? LEATHER_MENU : MENU}>
+      <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} className={brass ? BRASS_MENU : plain ? `${SUBMENU} origin-top-left animate-dropdown-in motion-reduce:animate-none` : skin === 'leather' ? LEATHER_MENU : MENU}>
         {!plain && <span aria-hidden className={skin === 'leather' ? LEATHER_BACKDROP : BACKDROP} />}
         <div className={LIST}>
           {groups.map((group, g) => {
@@ -146,7 +156,7 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
               <Fragment key={g}>
                 {g > 0 && <div role="separator" style={itemVars(start, g)} className={`${SEPARATOR} ${plain ? '' : SEPARATOR_IN}`} />}
                 {group.map((item, j) => (
-                  <MenuItem key={item.label} item={item} vars={itemVars(start + j, g)} close={close} plain={plain} />
+                  <MenuItem key={item.label} item={item} vars={itemVars(start + j, g)} close={close} plain={plain} tag={brass} />
                 ))}
               </Fragment>
             )
@@ -158,8 +168,26 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
 }
 
 /** One item of the menu; with a `submenu`, it opens that beside it (the ▸) instead of acting */
-function MenuItem({ item, vars, close, plain = false }: { item: TreeMenuItem; vars: React.CSSProperties; close: () => void; plain?: boolean }) {
+function MenuItem({ item, vars, close, plain = false, tag = false }: { item: TreeMenuItem; vars: React.CSSProperties; close: () => void; plain?: boolean; tag?: boolean }) {
   const subId = useId()
+  // An icon alone, its name on a tag beside it
+  if (tag && !item.submenu) {
+    return (
+      <button
+        type="button"
+        role="menuitem"
+        aria-label={item.label}
+        onClick={() => {
+          close()
+          item.onClick()
+        }}
+        className="ui-brass-item"
+      >
+        {item.icon && <item.icon aria-hidden />}
+        <span aria-hidden className="ui-brass-tag">{item.label}</span>
+      </button>
+    )
+  }
   const content = (
     <>
       {!plain && <span aria-hidden className={BLOOM} />}
