@@ -287,7 +287,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
         <RowHeader
           key={page.id}
           lead={
-            <span className="me-2 flex shrink-0 items-center">
+            <span className="me-2 flex w-16 shrink-0 items-center justify-end">
               <IconButton icon={BackIcon} label="Previous project" bigIcon onClick={() => step(-1)} disabled={pages.length < 2} />
               <IconButton icon={ForwardIcon} label="Next project" bigIcon onClick={() => step(1)} disabled={pages.length < 2} />
             </span>
@@ -397,12 +397,43 @@ export default function DashboardSections({ project }: { project?: { resource: A
   )
 }
 
+/** The room the arrows and the panel's side need left of the name to hang there (px) */
+const HANG = 84
+
 /**
- * The project's header (its name, the arrows, Sort by, Add). It stays at the top while its sections scroll under it; its two wooden panels
- * are its only backing (RowHeader), so the cards show between them
+ * The project's header (its name, the arrows, Sort by, Add): its name is in line with the sections' names, the arrows hang left of it
+ * (where there is no room, the panel starts in line with them instead). It stays at the top while its sections scroll under it; stuck, its
+ * two wooden panels appear (WoodPanel), with nothing between them
  */
 function StickyBar({ children }: { children: ReactNode }) {
-  return <div className="sticky top-0 z-30 py-3">{children}</div>
+  const mark = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
+  const [narrow, setNarrow] = useState(false)
+  // Stuck: the mark just above the bar has scrolled out
+  useEffect(() => {
+    if (!mark.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setStuck(!entry.isIntersecting))
+    observer.observe(mark.current)
+    return () => observer.disconnect()
+  }, [])
+  // The room beside the sections' contents, up to the page's edge
+  useEffect(() => {
+    const own = mark.current
+    const page = own?.closest<HTMLElement>('[data-dashboard]')
+    if (!own || !page || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setNarrow((page.clientWidth - own.clientWidth) / 2 < HANG))
+    observer.observe(page)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    // (one box, so the sections' gap is not counted twice; `contents` lets the bar stick over all of them)
+    <div className="contents">
+      <div ref={mark} aria-hidden className="-mb-(--spacing-xl) h-px" />
+      <div data-stuck={stuck || undefined} data-narrow={narrow || undefined} className="sticky top-0 z-30 py-3">
+        {children}
+      </div>
+    </div>
+  )
 }
 
 /** A section's name, in the map cards' title font */

@@ -5,13 +5,14 @@ import type { ButtonIcon } from '../../ui/icons/IconSlot'
 const GOLD_TYPES = ['map', 'article']
 const made = new Map<ButtonIcon, ButtonIcon>()
 
-/** A sidebar row's icon: a map's or an article's in the Create buttons' gold, any other as it is */
+/** A sidebar row's icon: a map's or an article's in the Create buttons' gold, any other white */
 export function sidebarIcon(type: string, Icon: ButtonIcon): ButtonIcon {
-  if (!GOLD_TYPES.includes(type)) return Icon
+  // (a kind of object has its own icon component, so one colour each)
   let Gold = made.get(Icon)
   // One component for each icon, so a row's icon is not mounted again at every render
   if (!Gold) {
-    Gold = (props: ComponentProps<ButtonIcon>) => <Icon {...props} className={`${props.className ?? ''} text-create-gold`} />
+    const colour = GOLD_TYPES.includes(type) ? 'text-create-gold' : 'text-fg'
+    Gold = (props: ComponentProps<ButtonIcon>) => <Icon {...props} className={`${props.className ?? ''} ${colour}`} />
     made.set(Icon, Gold)
   }
   return Gold

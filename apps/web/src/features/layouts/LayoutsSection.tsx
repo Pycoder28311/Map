@@ -319,7 +319,7 @@ export default function LayoutsSection({ compact }: { compact: boolean }) {
               title={expanded ? 'Show less' : `Show ${hidden} more`}
               // Closed sidebar: only its icon (the row narrows to a rail row, and has no text at all)
               aria-label={expanded ? 'Show less' : `Show ${hidden} more`}
-              className={`${SIDEBAR_ROW} ${TREE_ROW_LOOK} mt-sm w-full justify-start overflow-hidden text-fg-muted transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${compact ? BUTTON_COMPACT : 'max-w-full'}`}
+              className={`${SIDEBAR_ROW} ${TREE_ROW_LOOK} mt-sm w-full justify-start overflow-hidden transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${compact ? BUTTON_COMPACT : 'max-w-full'}`}
             >
               <IconSlot icon={expanded ? CollapseAllIcon : ExpandAllIcon} />
               {/* Not drawn while the sidebar is closed (the sidebar clips it while it opens) */}
@@ -379,7 +379,7 @@ function CreateButton({ compact, onClick, className = '' }: { compact: boolean; 
       icon={LayoutIcon}
       onClick={onClick}
       title="Create layout"
-      className={`ui-quiet w-full justify-start overflow-hidden whitespace-nowrap transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${BUTTON_TALL} ${compact ? `${BUTTON_COMPACT} ${BUTTON_SQUARE}` : 'max-w-full'} ${className}`}
+      className={`ui-quiet [--btn-text:var(--input-text)]! w-full justify-start overflow-hidden whitespace-nowrap transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${BUTTON_TALL} ${compact ? `${BUTTON_COMPACT} ${BUTTON_SQUARE}` : 'max-w-full'} ${className}`}
     >
       <span
         className={`overflow-hidden transition-[max-width,opacity] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${compact ? 'max-w-0 opacity-0' : 'max-w-40'}`}

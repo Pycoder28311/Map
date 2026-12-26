@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 import { ExploreIcon } from '../../ui/icons/icons'
 import { NavLink } from 'react-router-dom'
-import { SIDEBAR_ROW } from '../../ui/rowStyles'
-import WoodPanel from '../../../features/dashboard/cards/WoodPanel'
+import { SIDEBAR_ROW, TREE_ROW_LOOK } from '../../ui/rowStyles'
+import WoodCorners from './WoodCorners'
 
 // Full class strings so Tailwind can detect them at build time.
 // Closed sidebar: as wide as a rail row (its icon's box + the row padding), like the Trash row
@@ -14,15 +14,15 @@ const RAIL_ROW = 'max-w-[calc(2*var(--btn-px)+var(--btn-icon-size)+2*var(--btn-c
  */
 export default function ExploreLink({ compact }: { compact: boolean }) {
   return (
-    // A wooden panel, like the Trash below it; on the Explore page its icon and name are gold
-    <WoodPanel className={`w-full transition-[max-width,filter] duration-(--sidebar-duration) hover:brightness-125 ${compact ? RAIL_ROW : 'max-w-full'}`}>
+    // The row's look is on its box (it fills while the link inside is the current page: .ui-field-row:has([aria-current=page]))
+    <div className={`${TREE_ROW_LOOK} relative w-full transition-[max-width] duration-(--sidebar-duration) ${compact ? RAIL_ROW : 'max-w-full'}`}>
       <NavLink
         to="/explore"
         title="Explore"
         aria-label="Explore"
         // Closed: its icon as big as the objects' (bigger than open), centred in the square row, like the Trash's
         style={compact ? ({ '--tree-row-icon': 'var(--sidebar-icon-closed)', '--tree-row-px': 'var(--sidebar-row-px-closed)' } as CSSProperties) : undefined}
-        className={`${SIDEBAR_ROW} w-full justify-start aria-[current=page]:text-create-gold`}
+        className={`${SIDEBAR_ROW} w-full justify-start text-fg`}
       >
         <span className="ms-(--btn-icon-offset-start) flex shrink-0">
           <ExploreIcon aria-hidden className="size-(--tree-row-icon) transition-[width,height] duration-(--sidebar-duration) ease-out motion-reduce:transition-none" />
@@ -36,6 +36,7 @@ export default function ExploreLink({ compact }: { compact: boolean }) {
           Explore
         </span>
       </NavLink>
-    </WoodPanel>
+      <WoodCorners />
+    </div>
   )
 }

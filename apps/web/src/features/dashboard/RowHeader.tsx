@@ -48,7 +48,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
   const Part = small ? Bare : WoodPanel
   return (
     <div data-reflow={reflowId} className={`group/section flex justify-between gap-3 ${small ? 'items-center' : 'items-stretch'}`}>
-      <Part className={`group/name relative flex min-w-0 items-center ${small ? '' : 'px-3 py-2'}`}>
+      <Part className={`group/name relative flex min-w-0 items-center ${small ? '' : '-ms-[84px] px-3 py-2 in-data-narrow:ms-0'}`}>
         {toggle}
         {lead}
         {editing && onRename ? (

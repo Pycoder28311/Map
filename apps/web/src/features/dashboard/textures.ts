@@ -31,7 +31,7 @@ export const TEXTURES = {
 
 export type TextureName = keyof typeof TEXTURES
 /** The pack used until one is picked */
-const DEFAULT_TEXTURE: TextureName = 'wood'
+const DEFAULT_TEXTURE: TextureName = 'pebbles'
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const store = localStore<TextureName>('dashboard-texture', DEFAULT_TEXTURE, (raw) =>

@@ -25,7 +25,7 @@ const GRAIN_URL = `url("data:image/svg+xml,${encodeURIComponent(
 export default function WoodPanel({ children, className = 'px-3 py-2' }: { children: ReactNode; className?: string }) {
   return (
     <div className={`relative isolate flex items-center ${className}`} style={{ color: FRAME.paperLight }}>
-      <div aria-hidden className="absolute inset-0 -z-10 drop-shadow-[0_4px_0_rgb(0_0_0/0.45)]">
+      <div aria-hidden className="absolute inset-0 -z-10 opacity-0 drop-shadow-[0_4px_0_rgb(0_0_0/0.45)] transition-opacity duration-300 in-data-stuck:opacity-100 motion-reduce:transition-none">
         <div className="size-full" style={{ padding: U, backgroundColor: FRAME.outline, clipPath: pixelCorners(2), ['--pixel-square' as string]: `${U}px` }}>
           <div
             className="size-full"
