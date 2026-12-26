@@ -1,48 +1,57 @@
-import { useState, useId, type CSSProperties } from 'react'
-import { ExpandIcon, AddIcon, EditIcon, MoreIcon } from '../../components/ui/icons/icons'
+import { useState, useId, type CSSProperties, type ReactNode } from 'react'
+import { ExpandIcon, AddIcon, EditIcon } from '../../components/ui/icons/icons'
 import ExtendMenu, { type ExtendMenuItem } from '../../components/ui/overlays/ExtendMenu'
-import { SORT_LABEL, type CardSort } from './sortByDate'
+import { SORT_LABEL, type CardSort, type SortChoice } from './sortByDate'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
+import TreeMenu from '../../components/ui/tree/TreeMenu'
+import type { TreeMenuGroup } from '../../components/ui/tree/types'
 import IconOutline from '../../components/ui/icons/IconOutline'
 
-type SortChoice = CardSort | 'manual'
-const SORTS: ExtendMenuItem<SortChoice>[] = (Object.keys(SORT_LABEL) as CardSort[]).map((value) => ({ value, label: SORT_LABEL[value] }))
-// While a sort is on, its button shows it (and leaves it out of its options); this one goes back to the server's order
-const MANUAL: ExtendMenuItem<SortChoice> = { value: 'manual', label: 'Manual order' }
+const SORTS: ExtendMenuItem<SortChoice>[] = [
+  ...(Object.keys(SORT_LABEL) as CardSort[]).map((value) => ({ value, label: SORT_LABEL[value] })),
+  // the server's order
+  { value: 'manual', label: 'Manual order' },
+]
 
 type Props = {
   name: string
+  /** Before the name (the project arrows) */
+  lead?: ReactNode
+  /** A section's open / close arrow: it places itself left of the name, faint until the header is hovered */
+  toggle?: ReactNode
+  /** A section inside a page (a folder, the notes): its name smaller, in the map cards' title font */
+  small?: boolean
+  /** The ⋯ menu beside the name; none: no ⋯ */
+  menu?: TreeMenuGroup[]
   /** Marks the header as something that glides when the cards around it make room (features/drag/glide.ts) */
   reflowId?: string
   /** Renames the row's item in place (a project); none: the name cannot be edited (Orphans) */
   onRename?: (name: string) => void
-  /** A click on the name opens the row's item (a project) */
-  onOpen?: () => void
-  sort: CardSort | null
-  onSort: (sort: CardSort | null) => void
-  /** The Sort button always says "Sort by" (the Orphans row), instead of the sort that is on */
-  sortByLabel?: boolean
+  sort: SortChoice | null
+  onSort: (sort: SortChoice) => void
   /** What the green Add button can make here: one kind is a plain button, several a menu; none, no button */
   create: { kinds: ExtendMenuItem<string>[]; onCreate: (kind: string) => void }
 }
 
 /**
- * A Dashboard row's header: its name on the left (a project's opens it on a click; the ✎ on its right, on hover, renames it in place), Sort by (an Underline button; it extends:
- * ExtendMenu grows to show its options) and a green "Add +" on the right that makes an item in the row (a menu of kinds, popping up under it), as big as a
- * sidebar row.
+ * A header on the Dashboard: a name on its left (a project's or a folder's: on hover, ✎ renames it in place and ⋯ has its menu), Sort by (an Underline button; it
+ * extends: ExtendMenu grows to show its options) and a green "Add +" on the right that makes an item there (a menu of kinds, popping up under it)
  */
-export default function RowHeader({ name, reflowId, onRename, onOpen, sort, onSort, sortByLabel, create }: Props) {
+export default function RowHeader({ name, lead, toggle, small, menu, reflowId, onRename, sort, onSort, create }: Props) {
+  const title = small ? 'font-(family-name:--font-pixel) text-[24px] leading-6 font-medium [text-shadow:0_2.5px_0_#000]' : 'text-[36px] font-medium tracking-wide [text-shadow:2px_2px_0_#000]'
   const [only] = create.kinds
   const outlineId = `${useId()}outline`
   const [editing, setEditing] = useState(false)
   return (
-    <div data-reflow={reflowId} className="flex items-center justify-between gap-3">
-      <div className="group/name flex min-w-0 items-center">
+    <div data-reflow={reflowId} className="group/section flex items-center justify-between gap-3">
+      <div className="group/name relative flex min-w-0 items-center">
+        {toggle}
+        {lead}
         {editing && onRename ? (
           <input
             defaultValue={name}
-            aria-label="Project name"
+            aria-label="Name"
             autoFocus
             onFocus={(e) => e.currentTarget.select()}
             onKeyDown={(e) => {
@@ -57,34 +66,25 @@ export default function RowHeader({ name, reflowId, onRename, onOpen, sort, onSo
               if (next && next !== name) onRename(next)
               setEditing(false)
             }}
-            className="min-w-0 flex-1 rounded-(--corner-sm) bg-transparent text-[36px] font-medium tracking-wide [text-shadow:2px_2px_0_#000] outline-2 outline-accent [field-sizing:content]"
+            className={`min-w-0 flex-1 rounded-(--corner-sm) bg-transparent ${title} outline-2 outline-accent [field-sizing:content]`}
           />
         ) : (
           <>
-            {onOpen ? (
-              <button type="button" onClick={onOpen} title={`Open ${name}`} className="min-w-0 cursor-pointer truncate rounded-(--corner-sm) text-start text-[36px] font-medium tracking-wide [text-shadow:2px_2px_0_#000] focus-visible:outline-2 focus-visible:outline-accent">
-                {name}
-              </button>
-            ) : (
-              <h2 className="min-w-0 truncate text-[36px] font-medium tracking-wide [text-shadow:2px_2px_0_#000]">{name}</h2>
-            )}
-            {/* On the name's right, on hover: ✎ renames it in place; ⋯ has no menu yet */}
+            <h2 className={`min-w-0 truncate ${title}`}>{name}</h2>
+            {/* On the name's right, on hover: ✎ renames it in place */}
             {onRename && (
-              <>
-                <IconButton
-                  icon={EditIcon}
-                  label={`Rename ${name}`}
-                  bigIcon
-                  onClick={() => setEditing(true)}
-                  className="ui-title-tool ms-2 shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
-                />
-                <IconButton
-                  icon={MoreIcon}
-                  label={`More for ${name}`}
-                  bigIcon
-                  className="ui-title-tool shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
-                />
-              </>
+              <IconButton
+                icon={EditIcon}
+                label={`Rename ${name}`}
+                bigIcon
+                onClick={() => setEditing(true)}
+                className="ui-title-tool ms-2 shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
+              />
+            )}
+            {menu && (
+              <span className="shrink-0 opacity-0 group-hover/name:opacity-100 focus-within:opacity-100 has-[:popover-open]:opacity-100">
+                <TreeMenu label={`More for ${name}`} groups={menu} />
+              </span>
             )}
           </>
         )}
@@ -94,11 +94,11 @@ export default function RowHeader({ name, reflowId, onRename, onOpen, sort, onSo
         <ExtendMenu
           variant="underline"
           label={`Sort ${name}`}
-          items={sort ? [...SORTS, MANUAL] : SORTS}
+          items={SORTS}
           value={sort}
-          onSelect={(next) => onSort(next === 'manual' ? null : next)}
+          onSelect={onSort}
         >
-          {sort && !sortByLabel ? SORT_LABEL[sort] : 'Sort by'}
+          {sort && sort !== 'manual' ? SORT_LABEL[sort] : 'Sort by'}
           <ExpandIcon aria-hidden className="ui-extend-flip size-4" />
         </ExtendMenu>
         {create.kinds.length === 1 && (

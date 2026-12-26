@@ -155,6 +155,22 @@ describe('parents', () => {
     expect((await list(ann, 'notes', `?folderId=${folder.id}`)).items.map((r) => r.id)).toEqual([note.id])
   })
 
+  it('a map goes into a project or a folder, and stays when that is deleted', async () => {
+    const ann = await person()
+    const bob = await person()
+    const project = await make(ann, 'projects', { title: 'P' })
+    const folder = await make(ann, 'folders', { title: 'F' })
+    const theirs = await make(bob, 'projects', { title: 'theirs' })
+    expect((await ann.post('/api/maps', { title: 'm', projectId: theirs.id })).status).toBe(400)
+    expect((await ann.post('/api/maps', { title: 'm', projectId: project.id, folderId: folder.id })).status).toBe(400)
+    const map = await make(ann, 'maps', { title: 'm', projectId: project.id })
+    expect((await list(ann, 'maps', `?projectId=${project.id}`)).items.map((r) => r.id)).toEqual([map.id])
+    expect(await json(await patch(ann, 'maps', map.id, { folderId: folder.id }))).toMatchObject({ projectId: null, folderId: folder.id })
+    await patch(ann, 'maps', map.id, { projectId: project.id })
+    expect((await remove(ann, 'projects', project.id)).status).toBe(204)
+    expect(await json(await ann.fetch(`/api/maps/${map.id}`))).toMatchObject({ projectId: null, folderId: null })
+  })
+
   it("a deleted folder's children become orphans (not lost)", async () => {
     const ann = await person()
     const folder = await make(ann, 'folders', { title: 'F' })

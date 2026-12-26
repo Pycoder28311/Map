@@ -1,3 +1,5 @@
+import type { ComponentProps } from 'react'
+import type { PanelProps } from '../../features/workspace/types'
 import BigCreateButton, { BIG_BUTTON_W } from '../../features/dashboard/BigCreateButton'
 import NightBackdrop from '../../features/dashboard/NightBackdrop'
 import { STONE_PIXEL } from '../../features/dashboard/stoneButton'
@@ -20,11 +22,12 @@ const BUTTON_SHADOW = 3 * STONE_PIXEL
 // Also a workspace panel (src/panels.ts): no <main> here, AppLayout provides it
 /**
  * The main page: the greeting and the quick note input, the two big Create buttons (Create article, Create map) under them (the
- * Recent / Notes / Maps columns are hidden: DashboardColumns), and under that a row of cards per project (its items) and an Orphans row
+ * Recent / Notes / Maps columns are hidden: DashboardColumns), and under that one project at a time, its notes first (DashboardSections).
+ * `project`: the one to show (its panel, /projects/:id)
  */
-export default function DashboardPage() {
+export default function DashboardPage({ project }: Partial<PanelProps> & { project?: ComponentProps<typeof DashboardSections>['project'] }) {
     return (
-        <div className="relative min-h-full">
+        <div data-dashboard className="relative min-h-full">
             {/* The pixel-art dusk behind it all (dark theme), under a dark overlay */}
             <NightBackdrop dim={0.35} sky={false} />
             {/* The sky picture and its border, with the greeting, the input and the Create buttons on it */}
@@ -55,8 +58,7 @@ export default function DashboardPage() {
             <div className="relative mx-auto flex max-w-[65rem] flex-col gap-12 px-4 pt-12 pb-24">
                 {/* The background's texture packs, in the gap under the border (it moves nothing) */}
                 <TexturePicker className="absolute top-2 right-4" />
-                <DashboardSections />
-
+                <DashboardSections project={project} />
             </div>
         </div>
     )

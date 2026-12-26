@@ -268,7 +268,7 @@
     position: relative;
     isolation: isolate;
     box-sizing: border-box;
-    height: 38px;
+    height: 34px;
     min-width: 70px;
     padding-block: 0;
     text-align: center;
@@ -303,14 +303,14 @@
     --_slice: var(--btn-frame-sm-slice);
     --_panel: 9px 6px / calc(100% - 18px) calc(100% - 12px) no-repeat;
     --btn-pad-x: 21px;
-    height: 28.5px;
+    height: 24.5px;
     min-width: 52px;
   }
 
   /* primary: more at each side of its label (8px past the others) and 4px more above and below it; its words 16px in every size */
   .ui-btn-primary {
     --btn-pad-x: 26px;
-    height: 46px;
+    height: 42px;
   }
 
   .ui-btn.ui-btn-primary {
@@ -321,7 +321,7 @@
     --_frame: var(--btn-frame-primary-sm);
     --_panel: 7px 4px / calc(100% - 14px) calc(100% - 8px) no-repeat;
     --btn-pad-x: 29px;
-    height: 36.5px;
+    height: 32.5px;
   }
 
   /* a Primary whose words are in the body's smooth font */
@@ -357,9 +357,13 @@
      tint (--_tint), the same two steps at each end, and flat bands of green from light to dark */
   .ui-btn-primary.ui-tone-green {
     --_tint: transparent;
+    /* barely glowing */
+    box-shadow: 0 0 9px rgb(34 217 101 / 0.22);
     background:
       linear-gradient(115deg, transparent calc(var(--gem-sweep) - 9%), rgb(255 255 255 / 0.5) 0 var(--gem-sweep), transparent 0) var(--_panel),
       linear-gradient(var(--_tint), var(--_tint)) var(--_panel),
+      /* the gem's light from inside */
+      radial-gradient(75% 85% at 50% 42%, rgb(185 255 214 / 0.42), rgb(90 255 160 / 0.16) 45%, transparent 75%) var(--_panel),
       linear-gradient(to right, rgb(255 255 255 / 0.22) 0 var(--pixel-unit), rgb(255 255 255 / 0.14) 0 calc(var(--pixel-unit) * 2), rgb(255 255 255 / 0.07) 0 calc(var(--pixel-unit) * 3), transparent 0 calc(100% - calc(var(--pixel-unit) * 3)), rgb(255 255 255 / 0.07) 0 calc(100% - calc(var(--pixel-unit) * 2)), rgb(255 255 255 / 0.14) 0 calc(100% - var(--pixel-unit)), rgb(255 255 255 / 0.22) 0) var(--_panel),
       linear-gradient(to bottom, #9dffc6 0 var(--pixel-unit), #52f28c 0 calc(var(--pixel-unit) * 2), #22d965 0 calc(var(--pixel-unit) * 3), #14c956 0 50%, #0aa341 0 calc(100% - calc(var(--pixel-unit) * 3)), #048a34 0 calc(100% - calc(var(--pixel-unit) * 2)), #006f26 0 calc(100% - var(--pixel-unit)), #004a18 0) var(--_panel);
     transition:
@@ -385,6 +389,7 @@
   }
 
   .ui-btn-primary.ui-tone-green:disabled {
+    box-shadow: none;
     --_tint: rgb(45 45 45 / 0.6);
   }
 
@@ -706,6 +711,12 @@
     @starting-style {
       clip-path: inset(-3px 0 -3px 100%);
     }
+  }
+
+  /* a note's menu with no folding (its section is closed): there at once */
+  .ui-panel-paper.ui-panel-still {
+    transition: none;
+    clip-path: inset(-3px);
   }
 
   .ui-paper-flap {

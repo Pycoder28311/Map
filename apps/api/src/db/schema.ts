@@ -215,6 +215,10 @@ export const maps = table(
     // the map it was branched from and that map's version then (no foreign key: it may be deleted)
     forkedFrom: text('forked_from'),
     forkedVersion: integer('forked_version'),
+    // In a project or a folder (at most one: the zod schema and the resource see to it). No CHECK: adding one would rebuild this
+    // table, and dropping the old one would clear every note's attached_map_id
+    projectId: ref('project_id', () => projects.id, 'set null'),
+    folderId: ref('folder_id', () => folders.id, 'set null'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     archived: archived(),
@@ -224,7 +228,12 @@ export const maps = table(
     pinned: pinned(),
     position: position(),
   },
-  { owner: 'userId', trash: 'archived', lists: [ORDERED], extra: (t) => [exploreIndex('maps', t)] },
+  {
+    owner: 'userId',
+    trash: 'archived',
+    lists: [ORDERED, { filter: ['projectId'], ...ORDERED }, { filter: ['folderId'], ...ORDERED }],
+    extra: (t) => [exploreIndex('maps', t)],
+  },
 )
 
 // A saved pane layout (the sidebar's Layouts section). Newest first. Panes name objects by key (`note:<id>`)

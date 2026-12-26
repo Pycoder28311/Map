@@ -11,7 +11,7 @@ type Item = Record<string, unknown> & { id: string; createdAt?: string }
 
 /** One item of any resource as a card in a Dashboard row, with its own ⋯ menu (pin, move to…, trash, delete) */
 /** `place`: its place in the row, for drops before or after it (none: it takes no drops) */
-export default function ItemCard({ resource, item, onOpen, place, contents, onDraftIn, pending }: { resource: AnyResource; item: Item; onOpen: () => void; place?: PlaceTarget; contents?: Entry[]; onDraftIn?: (kind: AnyResource) => void; pending?: boolean }) {
+export default function ItemCard({ resource, item, onOpen, place, contents, onDraftIn, pending, scope, closed }: { closed?: boolean; scope?: string; resource: AnyResource; item: Item; onOpen: () => void; place?: PlaceTarget; contents?: Entry[]; onDraftIn?: (kind: AnyResource) => void; pending?: boolean }) {
   const { menuOf, dialogs } = useResourceMenu(resource)
   // A tick later: the menu hands focus back to its ⋯ as it closes, which would take it from the draft's name
   const onDraft = onDraftIn && ((kind: AnyResource) => void window.setTimeout(() => onDraftIn(kind), 60))
@@ -22,6 +22,8 @@ export default function ItemCard({ resource, item, onOpen, place, contents, onDr
     <>
       <ResourceCard
         resource={resource}
+        scope={scope}
+        closed={closed}
         item={item}
         onOpen={onOpen}
         place={place}

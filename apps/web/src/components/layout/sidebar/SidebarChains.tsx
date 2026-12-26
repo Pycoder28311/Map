@@ -18,50 +18,29 @@ import { PIXEL } from '../../../styles/pixelUnit'
 
 // One repeat of each chain, a pixel (the app's: styles/pixelUnit.ts) per character: a ring with a short link joining it to the next ring
 const LINKS = {
-  small: [
-    '..XXXX..',
-    '.X....X.',
-    'X......X',
-    'X......X',
-    'X......X',
-    'X..XX..X',
-    'X..XX..X',
-    'X......X',
-    'X......X',
-    '.X....X.',
-    '..XXXX..',
-    '...XX...',
-    '...XX...',
-    '...XX...',
-    '...XX...',
-  ],
+  small: ['..XX..', '.X..X.', 'X....X', 'X....X', 'X.XX.X', 'X....X', 'X....X', '.X..X.', '..XX..', '..XX..', '..XX..'],
   big: [
-    '...XXXX...',
-    '..X....X..',
-    '.X......X.',
-    'X........X',
-    'X........X',
-    'X........X',
-    'X...XX...X',
-    'X...XX...X',
-    'X...XX...X',
-    'X........X',
-    'X........X',
-    '.X......X.',
-    '..X....X..',
-    '...XXXX...',
-    '....XX....',
-    '....XX....',
-    '....XX....',
-    '....XX....',
-    '....XX....',
-    '....XX....',
+    '..XXXX..',
+    '.X....X.',
+    'X......X',
+    'X......X',
+    'X......X',
+    'X..XX..X',
+    'X..XX..X',
+    'X......X',
+    'X......X',
+    '.X....X.',
+    '..XXXX..',
+    '...XX...',
+    '...XX...',
+    '...XX...',
+    '...XX...',
   ],
 } as const
 
-// Turned about 30° to the left, seen from an angle: the same links, each with a darker copy two pixels to the right behind it,
-// its thickness (like the side of a block), so the chain looks solid and turned. The chain is two pixels wider for it
-const DEPTH = 2
+// Turned about 30° to the left, seen from an angle: the same links, each with a darker copy a pixel to the right behind it,
+// its thickness (like the side of a block), so the chain looks solid and turned. The chain is a pixel wider for it
+const DEPTH = 1
 
 const widthOf = (chain: readonly string[]) => (chain[0].length + (CHAINS_TURNED ? DEPTH : 0)) * PIXEL
 

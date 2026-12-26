@@ -79,6 +79,7 @@ export const DATA = defineTables({
     // branchOf: the first map of its branch group ('': not a branch); set by the branch route (features/board/branches.ts)
     fields: { title: field.text(200), branchOf: field.text(36) },
     requireOneOf: ['title'],
+    link: PARENT,
   },
   // A saved pane layout (the sidebar's Layouts section): its shape, its up to four panes and its lines. Newest first. Archived = in the
   // Trash. No screen of its own: only the Trash shows it besides the Layouts section (resources.config.ts)

@@ -22,6 +22,11 @@ describe('sortByDate', () => {
     expect(ids(sortByDate(withMissing, 'oldest'))[0]).toBe('5')
     expect(ids(sortByDate(withMissing, 'newest')).at(-1)).toBe('5')
   })
+  it('sorts by the last change, newest first; manual is the server\'s order', () => {
+    const changed = [{ id: '1', createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-05T00:00:00.000Z' }, { id: '2', createdAt: '2026-10-02T00:00:00.000Z' }]
+    expect(ids(sortByDate(changed, 'updated'))).toEqual(['1', '2'])
+    expect(sortByDate(changed, 'manual')).toBe(changed)
+  })
   it('does not change the list it is given', () => {
     const copy = [...items]
     sortByDate(items, 'newest')

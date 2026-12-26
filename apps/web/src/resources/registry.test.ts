@@ -60,12 +60,13 @@ describe('the resource registry', () => {
   it('lists the resources that turned a screen on, and knows which can have a parent', () => {
     expect(resourcesWith('trash').map((r) => r.name)).toEqual(['projects', 'notes', 'folders', 'articles', 'layouts', 'maps'])
     expect(resourcesWith('quickCreate').map((r) => r.name)).toEqual(['notes', 'articles'])
-    expect(RESOURCES.filter((r) => r.linked).map((r) => r.name)).toEqual(['notes', 'folders', 'articles'])
+    expect(RESOURCES.filter((r) => r.linked).map((r) => r.name)).toEqual(['notes', 'folders', 'articles', 'maps'])
     expect(resourcesWith('sidebar').map((r) => r.name)).toEqual(['projects', 'notes'])
     expect(RESOURCES.filter((r) => r.parents?.length).map((r) => [r.name, r.parents!.map((p) => `${p.type}:${p.resource}`)])).toEqual([
       ['notes', ['project:projects', 'folder:folders']],
       ['folders', ['project:projects', 'folder:folders']],
       ['articles', ['project:projects', 'folder:folders']],
+      ['maps', ['project:projects', 'folder:folders']],
     ])
   })
 

@@ -13,7 +13,7 @@ export type ChainConfig = {
   side: 'left' | 'right'
   /** How far the chain is from that side (px; 0 is against the edge) */
   edge: number
-  /** How big its links are: small ones are 8 of the app's pixels wide, big ones 10 (their drawings: SidebarChains.tsx) */
+  /** How big its links are: small ones are 6 of the app's pixels wide, big ones 8 (their drawings: SidebarChains.tsx) */
   links: 'small' | 'big'
   /** How faded it is: 0 is its full colour, 1 is gone. The fainter, the deeper it looks */
   fade: number

@@ -109,6 +109,8 @@ async function createBranch(ctx: CrudCtx, sourceId: string, title: string, file:
         title,
         branchOf: root,
         position: source.position,
+        projectId: source.projectId,
+        folderId: source.folderId,
         forkedFrom: source.id,
         forkedVersion: source.fileVersion,
         fileKey: key,

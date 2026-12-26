@@ -2,14 +2,13 @@ import { useEffect } from 'react'
 import NewItemEditor from '../../components/ui/resource/NewItemEditor'
 import ResourceItemGate from '../../components/ui/resource/ResourceItemGate'
 import { dropFocus, isNewId } from '../../lib/resource/newItem'
+import DashboardPage from '../../pages/Dashboard/DashboardPage'
 import { resourceByName } from '../../resources/registry'
-import NightBackdrop from '../dashboard/NightBackdrop'
 import type { PanelProps } from '../workspace/types'
-import ProjectPage from './ProjectPage'
 
 /**
- * A project's panel (resources.config.ts): its page (ProjectPage.tsx) once the item is read, on the Dashboard's table (no picture
- * across the top). With the id `new` (the sidebar's "+") it is the generic page of an item that is made when something is typed.
+ * A project's panel (resources.config.ts): the Dashboard, showing that project (a project has no page of its own). With the id `new`
+ * (the sidebar's "+") it is the generic page of an item that is made when something is typed.
  */
 export default function ProjectPanel({ id }: PanelProps) {
   const resource = resourceByName('projects')!
@@ -19,11 +18,10 @@ export default function ProjectPanel({ id }: PanelProps) {
   if (!id) return <p className="p-4 text-body text-fg-muted">Not found.</p>
   if (isNewId(id)) return <NewItemEditor resource={resource} />
   return (
-    // As the Dashboard: its background behind it all (dark theme), down over the page's padding at its foot (PanelPage)
-    <div className="relative -mb-20 min-h-full pb-20">
-      <NightBackdrop sky={false} dim={0.35} />
+    // (down over the page's padding at its foot, PanelPage: the background reaches the bottom)
+    <div className="-mb-20 min-h-full">
       <ResourceItemGate key={id} resource={resource} id={id}>
-        {(item) => <ProjectPage key={item.id} resource={resource} item={item} />}
+        {(item) => <DashboardPage project={{ resource, item }} />}
       </ResourceItemGate>
     </div>
   )

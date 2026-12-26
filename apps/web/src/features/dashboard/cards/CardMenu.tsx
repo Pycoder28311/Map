@@ -38,6 +38,7 @@ const PLATE_Y = FRAME_BORDER + 1
 /** The middle pixel of a plate's face (its shade along the bottom and right is two pixels thick) */
 const FACE = Math.floor(PLATE / 2) - 1
 const SHEET = noteSheet()
+const PAPER_INK = noteSheet(FRAME.paper).fg
 /** The note's corner while folded down (36px; cardFaces.tsx folds the sheet by it) */
 export const NOTE_FOLD = units(36)
 
@@ -166,12 +167,14 @@ const BARE_TRIGGER = '[&>span>button]:!bg-transparent [&>span>button]:!bg-none [
  * Goes in a card's `marks`: a click on it does not open the card. Its menu is a panel as tall as the card, its left end over the ⋯ (whose dots become its ✕,
  * Cancel), in wood (a note's in brown). A note's lies under the note: its right half folds in over the left one and uncovers it
  */
-export default function CardMenu({ look, title, groups }: { look: CardLook; title: string; groups: TreeMenuGroup[] }) {
-  const { grid, at, art, quiet, bright, dot, menu, panel: colours } = FITTINGS[look]
+export default function CardMenu({ look, title, groups, oldPaper, closed }: { look: CardLook; title: string; groups: TreeMenuGroup[]; /** A note's card is on old paper: its dots in that ink */ oldPaper?: boolean; /** A short note card (its section is closed): its menu shows at once, without the paper folding in */ closed?: boolean }) {
+  const { grid, at, art, dot, menu, panel: colours, ...inks } = FITTINGS[look]
+  const quiet = oldPaper ? PAPER_INK : inks.quiet
+  const bright = oldPaper ? PAPER_INK : inks.bright
   const book = look === 'image'
   const note = look === 'plain'
   const [x, y, w, h] = at
-  const place: CSSProperties = { left: `${(x / grid[0]) * 100}%`, top: `${(y / grid[1]) * 100}%`, width: `${(w / grid[0]) * 100}%`, height: `${(h / grid[1]) * 100}%` }
+  const place: CSSProperties = { left: `${(x / grid[0]) * 100}%`, top: `${(y / grid[1]) * 100}%`, width: `${(w / grid[0]) * 100}%`, height: `${(h / grid[1]) * 100}%`, ...(closed ? { top: y * PIXEL, height: h * PIXEL } : {}) }
   // The dots' place in the panel: its icons are in a column centred on them, its first row's middle is theirs
   const [cx, cy] = [dot[0] - menu[0], dot[1] - menu[1]]
   const panel: Panel = {
@@ -184,9 +187,9 @@ export default function CardMenu({ look, title, groups }: { look: CardLook; titl
     head: (2 * cy + 1) * PIXEL,
     cross: <CloseIcon aria-hidden />,
     // a note's Cancel folds it back out before the menu goes
-    closeMs: note ? 360 : undefined,
-    className: note ? 'ui-panel-paper' : 'ui-panel-plate',
-    backdrop: note ? NOTE_FLAP : undefined,
+    closeMs: note && !closed ? 360 : undefined,
+    className: note ? `ui-panel-paper ${closed ? 'ui-panel-still' : ''}` : 'ui-panel-plate',
+    backdrop: note && !closed ? NOTE_FLAP : undefined,
     colours,
   }
   return (

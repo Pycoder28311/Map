@@ -20,7 +20,7 @@ export const FOLDER = {
 export const FOLDER_W = units(CARD_W)
 export const FOLDER_H = units(CARD_H)
 /** The name's plate, at the top left: this many pixels wide, as tall as the ⋯'s */
-export const FOLDER_TAB = { w: scaled(36), h: PLATE } as const
+export const FOLDER_TAB = { w: scaled(50), h: PLATE } as const
 /** The body's first row: two pixels under the plates */
 export const BODY_TOP = FOLDER_TAB.h + 2
 /** The body: where the items go */

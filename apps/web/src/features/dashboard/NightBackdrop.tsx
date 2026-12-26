@@ -10,7 +10,7 @@ import { textureStyle, useTexture } from './textures'
  * (textures.ts: wood, stone…), equally light all the way down, a few things lying on it in the margins (DeskProps).
  * It fills its parent (the page, `relative`)
  * behind the content, which follows it in the page; the light theme keeps its plain background. Also behind an article's page (ArticlePanel) and a
- * project's (ProjectPanel), darker, with no sky.
+ * projects', darker, with no sky.
  */
 export default function NightBackdrop({
   props = 'dashboard',

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { authClient } from '../../lib/auth-client'
-import type { CardSort } from './sortByDate'
+import type { SortChoice } from './sortByDate'
 
 /** A row: its resource's name */
 type RowId = string
-type Sorts = Partial<Record<RowId, CardSort>>
+type Sorts = Partial<Record<RowId, SortChoice>>
 const storageKey = (userId: string) => `map:row-sort:${userId}`
 
 function load(userId: string | undefined): Sorts {
@@ -24,7 +24,7 @@ export function useRowSort() {
   const [state, setState] = useState(() => ({ userId, sorts: load(userId) }))
   if (state.userId !== userId) setState({ userId, sorts: load(userId) })
 
-  const setSort = (row: RowId, sort: CardSort | null) => {
+  const setSort = (row: RowId, sort: SortChoice | null) => {
     const { [row]: _, ...rest } = state.sorts
     const sorts = sort ? { ...rest, [row]: sort } : rest
     setState({ userId, sorts })
@@ -36,5 +36,5 @@ export function useRowSort() {
     }
   }
 
-  return { sortOf: (row: RowId): CardSort | null => state.sorts[row] ?? null, setSort }
+  return { sortOf: (row: RowId): SortChoice | null => state.sorts[row] ?? null, setSort }
 }

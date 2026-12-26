@@ -46,15 +46,11 @@
   --sidebar-chain-color: color-mix(in srgb, var(--fg) 9%, transparent);
   /* The navbar's desk objects and stars are the chains' colour */
   --desk-color: var(--sidebar-chain-color);
-  /* Embers: a soft orange glow rises from the bottom of the sidebar, highest at its two sides (where the squares climb
-     too). The squares stand in front of it like ash: dark near the bottom, so the glow shows between them as if it
-     came from behind, fading to a faint gray higher up (each square mixes the two by its height, SidebarPixels.tsx) */
+  /* Ash over the bottom of the sidebar: dark near the bottom, fading to a faint gray higher up (each square mixes the two by
+     its height, SidebarPixels.tsx). No glow behind it */
   --sidebar-pixel-color: color-mix(in srgb, var(--fg) 6%, transparent);
   --sidebar-pixel-hot: rgb(34 24 18 / 0.26);
-  --sidebar-glow:
-    radial-gradient(115% 100% at 0% 100%, rgb(255 120 36 / 0.3), rgb(255 120 36 / 0.16) 30%, rgb(255 120 36 / 0.06) 62%, transparent 88%),
-    radial-gradient(115% 100% at 100% 100%, rgb(255 120 36 / 0.3), rgb(255 120 36 / 0.16) 30%, rgb(255 120 36 / 0.06) 62%, transparent 88%),
-    radial-gradient(85% 45% at 50% 100%, rgb(255 160 70 / 0.2), rgb(255 160 70 / 0.08) 50%, transparent 90%);
+  --sidebar-glow: none;
   /* The embers catch fire when an object is deleted: orange squares, yellow at the bottom, and a brighter glow */
   --sidebar-fire: rgb(224 108 48);
   --sidebar-fire-hot: rgb(240 176 90);

@@ -1,6 +1,6 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { NoImageIcon } from '../../../components/ui/icons/icons'
-import { dogEar, foldCut, foldEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk } from '../../../components/ui/pixel/paperSheet'
+import { dogEar, foldCut, foldEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk, type NoteSheet } from '../../../components/ui/pixel/paperSheet'
 import type { AnyResource } from '../../../resources/types'
 import type { Entry } from '../../../lib/resource/reorder'
 import { PIXEL, units } from '../../../styles/pixelUnit'
@@ -10,7 +10,7 @@ import { BOOK, BOOK_FRAME, BOOK_SIZE, BOOK_TITLE, bookAt } from './book'
 import BookArt from './BookArt'
 import PixelRects from './PixelRects'
 import { useEditors } from './useEditors'
-import { FRAME_H, FRAME_PIXELS, FRAME_W, MAP_INSET, paperMarks, paperPixels } from './mapFrame'
+import { FRAME, FRAME_H, FRAME_PIXELS, FRAME_W, MAP_INSET, paperMarks, paperPixels } from './mapFrame'
 import { FOLDER, FOLDER_H, FOLDER_TAB, FOLDER_TRAY, FOLDER_W, folderPixels } from './folderArt'
 import FolderFace from './FolderFace'
 import MapPreview from './MapPreview'
@@ -30,15 +30,21 @@ const PX = PIXEL
 const FOLD = units(16) * PX
 /** The sheet starts this far in (px): its outline, drawn round it, reaches as far out as one of 2px round the card */
 const SHEET_IN = Math.max(0, PX - 2)
+const lookOf = (sheet: NoteSheet) =>
+  ({
+    clipPath: paperOutline({ px: PX, fold: FOLD, seed: 11, across: 25, down: 25 }),
+    backgroundColor: sheet.bg,
+    backgroundImage: PAPER_STAINS,
+    boxShadow: sheet.edge,
+    color: sheet.fg,
+    ...sheetInk(sheet),
+  }) as CSSProperties
 const SHEET = noteSheet()
-const SHEET_LOOK = {
-  clipPath: paperOutline({ px: PX, fold: FOLD, seed: 11, across: 25, down: 25 }),
-  backgroundColor: SHEET.bg,
-  backgroundImage: PAPER_STAINS,
-  boxShadow: SHEET.edge,
-  color: SHEET.fg,
-  ...sheetInk(SHEET),
-} as CSSProperties
+const SHEET_LOOK = lookOf(SHEET)
+/** A note's card is on the old paper round a map (mapFrame.ts); in a closed section it is only as tall as its title and a line */
+const NOTE_SHEET = noteSheet(FRAME.paper)
+const NOTE_LOOK = lookOf(NOTE_SHEET)
+const CLOSED_NOTE_SIZE = 'h-[76px] w-[276px]'
 
 /** With a ⋯ (CardMenu), the sheet's corner is a fold that moves (paperSheet.ts foldCut), a pixel at a time: pointed at, it folds down further, under the ⋯ */
 const FOLD_OPEN = NOTE_FOLD * PX
@@ -72,6 +78,8 @@ type Props = {
   marks?: ReactNode
   /** Someone else's object (Explore): a folder says nothing about dropping into it */
   readOnly?: boolean
+  /** A note drawn short (its section is closed), its worn edge along its bottom too */
+  closed?: boolean
 }
 
 /**
@@ -82,7 +90,7 @@ type Props = {
  * The element of the title carries `data-card-title`, where a draft's title input lands when it is created. What a draft blurs is marked `data-card-body`
  * (the content, never the box with the border), and `data-card-bleed` too when it fills its box to the edge (it is scaled up a little while blurred, so its blurred edge is out of sight).
  */
-export default function CardFace({ resource, item, title, contents, dropping, landing, pending, box, className = '', marks, readOnly }: Props) {
+export default function CardFace({ resource, item, title, contents, dropping, landing, pending, box, className = '', marks, readOnly, closed }: Props) {
   const Icon = resource.ui.icon
   const created = item.createdAt ? new Date(item.createdAt) : null
   const look = resource.ui.card ?? 'plain'
@@ -177,7 +185,7 @@ export default function CardFace({ resource, item, title, contents, dropping, la
           style={{ left: pctX(1.5), top: pctY(1.5), width: pctX(FOLDER_TAB.w - 5), height: pctY(FOLDER_TAB.h - 4.5), color: FOLDER.ink }}
         >
           <Icon aria-hidden className="size-3.5 shrink-0" />
-          <span data-card-title className="min-w-0 truncate font-(family-name:--font-pixel) text-[15px] leading-none font-medium" style={{ textShadow: '0 2.5px 0 #000' }}>
+          <span data-card-title className="min-w-0 truncate font-(family-name:--font-pixel) text-[24px] leading-6 font-medium" style={{ textShadow: '0 2.5px 0 #000' }}>
             {title}
           </span>
         </div>
@@ -189,27 +197,30 @@ export default function CardFace({ resource, item, title, contents, dropping, la
     )
   }
 
+  // (a note is what opens in the centred modal)
+  const note = Boolean(resource.surfaces.modal)
+  const sheet = note ? NOTE_SHEET : SHEET
   return (
-    <div {...box} className={`group/card relative shrink-0 snap-start text-start ${CARD_SIZE} ${className}`}>
+    <div {...box} className={`group/card relative shrink-0 snap-start text-start ${closed ? CLOSED_NOTE_SIZE : CARD_SIZE} ${className}`}>
       {/* The border follows the sheet's clipped outline, so it is drawn round it by a wrapper */}
-      <div className="size-full" style={{ padding: SHEET_IN, filter: pixelOutline(PX, SHEET.border) }}>
+      <div className="size-full" style={{ padding: SHEET_IN, filter: pixelOutline(PX, sheet.border) }}>
         <div className={`size-full ${marks ? FOLDING : ''}`} style={{ ...FOLDS, clipPath: marks ? FOLD_CUT : undefined }}>
-          <div className="relative flex size-full flex-col gap-2 overflow-hidden" style={{ ...SHEET_LOOK, padding: 12 - SHEET_IN }}>
+          <div className="relative flex size-full flex-col gap-2 overflow-hidden" style={{ ...(note ? NOTE_LOOK : SHEET_LOOK), padding: 12 - SHEET_IN }}>
             {/* the dog-ear's back, the corner folded down onto the sheet (with a ⋯, it moves) */}
             {marks ? (
-              <div aria-hidden className="pointer-events-none absolute top-0 right-0 z-1 size-(--fold)" style={{ backgroundColor: SHEET.fold, clipPath: FOLD_EAR }} />
+              <div aria-hidden className="pointer-events-none absolute top-0 right-0 z-1 size-(--fold)" style={{ backgroundColor: sheet.fold, clipPath: FOLD_EAR }} />
             ) : (
-              <div aria-hidden className="pointer-events-none absolute top-0 right-0" style={{ width: FOLD, height: FOLD, backgroundColor: SHEET.fold, clipPath: dogEar(PX, FOLD) }} />
+              <div aria-hidden className="pointer-events-none absolute top-0 right-0" style={{ width: FOLD, height: FOLD, backgroundColor: sheet.fold, clipPath: dogEar(PX, FOLD) }} />
             )}
             <div data-card-body className="flex items-center gap-2 pe-8">
-              <div data-card-title-box className="min-h-6 min-w-0 text-[16px] leading-6 font-semibold">
+              <div data-card-title-box className="min-h-6 min-w-0 font-(family-name:--font-pixel) text-[24px] leading-6 font-medium">
                 <span data-card-title className="block truncate">
                   {title}
                 </span>
               </div>
               {date}
             </div>
-            <p data-card-body className="line-clamp-6 border-s-2 border-line ps-2 text-body text-fg-muted [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">{subtitle}</p>
+            <p data-card-body className={`${closed ? 'line-clamp-1 shrink-0' : 'line-clamp-6 [mask-image:linear-gradient(to_bottom,black_65%,transparent)]'} border-s-2 border-line ps-2 text-body text-fg-muted`}>{subtitle}</p>
           </div>
         </div>
       </div>

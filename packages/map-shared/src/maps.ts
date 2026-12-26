@@ -2,19 +2,21 @@
 // file routes only (apps/api/src/routes/map-files.ts)
 import { z } from 'zod'
 import { DATA } from './data.config'
-import { baseVersion, needsOneOf, placeFields, visibilityField } from './objects'
+import { baseVersion, needsOneOf, oneParent, parentFields, placeFields, visibilityField } from './objects'
 
 const own = { title: DATA.maps.fields.title.zod }
 
 export const mapCreate = z
-  .object({ ...own, ...placeFields })
+  .object({ ...own, ...placeFields, ...parentFields })
   .partial()
   .strict()
   .refine(...needsOneOf(['title']))
+  .refine(...oneParent)
 export const mapUpdate = z
-  .object({ ...own, ...placeFields, visibility: visibilityField, baseVersion })
+  .object({ ...own, ...placeFields, ...parentFields, visibility: visibilityField, baseVersion })
   .partial()
   .strict()
+  .refine(...oneParent)
 
 /** POST /api/maps/:id/file/copy: Duplicate's copy of another map's file */
 export const mapFileCopy = z.object({ from: z.uuid() }).strict()

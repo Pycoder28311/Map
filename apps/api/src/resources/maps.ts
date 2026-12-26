@@ -1,10 +1,12 @@
 // Maps (docs/plans/49): shared, public visibility, ordered, a Trash; a title change is a new version. Everything drawn on a map is one
 // file in the private BOARDS bucket, read and written by routes/map-files.ts: its key is never sent, its version and size are.
-// GET/POST /api/maps, GET/PATCH/DELETE /:id. A map deleted for good takes its file with it
+// In a project or a folder. GET/POST /api/maps (?projectId= / ?folderId=), GET/PATCH/DELETE /:id. A map deleted for good takes its file with it
 import { mapCreate, mapUpdate } from '@map/shared'
 import { maps as t, objectRight } from '../db/schema'
-import { defineResource } from '../lib/crud'
-import { invitationsOf, ownerFieldsOf, placeNew, sharedJson } from './objects'
+import { belongsTo, defineResource } from '../lib/crud'
+import { folders } from './folders'
+import { invitationsOf, oneParentAtATime, ownerFieldsOf, placeNew, sharedJson } from './objects'
+import { projects } from './projects'
 
 export const maps = defineResource({
   name: 'maps',
@@ -22,6 +24,8 @@ export const maps = defineResource({
     savedAt: t.savedAt,
     forkedFrom: t.forkedFrom,
     forkedVersion: t.forkedVersion,
+    projectId: t.projectId,
+    folderId: t.folderId,
     pinned: t.pinned,
     position: t.position,
     archived: t.archived,
@@ -33,8 +37,14 @@ export const maps = defineResource({
   },
   versioned: { column: 'version', fields: ['title'], editedBy: 'editedBy' },
   shared: { rights: objectRight, visibility: 'visibility', ownerFields: ownerFieldsOf(t) },
+  // a parent must be one of the caller's own projects or folders
+  relations: {
+    project: belongsTo(() => projects, { column: t.projectId, linkable: 'owner' }),
+    folder: belongsTo(() => folders, { column: t.folderId, linkable: 'owner' }),
+  },
   hooks: {
     beforeCreate: (ctx, input) => placeNew(ctx, input),
+    beforeUpdate: (_ctx, _row, input) => oneParentAtATime(input),
     // (the remove hooks get the whole stored row: the key too, which is never sent)
     afterRemove: async (ctx, row) => {
       if (typeof row.fileKey === 'string') await ctx.env.BOARDS.delete(row.fileKey)

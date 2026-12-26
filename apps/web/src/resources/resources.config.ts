@@ -64,7 +64,7 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     pageDescription: 'Pinned projects come first.',
     fields: { title: { placeholder: 'Title' }, content: { label: 'Text', placeholder: 'Describe the project…' } },
     surfaces: { ...EVERYWHERE, sidebar: { limit: 5 } },
-    // Its page: the title, then Recent, Maps, and Articles & folders (features/projects)
+    // The Dashboard, showing this project
     panel: { load: () => import('../features/projects/ProjectPanel') },
   },
   notes: {
