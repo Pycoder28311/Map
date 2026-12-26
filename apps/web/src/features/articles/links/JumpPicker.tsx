@@ -46,7 +46,7 @@ export default function JumpPicker({ text, onPick, onMarkPlace, chosen, onRemove
               <Button
                 role="option"
                 aria-selected={picked}
-                variant={picked ? 'primary' : 'underline'}
+                variant="underline"
                 size="sm"
                
                 icon={targetIcon(target)}

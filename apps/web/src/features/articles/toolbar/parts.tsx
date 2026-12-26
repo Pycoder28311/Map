@@ -68,7 +68,7 @@ export function ToolButton(props: {
   )
 }
 
-/** A button with its name beside the icon, that keeps the caret in the text while it is pressed (`small`: the link row's, LinkRow.tsx) */
+/** An underline button (chosen = underlined) with its name beside the icon, that keeps the caret in the text while it is pressed (`small`: the link row's, LinkRow.tsx) */
 export function TextButton(props: {
   /** The sentence its floating element says under its name (left out: just the name) */
   tip?: string
@@ -81,15 +81,13 @@ export function TextButton(props: {
   filled?: boolean
   big?: boolean
   small?: boolean
-  /** An underline button (the text variant): chosen = underlined (the link row's) */
-  underline?: boolean
 }) {
   return (
     <HoverInfo title={props.label} text={props.tip} side="top" delay={TIP_DELAY}>
       <Button
         icon={props.icon}
         size={props.small ? 'xs' : 'sm'}
-        variant={props.underline || !props.active ? 'underline' : 'primary'}
+        variant="underline"
         aria-pressed={props.active}
         disabled={props.disabled}
         title={props.title}
@@ -97,7 +95,7 @@ export function TextButton(props: {
         // (one font size only: two `!` sizes on a button, the later in the stylesheet wins, whatever order they are written in)
         className={`[--btn-icon-gap:0.25rem]! font-normal! [--btn-text:var(--fg)]! [--btn-hover-text:var(--fg)]! ${
           props.small
-            ? '[--btn-icon-size:1rem]! [--btn-font-size:0.875rem]! [--btn-pad-y:0]! [--btn-line-height:1]! [--btn-underline-offset:1px]!'
+            ? '[--btn-icon-size:1rem]! [--btn-font-size:0.875rem]!'
             : `[--btn-font-size:1rem]! ${props.big ? '[--btn-icon-size:1rem]!' : '[--btn-icon-size:1.25rem]!'}`
         }`}
         onMouseDown={keepFocus}

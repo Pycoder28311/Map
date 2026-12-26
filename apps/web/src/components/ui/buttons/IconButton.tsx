@@ -13,8 +13,10 @@ type Props = Omit<ComponentProps<'button'>, 'children'> & IconEffects & {
   bright?: boolean
   /** A bigger icon in a button as tall as a normal one (the navbar's zoom button) */
   bigIcon?: boolean
-  /** A circle floating over a border, with a line and a shadow (.ui-btn-round: the article's tools on its body's left edge) */
-  round?: boolean
+  /** A pixel-art square floating over a border (.ui-btn-pixel: the article's tools on its body's left edge) */
+  pixel?: boolean
+  /** Over a picture: 28px tall, white, a dark background while hovered; may hold a word instead of an icon (.ui-btn-picture) */
+  picture?: boolean
   /** In a square bar (the map's title bar), no light line along its bottom while it is on: it shows that by its panel (.ui-btn-noline) */
   noline?: boolean
   /** Its Shade background shows all the time, so it reads over a picture (the buttons around a map's selection: .ui-btn-filled) */
@@ -34,7 +36,8 @@ export default function IconButton({
   size,
   bright,
   bigIcon,
-  round,
+  pixel,
+  picture,
   noline,
   filled,
   type = 'button',
@@ -50,7 +53,7 @@ export default function IconButton({
       type={type}
       aria-label={label}
       title={label}
-      className={iconButtonClass(variant, `${ICON_EFFECT_GROUP} ${bright ? 'ui-btn-bright' : ''} ${bigIcon ? 'ui-btn-big-icon' : ''} ${round ? 'ui-btn-round' : ''} ${noline ? 'ui-btn-noline' : ''} ${filled ? 'ui-btn-filled' : ''} ${className}`, size)}
+      className={iconButtonClass(variant, `${ICON_EFFECT_GROUP} ${bright ? 'ui-btn-bright' : ''} ${bigIcon ? 'ui-btn-big-icon' : ''} ${pixel ? 'ui-btn-pixel' : ''} ${picture ? 'ui-btn-picture' : ''} ${noline ? 'ui-btn-noline' : ''} ${filled ? 'ui-btn-filled' : ''} ${className}`, size)}
       {...button}
     >
       {variant === 'secondary' ? <span className="ui-btn-stone-face">{icon}</span> : icon}

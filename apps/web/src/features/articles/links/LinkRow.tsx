@@ -194,7 +194,6 @@ export default function LinkRow({ editor, text, self, articleId, expanded, place
                     icon={b.icon}
                     label={b.label}
                     small
-                    underline
                     active={open === b.id || (auto && !skipped) || !!current(b.id)}
                     disabled={!enabled || skipped}
                     tip={skipped ? 'The Autolinker does not make messages.' : enabled ? b.tip : insertAt ? 'Select words you wrote to make them a message.' : 'Select some words first.'}

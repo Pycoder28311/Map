@@ -6,7 +6,7 @@ import { useSaved } from './savedStore'
 export default function SaveButton({ panelKey }: { panelKey: string }) {
   const [saved, setSaved] = useSaved(panelKey)
   return (
-    <Button variant={saved ? 'primary' : 'underline'} size="sm" icon={saved ? BookmarkedIcon : BookmarkIcon} aria-pressed={saved} onClick={() => setSaved(!saved)}>
+    <Button variant="underline" size="sm" icon={saved ? BookmarkedIcon : BookmarkIcon} aria-pressed={saved} onClick={() => setSaved(!saved)}>
       {saved ? 'Saved' : 'Save'}
     </Button>
   )

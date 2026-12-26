@@ -39,7 +39,6 @@ export default function ProjectFolders({ resource, item }: { resource: AnyResour
   const inProject = groupByRoot(entries, [{ resource: project.resource, items: [project.item] }]).byRoot.get(keyOf(project)) ?? []
   const folders = inProject.filter((e) => FOLDERS.includes(e.resource))
   if (folders.length === 0) return null
-  const within = new Set(chain.map(keyOf))
   const held = groupByParent(entries)
   const complete = kids.ready && !kids.hasMore
 
@@ -56,12 +55,13 @@ export default function ProjectFolders({ resource, item }: { resource: AnyResour
               onOpenChange={(next) => setOpenKey(next ? key : null)}
               trigger={
                 <Button
-                  variant={within.has(key) ? 'primary' : 'underline'}
+                  variant="underline"
                   size="sm"
                  
                  
                   icon={folder.resource.ui.icon}
                   aria-expanded={open}
+                  className="ui-bare [--btn-text:#fff]! [--btn-hover-text:var(--create-gold)]!"
                   onClick={() => setOpenKey(open ? null : key)}
                 >
                   {folder.resource.ui.row.title(folder.item)}

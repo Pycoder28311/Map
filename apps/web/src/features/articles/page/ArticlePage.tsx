@@ -229,7 +229,7 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
           folders={isOwner && !starter ? <ProjectFolders resource={resource} item={item} /> : null}
           toolbar={
             // Always there for an editor (its buttons wait for the text to be opened), so opening the text never pushes it down
-            <div className="sticky top-0 z-20 flex flex-col gap-1 bg-surface py-1 empty:hidden">
+            <div className="sticky top-0 z-20 mb-[16px] flex flex-col gap-1 bg-surface pt-1 empty:hidden">
               {canEdit && (
                 <ArticleToolbar
                   editor={editor}

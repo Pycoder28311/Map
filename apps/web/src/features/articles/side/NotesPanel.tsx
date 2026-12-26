@@ -33,7 +33,8 @@ function NoteCard({ notes, item, menu, onOpen }: { notes: AnyResource; item: Not
       resource={notes}
       item={item}
       title={title}
-      className="cursor-pointer"
+      // The whole width of the panel, half a card tall
+      className="h-[138px]! w-full! cursor-pointer"
       box={{ role: 'button', tabIndex: 0, 'aria-label': title, 'data-card-id': String(item.id), onClick: onOpen, onKeyDown: (e) => e.key === 'Enter' && e.target === e.currentTarget && onOpen() }}
       marks={
         // Its own menu: clicking it doesn't open the card
@@ -43,9 +44,9 @@ function NoteCard({ notes, item, menu, onOpen }: { notes: AnyResource; item: Not
   )
 }
 
-/** The cards of notes in one horizontal row */
+/** The cards of notes, one under the other */
 function CardRow({ children }: { children: ReactNode }) {
-  return <div className="flex snap-x gap-2 overflow-x-auto pb-1">{children}</div>
+  return <div className="flex flex-col gap-2">{children}</div>
 }
 
 /**

@@ -21,11 +21,12 @@ import { BANNER_HEIGHT } from './pageConfig'
 
 /**
  * The text's box and the comments' box under it in the dark theme, on the desk (NightBackdrop): a thick frame of dark, brownish wood with a
- * fine dark line outside it and a lit bevel inside it, square, and their colour the navbar's and sidebar's as it looks, flat: --chrome-seen (their own surface colour, which the toolbar's
- * bar and the fields in them take too, and their fill, e.g. the empty banner's; Tailwind's colours read --surface itself: colors.css's @theme is inline)
+ * fine dark line outside it and a lit bevel inside it, square, drawn in pixels of 3px; inside it the dark neutral grays of Microsoft Word's
+ * dark theme (their surface colour, which the toolbar's bar and the fields in them take too, and their fill, e.g. the empty banner's;
+ * Tailwind's colours read --surface itself: colors.css's @theme is inline)
  */
 const FRAME =
-  'dark:rounded-none dark:border-4 dark:border-[#4a3c31] dark:[--surface:var(--chrome-seen)] dark:[--color-surface:var(--chrome-seen)] dark:[--fill:color-mix(in_srgb,var(--chrome-seen)_94%,#fff)] dark:[--color-fill:color-mix(in_srgb,var(--chrome-seen)_94%,#fff)] dark:shadow-[0_0_0_2px_#100c0a,inset_0_0_0_2px_#2a221d,inset_0_0_0_3px_#5c4b3c]'
+  'dark:rounded-none dark:border-[6px] dark:border-[#4a3c31] dark:[--surface:#262626] dark:[--color-surface:#262626] dark:[--fill:#303030] dark:[--color-fill:#303030] dark:shadow-[0_0_0_3px_#100c0a,inset_0_0_0_3px_#2a221d,inset_0_0_0_6px_#5c4b3c]'
 
 type Props = {
   resource: AnyResource
@@ -111,7 +112,7 @@ export default function ArticleBody(props: Props) {
           {/* The folder buttons sit on the border between the banner and the body, half over each */}
           <div className="relative z-10 -mt-3.5 px-4 pb-1 empty:hidden">{props.folders}</div>
           {/* An editor's page has room at the left for the sections' ⠿ */}
-          <div className={`relative flex flex-1 flex-col gap-2 p-4 pt-1 ${readOnly ? '' : 'ps-11'}`}>
+          <div className={`relative flex flex-1 flex-col gap-2 p-4 pt-1 ${readOnly ? '' : 'ps-11 pe-[12px]'}`}>
             <div className="flex items-center gap-3">
               <ArticleTitle
                 start={start.title ?? ''}

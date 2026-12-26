@@ -51,7 +51,7 @@ when both should be framed.
 
 **Sizes** (all styles): `size="xs" | "sm" | "md" (default) | "lg"`.
 
-**Icon-only buttons** (`IconButton`) keep their own looks: `ghost`, `selected`, `secondary`, `primary`, `text`, and `round`.
+**Icon-only buttons** (`IconButton`) keep their own looks: `ghost`, `selected`, `secondary`, `primary`, `text`, and the modifiers `pixel` (the article's tools) and `picture` (Change and ✕ over a picture).
 
 **ExtendMenu** (a button that grows into its menu): `variant="ghost"` is a Secondary ("Sort by"); `variant="create"` a green
 one with its icon on the right ("Add +", the + turning into an ✕ and its label into "None" while open). Open, the box is dark grey.

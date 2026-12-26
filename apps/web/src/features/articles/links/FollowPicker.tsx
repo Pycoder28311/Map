@@ -45,7 +45,7 @@ export default function FollowPicker({ onPick, chosen, onRemove, autoFocus = tru
             key={t.id}
             role="tab"
             aria-selected={tab === t.id}
-            variant={tab === t.id ? 'primary' : 'underline'}
+            variant="underline"
             size="sm"
            
             icon={t.icon}
@@ -67,7 +67,7 @@ export default function FollowPicker({ onPick, chosen, onRemove, autoFocus = tru
                   key={person.id}
                   role="option"
                   aria-selected={picked}
-                  variant={picked ? 'primary' : 'underline'}
+                  variant="underline"
                   size="sm"
                  
                   className={PICK_ROW}

@@ -486,7 +486,7 @@
     --_text: var(--btn-hover-text);
   }
 
-  .ui-btn-underline:is([aria-current='page'], [aria-pressed='true'], .ui-btn-selected) {
+  .ui-btn-underline:is([aria-current='page'], [aria-current='location'], [aria-pressed='true'], [aria-selected='true'], .ui-btn-selected) {
     --_ul-w: 100%;
   }
 
@@ -1084,25 +1084,56 @@
     justify-content: inherit;
   }
 
-  /* round: a circle floating over a border (the article's tools on its body's left edge) */
-  .ui-btn.ui-btn-round {
-    --btn-radius: 9999px;
-    --btn-bracket-gap: 0px;
+  /* pixel: a square floating over a border (the article's tools on its body's left edge): its corners cut one pixel step, a dark
+     line and the article frame's brown inside it */
+  .ui-btn.ui-btn-pixel {
+    --_p: 3px;
     --btn-bracket-len-x: 0px;
     --btn-bracket-len-y: 0px;
-    --btn-bg: var(--surface);
-    --btn-text: var(--fg-muted);
-    --btn-hover-bg: color-mix(in srgb, var(--surface) 80%, var(--fg) 20%);
-    --btn-hover-text: var(--fg);
-    clip-path: none;
-    border: 1px solid var(--line);
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+    --btn-bg: #2b2b2b;
+    --btn-text: #c9c9c9;
+    --btn-hover-bg: #3d3d3d;
+    --btn-hover-text: #fff;
+    width: 39px;
+    height: 39px;
+    padding: 0;
+    box-shadow: inset 0 0 0 var(--_p) #100c0a, inset 0 0 0 calc(var(--_p) * 2) #5c4b3c;
+    clip-path: polygon(var(--_p) 0, calc(100% - var(--_p)) 0, calc(100% - var(--_p)) var(--_p), 100% var(--_p), 100% calc(100% - var(--_p)), calc(100% - var(--_p)) calc(100% - var(--_p)), calc(100% - var(--_p)) 100%, var(--_p) 100%, var(--_p) calc(100% - var(--_p)), 0 calc(100% - var(--_p)), 0 var(--_p), var(--_p) var(--_p));
   }
 
-  .ui-btn.ui-btn-round:is([aria-pressed='true'], .ui-btn-selected) {
-    --btn-bg: color-mix(in srgb, var(--surface) 70%, var(--fg) 30%);
-    --btn-text: var(--fg);
-    border-color: var(--fg-muted);
+  .ui-btn.ui-btn-pixel:hover:not(:disabled) {
+    padding: 0;
+  }
+
+  .ui-btn.ui-btn-pixel:is([aria-pressed='true'], .ui-btn-selected) {
+    --btn-bg: #4a4a4a;
+    --btn-text: #fff;
+    box-shadow: inset 0 0 0 var(--_p) #100c0a, inset 0 0 0 calc(var(--_p) * 2) #c9a14a;
+  }
+
+  .ui-btn.ui-btn-pixel:focus-visible {
+    box-shadow: inset 0 0 0 var(--_p) var(--color-bone);
+  }
+
+  /* picture: a button over a picture (Change, ✕): 28px tall, white with a dark edge so it reads on any picture, a dark background
+     while hovered */
+  .ui-btn.ui-btn-picture {
+    --btn-text: #fff;
+    --btn-hover-text: #fff;
+    --btn-hover-bg: rgb(0 0 0 / 0.65);
+    --btn-font-size: 13px;
+    --btn-icon-size: 18px;
+    /* (set here: the Info box's buttons are gold, a picture's stay white) */
+    color: #fff;
+    aspect-ratio: auto;
+    height: 28px;
+    min-width: 28px;
+    padding: 0 6px;
+    filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.9));
+  }
+
+  .ui-btn.ui-btn-picture:hover:not(:disabled) {
+    padding: 0 6px;
   }
 
   /* plain: Shade without its brackets (every icon-only Shade) */
@@ -1216,6 +1247,14 @@
 
   .ui-btn.ui-btn-underline.ui-quiet:is(:hover:not(:disabled), :focus-visible) {
     background: var(--fill);
+  }
+
+  /* an Underline button with no line and no background, only its words lighten (the article's folder path, Add banner image) */
+  .ui-btn.ui-btn-underline.ui-bare {
+    --btn-underline-thickness: 0px;
+    /* it may lie over a picture */
+    text-shadow: 0 1px 2px #000, 0 0 4px #000;
+    filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
   }
 
   .ui-extend-wrap-plain .ui-btn.ui-btn-underline {

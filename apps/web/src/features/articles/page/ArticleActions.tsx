@@ -57,7 +57,7 @@ export default function ArticleActions({ name, panelKey, isPublic, isOwner, shar
           onOpenChange={onSharing}
           align="end"
           trigger={
-            <Button variant={sharing ? 'primary' : 'underline'} size="sm" icon={ShareIcon} aria-expanded={sharing} onClick={() => onSharing(!sharing)}>
+            <Button variant="underline" size="sm" icon={ShareIcon} aria-pressed={sharing} aria-expanded={sharing} onClick={() => onSharing(!sharing)}>
               Share
             </Button>
           }

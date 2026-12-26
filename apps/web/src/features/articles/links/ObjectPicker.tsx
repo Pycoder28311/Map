@@ -59,11 +59,11 @@ export default function ObjectPicker({ onPick, only, exclude, chosen, listHeight
       {kinds.length > 1 && (
         // One line of kinds, never wrapped: it scrolls sideways when it is too wide
         <div role="group" aria-label="Kind" className={`flex shrink-0 flex-nowrap gap-0.5 overflow-x-auto [scrollbar-color:var(--divider-line)_transparent] [scrollbar-width:thin] ${archive ? 'border-t border-line pt-1' : ''}`}>
-          <Button variant={kind === 'all' ? 'primary' : 'underline'} size="sm" aria-pressed={kind === 'all'} className="shrink-0" onClick={() => setKind('all')}>
+          <Button variant="underline" size="sm" aria-pressed={kind === 'all'} className="shrink-0" onClick={() => setKind('all')}>
             All
           </Button>
           {kinds.map(({ type, resource }) => (
-            <Button key={type} variant={kind === type ? 'primary' : 'underline'} size="sm" aria-pressed={kind === type} className="shrink-0" onClick={() => setKind(type)}>
+            <Button key={type} variant="underline" size="sm" aria-pressed={kind === type} className="shrink-0" onClick={() => setKind(type)}>
               {resource.ui.label}
             </Button>
           ))}
@@ -79,7 +79,7 @@ export default function ObjectPicker({ onPick, only, exclude, chosen, listHeight
               key={`${hit.type}:${hit.id}`}
               role="option"
               aria-selected={picked}
-              variant={picked ? 'primary' : 'underline'}
+              variant="underline"
               size="sm"
              
               icon={resource?.ui.icon}

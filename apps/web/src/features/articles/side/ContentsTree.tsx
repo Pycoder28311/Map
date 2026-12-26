@@ -74,7 +74,7 @@ export default function ContentsTree({ text }: { text: ArticleText }) {
             folds && <span aria-hidden className="w-7 shrink-0" />
           )}
           <Button
-            variant={current === heading.index ? 'primary' : 'underline'}
+            variant="underline"
             size="sm"
            
             icon={HeadingIcon}

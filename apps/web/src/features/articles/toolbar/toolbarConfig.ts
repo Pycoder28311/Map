@@ -161,6 +161,3 @@ export const INSERTS: { value: Insert; label: string; icon: PlainIcon }[] = [
   { value: 'table', label: 'Table', icon: TableIcon },
   { value: 'divider', label: 'Divider', icon: RemoveIcon },
 ]
-
-/** The room (px) the links row takes under the bar (its height and the gap): selected words nearer than this to the bar's bottom edge would be hidden by it, so it goes above the bar */
-export const LINK_ROW_ROOM = 48

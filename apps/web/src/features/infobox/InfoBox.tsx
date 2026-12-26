@@ -80,11 +80,11 @@ const INPUT = 'min-w-0 bg-transparent text-fg outline-none placeholder:text-fg-s
 // Each row is a block of its own on the box's background, a gap (with the + in it) between two blocks
 const noop = () => {}
 /**
- * In the dark theme, the article's box in warm greys: its rows and picture a step lighter than the box, its buttons' words (Add picture, Add
+ * In the dark theme, the article's box in the neutral grays of Word's dark theme: its rows and picture a step lighter than the box, its buttons' words (Add picture, Add
  * info) muted gold, brighter when hovered, as the title's ribbon (ArticleTitle)
  */
 const INFO_DARK =
-  'dark:[--color-fill:#46403b] dark:[--color-fill-strong:#46403b] dark:[--fill:#46403b] dark:[--fill-strong:#46403b] dark:[&_button]:[--btn-bg:transparent] dark:[&_button]:[--btn-text:#b8975a] dark:[&_button]:[--btn-hover-text:#d9b56a]'
+  'dark:[--color-fill:#333333] dark:[--color-fill-strong:#333333] dark:[--fill:#333333] dark:[--fill-strong:#333333] dark:[&_button]:[--btn-bg:transparent] dark:[&_button]:[--btn-text:#b8975a] dark:[&_button]:[--btn-hover-text:#d9b56a]'
 const ROW = 'group/row relative flex flex-col gap-1 rounded-(--corner-sm) bg-fill-strong px-2 py-1.5'
 
 type Props = {
@@ -232,7 +232,7 @@ export default function InfoBox({ value, onChange, onUploadImage, onUploadError,
 function Frame({ boxed, children }: { boxed: boolean; children: ReactNode }) {
   if (!boxed) return <div className="flex flex-col">{children}</div>
   return (
-    <div className={`ui-info-box relative flex flex-col border-4 border-line-strong bg-surface-muted p-base dark:border-[#4a3c31] dark:bg-[#3a3532] ${INFO_DARK}`}>
+    <div className={`ui-info-box relative flex flex-col border-4 border-line-strong bg-surface-muted p-base dark:border-[#4a3c31] dark:bg-[#2b2b2b] ${INFO_DARK}`}>
       {children}
       {CORNERS.map((flip) => (
         <GoldCorner key={flip} flip={flip} />
@@ -317,8 +317,10 @@ function Picture({
         <>
           <img src={image} alt="" className="size-full object-cover" />
           <div className="absolute end-1 top-1 flex gap-1 opacity-0 transition-opacity group-hover/picture:opacity-100 group-focus-within/picture:opacity-100">
-            <IconButton icon={AddImageIcon} label="Replace picture" variant="secondary" size="sm" disabled={busy} onClick={() => picker.current?.click()} />
-            <IconButton icon={CloseIcon} label="Remove picture" variant="secondary" size="sm" onClick={() => onChange(null)} />
+            <IconButton picture label="Replace picture" disabled={busy} onClick={() => picker.current?.click()}>
+              Change
+            </IconButton>
+            <IconButton picture icon={CloseIcon} label="Remove picture" onClick={() => onChange(null)} />
           </div>
         </>
       ) : (
@@ -432,7 +434,7 @@ function Row({ row, grip, first, last, onChange, onMove, onRemove, onUploadImage
   )
   // The popup menu (Dropdown's look and pop-in), not the dots of the sidebar rows
   const more = (
-    <div className="flex shrink-0 items-center">
+    <div className="-ms-1 flex w-0 shrink-0 items-center overflow-hidden group-hover/row:ms-0 group-hover/row:w-auto has-[[aria-expanded=true]]:ms-0 has-[[aria-expanded=true]]:w-auto has-[button:focus-visible]:ms-0 has-[button:focus-visible]:w-auto">
       {/* An ✕ right of the ⋯ removes the row at once (the menu's Delete does the same); both show while the pointer is on the row */}
       <IconMenu label={`More: ${name}`} icon={MoreIcon} groups={menu} turn={false} show="hover" />
       <IconButton icon={CloseIcon} label={`Remove ${name}`} size="sm" onClick={onRemove} className={ICON_SHOW.hover} />
