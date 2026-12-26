@@ -1,6 +1,6 @@
 // Pixel art drawn in bigger pixels, redrawn in the app's (styles/pixelUnit.ts) as big on screen: its slanted edges smoothed as pixel art's are
-// (Scale2x: a corner takes its neighbours' colour where they agree), twice over, then sampled down to the size wanted. The desk's things
-// (DeskProps.tsx) and the big Create buttons (BigCreateButton.tsx). Pure.
+// (Scale2x: a corner takes its neighbours' colour where they agree), twice over, then sampled down to the size wanted. The stones of
+// the big Create buttons (BigCreateButton.tsx). Pure.
 
 type Grid = string[][]
 type Rect = [x: number, y: number, w: number, h: number, fill: string]

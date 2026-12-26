@@ -51,6 +51,7 @@ export {
   LuMinimize2 as ShrinkIcon,
   LuSquareSplitHorizontal as SplitViewIcon,
   LuColumns2 as TwoColumnsIcon,
+  LuRows2 as TwoRowsIcon,
   LuColumns3 as ThreeColumnsIcon,
   LuPanelsTopLeft as PanelsIcon,
   LuLayoutDashboard as DashboardIcon,

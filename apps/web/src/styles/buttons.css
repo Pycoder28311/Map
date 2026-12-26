@@ -295,7 +295,7 @@
 
   .ui-btn-primary {
     --_frame: var(--btn-frame-primary);
-    --_panel: 9px 6px / calc(100% - 18px) calc(100% - 12px) no-repeat;
+    --_panel: 10px 7px / calc(100% - 20px) calc(100% - 14px) no-repeat;
   }
 
   :is(.ui-btn-primary, .ui-btn-secondary):is(.ui-btn-sm, .ui-btn-xs) {
@@ -319,7 +319,7 @@
 
   .ui-btn-primary:is(.ui-btn-sm, .ui-btn-xs) {
     --_frame: var(--btn-frame-primary-sm);
-    --_panel: 7px 4px / calc(100% - 14px) calc(100% - 8px) no-repeat;
+    --_panel: 8px 5px / calc(100% - 16px) calc(100% - 10px) no-repeat;
     --btn-pad-x: 29px;
     height: 32.5px;
   }
@@ -333,15 +333,24 @@
     --_tx: 1px;
   }
 
-  /* C1. PRIMARY: the frame with its panel always there; the bone label. Hovered or chosen: a lighter panel; pressed: down an art
-     pixel, darker. Tones: gray (no class), green (.ui-tone-green: a pixel emerald, and a glint), red (.ui-tone-red) */
+  /* C1. PRIMARY: the frame with its panel always there, a block with a side: --_side px of a darker colour (--_edge) show under its
+     face, and the bone label, its shadow in that colour, is in the middle of the face. Hovered or chosen: a lighter panel; pressed: down
+     an art pixel, darker, less of its side showing. Tones: gray (no class), green (.ui-tone-green: a pixel emerald, and a glint), red (.ui-tone-red) */
   .ui-btn-primary {
     --btn-bg: var(--color-stone);
     --btn-hover-bg: var(--color-stone-hover);
     --btn-text: var(--color-bone);
     --btn-hover-text: var(--color-bone-hover);
     --btn-font-weight: 500;
-    background: linear-gradient(var(--_bg), var(--_bg)) var(--_panel);
+    --_side: calc(var(--pixel-unit) * 2);
+    --_edge: #1f1f1f;
+    --_side-layer: linear-gradient(to bottom, transparent 0 calc(100% - var(--_side)), var(--_edge) 0) var(--_panel);
+    /* (the same while pressed, so the label only goes down with the button) */
+    padding-bottom: calc(var(--pixel-unit) * 2);
+    text-shadow: 0 var(--pixel-unit) 0 var(--_edge);
+    /* (an outlined icon's too: a row header's +) */
+    --icon-outline: drop-shadow(0 var(--pixel-unit) 0 var(--_edge));
+    background: var(--_side-layer), linear-gradient(to bottom, rgb(255 255 255 / 0.16) 0 var(--pixel-unit), transparent 0) var(--_panel), linear-gradient(var(--_bg), var(--_bg)) var(--_panel);
     transition:
       transform 0.12s steps(3),
       color 0.15s steps(2),
@@ -350,22 +359,25 @@
 
   .ui-btn-primary:active:not(:disabled) {
     --_bg: #3a3a3a;
+    --_side: var(--pixel-unit);
     transform: translateY(var(--pixel-unit));
   }
 
   /* green: emerald. From the top, all on the panel: a glint that crosses it once when pointed at (--gem-sweep), the state's
-     tint (--_tint), the same two steps at each end, and flat bands of green from light to dark */
+     tint (--_tint), one slanted reflection, a lit top edge, and three flat bands of green from light to dark */
   .ui-btn-primary.ui-tone-green {
     --_tint: transparent;
-    /* barely glowing */
-    box-shadow: 0 0 9px rgb(34 217 101 / 0.22);
+    --_edge: #053d1c;
     background:
-      linear-gradient(115deg, transparent calc(var(--gem-sweep) - 9%), rgb(255 255 255 / 0.5) 0 var(--gem-sweep), transparent 0) var(--_panel),
+      var(--_side-layer),
+      linear-gradient(115deg, transparent calc(var(--gem-sweep) - 9%), rgb(255 255 255 / 0.4) 0 var(--gem-sweep), transparent 0) var(--_panel),
       linear-gradient(var(--_tint), var(--_tint)) var(--_panel),
-      /* the gem's light from inside */
-      radial-gradient(75% 85% at 50% 42%, rgb(185 255 214 / 0.42), rgb(90 255 160 / 0.16) 45%, transparent 75%) var(--_panel),
-      linear-gradient(to right, rgb(255 255 255 / 0.22) 0 var(--pixel-unit), rgb(255 255 255 / 0.14) 0 calc(var(--pixel-unit) * 2), rgb(255 255 255 / 0.07) 0 calc(var(--pixel-unit) * 3), transparent 0 calc(100% - calc(var(--pixel-unit) * 3)), rgb(255 255 255 / 0.07) 0 calc(100% - calc(var(--pixel-unit) * 2)), rgb(255 255 255 / 0.14) 0 calc(100% - var(--pixel-unit)), rgb(255 255 255 / 0.22) 0) var(--_panel),
-      linear-gradient(to bottom, #9dffc6 0 var(--pixel-unit), #52f28c 0 calc(var(--pixel-unit) * 2), #22d965 0 calc(var(--pixel-unit) * 3), #14c956 0 50%, #0aa341 0 calc(100% - calc(var(--pixel-unit) * 3)), #048a34 0 calc(100% - calc(var(--pixel-unit) * 2)), #006f26 0 calc(100% - var(--pixel-unit)), #004a18 0) var(--_panel);
+      /* one slanted reflection */
+      linear-gradient(114deg, transparent 16%, rgb(210 255 228 / 0.16) 0 30%, transparent 0) var(--_panel),
+      /* a lit pixel along the top */
+      linear-gradient(to bottom, #6fdc9c 0 var(--pixel-unit), transparent 0) var(--_panel),
+      /* the stone: three greens, leaning a little */
+      linear-gradient(172deg, #1a9f54 0 34%, #118848 0 68%, #0b713a 0) var(--_panel);
     transition:
       transform 0.12s steps(3),
       color 0.15s steps(2),
@@ -373,7 +385,7 @@
   }
 
   .ui-btn-primary.ui-tone-green:is(:hover:not(:disabled), [aria-current='page'], [aria-pressed='true'], .ui-btn-selected) {
-    --_tint: rgb(255 255 255 / 0.12);
+    --_tint: rgb(90 255 160 / 0.16);
   }
 
   .ui-btn-primary.ui-tone-green:hover:not(:disabled) {
@@ -389,7 +401,6 @@
   }
 
   .ui-btn-primary.ui-tone-green:disabled {
-    box-shadow: none;
     --_tint: rgb(45 45 45 / 0.6);
   }
 
@@ -403,6 +414,7 @@
   .ui-btn-primary.ui-tone-red {
     --btn-bg: #a8322d;
     --btn-hover-bg: #bf3b35;
+    --_edge: #5a1815;
   }
 
   .ui-btn-primary.ui-tone-red:active:not(:disabled) {
@@ -1249,6 +1261,12 @@
     background: var(--fill);
   }
 
+  /* (with room at its sides for that background: the navbar's Recent History) */
+  .ui-btn.ui-btn-underline.ui-roomy {
+    padding-inline: 12px;
+    --icon-gap: 4px;
+  }
+
   /* an Underline button with no line and no background, only its words lighten (the article's folder path, Add banner image) */
   .ui-btn.ui-btn-underline.ui-bare {
     --btn-underline-thickness: 0px;
@@ -1261,7 +1279,7 @@
     --btn-font: var(--font-pixel);
     --btn-font-weight: 700;
     --btn-letter-spacing: 0.5px;
-    --btn-text: #fff;
+    --btn-text: rgb(255 255 255 / 0.55);
     --btn-hover-text: #fff;
     --btn-pad-y: calc(var(--btn-md-pad-y) - var(--btn-underline-offset));
     -webkit-font-smoothing: none;
@@ -1300,10 +1318,17 @@
   }
 
   /* "Sort by"'s options: no padding round the list, the options' own 6px above and below and 12px at each side */
-  .ui-extend-wrap-plain .ui-extend-option {
+  .ui-extend-wrap-plain .ui-extend-option,
+  .ui-extend-gray .ui-extend-option {
     min-height: 0;
     padding: 6px 12px;
     border-radius: 0;
+  }
+
+  /* a folder's "Add +": gray */
+  .ui-extend-row.ui-extend-gray.ui-field-row {
+    --input-bg: var(--color-stone);
+    --fill: var(--color-stone-hover);
   }
 
   /* the box is no row to click: it does not light up with the pointer on it, its options do */
@@ -1353,7 +1378,7 @@
 
   /* a row header's Add (a button or a dropdown): as bold as Sort by, its + too, and the same 8px between them. (--add-gap is set so
      that 8px is seen: the + has its own room inside its icon) */
-  .ui-plain-font> :not(.ui-extend-wrap-plain) .ui-btn:not(.ui-extend),
+  .ui-plain-font> :not(.ui-extend-wrap-plain) .ui-btn:not(.ui-extend, .ui-btn-square),
   .ui-plain-font>.ui-btn {
     --add-gap: 6px;
     --btn-font-size: 16px;
@@ -1367,6 +1392,30 @@
     /* as thick as the letters' line, as Sort by's arrow; and outlined in black as they are */
     stroke-width: 3.5;
     filter: var(--icon-outline);
+  }
+
+  /* a row header's "+" buttons: hovered, a faint background */
+  .ui-plain-font .ui-btn.ui-btn-underline.ui-quiet {
+    --fill: rgb(255 255 255 / 0.1);
+  }
+
+  /* the project's header: the two layouts' icons, white; the one not chosen faint; neither with a background of its own */
+  .layout-switch .ui-btn.ui-btn {
+    --btn-text: #fff;
+    --btn-hover-text: #fff;
+  }
+
+  .layout-switch .ui-btn.ui-btn[aria-pressed='false']:not(:hover, :focus-visible) {
+    opacity: 0.35;
+  }
+
+  .layout-switch .ui-btn.ui-btn[aria-pressed='true']:not(:hover) {
+    background: transparent;
+  }
+
+  /* a row header's green buttons are as wide as each other (Add, Map) */
+  .ui-plain-font .ui-btn.ui-tone-green {
+    min-width: 116px;
   }
 
   .ui-plain-font .ui-extend-turn>svg {
@@ -1606,4 +1655,61 @@
   .ui-btn.ui-modal-close:active:not(:disabled) {
     transform: translate(50%, calc(-50% + 1px));
   }
+}
+
+/* Map: the floating Create button while the Dashboard's big ones are in view (pages/Dashboard), unless used or open */
+[data-big-create] .ui-take-note:not(:hover, :focus-within, [data-open]) {
+  opacity: 0.35;
+}
+
+/* Map: the floating Create button steps aside while a menu of the Dashboard is open (it lies over the whole page, so over the menu) */
+:root:has([data-dashboard] [aria-haspopup='menu'][aria-expanded='true']) .ui-take-note:not([data-open]) {
+  visibility: hidden;
+}
+
+/* Map: an article's tool buttons (RoundTools) stand in a box with a sidebar row's look, which is their background */
+.article-tool .ui-btn.ui-btn {
+  --btn-text: var(--fg);
+  --btn-hover-text: var(--fg);
+  background: transparent;
+}
+
+/* Map: the article's text bar: its buttons with words have a background while hovered or chosen, no line */
+.article-bar .ui-btn.ui-btn.ui-btn-underline {
+  --btn-underline-thickness: 0px;
+  padding-inline: 6px;
+}
+
+.article-bar .ui-btn.ui-btn.ui-btn-underline:is(:hover:not(:disabled), :focus-visible) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.article-bar .ui-btn.ui-btn.ui-btn-underline:is([aria-pressed='true']) {
+  background: rgb(201 161 74 / 0.16);
+}
+
+/* Map: the buttons at the right of an article's title, brownish */
+.article-actions .ui-btn.ui-btn {
+  --btn-text: #b08a63;
+  --btn-hover-text: #dcb78d;
+}
+
+.article-actions [popovertarget] {
+  color: #b08a63;
+}
+
+.article-actions [popovertarget]:hover {
+  color: #dcb78d;
+}
+
+/* Map: and no shadow round them: a square one fills their cut pixel corners and reads as a corner of the box sticking out past its
+   border (over the article's flat dark) */
+.article-tool.ui-field-row.ui-field-row {
+  box-shadow:
+    inset 0 0 0 var(--row-border-width) var(--row-border-color),
+    var(--input-inner-shadow);
+}
+
+.article-tool>span[aria-hidden] {
+  filter: none !important;
 }

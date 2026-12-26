@@ -21,6 +21,7 @@ import { RESOURCES, resourceByName } from '../../../resources/registry'
 import { starterId } from '../../../features/starters/starterItems'
 import { dropStarter, useStarters } from '../../../features/starters/startersStore'
 import { authClient } from '../../../lib/auth-client'
+import { defaultProjectOf, useSelectedProject } from '../../../features/projects/selectedProject'
 import PanelDragLink from '../../../features/workspace/PanelDragLink'
 import { useWorkspace } from '../../../features/workspace/useWorkspace'
 import { useResourceMenu } from '../../../lib/resource/actions'
@@ -46,8 +47,6 @@ const parentOf = (item: Item | undefined) =>
   item ? (parentOfItem(item) ?? { type: null, id: null }) : undefined
 /** How many levels of folders are followed under a project (a cycle cannot be saved, but old data might have one) */
 const MAX_DEPTH = 20
-/** The projects' section also shows the orphans (items with no parent) among the projects; false leaves them to the Dashboard's Orphans row */
-const ORPHANS_IN_SIDEBAR = true
 /** What the projects' tree in the sidebar holds: the children with no section of their own. The notes stay in the Notes section only:
  *  not under their project or folder here, and they cannot be dropped anywhere in the Projects section */
 const TREE_KIDS = CHILDREN.filter((r) => !r.surfaces.sidebar)
@@ -115,19 +114,23 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
   const nodeId = (item: Item) => `${prefix}${resource.panelType}-${item.id}`
   const byNode = useMemo(() => new Map(items.map((item) => [nodeId(item), item])), [items]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The section's own rows; the projects' section also holds the orphans (items with no parent, of the resources with no section of
-  // their own), among the projects by their position: where an item was let go out of its project is where it shows
+  // The section's own rows. The projects' section holds instead what is directly in the selected project (in the default one, also
+  // what is in no project), the same as the Dashboard shows
+  const { data: session } = authClient.useSession()
+  const [selectedKey] = useSelectedProject(session?.user.id)
+  const selected = withKids ? (items.find((i) => `${resource.name}:${i.id}` === selectedKey) ?? items[0]) : undefined
+  const isDefault = withKids && selected === defaultProjectOf(items)
+  const ownType = parentTypeOf(resource, RESOURCES)
+  const selectedParent: PlaceParent = selected && ownType ? { type: ownType, resource: resource.name, id: selected.id } : null
   const topEntries = useMemo(() => {
-    const own = items.map((item) => ({ resource, item }) as Entry)
-    if (!withKids || !ORPHANS_IN_SIDEBAR) return own
+    if (!withKids) return items.map((item) => ({ resource, item }) as Entry)
+    const own = selected ? (kidsOf.get(`${resource.name}:${selected.id}`) ?? []) : []
+    if (!isDefault) return own
     const orphans = kids.lists.flatMap(({ resource: r, items: rows }) =>
-      // (a map has no parent: every map is one)
       !r.surfaces.sidebar ? rows.filter((row) => parentOfItem(row) === null).map((item) => ({ resource: r, item }) as Entry) : [],
     )
     return [...own, ...orphans].sort(compareEntries)
-  }, [items, resource, withKids, kids.lists])
-  // What can sit in the top list: its own resource and the orphans' resources (the others, e.g. notes, have a section of their own)
-  const accepts = useMemo(() => (withKids && ORPHANS_IN_SIDEBAR ? [resource.name, ...CHILDREN.filter((r) => r.parents?.length && !r.surfaces.sidebar).map((r) => r.name)] : undefined), [withKids, resource])
+  }, [items, resource, withKids, selected, isDefault, kidsOf, kids.lists])
 
   const menuItem = (r: AnyResource, item: Item) => ({ id: item.id, title: r.ui.row.title(item), pinned: r.ui.row.pinned?.(item) })
 
@@ -157,7 +160,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
     const { resource: r, item } = entry
     const id = parentNodeId ? `${parentNodeId}/${r.panelType}-${item.id}` : `${r.panelType}-${item.id}`
     childByNode.set(id, entry)
-    placeOf.set(id, { kind: 'node', nodeId: id, entry, list: () => entries, parent, accepts: parent === null ? accepts : undefined, into: intoOf(r, item) })
+    placeOf.set(id, { kind: 'node', nodeId: id, entry, list: () => entries, parent, into: intoOf(r, item) })
     const type = parentTypeOf(r, RESOURCES)
     const children = type ? childNodes(`${r.name}:${item.id}`, id, { type, resource: r.name, id: item.id }, depth + 1) : undefined
     return {
@@ -180,23 +183,12 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
     if ((!entries.length && !draftRow.length) || depth >= MAX_DEPTH) return undefined
     return [...draftRow, ...entries.map((entry) => childNode(entry, parentNodeId, entries, parent, depth))]
   }
-  const ownType = parentTypeOf(resource, RESOURCES)
   const nodes: TreeNode[] = topEntries.map((entry) => {
-    // An orphan, among the projects
-    if (entry.resource !== resource) return childNode(entry, '', topEntries, null, 0)
+    // What is in the selected project
+    if (withKids) return childNode(entry, '', topEntries, selectedParent, 0)
     const item = entry.item
-    // At the top of a section: among the section's own rows (the projects' section: and the orphans), each keeping its parent
-    if (!only) {
-      placeOf.set(nodeId(item), {
-        kind: 'node',
-        nodeId: nodeId(item),
-        entry,
-        list: () => topEntries,
-        ...(withKids ? { accepts, parent: null } : { only: resource.name }),
-        into: withKids ? intoOf(resource, item) : undefined,
-      })
-    }
-    const ownChildren = withKids && ownType ? childNodes(`${resource.name}:${item.id}`, nodeId(item), { type: ownType, resource: resource.name, id: item.id }, 0) : undefined
+    // At the top of a section: among the section's own rows, each keeping its parent
+    if (!only) placeOf.set(nodeId(item), { kind: 'node', nodeId: nodeId(item), entry, list: () => topEntries, only: resource.name })
     return {
       id: nodeId(item),
       label: resource.ui.row.title(item),
@@ -206,17 +198,14 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
       locked: true,
       // data-glide: where a dropped object's faded copy slides to (features/drag/glide.ts); the Pinned copies are no place for it
       rowData: { 'data-share-id': `${resource.panelType}:${item.id}`, 'data-glide': `${resource.panelType}:${item.id}`, 'data-glide-in': only ? 'pinned' : 'sidebar' },
-      children: ownChildren,
-      addMenu: withKids && ownType && !ownChildren ? addMenuIn(resource, item, nodeId(item)) : undefined,
     }
   })
   // A new user's starters (features/starters), after the orphans: rows that open their page, with only Delete in their ⋯; dragged onto the
   // page they open beside it (not onto rows or the trash: they have no item yet)
-  const { data: session } = authClient.useSession()
   const nothing = items.length === 0 && kids.lists.every((l) => l.items.length === 0)
-  const starters = useStarters(withKids && ORPHANS_IN_SIDEBAR && list.status === 'ready' && kids.ready, nothing)
+  const starters = useStarters(withKids && list.status === 'ready' && kids.ready, nothing)
   const starterNodes = new Map(
-    (withKids && ORPHANS_IN_SIDEBAR ? starters : []).map((starter) => {
+    (isDefault ? starters : []).map((starter) => {
       const r = resourceByName(starter.resource)!
       const node: TreeNode = { id: starterId(starter.key), label: starter.title, icon: sidebarIcon(r.panelType, r.ui.icon), panel: { type: r.panelType, id: starterId(starter.key) }, draggable: true, locked: true }
       return [node.id, { node, starter }] as const
@@ -288,11 +277,6 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
     return [...undrag, ...pin, more]
   }
 
-  // The only project is open from the start (its rows show); it can still be closed
-  // (once it has rows: an empty one has nothing to open, and would be closed again at once)
-  const onlyProject = withKids && items.length === 1 && nodes.find((n) => n.id === nodeId(items[0]))?.children?.length ? nodeId(items[0]) : null
-  const openFirst = useMemo(() => (onlyProject ? { id: onlyProject } : undefined), [onlyProject])
-
   const settings: SidebarTreeSettings = {
     ...tree,
     // What a dragged row carries: the item, so the Trash and the pane edges know what it is
@@ -312,7 +296,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
         {...props}
       />
     ),
-    reveal: draft?.reveal ?? openFirst,
+    reveal: draft?.reveal,
     onRename: (node, name) => {
       // The draft row: its name was typed, it is made now, in its parent. It stays (with a spinner) until the item is there
       if (draft && node.id === draft.nodeId) {
@@ -352,14 +336,14 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
   }
 
   const status =
-    list.status === 'loading' ? (
+    list.status === 'loading' || (withKids && !kids.ready) ? (
       'Loading…'
     ) : list.status === 'error' ? (
       <Button variant="underline" onClick={list.refresh}>
         Could not load. Try again
       </Button>
     ) : nodes.length === 0 ? (
-      `No ${resource.ui.plural.toLowerCase()} yet`
+      withKids ? 'Nothing in this project yet' : `No ${resource.ui.plural.toLowerCase()} yet`
     ) : null
 
   return (

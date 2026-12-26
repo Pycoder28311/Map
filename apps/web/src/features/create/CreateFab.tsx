@@ -96,13 +96,14 @@ export default function CreateFab() {
       {/* Bottom right, 24px from the page's edges: the Create button, and the modal it grows into (it keeps its corner) */}
       <div
         ref={wrapRef}
+        data-open={open || undefined}
         style={{
           ['--fab' as string]: FAB_SIZE,
           insetInlineEnd: `calc(1.5rem + ${inset}px)`,
           width: open ? `min(${MODAL_W}px, calc(100% - 3rem - ${inset}px))` : FAB_SIZE,
           height: open ? `min(${MODAL_H}px, calc(100% - 3rem))` : FAB_SIZE,
         }}
-        className="ui-take-note absolute bottom-6 z-[21] transition-[inset-inline-end,width,height] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        className="ui-take-note absolute bottom-6 z-[21] transition-[inset-inline-end,width,height,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
       >
         {made && !open && (
           <p

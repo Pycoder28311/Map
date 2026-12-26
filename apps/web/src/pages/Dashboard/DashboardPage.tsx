@@ -1,11 +1,10 @@
-import type { ComponentProps } from 'react'
+import { useEffect, useRef, type ComponentProps } from 'react'
 import type { PanelProps } from '../../features/workspace/types'
 import BigCreateButton, { BIG_BUTTON_W } from '../../features/dashboard/BigCreateButton'
 import NightBackdrop from '../../features/dashboard/NightBackdrop'
 import { STONE_PIXEL } from '../../features/dashboard/stoneButton'
 import DashboardSections from '../../features/dashboard/DashboardSections'
 import SkyHeader from '../../features/dashboard/SkyHeader'
-import TexturePicker from '../../features/dashboard/TexturePicker'
 import TypedTitle from '../../features/dashboard/TypedTitle'
 import QuickCreate from '../../features/notes/QuickCreate'
 
@@ -26,6 +25,18 @@ const BUTTON_SHADOW = 3 * STONE_PIXEL
  * `project`: the one to show (its panel, /projects/:id)
  */
 export default function DashboardPage({ project }: Partial<PanelProps> & { project?: ComponentProps<typeof DashboardSections>['project'] }) {
+    // While the big Create buttons are in view, the floating Create button is faint (styles/buttons.css, data-big-create)
+    const big = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        if (!big.current || typeof IntersectionObserver === 'undefined') return
+        const root = document.documentElement
+        const observer = new IntersectionObserver(([entry]) => root.toggleAttribute('data-big-create', entry.isIntersecting))
+        observer.observe(big.current)
+        return () => {
+            observer.disconnect()
+            root.removeAttribute('data-big-create')
+        }
+    }, [])
     return (
         <div data-dashboard className="relative min-h-full">
             {/* The pixel-art dusk behind it all (dark theme), under a dark overlay */}
@@ -47,17 +58,16 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
                             </div>
                         </div>
                         {/* The two big Create buttons, side by side under the input (they open the Create modal on its Article and Map tabs) */}
-                        <div className="mx-auto flex w-full items-start justify-center gap-3" style={{ maxWidth: TWO_BUTTONS }}>
+                        <div ref={big} className="mx-auto flex w-full items-start justify-center gap-3" style={{ maxWidth: TWO_BUTTONS }}>
                             <BigCreateButton lines={['Create', 'article']} art="article" kind="articles" />
                             <BigCreateButton lines={['Create', 'map']} art="map" kind="maps" />
                         </div>
                     </div>
                 </div>
             </SkyHeader>
-            {/* 48px under the border (pt-12) */}
-            <div className="relative mx-auto flex max-w-[62rem] flex-col gap-12 px-4 pt-12 pb-24">
-                {/* The background's texture packs, in the gap under the border (it moves nothing) */}
-                <TexturePicker className="absolute top-2 right-4" />
+            {/* 48px under the border (pt-12). As wide as the page, up to 96rem, with 64px at each side: the room the project's arrows and the
+                sections' handles hang in (DashboardSections' HANG) */}
+            <div className="relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pt-12 pb-24">
                 <DashboardSections project={project} />
             </div>
         </div>

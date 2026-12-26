@@ -5,26 +5,55 @@
    ========================================================================== */
 .wood-row,
 .wood-side {
-  height: 70px;
+  height: 42px; /* the Add button's: 36px above it and 24px below (DashboardSections' StickyBar) */
+}
+
+/* stuck, the name's panel glides out as the tools' one does (RowHeader) */
+.wood-row {
+  transition: margin-inline-start 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wood-row {
+    transition: none;
+  }
+}
+
+/* the project's arrows (or +): small buttons, so they hang in the sections' margin, with icons big enough to see */
+.wood-row .wood-lead svg {
+  width: 18px;
+  height: 18px;
+}
+
+[data-stuck] .wood-row .wood-lead svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* the project's ⋯, bigger */
+.wood-row .wood-tools .wood-tile [popovertarget] svg {
+  width: 28px;
+  height: 28px;
 }
 
 [data-stuck] .wood-row,
 [data-stuck] .wood-side {
-  height: 48px;
-  margin-block: 11px; /* what the height loses, so nothing under the bar moves */
+  height: 56px;
+  margin-block: -7px; /* what the height gains, so nothing under the bar moves */
   padding-block: 2px;
 }
 
 [data-stuck] .wood-row {
   gap: var(--pixel-unit, 2px);
-  padding-inline: var(--pixel-unit, 2px);
+  padding-inline: var(--pixel-unit, 2px) 0;
   background: #000;
   box-shadow: 0 4px 0 rgb(0 0 0 / 0.45);
 }
 
 /* (where there is room beside the sections, as at rest: DashboardSections' HANG) */
 [data-stuck]:not([data-narrow]) .wood-row {
-  margin-inline-start: -106px;
+  /* 40px further left than at rest (-64px), never past the page's edge */
+  margin-inline-start: max(-104px, calc(4px - var(--beside)));
 }
 
 [data-stuck] .wood-row .wood-lead {
@@ -35,7 +64,6 @@
 [data-stuck] .wood-row .wood-tools {
   gap: var(--pixel-unit, 2px);
   margin: 0;
-  border: 0;
 }
 
 [data-stuck] .wood-row .wood-after {
@@ -43,7 +71,6 @@
 }
 
 [data-stuck] .wood-row .wood-tile {
-  border: 0;
   background-color: var(--wood);
   background-image: var(--wood-grain);
   background-size: var(--wood-grain-size);
@@ -51,11 +78,20 @@
 }
 
 [data-stuck] .wood-row .wood-tools .wood-tile {
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
+}
+
+/* hovered, a tool's whole square lightens (its button draws nothing of its own on it) */
+[data-stuck] .wood-row .wood-tools .wood-tile {
+  --btn-hover-bg: transparent;
+}
+
+[data-stuck] .wood-row .wood-tools .wood-tile:hover:not(:has(:disabled)) {
+  background-color: color-mix(in srgb, var(--wood), #fff 18%);
 }
 
 [data-stuck] .wood-row .wood-title {
-  height: 44px;
+  height: 52px;
   padding-inline: 8px;
 }

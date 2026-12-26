@@ -14,6 +14,8 @@ const BOX = {
   ghost: 'ui-btn ui-extend',
   create: 'ui-extend ui-extend-row ui-extend-framed',
   underline: 'ui-extend ui-extend-row',
+  // an Underline button with a background while hovered ("Add +" of a folder), its box gray
+  quiet: 'ui-extend ui-extend-row ui-extend-gray',
 } as const
 
 /** The options' list: its distance to the box's edge */
@@ -21,6 +23,7 @@ const LIST = {
   ghost: '',
   create: 'px-[14px] pb-[9px]',
   underline: '',
+  quiet: '',
 } as const
 
 /** create's and underline's open boxes have the same sizes (px): this wide (wider only for a wider option), the button in a head as tall as a primary button
@@ -32,7 +35,7 @@ export type ExtendMenuItem<T extends string> = { value: T; label: string; icon?:
 type Content = ReactNode | ((open: boolean) => ReactNode)
 
 type Props<T extends string> = {
-  /** ghost: a secondary button that grows into its menu; create: a primary green button with a + ("Add +"); underline: an Underline button. All grow into their menu */
+  /** ghost: a secondary button that grows into its menu; create: a primary green button with a + ("Add +"); underline: an Underline button; quiet: "Add +" with no frame, a background while hovered, and a gray menu. All grow into their menu */
   variant?: keyof typeof BOX
   items: ExtendMenuItem<T>[]
   /** The option the closed button already shows (e.g. the current kind): left out of the options */
@@ -148,10 +151,12 @@ export default function ExtendMenu<T extends string>({
     }
   }, [open, close])
 
-  const look = variant === 'create' ? 'primary' : variant === 'underline' ? 'underline' : 'secondary'
+  const look = variant === 'create' ? 'primary' : variant === 'ghost' ? 'secondary' : 'underline'
+  const plus = variant === 'create' || variant === 'quiet'
+  const quiet = variant === 'quiet' ? 'ui-quiet ui-roomy' : ''
 
   const row = variant !== 'ghost'
-  const ITEM_LOOK = row ? `${LIST_ITEM} ${variant === 'underline' ? 'ui-extend-option' : 'min-h-(--sidebar-row)'} text-body whitespace-nowrap ${FOCUS_RING}` : 'ui-extend-item'
+  const ITEM_LOOK = row ? `${LIST_ITEM} ${variant === 'create' ? 'min-h-(--sidebar-row)' : 'ui-extend-option'} text-body whitespace-nowrap ${FOCUS_RING}` : 'ui-extend-item'
   // While it is open, and until it has folded back
   const showing = open || closing
 
@@ -166,7 +171,7 @@ export default function ExtendMenu<T extends string>({
   const content = (isOpen: boolean) => (
     <>
       {render(children, isOpen)}
-      {variant === 'create' && <span className="ui-extend-turn flex"><AddIcon /></span>}
+      {plus && <span className="ui-extend-turn flex"><AddIcon /></span>}
     </>
   )
   const toggle = {
@@ -174,7 +179,7 @@ export default function ExtendMenu<T extends string>({
     'aria-expanded': open,
     'aria-controls': id,
     onClick: () => show(!open),
-    className: 'w-full shrink-0',
+    className: `w-full shrink-0 ${quiet}`,
     style: button ? { height: button.height } : undefined,
   }
 
@@ -203,7 +208,7 @@ export default function ExtendMenu<T extends string>({
     // In front of everything beside it while it is open (and while it folds back)
     <div ref={wrapRef} className={`relative inline-flex ${variant === 'underline' ? 'ui-extend-wrap-plain' : ''} ${showing ? (row ? 'z-50' : 'z-30') : ''} ${className}`}>
       <div ref={sizerRef} aria-hidden className="invisible flex">
-        <ButtonLook variant={look} className="gap-(--btn-gap)">{content(false)}</ButtonLook>
+        <ButtonLook variant={look} tone="green" className={`gap-(--btn-gap) ${quiet}`}>{content(false)}</ButtonLook>
       </div>
       {/* The options, laid out in full but unseen: their natural size is what the button grows to */}
       <div ref={optionsRef} aria-hidden className={`${row ? LIST[variant] : BOX[variant]} invisible pointer-events-none absolute top-0 left-0 -z-10 inline-flex w-max flex-col`}>

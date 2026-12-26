@@ -77,7 +77,8 @@
 
 /* The navbar and the sidebar (.ui-chrome): their grays are half the "Take a note…" brown (--brown-paper), half the gray
    they were. The popouts and everything else inside them follow. Dark only. */
-.dark .ui-chrome {
+.dark .ui-chrome,
+.dark .article-tool {
   --surface: var(--chrome);
   --fill: color-mix(in srgb, var(--brown-paper) 50%, #2e2e33);
   --fill-strong: color-mix(in srgb, var(--brown-paper) 50%, #3f3f46);

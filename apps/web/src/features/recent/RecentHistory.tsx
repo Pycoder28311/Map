@@ -5,7 +5,7 @@ import Button from '../../components/ui/buttons/Button'
 import RecentList from './RecentList'
 
 /**
- * The navbar's centre: a "Recent History" pill; a click opens what was opened lately (the last 10,
+ * The navbar's centre: a "Recent History" button; a click opens what was opened lately (the last 10,
  * "Show all" on the Dashboard) in a popout growing out of the bar. Opening a row closes it.
  */
 export default function RecentHistory() {
@@ -21,12 +21,12 @@ export default function RecentHistory() {
           icon={HistoryIcon}
           aria-expanded={open}
           aria-haspopup="dialog"
-          // Hovered, it takes the search field's background (--input-bg, styles/fields.css)
-          style={{ '--btn-hover-bg': 'var(--input-bg)' } as CSSProperties}
-          className="w-56 justify-start"
+          // No line: hovered, only the search field's background (--input-bg, styles/fields.css)
+          style={{ '--fill': 'var(--input-bg)' } as CSSProperties}
+          className="ui-quiet ui-roomy"
         >
-          <span className="flex-1 text-start">Recent History</span>
-          <ExpandIcon className={`size-4 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
+          <span>Recent History</span>
+          <ExpandIcon className={`size-6 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
         </Button>
       }
     >

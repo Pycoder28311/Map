@@ -154,7 +154,7 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
       ref={setPage}
       // Zoomed: in the top layer, filling the window (the article in its middle, as on the page)
       popover={zoomed ? 'manual' : undefined}
-      className={`relative mx-auto flex w-full justify-center px-4 pb-4 ${zoomed ? 'fixed inset-0 m-0 h-full max-h-none max-w-none overflow-auto border-0 bg-surface-muted pt-0 text-fg' : 'min-h-full max-w-[88rem]'}`}
+      className={`relative mx-auto flex w-full justify-center px-6 pb-4 ${zoomed ? 'fixed inset-0 m-0 h-full max-h-none max-w-none overflow-auto border-0 bg-surface-muted pt-0 text-fg' : 'min-h-full max-w-[88rem]'}`}
     >
       <SideColumn
         narrow={narrow}

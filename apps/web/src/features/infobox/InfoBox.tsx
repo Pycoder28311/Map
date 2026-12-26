@@ -232,7 +232,7 @@ export default function InfoBox({ value, onChange, onUploadImage, onUploadError,
 function Frame({ boxed, children }: { boxed: boolean; children: ReactNode }) {
   if (!boxed) return <div className="flex flex-col">{children}</div>
   return (
-    <div className={`ui-info-box relative flex flex-col border-4 border-line-strong bg-surface-muted p-base dark:border-[#4a3c31] dark:bg-[#2b2b2b] ${INFO_DARK}`}>
+    <div className={`ui-info-box relative flex flex-col border-2 border-line-strong bg-surface-muted p-base dark:border-[color-mix(in_srgb,var(--brown-paper)_50%,#474747)] dark:bg-[#2b2b2b] ${INFO_DARK}`}>
       {children}
       {CORNERS.map((flip) => (
         <GoldCorner key={flip} flip={flip} />

@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import IconButton from './buttons/IconButton'
+import { ExpandIcon, ForwardIcon } from './icons/icons'
 import { ICON_EFFECT_GROUP, iconEffectClass } from './icons/iconEffects'
 import type { PlainIcon } from './icons/IconSlot'
 import { ICON_BOX, ICON_BUTTON } from './tree/treeIconStyles'
@@ -13,6 +15,8 @@ type Props = {
   label?: string
   /** The label is a link to this page (e.g. the Notes page) */
   labelTo?: string
+  /** An arrow after the label that opens something under the line (the sidebar's projects dropdown) */
+  toggle?: { open: boolean; label: string; onToggle: () => void }
   /** A small button at the right end, e.g. "New note" */
   action?: { icon: PlainIcon; label: string; onClick: () => void; disabled?: boolean }
   /** Icons-only sidebar: only a short line shows; the height stays, so nothing below moves */
@@ -26,7 +30,7 @@ type Props = {
  *
  *   <Divider label="Notes" action={{ icon: LuPlus, label: 'New note', onClick }} />
  */
-export default function Divider({ label, labelTo, action, compact = false, className = '' }: Props) {
+export default function Divider({ label, labelTo, toggle, action, compact = false, className = '' }: Props) {
   const hidden = compact ? 'pointer-events-none opacity-0' : ''
   return (
     <div role="separator" aria-label={label} className={`relative flex h-(--divider-h) shrink-0 items-center gap-sm ${className}`}>
@@ -42,6 +46,16 @@ export default function Divider({ label, labelTo, action, compact = false, class
         ) : (
           <span className={`shrink-0 text-small font-medium text-fg ${FADE} ${hidden}`}>{label}</span>
         ))}
+      {toggle && (
+        <IconButton
+          icon={toggle.open ? ExpandIcon : ForwardIcon}
+          label={toggle.label}
+          aria-expanded={toggle.open}
+          onClick={toggle.onToggle}
+          tabIndex={compact ? -1 : undefined}
+          className={`${FADE} ${hidden}`}
+        />
+      )}
       <span aria-hidden className={`h-px flex-1 bg-(--divider-line) ${FADE} ${hidden}`} />
       {/* At the row's right edge, in line with the rows' own right icons */}
       {action && (

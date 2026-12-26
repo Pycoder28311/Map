@@ -41,6 +41,8 @@ const SHEET = noteSheet()
 const PAPER_INK = noteSheet(FRAME.paper).fg
 /** The note's corner while folded down (36px; cardFaces.tsx folds the sheet by it) */
 export const NOTE_FOLD = units(36)
+/** A note's dots: as far from the card's top as they are from its right edge */
+const NOTE_DOTS_Y = NOTE_FOLD - 10
 
 /** How far in from its right edge a note folds with its menu open (pixels): half of it. The menu lies there, a pixel past the card's edges, over the sheet's outline */
 const FOLDED = Math.round(units(CARD_W) / 2)
@@ -105,14 +107,14 @@ const FITTINGS: Record<CardLook, Fitting> = {
   },
   plain: {
     panel: BROWN,
-    dot: [5, Math.round((NOTE_FOLD * 2) / 3)],
+    dot: [5, NOTE_DOTS_Y],
     menu: [NOTE_FOLD - FOLDED, -1],
     grid: [units(CARD_W), units(CARD_H)],
     at: [units(CARD_W) - NOTE_FOLD, 0, NOTE_FOLD, NOTE_FOLD],
     // always the same, in the sheet's ink: only the paper moves
     quiet: SHEET.fg,
     bright: SHEET.fg,
-    art: [2, 5, 8].map((x): Rect => [x, Math.round((NOTE_FOLD * 2) / 3), 2, 2, 'currentColor']),
+    art: [2, 5, 8].map((x): Rect => [x, NOTE_DOTS_Y, 2, 2, 'currentColor']),
   },
 }
 

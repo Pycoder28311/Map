@@ -42,7 +42,7 @@ type Props = {
 /** At the right end of the title's line: Import from Notes, Save (not the owner's), Share (a public article), and the ⋯ menu */
 export default function ArticleActions({ name, panelKey, isPublic, isOwner, sharing, onSharing, privacy, saved, onSaved, onInfo, onFind, itemMenu }: Props) {
   return (
-    <div className="relative flex items-center justify-end gap-3">
+    <div className="article-actions relative flex items-center justify-end gap-6">
       {/* Not made yet: it will put the text of a note in the article */}
       <Button variant="underline" size="md" disabled title="Add text from a note (soon)">
         Import from Notes

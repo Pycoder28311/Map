@@ -80,14 +80,17 @@ try {
   const made = answered(owner, 'POST', /^\/api\/projects$/)
   await dialog.getByRole('button', { name: 'Create' }).click()
   check((await made) === 201, 'project created')
-  await owner.getByRole('navigation', { name: 'Main' }).getByText('E2E project').waitFor()
+  // in the sidebar the projects are in the dropdown of its "Projects" label, the new one selected
+  await owner.getByRole('button', { name: 'Choose a project' }).click()
+  await owner.getByRole('group', { name: 'Choose a project' }).locator('[aria-current=page]', { hasText: 'E2E project' }).waitFor()
+  await owner.getByRole('button', { name: 'Choose a project' }).click()
   const project = (await api<{ items: Row[] }>(owner, 'GET', '/api/projects?archived=false&limit=10')).items.find((p) => p.title === 'E2E project')!
   check(project, 'the project is listed')
   const folder = await api<Row>(owner, 'POST', '/api/folders', { title: 'E2E folder', projectId: project.id })
   const note = await api<Row>(owner, 'POST', '/api/notes', { title: 'E2E note', content: '<p>In the folder</p>', folderId: folder.id })
   await owner.goto(workspace('note', note.id))
   await owner.getByText('In the folder').waitFor()
-  step('project made in the Dashboard dialog (shown in the sidebar); a folder in it and a note in the folder open')
+  step('project made in the Dashboard dialog (selected in the sidebar\'s dropdown); a folder in it and a note in the folder open')
 
   // ── an article with a link and a picture ──
   const article = await api<Row>(owner, 'POST', '/api/articles', {

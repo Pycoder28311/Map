@@ -48,7 +48,7 @@ const BUTTON_COMPACT = 'max-w-[calc(2*var(--btn-px)+var(--btn-icon-size)+2*var(-
 // opens or closes
 const BUTTON_TALL = 'min-h-[calc(2*var(--btn-px)+var(--btn-icon-size)+2*var(--btn-close-p))]'
 // Closed, its icon in the middle of the square, on one line with the objects' icons below it
-const BUTTON_SQUARE = 'justify-center! gap-0! px-0! [&>svg]:mx-0!'
+const BUTTON_SQUARE = 'justify-center! gap-0! px-0! [&>svg]:mx-0! [&>svg]:-translate-x-0.5'
 // A tile slides between its grid place and its rail place with the sidebar
 const TILE = 'absolute transition-[left,top,width,height] duration-(--sidebar-duration) ease-out motion-reduce:transition-none'
 
@@ -379,7 +379,7 @@ function CreateButton({ compact, onClick, className = '' }: { compact: boolean; 
       icon={LayoutIcon}
       onClick={onClick}
       title="Create layout"
-      className={`ui-quiet w-full justify-start overflow-hidden whitespace-nowrap transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${BUTTON_TALL} ${compact ? `${BUTTON_COMPACT} ${BUTTON_SQUARE}` : 'max-w-full'} ${className}`}
+      className={`ui-quiet w-full justify-start overflow-hidden whitespace-nowrap transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${BUTTON_TALL} ${compact ? `${BUTTON_COMPACT} ${BUTTON_SQUARE}` : 'max-w-full pl-[calc(var(--btn-px)+6px)]!'} ${className}`}
     >
       <span
         className={`overflow-hidden transition-[max-width,opacity] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${compact ? 'max-w-0 opacity-0' : 'max-w-40'}`}
