@@ -33,8 +33,8 @@ function NoteCard({ notes, item, menu, onOpen }: { notes: AnyResource; item: Not
       resource={notes}
       item={item}
       title={title}
-      // The whole width of the panel, half a card tall
-      className="h-[138px]! w-full! cursor-pointer"
+      // The whole width of the panel, as tall as a card
+      className="w-full! cursor-pointer"
       box={{ role: 'button', tabIndex: 0, 'aria-label': title, 'data-card-id': String(item.id), onClick: onOpen, onKeyDown: (e) => e.key === 'Enter' && e.target === e.currentTarget && onOpen() }}
       marks={
         // Its own menu: clicking it doesn't open the card

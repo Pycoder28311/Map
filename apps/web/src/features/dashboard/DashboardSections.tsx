@@ -33,7 +33,6 @@ import ResourceCard from './ResourceCard'
 import RowHeader from './RowHeader'
 import { SectionCardLook } from './SectionCard'
 import { sortByDate, type SortChoice } from './sortByDate'
-import { textureStyle, useTexture } from './textures'
 import { groupByParent, groupByRoot, parentKeyOf, parentTypeOf, type Entry } from './tree'
 import { useDashboardPage } from './useDashboardPage'
 import { useOpenSections } from './useOpenSections'
@@ -288,7 +287,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
         <RowHeader
           key={page.id}
           lead={
-            <span className="absolute top-1/2 right-full me-2 flex -translate-y-1/2 items-center in-data-narrow:static in-data-narrow:translate-y-0">
+            <span className="me-2 flex shrink-0 items-center">
               <IconButton icon={BackIcon} label="Previous project" bigIcon onClick={() => step(-1)} disabled={pages.length < 2} />
               <IconButton icon={ForwardIcon} label="Next project" bigIcon onClick={() => step(1)} disabled={pages.length < 2} />
             </span>
@@ -398,63 +397,12 @@ export default function DashboardSections({ project }: { project?: { resource: A
   )
 }
 
-/** How far past the sections the stuck bar reaches on each side at most (px), and at least (the page's own padding) */
-const REACH = 96
-const REST = 16
-/** The room the arrows need left of the name to hang there (px) */
-const ARROWS = 84
-
 /**
- * The project's header (its name, the arrows, Sort by, Add): its name is in line with the sections' names, the arrows hang left of it
- * (beside it where there is no room). It stays at the top while its sections scroll under it; stuck, it gets a backing in the picked
- * texture pack and grows wider, into the margins there are
+ * The project's header (its name, the arrows, Sort by, Add). It stays at the top while its sections scroll under it; its two wooden panels
+ * are its only backing (RowHeader), so the cards show between them
  */
 function StickyBar({ children }: { children: ReactNode }) {
-  const mark = useRef<HTMLDivElement>(null)
-  const [stuck, setStuck] = useState(false)
-  // The room beside the sections' contents, up to the page's edge (px)
-  const [room, setRoom] = useState(REST)
-  const texture = useTexture()
-  const tile = useMemo(() => textureStyle(texture), [texture])
-  // Stuck: the mark just above the bar has scrolled out
-  useEffect(() => {
-    if (!mark.current || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => setStuck(!entry.isIntersecting))
-    observer.observe(mark.current)
-    return () => observer.disconnect()
-  }, [])
-  // (measured from the page, so a narrow pane gets no sideways scroll)
-  useEffect(() => {
-    const own = mark.current
-    const page = own?.closest<HTMLElement>('[data-dashboard]')
-    if (!own || !page || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => setRoom((page.clientWidth - own.clientWidth) / 2))
-    observer.observe(page)
-    return () => observer.disconnect()
-  }, [])
-  const reach = stuck ? Math.max(REST, Math.min(REACH, room - 8)) : REST
-  const [outline, light] = texture.edge
-  const backing = {
-    backgroundColor: texture.base,
-    // the pack's tile, a little darker than the table under it
-    backgroundImage: `linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.3)), ${tile.backgroundImage}`,
-    backgroundSize: `auto, ${tile.backgroundSize}`,
-    boxShadow: `inset 0 -2px 0 ${light}, 0 2px 0 ${outline}, 0 8px 16px rgb(0 0 0 / 0.45)`,
-  }
-  return (
-    // (one box, so the sections' gap is not counted twice; `contents` lets the bar stick over all of them)
-    <div className="contents">
-      <div ref={mark} aria-hidden className="-mb-(--spacing-xl) h-px" />
-      <div
-        data-narrow={room < ARROWS || undefined}
-        className="sticky top-0 z-30 py-3 pr-4 transition-[margin,padding] duration-300 ease-out motion-reduce:transition-none"
-        // (the padding on the left takes back what the margin gives: the name stays in line with the sections')
-        style={{ marginInline: -reach, paddingLeft: reach, ...(stuck ? backing : {}) }}
-      >
-        {children}
-      </div>
-    </div>
-  )
+  return <div className="sticky top-0 z-30 py-3">{children}</div>
 }
 
 /** A section's name, in the map cards' title font */

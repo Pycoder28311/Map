@@ -7,6 +7,7 @@ import IconButton from '../../components/ui/buttons/IconButton'
 import TreeMenu from '../../components/ui/tree/TreeMenu'
 import type { TreeMenuGroup } from '../../components/ui/tree/types'
 import IconOutline from '../../components/ui/icons/IconOutline'
+import WoodPanel from './cards/WoodPanel'
 
 const SORTS: ExtendMenuItem<SortChoice>[] = [
   ...(Object.keys(SORT_LABEL) as CardSort[]).map((value) => ({ value, label: SORT_LABEL[value] })),
@@ -43,9 +44,11 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
   const [only] = create.kinds
   const outlineId = `${useId()}outline`
   const [editing, setEditing] = useState(false)
+  // The project's header: its name and its buttons on one wooden panel, Sort by and Add on another, nothing between them
+  const Part = small ? Bare : WoodPanel
   return (
-    <div data-reflow={reflowId} className="group/section flex items-center justify-between gap-3">
-      <div className="group/name relative flex min-w-0 items-center">
+    <div data-reflow={reflowId} className={`group/section flex justify-between gap-3 ${small ? 'items-center' : 'items-stretch'}`}>
+      <Part className="group/name relative flex min-w-0 items-center">
         {toggle}
         {lead}
         {editing && onRename ? (
@@ -88,35 +91,42 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
             )}
           </>
         )}
-      </div>
-      <div className="ui-plain-font flex shrink-0 items-center gap-6" style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
-        <IconOutline id={outlineId} />
-        <ExtendMenu
-          variant="underline"
-          label={`Sort ${name}`}
-          items={SORTS}
-          value={sort}
-          onSelect={onSort}
-        >
-          {sort && sort !== 'manual' ? SORT_LABEL[sort] : 'Sort by'}
-          <ExpandIcon aria-hidden className="ui-extend-flip size-4" />
-        </ExtendMenu>
-        {create.kinds.length === 1 && (
-          <Button iconRight={AddIcon} onClick={() => create.onCreate(only.value)}>
-            {only.label}
-          </Button>
-        )}
-        {create.kinds.length > 1 && (
+      </Part>
+      <Part className="shrink-0">
+        <div className="ui-plain-font flex shrink-0 items-center gap-6" style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
+          <IconOutline id={outlineId} />
           <ExtendMenu
-            variant="create"
-            label={`Add to ${name}`}
-            items={create.kinds}
-            onSelect={create.onCreate}
+            variant="underline"
+            label={`Sort ${name}`}
+            items={SORTS}
+            value={sort}
+            onSelect={onSort}
           >
-            Add
+            {sort && sort !== 'manual' ? SORT_LABEL[sort] : 'Sort by'}
+            <ExpandIcon aria-hidden className="ui-extend-flip size-4" />
           </ExtendMenu>
-        )}
-      </div>
+          {create.kinds.length === 1 && (
+            <Button iconRight={AddIcon} onClick={() => create.onCreate(only.value)}>
+              {only.label}
+            </Button>
+          )}
+          {create.kinds.length > 1 && (
+            <ExtendMenu
+              variant="create"
+              label={`Add to ${name}`}
+              items={create.kinds}
+              onSelect={create.onCreate}
+            >
+              Add
+            </ExtendMenu>
+          )}
+        </div>
+      </Part>
     </div>
   )
+}
+
+/** A section's header has no panel: just a box */
+function Bare({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={className}>{children}</div>
 }
