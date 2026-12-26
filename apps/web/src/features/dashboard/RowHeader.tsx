@@ -7,8 +7,9 @@ import IconButton from '../../components/ui/buttons/IconButton'
 import TreeMenu from '../../components/ui/tree/TreeMenu'
 import type { TreeMenuGroup } from '../../components/ui/tree/types'
 import IconOutline from '../../components/ui/icons/IconOutline'
-import WoodPanel from './cards/WoodPanel'
+import WoodPanel, { WOOD_VARS } from './cards/WoodPanel'
 import ToolGroup from './ToolGroup'
+import { FRAME } from './cards/mapFrame'
 
 const SORTS: ExtendMenuItem<SortChoice>[] = [
   ...(Object.keys(SORT_LABEL) as CardSort[]).map((value) => ({ value, label: SORT_LABEL[value] })),
@@ -45,14 +46,17 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
   const [only] = create.kinds
   const outlineId = `${useId()}outline`
   const [editing, setEditing] = useState(false)
-  // The project's header: its name and its buttons on one wooden panel, Sort by and Add on another, nothing between them
+  // The project's header, once stuck: its name and each of its buttons a block of wood, Sort by and Add a panel apart (styles/woodHeader.css)
   const Part = small ? Bare : WoodPanel
   const Tools = small ? SectionTools : ProjectTools
-  // (stuck, the two panels move a little apart)
+  // (stuck, Sort by and Add move a little away)
   const APART = 'transition-[left] duration-300 ease-out motion-reduce:transition-none'
   return (
     <div data-reflow={reflowId} className={`group/section flex justify-between gap-3 ${small ? 'items-center' : 'items-stretch'}`}>
-      <Part className={`group/name relative flex min-w-0 items-center ${small ? '' : `-ms-[90px] px-3 py-2 in-data-narrow:ms-0 ${APART} in-data-stuck:-left-3`}`}>
+      <div
+        className={`group/name relative flex min-w-0 items-center ${small ? '' : `wood-row -ms-[90px] px-3 in-data-narrow:ms-0`}`}
+        style={small ? undefined : ({ ...WOOD_VARS, color: FRAME.paperLight } as CSSProperties)}
+      >
         {toggle}
         {lead}
         {editing && onRename ? (
@@ -77,7 +81,9 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
           />
         ) : (
           <>
-            <h2 className={`min-w-0 truncate ${title}`}>{name}</h2>
+            <span className={small ? 'flex min-w-0' : 'wood-tile wood-title flex min-w-0 items-center'}>
+              <h2 className={`min-w-0 truncate ${title}`}>{name}</h2>
+            </span>
             {/* On the name's right: ✎ renames it in place, ⋯ has its menu. A project's are always there, in one box; a section's on hover */}
             {(onRename || menu) && (
               <Tools>
@@ -99,8 +105,8 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
             )}
           </>
         )}
-      </Part>
-      <Part className={`shrink-0 ${small ? '' : `px-3 py-2 ${APART} left-0 in-data-stuck:left-3`}`}>
+      </div>
+      <Part className={`shrink-0 ${small ? '' : `wood-side px-3 ${APART} left-0 in-data-stuck:left-3`}`}>
         <div className="ui-plain-font flex shrink-0 items-center gap-6" style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
           <IconOutline id={outlineId} />
           <ExtendMenu
@@ -141,7 +147,7 @@ function Bare({ children, className }: { children: ReactNode; className?: string
 
 function ProjectTools({ children }: { children: ReactNode }) {
   return (
-    <span className="ms-3">
+    <span className="wood-after ms-3 flex">
       <ToolGroup>{children}</ToolGroup>
     </span>
   )

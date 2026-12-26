@@ -1,0 +1,61 @@
+/* ==========================================================================
+   The project's header on the Dashboard once it is stuck (RowHeader, data-stuck on DashboardSections' bar): its name and each of its tools
+   are blocks of dark wood with one black pixel of the app between them and round them; the tools' blocks are squares. The wood is
+   WoodPanel's (--wood…, set on the row). At rest none of this shows: the name stays in line with the sections' names.
+   ========================================================================== */
+.wood-row,
+.wood-side {
+  height: 70px;
+}
+
+[data-stuck] .wood-row,
+[data-stuck] .wood-side {
+  height: 48px;
+  margin-block: 11px; /* what the height loses, so nothing under the bar moves */
+  padding-block: 2px;
+}
+
+[data-stuck] .wood-row {
+  gap: var(--pixel-unit, 2px);
+  padding-inline: var(--pixel-unit, 2px);
+  background: #000;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.45);
+}
+
+/* (where there is room beside the sections, as at rest: DashboardSections' HANG) */
+[data-stuck]:not([data-narrow]) .wood-row {
+  margin-inline-start: -106px;
+}
+
+[data-stuck] .wood-row .wood-lead {
+  width: auto;
+  margin: 0;
+}
+
+[data-stuck] .wood-row .wood-tools {
+  gap: var(--pixel-unit, 2px);
+  margin: 0;
+  border: 0;
+}
+
+[data-stuck] .wood-row .wood-after {
+  margin: 0;
+}
+
+[data-stuck] .wood-row .wood-tile {
+  border: 0;
+  background-color: var(--wood);
+  background-image: var(--wood-grain);
+  background-size: var(--wood-grain-size);
+  box-shadow: var(--wood-bevel);
+}
+
+[data-stuck] .wood-row .wood-tools .wood-tile {
+  width: 44px;
+  height: 44px;
+}
+
+[data-stuck] .wood-row .wood-title {
+  height: 44px;
+  padding-inline: 8px;
+}

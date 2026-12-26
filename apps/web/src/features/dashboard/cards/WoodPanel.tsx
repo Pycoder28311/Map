@@ -17,6 +17,15 @@ const GRAIN_URL = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' width='${GRAIN.w}' height='${GRAIN.h}' shape-rendering='crispEdges'>${STREAKS.map(([x, y, w, fill]) => `<rect x='${x}' y='${y}' width='${w}' height='1' fill='${fill}' opacity='0.55'/>`).join('')}</svg>`,
 )}")`
 
+const BEVEL = `inset 0 ${U}px 0 ${dark(FRAME.grainLight)}, inset ${U}px 0 0 ${dark(FRAME.grainLight)}, inset 0 -${2 * U}px 0 ${dark(FRAME.joint)}, inset -${2 * U}px 0 0 ${dark(FRAME.joint)}`
+/** The panel's wood as CSS variables, for blocks of it drawn by a stylesheet (styles/woodHeader.css) */
+export const WOOD_VARS = {
+  '--wood': dark(FRAME.wood),
+  '--wood-grain': GRAIN_URL,
+  '--wood-grain-size': `${GRAIN.w * U}px ${GRAIN.h * U}px`,
+  '--wood-bevel': BEVEL,
+}
+
 /**
  * A wooden panel as large as what is in it: a folder card's name plate in darker wood (a dark outline with its corners cut in two steps,
  * a light top and left, a dark joint along its bottom and right, grain). The wood is a layer of its own behind the content, so what
@@ -33,7 +42,7 @@ export default function WoodPanel({ children, className = 'px-3 py-2' }: { child
               backgroundColor: dark(FRAME.wood),
               backgroundImage: GRAIN_URL,
               backgroundSize: `${GRAIN.w * U}px ${GRAIN.h * U}px`,
-              boxShadow: `inset 0 ${U}px 0 ${dark(FRAME.grainLight)}, inset ${U}px 0 0 ${dark(FRAME.grainLight)}, inset 0 -${2 * U}px 0 ${dark(FRAME.joint)}, inset -${2 * U}px 0 0 ${dark(FRAME.joint)}`,
+              boxShadow: BEVEL,
             }}
           />
         </div>

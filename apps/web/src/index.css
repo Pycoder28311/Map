@@ -17,6 +17,7 @@
 @import "./styles/buttons.css";
 /* Text fields and the clickable rows that look like them (the sidebar's objects): one look in every theme */
 @import "./styles/fields.css";
+@import "./styles/woodHeader.css";
 /* The shared Modal's gold frame (components/ui/overlays/Modal.tsx) */
 @import "./styles/modalFrame.css";
 
