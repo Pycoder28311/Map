@@ -47,8 +47,8 @@ const BUTTON_COMPACT = 'max-w-[calc(2*var(--btn-px)+var(--btn-icon-size)+2*var(-
 // The Create layout button is as tall as the rail is wide, open or closed (closed: a square), so nothing below it moves as the sidebar
 // opens or closes
 const BUTTON_TALL = 'min-h-[calc(2*var(--btn-px)+var(--btn-icon-size)+2*var(--btn-close-p))]'
-// Closed, its icon in the middle of the square
-const BUTTON_SQUARE = '[&>svg]:ml-0! pe-[calc(var(--btn-pad-x)-2px)]'
+// Closed, its icon in the middle of the square, on one line with the objects' icons below it
+const BUTTON_SQUARE = 'justify-center! gap-0! px-0! [&>svg]:mx-0!'
 // A tile slides between its grid place and its rail place with the sidebar
 const TILE = 'absolute transition-[left,top,width,height] duration-(--sidebar-duration) ease-out motion-reduce:transition-none'
 

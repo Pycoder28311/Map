@@ -34,6 +34,7 @@ import TreeView from '../../ui/tree/TreeView'
 import type { TreeNode, TreeRightIcon } from '../../ui/tree/types'
 import { draftWasCancelled, markDraftCancelled, setSidebarDraft, useSidebarDraft } from './sidebarDraft'
 import { fallAway } from './fallAway'
+import { sidebarIcon } from './goldIcon'
 import { useSidebarDrop } from './sidebarDropState'
 import { useChildMenus } from './useChildMenus'
 
@@ -162,7 +163,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
     return {
       id,
       label: r.ui.row.title(item),
-      icon: r.ui.icon,
+      icon: sidebarIcon(r.panelType, r.ui.icon),
       panel: { type: r.panelType, id: String(item.id) },
       draggable: true,
       locked: true,
@@ -175,7 +176,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
   const childNodes = (parentKey: string, parentNodeId: string, parent: NonNullable<PlaceParent>, depth: number): TreeNode[] | undefined => {
     const entries = kidsOf.get(parentKey) ?? []
     // The draft row, first among them
-    const draftRow: TreeNode[] = draft && draft.parentKey === parentKey ? [{ id: draft.nodeId, label: draft.saving ?? '', icon: draft.kind.ui.icon, locked: true, busy: draft.saving !== undefined }] : []
+    const draftRow: TreeNode[] = draft && draft.parentKey === parentKey ? [{ id: draft.nodeId, label: draft.saving ?? '', icon: sidebarIcon(draft.kind.panelType, draft.kind.ui.icon), locked: true, busy: draft.saving !== undefined }] : []
     if ((!entries.length && !draftRow.length) || depth >= MAX_DEPTH) return undefined
     return [...draftRow, ...entries.map((entry) => childNode(entry, parentNodeId, entries, parent, depth))]
   }
@@ -199,7 +200,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
     return {
       id: nodeId(item),
       label: resource.ui.row.title(item),
-      icon: resource.ui.icon,
+      icon: sidebarIcon(resource.panelType, resource.ui.icon),
       panel: { type: resource.panelType, id: String(item.id) },
       draggable: true,
       locked: true,
@@ -217,7 +218,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
   const starterNodes = new Map(
     (withKids && ORPHANS_IN_SIDEBAR ? starters : []).map((starter) => {
       const r = resourceByName(starter.resource)!
-      const node: TreeNode = { id: starterId(starter.key), label: starter.title, icon: r.ui.icon, panel: { type: r.panelType, id: starterId(starter.key) }, draggable: true, locked: true }
+      const node: TreeNode = { id: starterId(starter.key), label: starter.title, icon: sidebarIcon(r.panelType, r.ui.icon), panel: { type: r.panelType, id: starterId(starter.key) }, draggable: true, locked: true }
       return [node.id, { node, starter }] as const
     }),
   )

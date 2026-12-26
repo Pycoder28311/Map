@@ -22,9 +22,9 @@ const GRAIN_URL = `url("data:image/svg+xml,${encodeURIComponent(
  * a light top and left, a dark joint along its bottom and right, grain). The wood is a layer of its own behind the content, so what
  * opens out of the content (a menu) is not cut by its corners
  */
-export default function WoodPanel({ children, className = '' }: { children: ReactNode; className?: string }) {
+export default function WoodPanel({ children, className = 'px-3 py-2' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`relative isolate flex items-center px-3 py-2 ${className}`} style={{ color: FRAME.paperLight }}>
+    <div className={`relative isolate flex items-center ${className}`} style={{ color: FRAME.paperLight }}>
       <div aria-hidden className="absolute inset-0 -z-10 drop-shadow-[0_4px_0_rgb(0_0_0/0.45)]">
         <div className="size-full" style={{ padding: U, backgroundColor: FRAME.outline, clipPath: pixelCorners(2), ['--pixel-square' as string]: `${U}px` }}>
           <div

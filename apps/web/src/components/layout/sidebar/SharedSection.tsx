@@ -8,6 +8,7 @@ import { onAccepted } from '../../../features/inbox/inboxStore'
 import { resourceByName } from '../../../resources/registry'
 import Button from '../../ui/buttons/Button'
 import Divider from '../../ui/Divider'
+import { sidebarIcon } from './goldIcon'
 
 const PAGE = 20
 
@@ -75,7 +76,7 @@ export default function SharedSection({ compact }: { compact: boolean }) {
           {shared.items.map((item) => {
             const resource = resourceByName(item.objectType)
             if (!resource) return null
-            const Icon = resource.ui.icon
+            const Icon = sidebarIcon(resource.panelType, resource.ui.icon)
             return (
               <Link
                 key={item.id}
@@ -83,7 +84,7 @@ export default function SharedSection({ compact }: { compact: boolean }) {
                 className="flex min-w-0 items-center gap-2 rounded-(--corner-sm) px-(--btn-px) py-1 text-body hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent"
                 title={item.owner ? `Shared by ${item.owner.name}` : undefined}
               >
-                <Icon className="size-(--btn-icon-size) shrink-0 text-fg-subtle" />
+                <Icon className={`size-(--btn-icon-size) shrink-0 ${resource.panelType === 'map' || resource.panelType === 'article' ? '' : 'text-fg-subtle'}`} />
                 <span className="min-w-0 flex-1 truncate">{item.title || resource.ui.untitled}</span>
                 <span className="shrink-0 text-small text-fg-subtle">{ROLE_LABEL[item.role]}</span>
               </Link>
