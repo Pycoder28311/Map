@@ -8,6 +8,7 @@ import TreeMenu from '../../components/ui/tree/TreeMenu'
 import type { TreeMenuGroup } from '../../components/ui/tree/types'
 import IconOutline from '../../components/ui/icons/IconOutline'
 import WoodPanel from './cards/WoodPanel'
+import ToolGroup from './ToolGroup'
 
 const SORTS: ExtendMenuItem<SortChoice>[] = [
   ...(Object.keys(SORT_LABEL) as CardSort[]).map((value) => ({ value, label: SORT_LABEL[value] })),
@@ -46,9 +47,12 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
   const [editing, setEditing] = useState(false)
   // The project's header: its name and its buttons on one wooden panel, Sort by and Add on another, nothing between them
   const Part = small ? Bare : WoodPanel
+  const Tools = small ? SectionTools : ProjectTools
+  // (stuck, the two panels move a little apart)
+  const APART = 'transition-[left] duration-300 ease-out motion-reduce:transition-none'
   return (
     <div data-reflow={reflowId} className={`group/section flex justify-between gap-3 ${small ? 'items-center' : 'items-stretch'}`}>
-      <Part className={`group/name relative flex min-w-0 items-center ${small ? '' : '-ms-[84px] px-3 py-2 in-data-narrow:ms-0'}`}>
+      <Part className={`group/name relative flex min-w-0 items-center ${small ? '' : `-ms-[90px] px-3 py-2 in-data-narrow:ms-0 ${APART} in-data-stuck:-left-3`}`}>
         {toggle}
         {lead}
         {editing && onRename ? (
@@ -74,25 +78,29 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
         ) : (
           <>
             <h2 className={`min-w-0 truncate ${title}`}>{name}</h2>
-            {/* On the name's right, on hover: ✎ renames it in place */}
-            {onRename && (
-              <IconButton
-                icon={EditIcon}
-                label={`Rename ${name}`}
-                bigIcon
-                onClick={() => setEditing(true)}
-                className="ui-title-tool ms-2 shrink-0 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100"
-              />
-            )}
-            {menu && (
-              <span className="shrink-0 opacity-0 group-hover/name:opacity-100 focus-within:opacity-100 has-[:popover-open]:opacity-100">
-                <TreeMenu label={`More for ${name}`} groups={menu} />
-              </span>
+            {/* On the name's right: ✎ renames it in place, ⋯ has its menu. A project's are always there, in one box; a section's on hover */}
+            {(onRename || menu) && (
+              <Tools>
+                {onRename && (
+                  <IconButton
+                    icon={EditIcon}
+                    label={`Rename ${name}`}
+                    bigIcon
+                    onClick={() => setEditing(true)}
+                    className={`ui-title-tool shrink-0 ${small ? 'opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100' : ''}`}
+                  />
+                )}
+                {menu && (
+                  <span className={`shrink-0 ${small ? 'opacity-0 group-hover/name:opacity-100 focus-within:opacity-100 has-[:popover-open]:opacity-100' : ''}`}>
+                    <TreeMenu label={`More for ${name}`} groups={menu} />
+                  </span>
+                )}
+              </Tools>
             )}
           </>
         )}
       </Part>
-      <Part className={`shrink-0 ${small ? '' : 'px-3 py-2'}`}>
+      <Part className={`shrink-0 ${small ? '' : `px-3 py-2 ${APART} left-0 in-data-stuck:left-3`}`}>
         <div className="ui-plain-font flex shrink-0 items-center gap-6" style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
           <IconOutline id={outlineId} />
           <ExtendMenu
@@ -129,4 +137,16 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
 /** A section's header has no panel: just a box */
 function Bare({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={className}>{children}</div>
+}
+
+function ProjectTools({ children }: { children: ReactNode }) {
+  return (
+    <span className="ms-3">
+      <ToolGroup>{children}</ToolGroup>
+    </span>
+  )
+}
+
+function SectionTools({ children }: { children: ReactNode }) {
+  return <span className="ms-2 flex shrink-0 items-center">{children}</span>
 }

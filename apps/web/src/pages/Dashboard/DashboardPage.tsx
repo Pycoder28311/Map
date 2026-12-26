@@ -55,7 +55,7 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
                 </div>
             </SkyHeader>
             {/* 48px under the border (pt-12) */}
-            <div className="relative mx-auto flex max-w-[65rem] flex-col gap-12 px-4 pt-12 pb-24">
+            <div className="relative mx-auto flex max-w-[62rem] flex-col gap-12 px-4 pt-12 pb-24">
                 {/* The background's texture packs, in the gap under the border (it moves nothing) */}
                 <TexturePicker className="absolute top-2 right-4" />
                 <DashboardSections project={project} />

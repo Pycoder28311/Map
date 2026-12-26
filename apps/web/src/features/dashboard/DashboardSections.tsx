@@ -31,6 +31,7 @@ import FolderModal from './FolderModal'
 import ItemCard from './ItemCard'
 import ResourceCard from './ResourceCard'
 import RowHeader from './RowHeader'
+import ToolGroup from './ToolGroup'
 import { SectionCardLook } from './SectionCard'
 import { sortByDate, type SortChoice } from './sortByDate'
 import { groupByParent, groupByRoot, parentKeyOf, parentTypeOf, type Entry } from './tree'
@@ -287,9 +288,11 @@ export default function DashboardSections({ project }: { project?: { resource: A
         <RowHeader
           key={page.id}
           lead={
-            <span className="me-2 flex w-16 shrink-0 items-center justify-end">
-              <IconButton icon={BackIcon} label="Previous project" bigIcon onClick={() => step(-1)} disabled={pages.length < 2} />
-              <IconButton icon={ForwardIcon} label="Next project" bigIcon onClick={() => step(1)} disabled={pages.length < 2} />
+            <span className="me-2 flex w-[70px] shrink-0 items-center justify-end">
+              <ToolGroup>
+                <IconButton icon={BackIcon} label="Previous project" bigIcon onClick={() => step(-1)} disabled={pages.length < 2} />
+                <IconButton icon={ForwardIcon} label="Next project" bigIcon onClick={() => step(1)} disabled={pages.length < 2} />
+              </ToolGroup>
             </span>
           }
           name={page.title}
@@ -398,7 +401,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
 }
 
 /** The room the arrows and the panel's side need left of the name to hang there (px) */
-const HANG = 84
+const HANG = 102
 
 /**
  * The project's header (its name, the arrows, Sort by, Add): its name is in line with the sections' names, the arrows hang left of it

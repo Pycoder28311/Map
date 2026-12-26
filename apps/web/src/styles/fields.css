@@ -272,3 +272,7 @@
     caret-color: var(--input-text);
   }
 }
+/* The sidebar's objects are white, but for the maps and the articles (their rows carry what they are: data-share-id) */
+#sidebar [data-share-id]:not([data-share-id^='map:']):not([data-share-id^='article:']) {
+  color: #fff;
+}
