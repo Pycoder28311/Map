@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import '@fontsource-variable/inter'
+// The Dashboard's headings and its sections' buttons (styles/typography.css: --font-heading)
+import '@fontsource-variable/oxanium'
 // The Panel button's font (the floating Create button, styles/buttons.css)
 import '@fontsource/jacquard-24'
 // The framed Venom button's pixel font (styles/buttons.css)

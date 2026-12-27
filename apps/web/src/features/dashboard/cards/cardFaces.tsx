@@ -145,7 +145,7 @@ export default function CardFace({ resource, item, title, contents, dropping, la
           <div data-card-title-box className="flex flex-col items-center justify-start px-1 pt-1 text-center" style={bookAt(BOOK_TITLE.x, BOOK_TITLE.y, BOOK_TITLE.w, BOOK_TITLE.h)}>
             <span
               data-card-title
-              className={`${editors ? 'line-clamp-2' : 'line-clamp-3'} font-(family-name:--font-pixel) text-[24px] leading-[25px] font-medium`}
+              className={`${editors ? 'line-clamp-2' : 'line-clamp-3'} text-[21px] leading-[25px] font-bold`}
               style={{ textShadow: `0 2px 0 ${BOOK.inkShadow}, 0 0 6px rgb(170 40 25 / 0.45)` }}
             >
               {title}
@@ -184,8 +184,10 @@ export default function CardFace({ resource, item, title, contents, dropping, la
           className="absolute flex min-w-0 items-center gap-1.5 px-2"
           style={{ left: pctX(1.5), top: pctY(1.5), width: pctX(FOLDER_TAB.w - 5), height: pctY(FOLDER_TAB.h - 4.5), color: FOLDER.ink }}
         >
-          <Icon aria-hidden className="size-3.5 shrink-0" />
-          <span data-card-title className="min-w-0 truncate font-(family-name:--font-pixel) text-[24px] leading-6 font-medium" style={{ textShadow: '0 2.5px 0 #000' }}>
+          <span className="flex shrink-0 [&>svg]:size-6 [&>svg]:[stroke-width:3.25]">
+            <Icon aria-hidden />
+          </span>
+          <span data-card-title className="min-w-0 truncate text-[21px] leading-6 font-bold" style={{ textShadow: '0 2.5px 0 #000' }}>
             {title}
           </span>
         </div>
@@ -213,7 +215,7 @@ export default function CardFace({ resource, item, title, contents, dropping, la
               <div aria-hidden className="pointer-events-none absolute top-0 right-0" style={{ width: FOLD, height: FOLD, backgroundColor: sheet.fold, clipPath: dogEar(PX, FOLD) }} />
             )}
             <div data-card-body className="flex items-center gap-2 pe-8">
-              <div data-card-title-box className="min-h-6 min-w-0 font-(family-name:--font-pixel) text-[24px] leading-6 font-medium">
+              <div data-card-title-box className="min-h-6 min-w-0 text-[21px] leading-6 font-bold">
                 <span data-card-title className="block truncate">
                   {title}
                 </span>

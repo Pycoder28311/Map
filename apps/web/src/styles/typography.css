@@ -2,6 +2,8 @@
    so it also works offline in the desktop app. */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  /* the Dashboard's project and section titles, and the sections' buttons (Oxanium has no Greek: Inter draws it) */
+  --font-heading: 'Oxanium Variable', var(--font-sans);
 }
 
 /* Text sizes of the "Map buttons" theme: the same on every screen, so rows, buttons and fields

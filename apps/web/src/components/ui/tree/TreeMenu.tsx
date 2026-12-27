@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useId, useRef, type CSSProperties, type ReactNode, type ToggleEvent } from 'react'
 import { ForwardIcon, MoreIcon } from '../icons/icons'
+import type { PlainIcon } from '../icons/IconSlot'
 import {
   DOT,
   DOT_SLOT,
@@ -110,6 +111,8 @@ type Props = {
   plain?: boolean
   /** The menu as a panel over the trigger, instead of the app's card under it */
   panel?: Panel
+  /** The trigger's icon in place of the animated dots */
+  icon?: PlainIcon
 }
 
 /**
@@ -119,7 +122,7 @@ type Props = {
  * the trigger, moved left by the menu's corner radius (--menu-radius). Closes on a pick, a click outside, Esc, scrolling
  * or resizing (it would no longer sit under its trigger).
  */
-export default function TreeMenu({ label, show = 'always', bg, effects, groups, anchor, fill = false, under, plain = false, panel }: Props) {
+export default function TreeMenu({ label, show = 'always', bg, effects, groups, anchor, fill = false, under, plain = false, panel, icon: OwnIcon }: Props) {
   const id = useId()
   const count = groups.reduce((n, group) => n + group.length, 0)
   if (panel) plain = true
@@ -193,7 +196,7 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
         title={label}
         className={`${ICON_EFFECT_GROUP} ${fill ? FILL : ICON_BOX} ${ICON_SHOW[show]} ${ICON_BG[bg ?? 'hover']} ${plain ? '' : TRIGGER_WHILE_OPEN} ${ICON_BUTTON}`}
       >
-        {plain ? <MoreIcon aria-hidden className={fill ? 'size-5' : 'size-(--btn-icon-size)'} /> : <TriggerIcon className={iconEffectClass(effects)} big={fill} />}
+        {OwnIcon ? <OwnIcon className="size-(--btn-icon-size)" /> : plain ? <MoreIcon aria-hidden className={fill ? 'size-5' : 'size-(--btn-icon-size)'} /> : <TriggerIcon className={iconEffectClass(effects)} big={fill} />}
       </button>
 
       <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} style={panel && panelVars(panel, count)} className={panel ? `ui-panel-menu inset-auto m-0 overflow-visible ${panel.className}` : plain ? `${SUBMENU} origin-top-left animate-dropdown-in motion-reduce:animate-none` : MENU}>

@@ -67,7 +67,7 @@ export default function RichTextToolbar({ editor, only, onImage, className = '' 
   const active = state?.active
   const offers = (name: string) => !only || only.includes(name)
   return (
-    <div role="toolbar" aria-label="Formatting" className={`flex items-center gap-0.5 ${className}`}>
+    <div role="toolbar" aria-label="Formatting" className={`ui-flat-hover flex items-center gap-0.5 ${className}`}>
       {(only ? [...FORMATS, ...EXTRAS] : FORMATS).filter((f) => offers(f.mark)).map((f) => (
         <IconButton
           key={f.mark}

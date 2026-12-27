@@ -681,7 +681,7 @@ export default function BoardEditor({ mapId, starter }: { mapId: string; starter
     hoveredFound?.kind === 'point' && !text.editing && openPin?.id !== hoverPin && !mouse.selected.some((o) => o.id === hoverPin) ? hoveredFound : null
 
   return (
-    <div ref={outer} className="flex h-full min-h-48 overflow-hidden">
+    <div ref={outer} className="ui-flat-hover flex h-full min-h-48 overflow-hidden">
       <div
         ref={root}
         tabIndex={0}

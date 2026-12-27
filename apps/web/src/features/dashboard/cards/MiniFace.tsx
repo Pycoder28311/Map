@@ -77,7 +77,7 @@ const SHEET_CLIP = paperOutline({ px: PIXEL, fold: FOLD, seed: 11, across: 9, do
 
 /** Words on a mini card: the pixel font, small */
 const Name = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <span data-card-title className={`font-(family-name:--font-pixel) text-[12px] leading-[13px] font-medium break-words ${className}`}>
+  <span data-card-title className={`text-[12px] leading-[13px] font-bold break-words ${className}`}>
     {children}
   </span>
 )

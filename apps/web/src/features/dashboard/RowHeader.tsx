@@ -1,5 +1,5 @@
 import { useState, useId, type CSSProperties, type ReactNode } from 'react'
-import { ExpandIcon, AddIcon, EditIcon } from '../../components/ui/icons/icons'
+import { ExpandIcon, AddIcon, EditIcon, MoreIcon } from '../../components/ui/icons/icons'
 import ExtendMenu, { type ExtendMenuItem } from '../../components/ui/overlays/ExtendMenu'
 import { SORT_LABEL, type CardSort, type SortChoice } from './sortByDate'
 import Button from '../../components/ui/buttons/Button'
@@ -7,9 +7,9 @@ import IconButton from '../../components/ui/buttons/IconButton'
 import TreeMenu from '../../components/ui/tree/TreeMenu'
 import type { TreeMenuGroup } from '../../components/ui/tree/types'
 import IconOutline from '../../components/ui/icons/IconOutline'
-import WoodPanel, { WOOD_VARS } from './cards/WoodPanel'
-import ToolGroup from './ToolGroup'
+import { WOOD_VARS } from './cards/WoodPanel'
 import { FRAME } from './cards/mapFrame'
+import ToolGroup from './ToolGroup'
 
 const SORTS: ExtendMenuItem<SortChoice>[] = [
   ...(Object.keys(SORT_LABEL) as CardSort[]).map((value) => ({ value, label: SORT_LABEL[value] })),
@@ -46,12 +46,11 @@ type Props = {
  * extends: ExtendMenu grows to show its options) and a green "Add +" on the right that makes an item there (a menu of kinds, popping up under it)
  */
 export default function RowHeader({ name, lead, toggle, small, menu, reflowId, onRename, sort = null, onSort, aside, create }: Props) {
-  const title = small ? 'font-(family-name:--font-pixel) text-[28px] leading-7 font-medium [text-shadow:0_2.5px_0_#000]' : 'text-[36px] font-medium tracking-wide [text-shadow:2px_2px_0_#000]'
+  const title = small ? 'font-heading text-[28px] leading-7 font-extrabold [text-shadow:0_2.5px_0_#000]' : 'font-heading text-[32px] leading-8 font-extrabold [text-shadow:0_2.5px_0_#000]'
   const [only] = create.kinds
   const outlineId = `${useId()}outline`
   const [editing, setEditing] = useState(false)
-  // The project's header, once stuck: its name and each of its buttons a block of wood, Sort by and Add a panel apart (styles/woodHeader.css)
-  const Part = small ? Bare : WoodPanel
+  // The project's header, once stuck: its name and each of its buttons a block of wood, the tools apart from the name (styles/woodHeader.css)
   const Tools = small ? SectionTools : ProjectTools
   // A project's Rename is in its ⋯, first; a section keeps its ✎ (later than the click: the closing menu takes the focus back, which
   // would end the name being typed at once)
@@ -62,7 +61,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
   return (
     <div data-reflow={reflowId} className={`group/section flex justify-between gap-3 ${small ? 'items-center' : 'items-stretch'}`}>
       <div
-        className={`group/name relative flex min-w-0 items-center ${small ? '' : `wood-row -ms-[64px] px-3 in-data-narrow:ms-0`}`}
+        className={`group/name relative flex min-w-0 items-center ${small ? '' : `wood-row -ms-[72px] px-3 in-data-narrow:ms-0`}`}
         style={small ? undefined : ({ ...WOOD_VARS, color: FRAME.paperLight } as CSSProperties)}
       >
         {toggle}
@@ -90,7 +89,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
         ) : (
           <>
             <span className={small ? 'flex min-w-0' : 'wood-tile wood-title flex min-w-0 items-center'}>
-              <h2 className={`min-w-0 truncate ${title}`}>{name}</h2>
+              <h2 className={`min-w-0 truncate ${small ? '' : 'text-white'} ${title}`}>{name}</h2>
             </span>
             {/* On the name's right: ⋯ has its menu (a project's, always there), and a section has ✎ too, which renames it in place (both on hover) */}
             {(onRename || menu) && (
@@ -113,7 +112,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
                           'in-data-stuck:opacity-100! [@media(hover:hover)]:opacity-0 group-hover/section:opacity-100 focus-within:opacity-100 has-[:popover-open]:opacity-100'
                     }`}
                   >
-                    <TreeMenu label={`More for ${name}`} groups={groups} />
+                    <TreeMenu label={`More for ${name}`} groups={groups} icon={small ? undefined : MoreIcon} />
                   </span>
                 )}
               </Tools>
@@ -121,8 +120,10 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
           </>
         )}
       </div>
-      <Part className={`${small ? 'min-w-0' : `shrink-0 wood-side pl-3 in-data-stuck:pr-1.5 ${APART} left-0 in-data-stuck:left-[max(0px,min(40px,calc(var(--beside)-4px)))]`}`}>
-        <div className={`ui-plain-font flex items-center ${small ? 'flex-wrap justify-end gap-x-1' : 'shrink-0 gap-1'}`} style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
+      <div
+        style={small ? undefined : ({ ...WOOD_VARS, color: FRAME.paperLight } as CSSProperties)}
+        className={`${small ? 'min-w-0' : `shrink-0 wood-side pl-3 in-data-stuck:pr-1.5 ${APART} left-0 in-data-stuck:left-[max(0px,min(40px,calc(var(--beside)-4px)))]`}`}>
+        <div className={`ui-plain-font flex items-center ${small ? 'ui-heading-font -me-0.5 flex-wrap justify-end gap-x-1' : 'shrink-0 gap-1'}`} style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
           <IconOutline id={outlineId} />
           {aside}
           {onSort && (
@@ -149,30 +150,29 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
                 {kind.label}
               </Button>
             ))}
-          {!small && create.kinds.length === 1 && (
-            <Button iconRight={AddIcon} onClick={() => create.onCreate(only.value)}>
-              {only.label}
-            </Button>
-          )}
-          {!small && create.kinds.length > 1 && (
-            <ExtendMenu
-              variant="create"
-              label={`Add to ${name}`}
-              items={create.kinds}
-              onSelect={create.onCreate}
-            >
-              Add
-            </ExtendMenu>
+          {!small && (
+            <span className="wood-tile wood-add flex items-center justify-center">
+              {create.kinds.length === 1 && (
+                <Button iconRight={AddIcon} onClick={() => create.onCreate(only.value)}>
+                  {only.label}
+                </Button>
+              )}
+              {create.kinds.length > 1 && (
+                <ExtendMenu
+                  variant="create"
+                  label={`Add to ${name}`}
+                  items={create.kinds}
+                  onSelect={create.onCreate}
+                >
+                  Add
+                </ExtendMenu>
+              )}
+            </span>
           )}
         </div>
-      </Part>
+      </div>
     </div>
   )
-}
-
-/** A section's header has no panel: just a box */
-function Bare({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={className}>{children}</div>
 }
 
 function ProjectTools({ children }: { children: ReactNode }) {

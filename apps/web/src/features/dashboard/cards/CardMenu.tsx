@@ -205,7 +205,9 @@ export default function CardMenu({ look, title, groups, oldPaper, closed }: { lo
         className={`group/fit relative size-full text-(color:--quiet) transition-[filter,color] duration-150 ease-out motion-reduce:transition-none ${LIT} ${BARE_TRIGGER} ${note ? '' : 'hover:brightness-125'} ${look === 'map' || look === 'folder' ? PRESSED : ''}`}
         style={{ '--quiet': quiet, '--lit': bright } as CSSProperties}
       >
-        <PixelRects rects={art} width={w} height={h} className="overflow-visible" />
+        {/* a note's dots have no part of their own: their background while pointed at, round them */}
+        {note && <span aria-hidden className="note-dots-bg pointer-events-none absolute left-0 top-1.5 size-6" style={{ '--chip': oldPaper ? FRAME.paper : SHEET.fold } as CSSProperties} />}
+        <PixelRects rects={art} width={w} height={h} className="relative overflow-visible" />
         {book && <DotsCross />}
         <TreeMenu label={`More: ${title}`} groups={groups} bg="none" fill panel={panel} />
       </div>

@@ -86,12 +86,6 @@
   initial-value: 0px;
 }
 
-@property --gem-sweep {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: -20%;
-}
-
 @layer components {
 
   /* ======================= B. EVERY BUTTON ======================= */
@@ -293,9 +287,22 @@
     image-rendering: pixelated;
   }
 
+  /* (the Primary has no frame: all of it is its panel) */
   .ui-btn-primary {
-    --_frame: var(--btn-frame-primary);
-    --_panel: 10px 7px / calc(100% - 20px) calc(100% - 14px) no-repeat;
+    --_panel: 0 0 / 100% 100% no-repeat;
+    --_cut: 2.5px;
+    clip-path: polygon(var(--_cut) 0, calc(100% - var(--_cut)) 0, calc(100% - var(--_cut)) var(--_cut), 100% var(--_cut), 100% calc(100% - var(--_cut)),
+        calc(100% - var(--_cut)) calc(100% - var(--_cut)), calc(100% - var(--_cut)) 100%, var(--_cut) 100%, var(--_cut) calc(100% - var(--_cut)),
+        0 calc(100% - var(--_cut)), 0 var(--_cut), var(--_cut) var(--_cut));
+  }
+
+  .ui-btn-primary::before {
+    content: none;
+  }
+
+  /* (inside it: the clip would hide an outline round it) */
+  .ui-btn.ui-btn-primary:focus-visible {
+    outline-offset: -5px;
   }
 
   :is(.ui-btn-primary, .ui-btn-secondary):is(.ui-btn-sm, .ui-btn-xs) {
@@ -318,8 +325,6 @@
   }
 
   .ui-btn-primary:is(.ui-btn-sm, .ui-btn-xs) {
-    --_frame: var(--btn-frame-primary-sm);
-    --_panel: 8px 5px / calc(100% - 16px) calc(100% - 10px) no-repeat;
     --btn-pad-x: 29px;
     height: 32.5px;
   }
@@ -335,80 +340,58 @@
 
   /* C1. PRIMARY: the frame with its panel always there, a block with a side: --_side px of a darker colour (--_edge) show under its
      face, and the bone label, its shadow in that colour, is in the middle of the face. Hovered or chosen: a lighter panel; pressed: down
-     an art pixel, darker, less of its side showing. Tones: gray (no class), green (.ui-tone-green: a pixel emerald, and a glint), red (.ui-tone-red) */
+     one of its pixels (2.5px), darker, less of its side showing. Tones: gray (no class), green (.ui-tone-green), red (.ui-tone-red): each one flat colour */
   .ui-btn-primary {
     --btn-bg: var(--color-stone);
     --btn-hover-bg: var(--color-stone-hover);
     --btn-text: var(--color-bone);
     --btn-hover-text: var(--color-bone-hover);
     --btn-font-weight: 500;
-    --_side: calc(var(--pixel-unit) * 2);
+    --_side: 5px;
     --_edge: #1f1f1f;
     --_side-layer: linear-gradient(to bottom, transparent 0 calc(100% - var(--_side)), var(--_edge) 0) var(--_panel);
     /* (the same while pressed, so the label only goes down with the button) */
-    padding-bottom: calc(var(--pixel-unit) * 2);
-    text-shadow: 0 var(--pixel-unit) 0 var(--_edge);
+    padding-bottom: 5px;
+    text-shadow: 0 2.5px 0 var(--_edge);
     /* (an outlined icon's too: a row header's +) */
-    --icon-outline: drop-shadow(0 var(--pixel-unit) 0 var(--_edge));
-    background: var(--_side-layer), linear-gradient(to bottom, rgb(255 255 255 / 0.16) 0 var(--pixel-unit), transparent 0) var(--_panel), linear-gradient(var(--_bg), var(--_bg)) var(--_panel);
+    --icon-outline: drop-shadow(0 2.5px 0 var(--_edge));
+    /* an inner shadow in its pixels (2.5px): a row along the bottom of the face, a step more at the bottom corners, one pixel in each top corner */
+    --_dim: linear-gradient(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.22));
+    --_shade:
+      var(--_dim) left 0 bottom var(--_side) / 100% 2.5px no-repeat,
+      var(--_dim) left 0 bottom calc(var(--_side) + 2.5px) / 5px 2.5px no-repeat,
+      var(--_dim) right 0 bottom calc(var(--_side) + 2.5px) / 5px 2.5px no-repeat,
+      var(--_dim) left 0 bottom calc(var(--_side) + 5px) / 2.5px 2.5px no-repeat,
+      var(--_dim) right 0 bottom calc(var(--_side) + 5px) / 2.5px 2.5px no-repeat,
+      var(--_dim) left 2.5px top 2.5px / 2.5px 2.5px no-repeat,
+      var(--_dim) right 2.5px top 2.5px / 2.5px 2.5px no-repeat;
+    background: var(--_side-layer), var(--_shade), linear-gradient(var(--_bg), var(--_bg)) var(--_panel);
     transition:
-      transform 0.12s steps(3),
+      transform 0.12s steps(2),
       color 0.15s steps(2),
       background-color 0.12s steps(2);
   }
 
   .ui-btn-primary:active:not(:disabled) {
     --_bg: #3a3a3a;
-    --_side: var(--pixel-unit);
-    transform: translateY(var(--pixel-unit));
+    --_side: 2.5px;
+    transform: translateY(2.5px);
   }
 
-  /* green: emerald. From the top, all on the panel: a glint that crosses it once when pointed at (--gem-sweep), the state's
-     tint (--_tint), one slanted reflection, a lit top edge, and three flat bands of green from light to dark */
+  /* the gray Primary held down: all the way, none of its side showing */
+  .ui-btn.ui-btn-primary:not(.ui-tone-green, .ui-tone-red):active:not(:disabled) {
+    --_side: 0px;
+    transform: translateY(5px);
+  }
+
   .ui-btn-primary.ui-tone-green {
-    --_tint: transparent;
-    --_edge: #053d1c;
-    background:
-      var(--_side-layer),
-      linear-gradient(115deg, transparent calc(var(--gem-sweep) - 9%), rgb(255 255 255 / 0.4) 0 var(--gem-sweep), transparent 0) var(--_panel),
-      linear-gradient(var(--_tint), var(--_tint)) var(--_panel),
-      /* one slanted reflection */
-      linear-gradient(114deg, transparent 16%, rgb(210 255 228 / 0.16) 0 30%, transparent 0) var(--_panel),
-      /* a lit pixel along the top */
-      linear-gradient(to bottom, #6fdc9c 0 var(--pixel-unit), transparent 0) var(--_panel),
-      /* the stone: three greens, leaning a little */
-      linear-gradient(172deg, #1a9f54 0 34%, #118848 0 68%, #0b713a 0) var(--_panel);
-    transition:
-      transform 0.12s steps(3),
-      color 0.15s steps(2),
-      --gem-sweep 0s;
-  }
-
-  .ui-btn-primary.ui-tone-green:is(:hover:not(:disabled), [aria-current='page'], [aria-pressed='true'], .ui-btn-selected) {
-    --_tint: rgb(90 255 160 / 0.16);
-  }
-
-  .ui-btn-primary.ui-tone-green:hover:not(:disabled) {
-    --gem-sweep: 120%;
-    transition:
-      transform 0.12s steps(3),
-      color 0.15s steps(2),
-      --gem-sweep 0.55s ease-out;
+    --btn-bg: #188049;
+    --btn-hover-bg: #1f9557;
+    --_edge: #0a4525;
   }
 
   .ui-btn-primary.ui-tone-green:active:not(:disabled) {
-    --_tint: rgb(0 0 0 / 0.22);
-  }
-
-  .ui-btn-primary.ui-tone-green:disabled {
-    --_tint: rgb(45 45 45 / 0.6);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ui-btn-primary.ui-tone-green:hover:not(:disabled) {
-      transition: none;
-      --gem-sweep: -20%;
-    }
+    --_bg: #126238;
   }
 
   .ui-btn-primary.ui-tone-red {
@@ -1149,11 +1132,6 @@
   }
 
   /* plain: Shade without its brackets (every icon-only Shade) */
-  /* the tools beside a section's title (✎ ⋯): hovered, the icon brightens with no background behind it */
-  .ui-btn.ui-btn-shade.ui-title-tool {
-    --btn-hover-bg: transparent;
-  }
-
   .ui-btn.ui-btn-plain {
     --btn-bracket-gap: 0px;
     --btn-bracket-len-x: 0px;
@@ -1343,26 +1321,12 @@
     }
   }
 
-  /* "Add +"'s: the primary button's metal frame for its border, where the button's own was. The box is cut to the frame's outline: an
-     empty pixel column at each side, and corners in three steps */
+  /* "Add +"'s: no frame, as its button; its corner pixel cut away */
   .ui-extend-framed.ui-field-row {
     --row-border-width: 0px;
     --row-border-color: transparent;
     --row-border-color-hover: transparent;
-    clip-path: polygon(3px 8px, 5px 8px, 5px 6px, 7px 6px, 7px 4px, 9px 4px, 9px 2px, 11px 2px, 11px 0, calc(100% - 11px) 0, calc(100% - 11px) 2px, calc(100% - 9px) 2px, calc(100% - 9px) 4px, calc(100% - 7px) 4px, calc(100% - 7px) 6px, calc(100% - 5px) 6px, calc(100% - 5px) 8px, calc(100% - 3px) 8px, calc(100% - 3px) calc(100% - 8px), calc(100% - 5px) calc(100% - 8px), calc(100% - 5px) calc(100% - 6px), calc(100% - 7px) calc(100% - 6px), calc(100% - 7px) calc(100% - 4px), calc(100% - 9px) calc(100% - 4px), calc(100% - 9px) calc(100% - 2px), calc(100% - 11px) calc(100% - 2px), calc(100% - 11px) 100%, 11px 100%, 11px calc(100% - 2px), 9px calc(100% - 2px), 9px calc(100% - 4px), 7px calc(100% - 4px), 7px calc(100% - 6px), 5px calc(100% - 6px), 5px calc(100% - 8px), 3px calc(100% - 8px));
-  }
-
-  .ui-extend-framed.ui-field-row::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    border-style: solid;
-    border-color: transparent;
-    border-width: calc(1px * var(--btn-frame-slice));
-    border-image: var(--btn-frame) var(--btn-frame-slice) / calc(1px * var(--btn-frame-slice)) / 0 stretch;
-    image-rendering: pixelated;
+    clip-path: polygon(2.5px 0, calc(100% - 2.5px) 0, calc(100% - 2.5px) 2.5px, 100% 2.5px, 100% calc(100% - 2.5px), calc(100% - 2.5px) calc(100% - 2.5px), calc(100% - 2.5px) 100%, 2.5px 100%, 2.5px calc(100% - 2.5px), 0 calc(100% - 2.5px), 0 2.5px, 2.5px 2.5px);
   }
 
   /* "Sort by"'s line ends where its arrow does (the arrow's icon has room past the arrow, and the button 2px past the icon) */
@@ -1396,21 +1360,37 @@
 
   /* a row header's "+" buttons: hovered, a faint background */
   .ui-plain-font .ui-btn.ui-btn-underline.ui-quiet {
-    --fill: rgb(255 255 255 / 0.1);
+    --fill: rgb(255 255 255 / 0.14);
   }
 
-  /* the project's header: the two layouts' icons, white; the one not chosen faint; neither with a background of its own */
+  /* the project's header: the two layouts, each a square its button fills; the other's icon faint */
   .layout-switch .ui-btn.ui-btn {
     --btn-text: #fff;
     --btn-hover-text: #fff;
-  }
-
-  .layout-switch .ui-btn.ui-btn[aria-pressed='false']:not(:hover, :focus-visible) {
-    opacity: 0.35;
+    width: 42px;
+    height: 42px;
+    padding: 0;
   }
 
   .layout-switch .ui-btn.ui-btn[aria-pressed='true']:not(:hover) {
     background: transparent;
+  }
+
+  .layout-switch .ui-btn.ui-btn[aria-pressed='false']:not(:hover, :focus-visible)>svg {
+    opacity: 0.35;
+  }
+
+  /* a section's text buttons: as wide at their sides as a Primary, and as tall (not Sort by) */
+  .ui-heading-font .ui-btn.ui-btn.ui-btn-underline.ui-quiet {
+    height: 42px;
+    padding: 0 26px;
+  }
+
+  /* (in two narrow columns there is no room for that beside a section's title) */
+  @container (min-width: 61rem) and (max-width: 74rem) {
+    .ui-heading-font .ui-btn.ui-btn.ui-btn-underline.ui-quiet {
+      padding-inline: 18px;
+    }
   }
 
   /* a row header's green buttons are as wide as each other (Add, Map) */
@@ -1427,6 +1407,16 @@
   .ui-plain-font .ui-btn.ui-extend {
     --btn-font: var(--font-body);
     -webkit-font-smoothing: auto;
+  }
+
+  /* a section's buttons: the headings' font, as its title */
+  .ui-heading-font .ui-btn.ui-btn.ui-btn,
+  .ui-heading-font .ui-btn.ui-btn.ui-extend {
+    --btn-font: var(--font-heading);
+  }
+
+  .ui-heading-font .ui-extend-menu>[role='menuitem'] {
+    font-family: var(--font-heading);
   }
 
   /* its options clear of the band */
@@ -1655,6 +1645,79 @@
   .ui-btn.ui-modal-close:active:not(:disabled) {
     transform: translate(50%, calc(-50% + 1px));
   }
+
+  /* Map: every button that lights a background: the Primary's shape (a corner pixel of 2.5px cut away) and a faint inner shadow in those
+     pixels along its bottom (--hover-shade), a step more at the corners. Not in the text bars and the map editor (.ui-flat-hover), the sidebar's icons (.ui-sidebar) or the project header's squares (.wood-tile) */
+  .ui-btn.ui-btn-shade.ui-btn-plain:not(.ui-btn-bright, .ui-modal-close, .wood-tile *, .ui-sidebar *, .article-tool *, .ui-flat-hover *):is(:hover:not(:disabled), :focus-visible, [aria-pressed='true'], [aria-current='page'], .ui-btn-selected) {
+    background: var(--hover-shade), var(--_bg);
+  }
+
+  .ui-btn.ui-btn.ui-btn-underline.ui-quiet:not(.ui-flat-hover *):is(:hover:not(:disabled), :focus-visible) {
+    background: var(--hover-shade), var(--fill);
+  }
+
+  .ui-btn:is(.ui-btn-shade.ui-btn-plain, .ui-quiet):not(.ui-btn-bright, .ui-modal-close, .ui-flat-hover *, .wood-tile *, .ui-sidebar .ui-btn-shade) {
+    clip-path: var(--pixel-corners);
+  }
+
+  /* (inside it: the clip would hide an outline round it) */
+  .ui-btn:is(.ui-btn-shade.ui-btn-plain, .ui-quiet):not(.ui-btn-bright, .ui-modal-close, .ui-flat-hover *):focus-visible {
+    outline-offset: -5px;
+  }
+}
+
+/* Map: the shape and the inner shadow of a button's lit background (above, and the article's text bar below) */
+:root {
+  --pixel-corners: polygon(2.5px 0, calc(100% - 2.5px) 0, calc(100% - 2.5px) 2.5px, 100% 2.5px, 100% calc(100% - 2.5px), calc(100% - 2.5px) calc(100% - 2.5px), calc(100% - 2.5px) 100%, 2.5px 100%, 2.5px calc(100% - 2.5px), 0 calc(100% - 2.5px), 0 2.5px, 2.5px 2.5px);
+  --hover-dim: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.45));
+  --hover-shade:
+    var(--hover-dim) left bottom / 100% 2.5px no-repeat,
+    var(--hover-dim) left 0 bottom 2.5px / 5px 2.5px no-repeat,
+    var(--hover-dim) right 0 bottom 2.5px / 5px 2.5px no-repeat;
+}
+
+/* (the row icons and menu options, lit by the utilities of hoverEffects.css: out of the layers, over them) */
+button:is(.hover-faint, .hover-fill, .hover-fill-strong):not(.ui-flat-hover *, .article-bar *, .wood-tile *, .ui-sidebar .hover-faint):is(:hover, :focus-visible) {
+  background-image: var(--hover-dim), var(--hover-dim), var(--hover-dim);
+  background-size: 100% 2.5px, 5px 2.5px, 5px 2.5px;
+  background-position: left bottom, left 0 bottom 2.5px, right 0 bottom 2.5px;
+  background-repeat: no-repeat;
+  clip-path: var(--pixel-corners);
+  outline-offset: -4px;
+}
+
+/* Map: a section's box: one pixel (2px) missing at each corner, its shadow a line under it. A layer of its own behind the content,
+   so what opens out of the section is not cut */
+.pixel-box::before,
+.pixel-box::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.pixel-box::before {
+  inset: -2px;
+  border: 2px solid rgb(0 0 0 / 0.35);
+  background: rgb(0 0 0 / 0.25);
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 2px 2px);
+}
+
+.pixel-box::after {
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  background: rgb(0 0 0 / 0.5);
+}
+
+/* Map: behind a note card's ⋯, its paper a little inked (features/dashboard/cards/CardMenu.tsx) */
+.note-dots-bg {
+  clip-path: var(--pixel-corners);
+}
+
+:has(button:hover, button:focus-visible):not(:has(:popover-open))>.note-dots-bg {
+  background: var(--hover-shade), color-mix(in srgb, currentColor 14%, var(--chip));
 }
 
 /* Map: the floating Create button while the Dashboard's big ones are in view (pages/Dashboard), unless used or open */

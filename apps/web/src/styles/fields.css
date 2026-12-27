@@ -161,6 +161,18 @@
       box-shadow 0.2s ease-out;
   }
 
+  /* Map: the sidebar's objects: one pixel missing at each corner, no step pixels (the clip reaches out, so their shadow shows) */
+  .ui-chrome .ui-field-row {
+    --_c: var(--pixel-unit, 2px);
+    --_cp: linear-gradient(transparent, transparent);
+    clip-path: polygon(evenodd,
+        -48px -48px, calc(100% + 48px) -48px, calc(100% + 48px) calc(100% + 48px), -48px calc(100% + 48px), -48px -48px,
+        0 0, var(--_c) 0, var(--_c) var(--_c), 0 var(--_c), 0 0, -48px -48px,
+        100% 0, 100% var(--_c), calc(100% - var(--_c)) var(--_c), calc(100% - var(--_c)) 0, 100% 0, -48px -48px,
+        100% 100%, calc(100% - var(--_c)) 100%, calc(100% - var(--_c)) calc(100% - var(--_c)), 100% calc(100% - var(--_c)), 100% 100%, -48px -48px,
+        0 100%, 0 calc(100% - var(--_c)), var(--_c) calc(100% - var(--_c)), var(--_c) 100%, 0 100%, -48px -48px);
+  }
+
   /* The same box and inner shadow without the shadow around it: a part of something else (the text part of an image card) */
   .ui-inset {
     box-shadow:

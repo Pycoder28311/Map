@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useLocation } from 'react-router-dom'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
-import { AddIcon, BackIcon, DeleteIcon, DragHandleIcon, ExpandIcon, ForwardIcon, TwoColumnsIcon, TwoRowsIcon } from '../../components/ui/icons/icons'
+import { AddIcon, DeleteIcon, DragHandleIcon, ExpandIcon, ForwardIcon, TwoColumnsIcon, TwoRowsIcon, BackIcon } from '../../components/ui/icons/icons'
 import ResourceCreateDialog from '../../components/ui/resource/ResourceCreateDialog'
 import ResourceModal from '../../components/ui/resource/ResourceModal'
 import { authClient } from '../../lib/auth-client'
@@ -236,9 +236,9 @@ export default function DashboardSections({ project }: { project?: { resource: A
   const hanging = (button: ReactNode) => (
     <span className="absolute top-1/2 right-full flex -translate-y-1/2 opacity-40 transition-opacity group-hover/section:opacity-100 focus-within:opacity-100">{button}</span>
   )
-  // (the handle: only while the pointer is on its section)
+  // (the handle: before a section's name, only while the pointer is on its section: it takes its room then, pushing the name)
   const grip = (id: string, name: string) => (
-    <span className="absolute top-1/2 right-full flex -translate-y-1/2 transition-opacity [@media(hover:hover)]:opacity-0 group-hover/block:opacity-100 focus-within:opacity-100">
+    <span className="flex w-0 shrink-0 overflow-hidden transition-[width] duration-200 ease-out group-hover/block:w-9 focus-within:w-9 motion-reduce:transition-none [@media(hover:none)]:w-9">
       <IconButton icon={DragHandleIcon} label={`Move ${name}`} bigIcon className="cursor-grab touch-none" {...handle(id)} />
     </span>
   )
@@ -325,7 +325,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
   const halves = order.filter(isHalf)
   const paired = halves.length === 2 && Math.abs(order.indexOf(halves[0]) - order.indexOf(halves[1])) === 1
   const sections = order.map((id) => {
-    const className = isHalf(id) && paired && !rows ? '' : '@[60rem]:col-span-2'
+    const className = isHalf(id) && paired && !rows ? '' : '@[61rem]:col-span-2'
     if (id === `${page.id}:Content`) return pageSection('Content', content, <Placeholder>{root ? 'Nothing in this project yet' : 'Nothing here'}</Placeholder>, starterCards(false), className)
     if (id === `${page.id}:Maps`) return pageSection('Maps', maps, emptyMaps, exampleMaps, className)
     return folderSection(folders.find((e) => `${page.id}:${keyOf(e)}` === id)!, className)
@@ -335,7 +335,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
     // (its own layer, so the sections' shades stay behind them)
     <div ref={rootRef} data-flip-root="sections" className="isolate flex flex-col gap-xl">
       {/* Above the project: the notes of every project */}
-      <RowSection id="Notes" title="Notes" place={notesPlace} plain>
+      <RowSection id="Notes" title="Notes" place={notesPlace} plain className={SPREAD}>
         <RowHeader
           small
           toggle={hanging(<IconButton icon={notesOpen ? ExpandIcon : ForwardIcon} label={`${notesOpen ? 'Hide' : 'Show'} Notes`} bigIcon aria-expanded={notesOpen} onClick={() => setOpen('Notes', !notesOpen)} />)}
@@ -346,7 +346,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
         {loading || notes.length === 0 ? (
           notesOpen && <p className="py-4 text-body text-fg-subtle">{loading ? 'Loading…' : 'No notes yet'}</p>
         ) : (
-          <div className="-mx-2 -mb-3 flex snap-x gap-lg overflow-x-auto px-2 py-3">{cardsOf(notes, sortOf('Notes'), 'Notes', () => notes, undefined)}</div>
+          <div className="-mx-2 flex snap-x gap-lg overflow-x-auto px-2 pt-3 pb-2">{cardsOf(notes, sortOf('Notes'), 'Notes', () => notes, undefined)}</div>
         )}
       </RowSection>
 
@@ -354,7 +354,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
         <RowHeader
           key={page.id}
           lead={
-            <span className="wood-lead me-1 flex w-[48px] shrink-0 items-center justify-end">
+            <span className="wood-lead me-1 flex w-[56px] shrink-0 items-center justify-end">
               <ToolGroup>
                 {/* With no second project to go to, the arrows are a + that makes one */}
                 {pages.length < 2 ? (
@@ -374,19 +374,23 @@ export default function DashboardSections({ project }: { project?: { resource: A
           // (no Add in its ⋯: the header's Add is right there)
           menu={root ? withoutAdd(projectMenu.menuOf({ id: root.item.id, title: page.title, pinned: root.resource.ui.row.pinned?.(root.item) })) : undefined}
           aside={
-            <span className="layout-switch me-4 flex gap-1 [@media(hover:hover)]:opacity-0 group-hover/section:opacity-100 focus-within:opacity-100">
-              <IconButton icon={TwoColumnsIcon} label="Show sections in columns" aria-pressed={!rows} bigIcon onClick={() => setLayout('columns')} />
-              <IconButton icon={TwoRowsIcon} label="Show sections as rows" aria-pressed={rows} bigIcon onClick={() => setLayout('rows')} />
+            <span className="layout-switch wood-tools me-4 flex gap-1 in-data-stuck:opacity-100! [@media(hover:hover)]:opacity-0 group-hover/section:opacity-100 focus-within:opacity-100">
+              <span className="wood-tile flex items-center justify-center">
+                <IconButton icon={TwoColumnsIcon} label="Show sections in columns" aria-pressed={!rows} bigIcon onClick={() => setLayout('columns')} />
+              </span>
+              <span className="wood-tile flex items-center justify-center">
+                <IconButton icon={TwoRowsIcon} label="Show sections as rows" aria-pressed={rows} bigIcon onClick={() => setLayout('rows')} />
+              </span>
             </span>
           }
           create={{ kinds: kindsFor(root?.resource.name ?? null), onCreate: (name) => add(name, pageParent, page.entries) }}
         />
       </StickyBar>
 
-      {/* The project's sections, the gap under one and beside it the same (16px seen, between their shades). Content and Maps are two
-          columns, under each other where the sections are narrower than two cards each */}
+      {/* The project's sections, the gap under one and beside it the same (16px). Content and Maps are two columns, under each other
+          where the sections are narrower than two cards each */}
       <div className="@container">
-        <div className="grid grid-cols-1 gap-x-[calc(24px+max(0px,min(36px,var(--beside,0px)_-_2px)))] gap-y-[36px] @[60rem]:grid-cols-2">{sections}</div>
+        <div className={`${SPREAD} grid grid-cols-1 gap-4 @[61rem]:grid-cols-2`}>{sections}</div>
       </div>
 
       <Button tone="gray" iconRight={AddIcon} onClick={() => setCreating({ resource: projectResource })} className="ui-font-smooth self-center">
@@ -446,7 +450,7 @@ const HANG = 64
 /**
  * The project's header (its name, the arrows, Sort by, Add): its name is in line with the sections' names, the arrows hang left of it
  * (where there is no room, the panel starts in line with them instead). It stays at the top while its sections scroll under it; stuck, its
- * two wooden panels appear (WoodPanel) and move 40px apart each, as far as there is room (`--beside`)
+ * two wooden panels appear (styles/woodHeader.css) and move 40px apart each, as far as there is room (`--beside`)
  */
 function StickyBar({ children }: { children: ReactNode }) {
   const mark = useRef<HTMLDivElement>(null)
@@ -468,8 +472,6 @@ function StickyBar({ children }: { children: ReactNode }) {
     const observer = new ResizeObserver(() => {
       const beside = Math.max(0, Math.floor((page.clientWidth - own.clientWidth) / 2))
       setRoom(beside)
-      // (the sections' frames too reach into that room)
-      own.closest<HTMLElement>('[data-flip-root="sections"]')?.style.setProperty('--beside', `${beside}px`)
       setNarrow(beside < HANG)
     })
     observer.observe(page)
@@ -489,7 +491,7 @@ function StickyBar({ children }: { children: ReactNode }) {
 
 /** A section's cards: one row that scrolls sideways, or (`wrap`) as many rows as they need */
 function Strip({ wrap = false, children }: { wrap?: boolean; children: ReactNode }) {
-  return <div className={`-mx-2 flex min-h-[17rem] px-2 pt-4 pb-4 ${wrap ? 'flex-wrap content-start gap-2' : 'snap-x gap-lg overflow-x-auto'}`}>{children}</div>
+  return <div className={`-mx-2 flex px-2 pt-3 pb-2 ${wrap ? 'flex-wrap content-start gap-2' : 'snap-x gap-lg overflow-x-auto'}`}>{children}</div>
 }
 
 /** A starter's card: its resource's look, from the starter's values; its ⋯ has only Delete (it is not on the server: it just goes) */
@@ -498,6 +500,10 @@ function StarterCard({ starter, onOpen, onDelete }: { starter: Starter; onOpen: 
   const [item] = useState(() => starterItem(starter))
   return <ResourceCard resource={resource} item={item} onOpen={onOpen} menu={[[{ label: 'Delete', icon: DeleteIcon, danger: true, onClick: onDelete }]]} />
 }
+
+/** How far a section's box reaches past the page's column at each side: its border (2px) and padding (16px); less where the page has
+ *  no room */
+const SPREAD = '-mx-3.5 md:-mx-[18px]'
 
 /** A menu without its Add */
 const withoutAdd = (groups: TreeMenuGroup[]) => groups.map((g) => g.filter((i) => i.label !== 'Add')).filter((g) => g.length > 0)
@@ -536,8 +542,9 @@ function RowSection({
       data-dash-block={id}
       data-order={order}
       aria-label={title}
-      // A faint black shade behind all of it (not `plain`), out in the margin (which holds its handle) as far as there is room
-      className={`group/block relative flex min-w-0 flex-col rounded-(--btn-radius) ${className} ${dragged ? 'opacity-50' : ''} ${plain ? '' : "before:pointer-events-none before:absolute before:-z-10 before:-inset-y-2.5 before:-right-2 before:left-[calc(-1*max(0px,min(36px,var(--beside,0px)_-_2px)))] before:bg-black/25 before:content-['']"} outline-2 outline-offset-4 transition-[opacity,outline-color] ${over || dropHere ? 'bg-drop/10 outline-drop/55' : 'outline-transparent'}`}
+      // Its box: a faint black shade and a border a little darker, one art pixel thick, a shadow of one more under it (`plain`: none of
+      // them, the same room). The list of sections reaches this far past the page's column (SPREAD), so what is in them lines up with it
+      className={`group/block relative flex min-w-0 flex-col rounded-(--btn-radius) border-2 px-4 pt-3 pb-2 ${className} ${dragged ? 'opacity-50' : ''} ${plain ? 'border-transparent' : 'pixel-box border-transparent'} outline-2 outline-offset-4 transition-[opacity,outline-color] ${over || dropHere ? 'bg-drop/10 outline-drop/55' : 'outline-transparent'}`}
     >
       {children}
     </section>

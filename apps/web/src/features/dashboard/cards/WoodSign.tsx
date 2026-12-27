@@ -52,7 +52,7 @@ export default function WoodSign({ title, className = '', style }: { title: stri
         <span aria-hidden style={nail} />
         <span
           data-card-title
-          className="max-h-12 min-w-0 flex-1 overflow-hidden text-center font-(family-name:--font-pixel) text-[24px] leading-6 font-medium text-balance wrap-anywhere"
+          className="max-h-12 min-w-0 flex-1 overflow-hidden text-center text-[21px] leading-6 font-bold text-balance wrap-anywhere"
           style={{ color: FRAME.paperLight, textShadow: `0 2.5px 0 #000` }}
         >
           {title}

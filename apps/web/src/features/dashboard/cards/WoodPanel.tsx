@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-import { pixelCorners } from '../../../components/ui/pixel/pixelSquare'
 import { PIXEL } from '../../../styles/pixelUnit'
 import { FRAME } from './mapFrame'
 
@@ -24,30 +22,4 @@ export const WOOD_VARS = {
   '--wood-grain': GRAIN_URL,
   '--wood-grain-size': `${GRAIN.w * U}px ${GRAIN.h * U}px`,
   '--wood-bevel': BEVEL,
-}
-
-/**
- * A wooden panel as large as what is in it: a folder card's name plate in darker wood (a dark outline with its corners cut in two steps,
- * a light top and left, a dark joint along its bottom and right, grain). The wood is a layer of its own behind the content, so what
- * opens out of the content (a menu) is not cut by its corners
- */
-export default function WoodPanel({ children, className = 'px-3 py-2' }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={`relative isolate flex items-center ${className}`} style={{ color: FRAME.paperLight }}>
-      <div aria-hidden className="absolute inset-0 -z-10 opacity-0 drop-shadow-[0_4px_0_rgb(0_0_0/0.45)] transition-opacity duration-300 in-data-stuck:opacity-100 motion-reduce:transition-none">
-        <div className="size-full" style={{ padding: U, backgroundColor: FRAME.outline, clipPath: pixelCorners(2), ['--pixel-square' as string]: `${U}px` }}>
-          <div
-            className="size-full"
-            style={{
-              backgroundColor: dark(FRAME.wood),
-              backgroundImage: GRAIN_URL,
-              backgroundSize: `${GRAIN.w * U}px ${GRAIN.h * U}px`,
-              boxShadow: BEVEL,
-            }}
-          />
-        </div>
-      </div>
-      {children}
-    </div>
-  )
 }
