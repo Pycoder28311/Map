@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useId, useRef, type CSSProperties, type ReactNode, type ToggleEvent } from 'react'
+import { Fragment, useCallback, useId, useRef, type ToggleEvent } from 'react'
 import { ForwardIcon, MoreIcon } from '../icons/icons'
 import type { PlainIcon } from '../icons/IconSlot'
 import {
@@ -19,6 +19,7 @@ import {
 } from './menuAnimation'
 import { ICON_EFFECT_GROUP, iconEffectClass, type IconEffects } from '../icons/iconEffects'
 import { ICON_BG, ICON_BOX, ICON_BUTTON, ICON_SHOW } from './treeIconStyles'
+import { DROP_MENU } from '../rowStyles'
 import type { TreeIconBg, TreeIconShow, TreeMenuGroup, TreeMenuItem } from './types'
 
 // Full class strings so Tailwind can detect them at build time.
@@ -29,30 +30,6 @@ import type { TreeIconBg, TreeIconShow, TreeMenuGroup, TreeMenuItem } from './ty
 const MENU =
   'inset-auto m-0 overflow-visible min-w-(--menu-min-w) rounded-(--menu-radius) border-(length:--menu-border) border-transparent ' +
   'bg-transparent p-(--menu-p) text-fg'
-
-/**
- * A menu as a panel over the trigger (a Dashboard card's ⋯): its first row is Cancel, its ✕ where the trigger's dots were, then a row for each item, an icon and
- * its name, sharing the panel's height (styles/buttons.css .ui-panel-menu). Lengths in px
- */
-export type Panel = {
-  /** From the trigger's top left corner to the panel's */
-  x: number
-  y: number
-  width: number
-  height: number
-  /** The icons' column, and Cancel's row */
-  column: number
-  head: number
-  /** The ✕, placed in the panel */
-  cross: ReactNode
-  /** How long it takes to fold back on Cancel (ms): it is marked data-closing meanwhile, then hidden. Not set: hidden at once. (A CSS
-   *  transition on `display` alone does not play on close in every browser) */
-  closeMs?: number
-  /** Its look, what is drawn behind its rows, and its colours */
-  className: string
-  backdrop?: ReactNode
-  colours: { face: string; light: string; deep: string; outline: string; ink: string }
-}
 
 // Fixed height: the dots animation computes where each item is from it
 export const ITEM =
@@ -75,21 +52,7 @@ export const SUBMENU =
 // A trigger that fills its square piece (inside the piece's own padding), square corners (the bar's)
 const FILL = 'inline-flex size-full shrink-0 items-center justify-center rounded-(--btn-close-radius) transition-[opacity,background-color] duration-200 ease-out'
 
-const panelVars = ({ width, height, column, head, colours }: Panel, rows: number) =>
-  ({
-    width,
-    height,
-    '--column': `${column}px`,
-    '--head': `${head}px`,
-    '--rows': rows,
-    '--face': colours.face,
-    '--light': colours.light,
-    '--deep': colours.deep,
-    '--edge': colours.outline,
-    '--ink': colours.ink,
-  }) as CSSProperties
-
-/** The menu never starts closer than this to the window's left edge (px) */
+/** The menu never starts closer than this to the window's edges (px) */
 const EDGE = 8
 
 type Props = {
@@ -109,8 +72,8 @@ type Props = {
   under?: () => Element | null
   /** No dots animation: the menu is a plain card that shows and hides at once, and the trigger's ⋯ stays a ⋯ */
   plain?: boolean
-  /** The menu as a panel over the trigger, instead of the app's card under it */
-  panel?: Panel
+  /** The Dashboard's dropdown look (its sections', project's and cards' ⋯), with no dots animation */
+  drop?: boolean
   /** The trigger's icon in place of the animated dots */
   icon?: PlainIcon
 }
@@ -122,25 +85,14 @@ type Props = {
  * the trigger, moved left by the menu's corner radius (--menu-radius). Closes on a pick, a click outside, Esc, scrolling
  * or resizing (it would no longer sit under its trigger).
  */
-export default function TreeMenu({ label, show = 'always', bg, effects, groups, anchor, fill = false, under, plain = false, panel, icon: OwnIcon }: Props) {
+export default function TreeMenu({ label, show = 'always', bg, effects, groups, anchor, fill = false, under, plain = false, drop = false, icon: OwnIcon }: Props) {
   const id = useId()
   const count = groups.reduce((n, group) => n + group.length, 0)
-  if (panel) plain = true
+  if (drop) plain = true
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
   const close = () => menuRef.current?.hidePopover()
-
-  // Cancel on a panel that folds back: it stays open while it does
-  const cancel = () => {
-    const menu = menuRef.current
-    if (!menu || !panel?.closeMs || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return close()
-    menu.dataset.closing = ''
-    window.setTimeout(() => {
-      if (menu.isConnected && menu.matches(':popover-open')) menu.hidePopover()
-      delete menu.dataset.closing
-    }, panel.closeMs)
-  }
 
   // Placed before it shows, so it never appears in the wrong spot. Moved left by its own corner
   // radius, so the straight part of its edge (not the curve) lines up with the trigger
@@ -150,10 +102,18 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
     const menu = e.currentTarget
     menu.style.transition = ''
     const rect = (anchor?.() ?? under?.() ?? trigger).getBoundingClientRect()
-    if (panel) {
-      // Over the trigger, moved left where the window ends
-      menu.style.left = `${Math.max(EDGE, Math.min(rect.left + panel.x, window.innerWidth - EDGE - panel.width))}px`
-      menu.style.top = `${rect.top + panel.y}px`
+    if (drop) {
+      // Under the trigger, moved in where the window ends (its size is known only once it shows: before that frame is drawn)
+      menu.style.left = `${rect.left}px`
+      menu.style.top = `${rect.bottom + 4}px`
+      requestAnimationFrame(() => {
+        const left = Math.min(rect.left, window.innerWidth - EDGE - menu.offsetWidth)
+        // (over the trigger, where there is no room under it)
+        const fits = rect.bottom + 4 + menu.offsetHeight <= window.innerHeight - EDGE
+        const top = fits ? rect.bottom + 4 : rect.top - 4 - menu.offsetHeight
+        menu.style.left = `${Math.max(EDGE, left)}px`
+        menu.style.top = `${Math.max(EDGE, top)}px`
+      })
       return
     }
     const style = getComputedStyle(menu)
@@ -199,26 +159,17 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
         {OwnIcon ? <OwnIcon className="size-(--btn-icon-size)" /> : plain ? <MoreIcon aria-hidden className={fill ? 'size-5' : 'size-(--btn-icon-size)'} /> : <TriggerIcon className={iconEffectClass(effects)} big={fill} />}
       </button>
 
-      <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} style={panel && panelVars(panel, count)} className={panel ? `ui-panel-menu inset-auto m-0 overflow-visible ${panel.className}` : plain ? `${SUBMENU} origin-top-left animate-dropdown-in motion-reduce:animate-none` : MENU}>
+      <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} className={drop ? DROP_MENU : plain ? `${SUBMENU} origin-top-left animate-dropdown-in motion-reduce:animate-none` : MENU}>
         {!plain && <span aria-hidden className={BACKDROP} />}
-        {panel && (
-          <>
-            {panel.backdrop}
-            <button type="button" role="menuitem" onClick={cancel} className="ui-panel-item ui-panel-head">
-              {panel.cross}
-              Cancel
-            </button>
-          </>
-        )}
-        <div className={LIST}>
+        <div className={drop ? 'ui-drop-list flex flex-col' : LIST}>
           {groups.map((group, g) => {
             // Index of the group's first item among all items
             const start = groups.slice(0, g).reduce((n, prev) => n + prev.length, 0)
             return (
               <Fragment key={g}>
-                {g > 0 && <div role="separator" style={itemVars(start, g)} className={`${SEPARATOR} ${plain ? '' : SEPARATOR_IN}`} />}
+                {g > 0 && <div role="separator" style={itemVars(start, g)} className={drop ? 'ui-drop-line' : `${SEPARATOR} ${plain ? '' : SEPARATOR_IN}`} />}
                 {group.map((item, j) => (
-                  <MenuItem key={item.label} item={item} vars={itemVars(start + j, g)} close={close} plain={plain} row={panel !== undefined} />
+                  <MenuItem key={item.label} item={item} vars={itemVars(start + j, g)} close={close} plain={plain} drop={drop} />
                 ))}
               </Fragment>
             )
@@ -230,10 +181,9 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
 }
 
 /** One item of the menu; with a `submenu`, it opens that beside it (the ▸) instead of acting */
-function MenuItem({ item, vars, close, plain = false, row = false }: { item: TreeMenuItem; vars: React.CSSProperties; close: () => void; plain?: boolean; row?: boolean }) {
+function MenuItem({ item, vars, close, plain = false, drop = false }: { item: TreeMenuItem; vars: React.CSSProperties; close: () => void; plain?: boolean; drop?: boolean }) {
   const subId = useId()
-  // A panel's row: its icon in the icons' column, its name
-  if (row && !item.submenu) {
+  if (drop && !item.submenu) {
     return (
       <button
         type="button"
@@ -242,7 +192,7 @@ function MenuItem({ item, vars, close, plain = false, row = false }: { item: Tre
           close()
           item.onClick()
         }}
-        className="ui-panel-item"
+        className="ui-drop-item"
       >
         {item.icon && <item.icon aria-hidden />}
         {item.label}
@@ -291,21 +241,24 @@ function MenuItem({ item, vars, close, plain = false, row = false }: { item: Tre
     const menuTop = trigger.closest('[role="menu"]')?.getBoundingClientRect().top ?? rect.top
     e.currentTarget.style.left = `${rect.right + 4}px`
     e.currentTarget.style.top = `${menuTop}px`
+    // (on the item's other side, where the window ends)
+    const sub = e.currentTarget
+    if (drop) requestAnimationFrame(() => rect.right + 4 + sub.offsetWidth > window.innerWidth - EDGE && (sub.style.left = `${Math.max(EDGE, rect.left - 4 - sub.offsetWidth)}px`))
   }
   return (
     <>
-      <button type="button" role="menuitem" aria-haspopup="menu" popoverTarget={subId} style={vars} className={row ? 'ui-panel-item' : ITEM}>
-        {row ? (
+      <button type="button" role="menuitem" aria-haspopup="menu" popoverTarget={subId} style={vars} className={drop ? 'ui-drop-item' : ITEM}>
+        {drop ? (
           <>
             {item.icon && <item.icon aria-hidden />}
             {item.label}
-            <ForwardIcon aria-hidden className="ms-auto me-2" />
+            <ForwardIcon aria-hidden className="ms-auto" />
           </>
         ) : (
           content
         )}
       </button>
-      <div id={subId} popover="auto" role="menu" aria-label={item.label} onBeforeToggle={place} className={SUBMENU}>
+      <div id={subId} popover="auto" role="menu" aria-label={item.label} onBeforeToggle={place} className={drop ? DROP_MENU : SUBMENU}>
         {item.submenu.map((sub) => (
           <button
             key={sub.label}
@@ -316,9 +269,9 @@ function MenuItem({ item, vars, close, plain = false, row = false }: { item: Tre
               close()
               sub.onClick()
             }}
-            className={`${ITEM} ${sub.danger ? 'text-danger' : ''}`}
+            className={drop ? 'ui-drop-item' : `${ITEM} ${sub.danger ? 'text-danger' : ''}`}
           >
-            {sub.icon && <sub.icon className="me-(--menu-icon-gap) size-(--btn-icon-size) shrink-0" />}
+            {sub.icon && <sub.icon className={drop ? undefined : 'me-(--menu-icon-gap) size-(--btn-icon-size) shrink-0'} />}
             {sub.label}
           </button>
         ))}

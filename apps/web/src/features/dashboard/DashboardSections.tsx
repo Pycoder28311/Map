@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useLocation } from 'react-router-dom'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
-import { AddIcon, DeleteIcon, DragHandleIcon, ExpandIcon, ForwardIcon, TwoColumnsIcon, TwoRowsIcon, BackIcon } from '../../components/ui/icons/icons'
+import { AddIcon, DeleteIcon, DragHandleIcon, ExpandIcon, ForwardIcon, OpenExternalIcon, TwoColumnsIcon, TwoRowsIcon, BackIcon } from '../../components/ui/icons/icons'
 import ResourceCreateDialog from '../../components/ui/resource/ResourceCreateDialog'
 import ResourceModal from '../../components/ui/resource/ResourceModal'
 import { authClient } from '../../lib/auth-client'
@@ -25,6 +25,7 @@ import { dropStarter, useStarters } from '../starters/startersStore'
 import { single } from '../workspace/layout'
 import { useBlockFlip } from './blockFlip'
 import CardFace from './cards/cardFaces'
+import CardMenu from './cards/CardMenu'
 import { CARD_SIZE, cardOf } from './cards/cardStyles'
 import { FOLDER_TILES } from './cards/FolderFace'
 import { CHILDREN, ROOTS } from './childResources'
@@ -234,34 +235,38 @@ export default function DashboardSections({ project }: { project?: { resource: A
 
   /** What hangs in the margin left of a section's name (which it does not move): faint, full while the pointer is on its header */
   const hanging = (button: ReactNode) => (
-    <span className="absolute top-1/2 right-full flex -translate-y-1/2 opacity-40 transition-opacity group-hover/section:opacity-100 focus-within:opacity-100">{button}</span>
+    <span className="absolute top-1/2 right-full flex -translate-y-1/2 opacity-0 transition-opacity duration-200 group-hover/block:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">{button}</span>
   )
   // (the handle: before a section's name, only while the pointer is on its section: it takes its room then, pushing the name)
   const grip = (id: string, name: string) => (
-    <span className="flex w-0 shrink-0 overflow-hidden transition-[width] duration-200 ease-out group-hover/block:w-9 focus-within:w-9 motion-reduce:transition-none [@media(hover:none)]:w-9">
-      <IconButton icon={DragHandleIcon} label={`Move ${name}`} bigIcon className="cursor-grab touch-none" {...handle(id)} />
+    <span className="flex w-0 shrink-0 overflow-hidden opacity-0 transition-[width,opacity] duration-200 ease-out group-hover/block:w-[46px] group-hover/block:opacity-100 focus-within:w-[46px] focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:w-[46px] [@media(hover:none)]:opacity-100">
+      <IconButton icon={DragHandleIcon} label={`Move ${name}`} bigIcon className="dash-icon cursor-grab touch-none" {...handle(id)} />
     </span>
   )
   const dragOf = (id: string) => ({ order: id, dragged: drag?.id === id, target: drag !== null && drag.over === id && drag.id !== id })
 
-  // With no map yet, a mock-up of one (the example map's card, faint): a click on it makes a map here
-  const makeMap = () => add(mapResource.name, pageParent, page.entries)
+  // With no map yet, a mock-up of one (the example map's card): a click on it opens the example map's page, where the first change
+  // makes it (features/starters/StarterMap.tsx)
+  const openExample = () => open(single({ type: mapResource.panelType, id: starterId('map') }))
   const emptyMaps = (
-    <div className="shrink-0 opacity-50 transition-opacity hover:opacity-90 focus-within:opacity-90">
+    <div className="shrink-0">
       <CardFace
         resource={mapResource}
         item={exampleMap}
         title={exampleMap.title}
         className="cursor-pointer"
+        marks={<CardMenu look="map" title={exampleMap.title} groups={[[{ label: 'Open', icon: OpenExternalIcon, onClick: openExample }, { label: 'New map', icon: AddIcon, onClick: () => add(mapResource.name, pageParent, page.entries) }]]} />}
         box={{
           role: 'button',
           tabIndex: 0,
-          'aria-label': 'Create a map',
-          onClick: makeMap,
+          'aria-label': 'Open the example map',
+          onClick: openExample,
           onKeyDown: (e) => {
+            // (not of its ⋯)
+            if (e.target !== e.currentTarget) return
             if (e.key !== 'Enter' && e.key !== ' ') return
             e.preventDefault()
-            makeMap()
+            openExample()
           },
         }}
       />
@@ -276,14 +281,14 @@ export default function DashboardSections({ project }: { project?: { resource: A
     const isMap = (kind: string) => kind === mapResource.name
     const kinds = kindsFor(root?.resource.name ?? null).filter((k) => (name === 'Maps' ? isMap(k.value) : !isMap(k.value) && k.value !== noteResource.name))
     return (
-      <RowSection key={id} id={id} title={name} plain={rows} className={className} {...dragOf(id)} place={{ kind: 'row', rowId: id, list: pageList, parent: pageParent }}>
+      <RowSection key={id} id={id} title={name} className={className} {...dragOf(id)} place={{ kind: 'row', rowId: id, list: pageList, parent: pageParent }}>
         <RowHeader
           small
           toggle={grip(id, name)}
           name={name}
           sort={sortOf(id)}
           onSort={(next) => setSort(id, next)}
-          create={{ kinds: name === 'Maps' ? kinds.map((k) => ({ ...k, label: 'New' })) : kinds, onCreate: (kind) => add(kind, pageParent, page.entries) }}
+          create={{ kinds: name === 'Maps' ? kinds.map((k) => ({ ...k, label: 'New' })) : kinds, menu: name === 'Content' ? 'New' : undefined, onCreate: (kind) => add(kind, pageParent, page.entries) }}
         />
         <Strip wrap={!rows}>
           {loading ? <Placeholder>Loading…</Placeholder> : list.length === 0 && extra.length === 0 ? empty : cardsOf(list, choice, id, pageList, pageParent)}
@@ -301,7 +306,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
     const title = entry.resource.ui.row.title(entry.item)
     const field = titleFieldOf(entry.resource)
     return (
-      <RowSection key={id} id={id} title={title} plain={rows} className={className} {...dragOf(id)} place={{ kind: 'row', rowId: id, list, parent }}>
+      <RowSection key={id} id={id} title={title} className={className} {...dragOf(id)} place={{ kind: 'row', rowId: id, list, parent }}>
         <RowHeader
           small
           toggle={grip(id, title)}
@@ -313,7 +318,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
           sort={sortOf(id)}
           onSort={(next) => setSort(id, next)}
           // One Add menu (a note is added from Notes or the project's header)
-          create={{ kinds: kindsFor(entry.resource.name).filter((k) => k.value !== noteResource.name), menu: true, onCreate: (name) => add(name, parent, list()) }}
+          create={{ kinds: kindsFor(entry.resource.name).filter((k) => k.value !== noteResource.name), menu: 'Add', onCreate: (name) => add(name, parent, list()) }}
         />
         <Strip>{inside.length === 0 ? <Placeholder>Drop objects here</Placeholder> : cardsOf(inside, sortOf(id), id, list, parent)}</Strip>
       </RowSection>
@@ -325,7 +330,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
   const halves = order.filter(isHalf)
   const paired = halves.length === 2 && Math.abs(order.indexOf(halves[0]) - order.indexOf(halves[1])) === 1
   const sections = order.map((id) => {
-    const className = isHalf(id) && paired && !rows ? '' : '@[61rem]:col-span-2'
+    const className = isHalf(id) && paired && !rows ? '' : '@[73.5rem]:col-span-2'
     if (id === `${page.id}:Content`) return pageSection('Content', content, <Placeholder>{root ? 'Nothing in this project yet' : 'Nothing here'}</Placeholder>, starterCards(false), className)
     if (id === `${page.id}:Maps`) return pageSection('Maps', maps, emptyMaps, exampleMaps, className)
     return folderSection(folders.find((e) => `${page.id}:${keyOf(e)}` === id)!, className)
@@ -335,10 +340,10 @@ export default function DashboardSections({ project }: { project?: { resource: A
     // (its own layer, so the sections' shades stay behind them)
     <div ref={rootRef} data-flip-root="sections" className="isolate flex flex-col gap-xl">
       {/* Above the project: the notes of every project */}
-      <RowSection id="Notes" title="Notes" place={notesPlace} plain className={SPREAD}>
+      <RowSection id="Notes" title="Notes" place={notesPlace} plain className={`${SPREAD} border-x-0 px-0!`}>
         <RowHeader
           small
-          toggle={hanging(<IconButton icon={notesOpen ? ExpandIcon : ForwardIcon} label={`${notesOpen ? 'Hide' : 'Show'} Notes`} bigIcon aria-expanded={notesOpen} onClick={() => setOpen('Notes', !notesOpen)} />)}
+          toggle={hanging(<IconButton icon={notesOpen ? ExpandIcon : ForwardIcon} label={`${notesOpen ? 'Hide' : 'Show'} Notes`} bigIcon aria-expanded={notesOpen} className="dash-icon ui-hover-plain" onClick={() => setOpen('Notes', !notesOpen)} />)}
           name="Notes"
           create={{ kinds: kindsFor(root?.resource.name ?? null).filter((k) => k.value === noteResource.name), onCreate: (kind) => add(kind, pageParent, page.entries) }}
         />
@@ -354,15 +359,15 @@ export default function DashboardSections({ project }: { project?: { resource: A
         <RowHeader
           key={page.id}
           lead={
-            <span className="wood-lead me-1 flex w-[56px] shrink-0 items-center justify-end">
+            <span className={`wood-lead flex w-[60px] shrink-0 items-center justify-end overflow-hidden pe-1 in-data-narrow:w-0 in-data-narrow:pe-0 ${pages.length < 2 ? 'group-hover/section:w-[46px]! focus-within:w-[46px]! [@media(hover:none)]:w-[46px]!' : 'group-hover/section:w-[88px]! focus-within:w-[88px]! [@media(hover:none)]:w-[88px]!'} in-data-stuck:w-auto! in-data-stuck:pe-0! transition-[width,opacity] duration-200 in-data-stuck:opacity-100! group-hover/section:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:hover)]:opacity-0`}>
               <ToolGroup>
                 {/* With no second project to go to, the arrows are a + that makes one */}
                 {pages.length < 2 ? (
-                  <IconButton icon={AddIcon} label="Add a project" onClick={() => setCreating({ resource: projectResource })} />
+                  <IconButton icon={AddIcon} label="Add a project" className="dash-icon" onClick={() => setCreating({ resource: projectResource })} />
                 ) : (
                   [
-                    <IconButton key="back" icon={BackIcon} label="Previous project" onClick={() => step(-1)} />,
-                    <IconButton key="next" icon={ForwardIcon} label="Next project" onClick={() => step(1)} />,
+                    <IconButton key="back" icon={BackIcon} label="Previous project" className="dash-icon" onClick={() => step(-1)} />,
+                    <IconButton key="next" icon={ForwardIcon} label="Next project" className="dash-icon" onClick={() => step(1)} />,
                   ]
                 )}
               </ToolGroup>
@@ -374,12 +379,12 @@ export default function DashboardSections({ project }: { project?: { resource: A
           // (no Add in its ⋯: the header's Add is right there)
           menu={root ? withoutAdd(projectMenu.menuOf({ id: root.item.id, title: page.title, pinned: root.resource.ui.row.pinned?.(root.item) })) : undefined}
           aside={
-            <span className="layout-switch wood-tools me-4 flex gap-1 in-data-stuck:opacity-100! [@media(hover:hover)]:opacity-0 group-hover/section:opacity-100 focus-within:opacity-100">
+            <span className="layout-switch wood-tools me-4 flex gap-1 transition-opacity duration-200 motion-reduce:transition-none in-data-stuck:opacity-100! [@media(hover:hover)]:opacity-0 group-hover/section:opacity-100 focus-within:opacity-100">
               <span className="wood-tile flex items-center justify-center">
-                <IconButton icon={TwoColumnsIcon} label="Show sections in columns" aria-pressed={!rows} bigIcon onClick={() => setLayout('columns')} />
+                <IconButton icon={TwoColumnsIcon} label="Show sections in columns" className="dash-icon" aria-pressed={!rows} bigIcon onClick={() => setLayout('columns')} />
               </span>
               <span className="wood-tile flex items-center justify-center">
-                <IconButton icon={TwoRowsIcon} label="Show sections as rows" aria-pressed={rows} bigIcon onClick={() => setLayout('rows')} />
+                <IconButton icon={TwoRowsIcon} label="Show sections as rows" className="dash-icon" aria-pressed={rows} bigIcon onClick={() => setLayout('rows')} />
               </span>
             </span>
           }
@@ -387,13 +392,13 @@ export default function DashboardSections({ project }: { project?: { resource: A
         />
       </StickyBar>
 
-      {/* The project's sections, the gap under one and beside it the same (16px). Content and Maps are two columns, under each other
-          where the sections are narrower than two cards each */}
+      {/* The project's sections, the gap under one and beside it the same (16px). Content and Maps are side by side only where
+          each holds two columns of cards (596px each, so a list of 73.5rem); else under each other, as wide as the page */}
       <div className="@container">
-        <div className={`${SPREAD} grid grid-cols-1 gap-4 @[61rem]:grid-cols-2`}>{sections}</div>
+        <div className={`${SPREAD} grid grid-cols-1 gap-4 @[73.5rem]:grid-cols-2`}>{sections}</div>
       </div>
 
-      <Button tone="gray" iconRight={AddIcon} onClick={() => setCreating({ resource: projectResource })} className="ui-font-smooth self-center">
+      <Button tone="gray" iconRight={AddIcon} onClick={() => setCreating({ resource: projectResource })} className="self-center">
         Create project
       </Button>
       {kids.hasMore && (
@@ -445,7 +450,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
 }
 
 /** The room the arrows and the panel's side need left of the name to hang there (px) */
-const HANG = 64
+const HANG = 82
 
 /**
  * The project's header (its name, the arrows, Sort by, Add): its name is in line with the sections' names, the arrows hang left of it

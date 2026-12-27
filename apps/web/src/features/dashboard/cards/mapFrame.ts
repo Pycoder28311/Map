@@ -219,7 +219,7 @@ export function paperMarks(seed: string): Rect[] {
 
 
 /** The side of a map's button, a square wooden plate (pixels) */
-export const PLATE = units(36)
+export const PLATE = units(38)
 
 /** A plate of the frame's wood, a button or a label: outlined with its corners cut, lit along its top and left, in thick shade along its bottom and right,
  *  a few streaks of grain, its shadow a pixel out below and right */

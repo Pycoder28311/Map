@@ -1,43 +1,100 @@
+import { useCallback, useRef, type ToggleEvent } from 'react'
 import { useSelectedProject } from '../../../features/projects/selectedProject'
 import { authClient } from '../../../lib/auth-client'
 import { useResourceList } from '../../../lib/resource/hooks'
 import type { AnyResource } from '../../../resources/types'
 import Button from '../../ui/buttons/Button'
+import { AddIcon } from '../../ui/icons/icons'
+import { DROP_MENU } from '../../ui/rowStyles'
 import { SIDEBAR_GOLD } from './goldIcon'
-import IconSlot from '../../ui/icons/IconSlot'
-import { SIDEBAR_ROW, TREE_ROW_LOOK } from '../../ui/rowStyles'
 
-/** The Projects label's dropdown: the user's projects; the chosen one is the Dashboard's, and its objects are the section's rows */
-export default function ProjectPicker({ resource, onPick }: { resource: AnyResource; onPick: () => void }) {
+/** Between the sidebar's edge and the menu, and the least between the menu and the window's edges (px) */
+const GAP = 4
+const EDGE = 8
+
+/**
+ * The Projects label's dropdown (a popover, opened by the arrow whose popoverTarget is `id`): the user's projects, floating over the page beside the
+ * sidebar, level with the label. The chosen one is the Dashboard's, and its objects are the section's rows; under them, New project
+ */
+export default function ProjectPicker({ id, resource, onOpenChange, onCreate }: { id: string; resource: AnyResource; onOpenChange: (open: boolean) => void; onCreate: () => void }) {
+  const menuRef = useRef<HTMLDivElement>(null)
   const list = useResourceList(resource)
   const { data: session } = authClient.useSession()
   const [selectedKey, select] = useSelectedProject(session?.user.id)
   const items = list.items as (Record<string, unknown> & { id: string })[]
   const selected = items.find((i) => `${resource.name}:${i.id}` === selectedKey) ?? items[0]
+
+  const place = (e: ToggleEvent<HTMLDivElement>) => {
+    const menu = e.currentTarget
+    const trigger = document.querySelector(`[popovertarget="${CSS.escape(id)}"]`)
+    if (e.newState !== 'open' || !trigger) return
+    const top = trigger.getBoundingClientRect().top
+    menu.style.left = `${(document.getElementById('sidebar') ?? trigger).getBoundingClientRect().right + GAP}px`
+    menu.style.top = `${top}px`
+    // Up a little where the window ends (its size is known only once it shows: before that frame is drawn)
+    requestAnimationFrame(() => {
+      menu.style.top = `${Math.max(EDGE, Math.min(top, window.innerHeight - EDGE - menu.offsetHeight))}px`
+    })
+  }
+  // The label moves from beside it: gone. Only a scroll of what holds the arrow moves it (not the Dashboard's, nor the menu's own list)
+  const close = useCallback(
+    (e: Event) => {
+      const trigger = document.querySelector(`[popovertarget="${CSS.escape(id)}"]`)
+      if (e.type === 'scroll' && !(trigger && e.target instanceof Node && e.target.contains(trigger))) return
+      menuRef.current?.hidePopover()
+    },
+    [id],
+  )
+  const watch = (e: ToggleEvent<HTMLDivElement>) => {
+    const open = e.newState === 'open'
+    onOpenChange(open)
+    if (open) {
+      window.addEventListener('scroll', close, { capture: true })
+      window.addEventListener('resize', close)
+    } else {
+      window.removeEventListener('scroll', close, { capture: true })
+      window.removeEventListener('resize', close)
+    }
+  }
+
   return (
-    <div role="group" aria-label="Choose a project" className="mb-(--divider-gap) flex flex-col border-b border-line ps-3 pb-(--divider-gap)">
-      {items.map((item) => (
-        // Sidebar rows, like the objects' below them; the chosen one looks like the current page
-        <div key={item.id} className={`${TREE_ROW_LOOK} mt-sm w-full`}>
+    <div ref={menuRef} id={id} popover="auto" role="menu" aria-label="Choose a project" onBeforeToggle={place} onToggle={watch} className={`${DROP_MENU} max-w-[20rem] min-w-[10rem]`}>
+      <div className="ui-drop-list max-h-[60vh] overflow-y-auto">
+        {items.map((item) => (
           <button
+            key={item.id}
             type="button"
-            aria-current={item === selected ? 'page' : undefined}
+            role="menuitemradio"
+            aria-checked={item === selected}
             onClick={() => {
               select(`${resource.name}:${item.id}`)
-              onPick()
+              menuRef.current?.hidePopover()
             }}
-            className={`${SIDEBAR_ROW} w-full justify-start overflow-hidden ${item === selected ? SIDEBAR_GOLD : 'text-fg-muted'}`}
+            className={`ui-drop-item ${item === selected ? SIDEBAR_GOLD : ''}`}
           >
-            <IconSlot icon={resource.ui.icon} />
-            <span className="truncate">{resource.ui.row.title(item)}</span>
+            <resource.ui.icon aria-hidden />
+            <span className="min-w-0 truncate">{resource.ui.row.title(item)}</span>
           </button>
-        </div>
-      ))}
-      {list.hasMore && (
-        <Button variant="underline" onClick={list.loadMore} className="self-start">
-          Load more
-        </Button>
-      )}
+        ))}
+        {list.hasMore && (
+          <Button variant="underline" onClick={list.loadMore} className="mx-4 self-start">
+            Load more
+          </Button>
+        )}
+        {items.length > 0 && <div className="ui-drop-line" />}
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            menuRef.current?.hidePopover()
+            onCreate()
+          }}
+          className="ui-drop-item"
+        >
+          <AddIcon aria-hidden />
+          New {resource.ui.label.toLowerCase()}
+        </button>
+      </div>
     </div>
   )
 }

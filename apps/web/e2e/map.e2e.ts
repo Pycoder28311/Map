@@ -82,7 +82,7 @@ try {
   check((await made) === 201, 'project created')
   // in the sidebar the projects are in the dropdown of its "Projects" label, the new one selected
   await owner.getByRole('button', { name: 'Choose a project' }).click()
-  await owner.getByRole('group', { name: 'Choose a project' }).locator('[aria-current=page]', { hasText: 'E2E project' }).waitFor()
+  await owner.getByRole('menu', { name: 'Choose a project' }).locator('[aria-checked=true]', { hasText: 'E2E project' }).waitFor()
   await owner.getByRole('button', { name: 'Choose a project' }).click()
   const project = (await api<{ items: Row[] }>(owner, 'GET', '/api/projects?archived=false&limit=10')).items.find((p) => p.title === 'E2E project')!
   check(project, 'the project is listed')

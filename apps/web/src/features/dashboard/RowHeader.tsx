@@ -1,5 +1,5 @@
 import { useState, useId, type CSSProperties, type ReactNode } from 'react'
-import { ExpandIcon, AddIcon, EditIcon, MoreIcon } from '../../components/ui/icons/icons'
+import { ExpandIcon, AddIcon, EditIcon, PixelMoreIcon } from '../../components/ui/icons/icons'
 import ExtendMenu, { type ExtendMenuItem } from '../../components/ui/overlays/ExtendMenu'
 import { SORT_LABEL, type CardSort, type SortChoice } from './sortByDate'
 import Button from '../../components/ui/buttons/Button'
@@ -37,8 +37,8 @@ type Props = {
   /** Before the Add button (the project's header: the sections' layout) */
   aside?: ReactNode
   /** What can be made here. A section: an Underline button for each kind. A project: the green Add button (one kind a plain button, several a menu) */
-  /** `menu`: a section's kinds in one "Add +" menu instead of a button each */
-  create: { kinds: ExtendMenuItem<string>[]; menu?: boolean; onCreate: (kind: string) => void }
+  /** `menu`: a section's kinds in one menu instead of a button each: its button's word */
+  create: { kinds: ExtendMenuItem<string>[]; menu?: string; onCreate: (kind: string) => void }
 }
 
 /**
@@ -61,7 +61,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
   return (
     <div data-reflow={reflowId} className={`group/section flex justify-between gap-3 ${small ? 'items-center' : 'items-stretch'}`}>
       <div
-        className={`group/name relative flex min-w-0 items-center ${small ? '' : `wood-row -ms-[72px] px-3 in-data-narrow:ms-0`}`}
+        className={`group/name relative flex min-w-0 items-center ${small ? '' : `wood-row -ms-[78px] in-data-narrow:-ms-3.5 md:in-data-narrow:-ms-[18px]`}`}
         style={small ? undefined : ({ ...WOOD_VARS, color: FRAME.paperLight } as CSSProperties)}
       >
         {toggle}
@@ -100,19 +100,19 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
                     label={`Rename ${name}`}
                     bigIcon
                     onClick={() => setEditing(true)}
-                    className={`ui-title-tool shrink-0 ${small ? 'opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100' : ''}`}
+                    className={`ui-title-tool dash-icon shrink-0 ${small ? 'opacity-0 transition-opacity duration-200 group-hover/block:opacity-100 focus-visible:opacity-100' : ''}`}
                   />
                 )}
                 {groups && (
                   <span
                     className={`shrink-0 ${
                       small
-                        ? 'opacity-0 group-hover/name:opacity-100 focus-within:opacity-100 has-[:popover-open]:opacity-100'
+                        ? 'opacity-0 transition-opacity duration-200 group-hover/block:opacity-100 focus-within:opacity-100 has-[:popover-open]:opacity-100 [@media(hover:none)]:opacity-100'
                         : // (a project's: while the pointer is on its header; stuck, its wooden square always has it)
-                          'in-data-stuck:opacity-100! [@media(hover:hover)]:opacity-0 group-hover/section:opacity-100 focus-within:opacity-100 has-[:popover-open]:opacity-100'
+                          'transition-opacity duration-200 in-data-stuck:opacity-100! [@media(hover:hover)]:opacity-0 group-hover/section:opacity-100 focus-within:opacity-100 has-[:popover-open]:opacity-100'
                     }`}
                   >
-                    <TreeMenu label={`More for ${name}`} groups={groups} icon={small ? undefined : MoreIcon} />
+                    <TreeMenu label={`More for ${name}`} groups={groups} icon={PixelMoreIcon} drop />
                   </span>
                 )}
               </Tools>
@@ -122,7 +122,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
       </div>
       <div
         style={small ? undefined : ({ ...WOOD_VARS, color: FRAME.paperLight } as CSSProperties)}
-        className={`${small ? 'min-w-0' : `shrink-0 wood-side pl-3 in-data-stuck:pr-1.5 ${APART} left-0 in-data-stuck:left-[max(0px,min(40px,calc(var(--beside)-4px)))]`}`}>
+        className={`${small ? 'min-w-0' : `relative shrink-0 wood-side -me-3.5 pl-3 md:-me-[18px] ${APART} left-0 in-data-stuck:left-[max(0px,min(40px,calc(var(--beside)-22px)))]`}`}>
         <div className={`ui-plain-font flex items-center ${small ? 'ui-heading-font -me-0.5 flex-wrap justify-end gap-x-1' : 'shrink-0 gap-1'}`} style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
           <IconOutline id={outlineId} />
           {aside}
@@ -140,7 +140,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
           )}
           {small && create.menu && (
             <ExtendMenu variant="quiet" label={`Add to ${name}`} items={create.kinds} onSelect={create.onCreate}>
-              Add
+              {create.menu}
             </ExtendMenu>
           )}
           {small &&
@@ -177,12 +177,12 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
 
 function ProjectTools({ children }: { children: ReactNode }) {
   return (
-    <span className="wood-after ms-3 flex">
+    <span className="wood-after dash-tools ms-3 flex">
       <ToolGroup>{children}</ToolGroup>
     </span>
   )
 }
 
 function SectionTools({ children }: { children: ReactNode }) {
-  return <span className="ms-2 flex shrink-0 items-center">{children}</span>
+  return <span className="dash-tools ms-2 flex shrink-0 items-center gap-1">{children}</span>
 }

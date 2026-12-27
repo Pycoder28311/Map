@@ -85,8 +85,9 @@ export default function ArticleToolbar({ editor: own, onUploadImage, onUploadErr
       role="toolbar"
       aria-label="Article formatting"
       // Every icon one size, 1.25rem: the buttons' own (a button sets its size from its text) and the colour fields'
+      // Its box is a Dashboard section's: a faint black shade (.pixel-box, styles/buttons.css), over the page's surface, so the text goes under it.
       // dark theme: its border, dividers and dropdown boxes in neutral grays; a pressed button a faint gold
-      className={`article-bar relative flex flex-col gap-base rounded-(--card-radius) border border-line bg-surface p-base shadow-sm [--btn-icon-size:1.25rem] [&_button]:[--btn-icon-size:1.25rem] ${WARM}`}
+      className={`article-bar pixel-box relative z-10 flex flex-col gap-base border-2 border-transparent! p-base [--btn-icon-size:1.25rem] [&_button]:[--btn-icon-size:1.25rem] ${WARM}`}
     >
       {/* The first row: its buttons scroll sideways when they are too wide, until the bar is narrow enough to wrap them (level 3); More is outside
           the part that scrolls, so it is always in view, and the buttons give way to it */}

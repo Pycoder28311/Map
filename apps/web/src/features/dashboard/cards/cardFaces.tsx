@@ -11,7 +11,7 @@ import BookArt from './BookArt'
 import PixelRects from './PixelRects'
 import { useEditors } from './useEditors'
 import { FRAME, FRAME_H, FRAME_PIXELS, FRAME_W, MAP_INSET, paperMarks, paperPixels } from './mapFrame'
-import { FOLDER, FOLDER_H, FOLDER_TAB, FOLDER_TRAY, FOLDER_W, folderPixels } from './folderArt'
+import { FOLDER_H, FOLDER_TRAY, FOLDER_W, folderPixels } from './folderArt'
 import FolderFace from './FolderFace'
 import MapPreview from './MapPreview'
 import WoodSign from './WoodSign'
@@ -113,8 +113,8 @@ export default function CardFace({ resource, item, title, contents, dropping, la
         </div>
         <PixelRects rects={paperMarks(String(item.id))} width={FRAME_W} height={FRAME_H} />
         <PixelRects rects={FRAME_PIXELS} width={FRAME_W} height={FRAME_H} className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
-        {/* The name on a little wooden plank (WoodSign), centred on the frame's bottom plank; a second row goes up */}
-        <WoodSign title={title} className="absolute -bottom-[3px] left-1/2 w-max max-w-[72%] -translate-x-1/2" />
+        {/* The name on a folder's wooden plate (WoodSign), centred on the frame's bottom plank */}
+        <WoodSign title={title} icon={Icon} className="-bottom-1 left-1/2 -translate-x-1/2" />
         {marks}
       </div>
     )
@@ -179,18 +179,7 @@ export default function CardFace({ resource, item, title, contents, dropping, la
       // A wooden file folder (folderArt.ts): its name written on its plate, its items' own cards, small, on its body
       <div {...box} className={`group/card relative shrink-0 snap-start ${CARD_SIZE} ${className}`}>
         <PixelRects rects={folderPixels(String(item.id))} width={FOLDER_W} height={FOLDER_H} className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
-        <div
-          data-card-title-box
-          className="absolute flex min-w-0 items-center gap-1.5 px-2"
-          style={{ left: pctX(1.5), top: pctY(1.5), width: pctX(FOLDER_TAB.w - 5), height: pctY(FOLDER_TAB.h - 4.5), color: FOLDER.ink }}
-        >
-          <span className="flex shrink-0 [&>svg]:size-6 [&>svg]:[stroke-width:3.25]">
-            <Icon aria-hidden />
-          </span>
-          <span data-card-title className="min-w-0 truncate text-[21px] leading-6 font-bold" style={{ textShadow: '0 2.5px 0 #000' }}>
-            {title}
-          </span>
-        </div>
+        <WoodSign bare title={title} icon={Icon} className="top-0 left-0" />
         <div className="absolute flex flex-col p-[3px]" style={{ left: pctX(t.x + 1.5), top: pctY(t.y + 1), width: pctX(t.w - 3), height: pctY(t.h - 2.5) }}>
           <FolderFace contents={contents ?? []} dropping={dropping} landing={landing} pending={pending} readOnly={readOnly} />
         </div>

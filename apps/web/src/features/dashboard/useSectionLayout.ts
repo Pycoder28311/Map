@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 const storageKey = (userId: string) => `map:dashboard-layout:${userId}`
 
-/** `columns`: Content beside Maps, each section on its shade. `rows`: every section one row across the page, with no shade */
+/** `columns`: Content beside Maps. `rows`: every section one row across the page. Each section on its shade in both */
 export type SectionLayout = 'columns' | 'rows'
 
 function load(userId: string | undefined): SectionLayout {

@@ -43,10 +43,10 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
             <NightBackdrop dim={0.35} sky={false} />
             {/* The sky picture and its border, with the greeting, the input and the Create buttons on it */}
             <SkyHeader dim={0.35}>
-                <div className="mx-auto max-w-[65rem] px-4 pt-40 pb-12">
+                <div className="mx-auto max-w-[65rem] px-4 pt-24 pb-12">
                     {/* The input and the Create buttons share one narrower width, centred over the sections */}
                     <div className="mx-auto flex w-full max-w-[54rem] flex-col gap-5">
-                        {/* The phrase, 160px under the navbar (pt-40), then the page's main input and the Create buttons */}
+                        {/* The phrase, 96px under the navbar (pt-24), then the page's main input and the Create buttons */}
                         <div className="flex flex-col items-center gap-6">
                             {/* centred over the note input under it, which sits this much left of the middle */}
                             <div className="relative" style={{ left: -BUTTON_SHADOW / 2 }}>

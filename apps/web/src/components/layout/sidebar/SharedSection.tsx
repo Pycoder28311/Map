@@ -69,7 +69,7 @@ export default function SharedSection({ compact }: { compact: boolean }) {
         label="Shared with me"
         action={{ icon: open ? CollapseIcon : ExpandIcon, label: open ? 'Hide what is shared with me' : 'Show what is shared with me', onClick: toggle }}
         compact={compact}
-        className="my-(--divider-gap)"
+        className="my-3"
       />
       {open && !compact && (
         <div className="flex flex-col gap-0.5">

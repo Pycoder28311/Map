@@ -56,11 +56,6 @@ const TOOL_INK = '[&_button]:[--btn-bracket-color:var(--fg-subtle)] [&_button]:[
 /** tall: small format buttons close together, with no background: hovered, one pops up */
 const TOOL_SIZE = '[&_[role=toolbar]]:gap-0 [&_button]:aspect-auto [&_button]:h-7 [&_button]:px-1.5 [&_button]:py-0 [&_button]:!bg-transparent [&_button]:!shadow-none [&_button]:transition-[translate,scale,color] [&_button:hover]:-translate-y-0.5 [&_button:hover]:scale-110 [&_button>svg]:size-3.5 [&_select]:h-7'
 
-/** tall: Create is its word alone in the body's font, in the sheet's ink: hovered, it only rises a little */
-const CREATE_LOOK =
-  '[--btn-font:var(--font-body)] [--btn-font-size:16px] [--btn-line-height:20px] [--btn-font-weight:600] [--btn-letter-spacing:normal] [--btn-underline-thickness:0px] [--btn-hover-text:var(--fg)] [--btn-text:var(--fg-muted)] ' +
-  '!transition-[translate,color] enabled:hover:-translate-y-0.5'
-
 /** `tall`: notes only (no Note / Article choice), its text area three lines tall, folded or not, and its bottom bar (format
  *  buttons, Create) always shown as a second row; a sheet of parchment with square corners, the top right one folded over, as on the Dashboard over its big buttons; else one line, and the bar only while open */
 export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
@@ -236,7 +231,7 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
             : {}),
         }}
         // overflow-hidden: Create slides in from beyond the right edge
-      className={`absolute top-[calc(0px-var(--note-grow))] inset-x-0 flex flex-col transition-[box-shadow,--note-grow] ${ANIMATE} ${
+      className={`${tall ? 'note-create' : ''} absolute top-[calc(0px-var(--note-grow))] inset-x-0 flex flex-col transition-[box-shadow,--note-grow] ${ANIMATE} ${
         // Open: clips Create sliding in from the right. Folded: nothing
         open ? 'overflow-hidden' : ''
       }`}
@@ -259,17 +254,17 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
               onKeyDown={onTitleKeyDown}
               placeholder="Title"
               aria-label="Title"
-              // tall: shorter, so the line sits closer under it, and 12px in like the text
-              className={tall ? '!h-9 !px-3 !text-[18px] focus:!text-[22px] [&:not(:placeholder-shown)]:!text-[22px]' : 'px-4'}
+              // tall: shorter, so the line sits closer under it, and 16px in like the text
+              className={tall ? '!h-9 !px-4 !text-[18px] focus:!text-[22px] [&:not(:placeholder-shown)]:!text-[22px]' : 'px-4'}
             />
             {/* The gray line between title and text */}
-            <div aria-hidden className={`bg-line ${tall ? 'mx-3 h-[2px]' : 'mx-4 h-px'}`} />
+            <div aria-hidden className={`bg-line ${tall ? 'mx-4 h-[2px]' : 'mx-4 h-px'}`} />
           </div>
         </div>
 
         {/* Folded, the text shows its first line only (its first two when `tall`, and it is two lines tall from the start, less 12px: 4 of its padding above and 8 of its height); open, it grows with its lines. Folded, the Note / Article button is at its right, a dropdown
             like the rows' Sort by, as far from the right edge as from the top and bottom (out of the way once open: the two buttons are beside Create) */}
-        <div ref={rowRef} className={`${tall ? FIELD.replace('px-4', 'px-3') : FIELD} relative flex items-start ${tall ? 'pt-2 text-body [&_p.is-editor-empty]:before:text-[18px]' : 'py-3 text-body'}`}>
+        <div ref={rowRef} className={`${tall ? FIELD : FIELD} relative flex items-start ${tall ? 'pt-2 text-body [&_p.is-editor-empty]:before:text-[18px]' : 'py-3 text-body'}`}>
           <div
             style={{ marginInlineEnd: bar ? 0 : kindBox.width + kindBox.gap - 16 + 8 }}
             className={`${tall ? 'min-h-[57px]' : 'min-h-[1lh]'} min-w-0 flex-1 transition-[margin] ${ANIMATE} ${open ? 'max-h-[50vh] overflow-y-auto' : tall ? 'max-h-[3lh] overflow-hidden' : 'max-h-[1lh] overflow-hidden'}`}
@@ -340,10 +335,10 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
           )}
         </div>
 
-        {/* Create (and the kinds), at the bottom right (tall: its word 18px in from the right, level with the format buttons) */}
+        {/* Create (and the kinds), at the bottom right (tall: the sheet's very corner; styles/buttons.css .note-create) */}
         <div
           inert={!bar}
-          className={`absolute ${tall ? 'right-4 bottom-2' : 'right-1 bottom-1'} ${
+          className={`absolute ${tall ? 'note-create-button right-0 bottom-0' : 'right-1 bottom-1'} ${
             bar ? `translate-x-0 opacity-100 transition-[translate,opacity] ${ANIMATE} ${AFTER_GROW}` : 'translate-x-[calc(100%+1rem)] opacity-0'
           }`}
         >
@@ -355,17 +350,19 @@ export default function QuickCreate({ tall = false }: { tall?: boolean } = {}) {
                   {r.ui.label}
                 </Button>
               ))}
-            <Button
-              // tall (on the Dashboard): its word and a +, no line under it (CREATE_LOOK)
-              variant={tall ? 'underline' : 'primary'}
-              className={tall ? CREATE_LOOK : ''}
-              iconRight={tall ? AddIcon : undefined}
-              onClick={() => void create()}
-              disabled={!canCreate || busy}
-              title="Create (Ctrl+Enter)"
-            >
-              {busy ? 'Creating…' : 'Create'}
-            </Button>
+            {/* tall (on the Dashboard): as a section's "Note +" (styles/buttons.css: ui-plain-font, ui-heading-font) */}
+            <span className={tall ? 'ui-plain-font ui-heading-font flex' : 'contents'}>
+              <Button
+                variant={tall ? 'underline' : 'primary'}
+                className={tall ? 'ui-quiet ui-roomy' : ''}
+                iconRight={tall && !busy ? AddIcon : undefined}
+                onClick={() => void create()}
+                disabled={!canCreate || busy}
+                title="Create (Ctrl+Enter)"
+              >
+                {busy ? 'Creating…' : 'Create'}
+              </Button>
+            </span>
           </div>
         </div>
       </InputBox>

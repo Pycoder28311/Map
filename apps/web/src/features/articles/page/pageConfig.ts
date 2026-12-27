@@ -9,8 +9,8 @@ export const SIDE_MIN_WIDTH = 1088
 /** The room between the text and the Info box it flows around (px: the box's ms-4) */
 export const INFO_GAP = 16
 
-/** The banner's height (`--banner-h`, which the round buttons follow): with a picture, and without one on a reader's and an editor's page */
-export const BANNER_HEIGHT = { picture: '11rem', reader: '3rem', editor: '9rem' }
+/** The banner's height (`--banner-h`, which the round buttons follow) */
+export const BANNER_HEIGHT = '11rem'
 
 /** A title's most characters */
 export const TITLE_MAX = 200

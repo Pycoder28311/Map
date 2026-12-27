@@ -176,3 +176,6 @@ export {
   // Brands
   FcGoogle as GoogleIcon,
 } from 'react-icons/fc'
+
+// drawn here, in pixels: the ⋯ beside the Dashboard's project name
+export { default as PixelMoreIcon } from './PixelMoreIcon'

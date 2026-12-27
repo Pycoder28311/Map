@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom'
 import IconButton from './buttons/IconButton'
-import { ExpandIcon, ForwardIcon } from './icons/icons'
-import { ICON_EFFECT_GROUP, iconEffectClass } from './icons/iconEffects'
+import { ForwardIcon } from './icons/icons'
 import type { PlainIcon } from './icons/IconSlot'
-import { ICON_BOX, ICON_BUTTON } from './tree/treeIconStyles'
 
 // Full class strings so Tailwind can detect them at build time.
 const FADE = 'transition-opacity duration-(--sidebar-duration) ease-out motion-reduce:transition-none'
@@ -15,10 +13,12 @@ type Props = {
   label?: string
   /** The label is a link to this page (e.g. the Notes page) */
   labelTo?: string
-  /** An arrow after the label that opens something under the line (the sidebar's projects dropdown) */
-  toggle?: { open: boolean; label: string; onToggle: () => void }
+  /** An arrow at the right end that opens a popover, by its id (the sidebar's projects dropdown) */
+  toggle?: { open: boolean; label: string; popover: string }
   /** A small button at the right end, e.g. "New note" */
   action?: { icon: PlainIcon; label: string; onClick: () => void; disabled?: boolean }
+  /** Icons-only sidebar: its arrow or button stands where the short line would (Projects, Notes) */
+  rail?: boolean
   /** Icons-only sidebar: only a short line shows; the height stays, so nothing below moves */
   compact?: boolean
   className?: string
@@ -30,8 +30,43 @@ type Props = {
  *
  *   <Divider label="Notes" action={{ icon: LuPlus, label: 'New note', onClick }} />
  */
-export default function Divider({ label, labelTo, toggle, action, compact = false, className = '' }: Props) {
-  const hidden = compact ? 'pointer-events-none opacity-0' : ''
+export default function Divider({ label, labelTo, toggle, action, rail = false, compact = false, className = '' }: Props) {
+  const inRail = compact && rail
+  const hidden = compact && !rail ? 'pointer-events-none opacity-0' : ''
+  const tabIndex = hidden ? -1 : undefined
+  // The arrow and the action: one size of button and icon (in the rail, the icon as big as the rows'), at the row's right end, level with the rows' right edge
+  const iconSize = inRail ? 'size-(--sidebar-icon-closed)!' : 'size-6!'
+  const place = `${FADE} ${hidden}`
+  const arrow = toggle && (
+    <IconButton
+      icon={ForwardIcon}
+      label={toggle.label}
+      aria-expanded={toggle.open}
+      aria-haspopup="menu"
+      popoverTarget={toggle.popover}
+      tabIndex={tabIndex}
+      iconClassName={iconSize}
+      className={place}
+    />
+  )
+  const button = action && (
+    <IconButton
+      icon={action.icon}
+      label={action.label}
+      onClick={action.onClick}
+      disabled={action.disabled}
+      tabIndex={tabIndex}
+      iconClassName={iconSize}
+      className={place}
+    />
+  )
+  if (inRail) {
+    return (
+      <div role="separator" aria-label={label} className={`flex h-(--divider-h) shrink-0 items-center ${className}`}>
+        <span className={`flex justify-center ${RAIL_LINE_W}`}>{arrow || button}</span>
+      </div>
+    )
+  }
   return (
     <div role="separator" aria-label={label} className={`relative flex h-(--divider-h) shrink-0 items-center gap-sm ${className}`}>
       {label &&
@@ -39,38 +74,17 @@ export default function Divider({ label, labelTo, toggle, action, compact = fals
           <Link
             to={labelTo}
             tabIndex={compact ? -1 : undefined}
-            className={`shrink-0 rounded-(--corner-sm) text-small font-medium text-fg hover:underline focus-visible:outline-2 focus-visible:outline-accent ${FADE} ${hidden}`}
+            className={`shrink-0 rounded-(--corner-sm) text-[16px] leading-5 font-medium text-fg hover:underline focus-visible:outline-2 focus-visible:outline-accent ${FADE} ${hidden}`}
           >
             {label}
           </Link>
         ) : (
-          <span className={`shrink-0 text-small font-medium text-fg ${FADE} ${hidden}`}>{label}</span>
+          <span className={`shrink-0 text-[16px] leading-5 font-medium text-fg ${FADE} ${hidden}`}>{label}</span>
         ))}
-      {toggle && (
-        <IconButton
-          icon={toggle.open ? ExpandIcon : ForwardIcon}
-          label={toggle.label}
-          aria-expanded={toggle.open}
-          onClick={toggle.onToggle}
-          tabIndex={compact ? -1 : undefined}
-          className={`${FADE} ${hidden}`}
-        />
-      )}
       <span aria-hidden className={`h-px flex-1 bg-(--divider-line) ${FADE} ${hidden}`} />
+      {arrow}
       {/* At the row's right edge, in line with the rows' own right icons */}
-      {action && (
-        <button
-          type="button"
-          aria-label={action.label}
-          title={action.label}
-          onClick={action.onClick}
-          disabled={action.disabled}
-          tabIndex={compact ? -1 : undefined}
-          className={`${ICON_EFFECT_GROUP} ${ICON_BOX} ${ICON_BUTTON} hover-faint disabled:opacity-40 ${FADE} ${hidden}`}
-        >
-          <action.icon className={`size-(--btn-icon-size) ${iconEffectClass()}`} />
-        </button>
-      )}
+      {button}
       {/* Compact: the short line in the rail */}
       <span
         aria-hidden

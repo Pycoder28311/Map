@@ -1,12 +1,14 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { AddImageIcon, CloseIcon } from '../../../components/ui/icons/icons'
-import Button from '../../../components/ui/buttons/Button'
+import sky from '../../../assets/dashboard-sky.jpg'
+import { CloseIcon } from '../../../components/ui/icons/icons'
 import IconButton from '../../../components/ui/buttons/IconButton'
+import { SKY_DIM } from '../../dashboard/nightBackdrop'
+import { BANNER_HEIGHT } from './pageConfig'
 
 /** The banner's pixels (px): at its foot, where the body begins, it breaks up into pixels of this size */
 const PX = 3
-/** How tall that band is, in pixels: the picture thins out over it, more of its pixels gone the further down, none left at its foot */
-const ROWS = 36 / PX
+/** How tall that band is, in its pixels: the picture thins out over it, more of them gone the further down, none left at its foot */
+const ROWS = 5
 /** How wide the band's pattern is before it repeats across the banner, in pixels */
 const COLS = Math.round(320 / PX)
 /**
@@ -41,7 +43,7 @@ const FADE = pixelFade()
 const REACH = (ROWS * PX) / 2
 
 type Props = {
-  /** The banner's address, or none */
+  /** The banner's address, or none (the default picture shows, and nothing is saved) */
   image: string | null
   onChange: (image: string | null) => void
   /** Stores a picture and answers its address */
@@ -52,8 +54,9 @@ type Props = {
 }
 
 /**
- * The picture across the top of an article's page, as wide as the box it is in: click Add banner image (or drop a picture on it) to put one
- * there; at its foot, where the body begins, it breaks up into pixels, fewer and fewer going down; over it, Replace and Remove show while the pointer is on it. Without one it is a tall place to add it from (9rem; the picture itself is 11rem).
+ * The picture across the top of an article's page, as wide as the box it is in; at its foot, where the body begins, it breaks up into pixels,
+ * fewer and fewer going down. Without one of its own: the Dashboard's night sky, as dark as there, its lower part (the two castles). Over it, Change
+ * (and Remove, for its own) show while the pointer is on it, always on a touch screen; a picture dropped on it is put there too.
  */
 export default function ArticleBanner({ image, onChange, onUploadImage, onUploadError, readOnly = false }: Props) {
   const picker = useRef<HTMLInputElement>(null)
@@ -75,42 +78,28 @@ export default function ArticleBanner({ image, onChange, onUploadImage, onUpload
     e.preventDefault()
     void upload(file)
   }
+  const picture = (
+    <div style={{ height: `calc(${BANNER_HEIGHT} + ${REACH}px)` }}>
+      <img src={image ?? sky} alt="" style={image ? FADE : { ...FADE, filter: `brightness(${1 - SKY_DIM})` }} className={`size-full object-cover ${image ? '' : 'object-[50%_88%]'}`} />
+    </div>
+  )
   if (readOnly) {
     return (
       <div className="relative" style={{ marginBottom: -REACH }}>
-        <div style={{ height: image ? `calc(11rem + ${REACH}px)` : `calc(3rem + ${REACH}px)` }}>
-          {image ? <img src={image} alt="" style={FADE} className="size-full object-cover" /> : <div style={FADE} className="size-full bg-fill" />}
-        </div>
+        {picture}
       </div>
     )
   }
+  const change = image ? 'Replace banner image' : 'Add banner image'
   return (
-    <div
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={drop}
-      // Add banner image's words muted gold, brighter when hovered (dark theme), as the title's ribbon
-      className="group/banner relative dark:[&_button]:[--btn-text:#b8975a] dark:[&_button]:[--btn-hover-text:#d9b56a]" style={{ marginBottom: -REACH }}>
-      {image ? (
-        <>
-          <div style={{ height: `calc(11rem + ${REACH}px)` }}>
-            <img src={image} alt="" style={FADE} className="size-full object-cover" />
-          </div>
-          <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover/banner:opacity-100 group-focus-within/banner:opacity-100">
-            <IconButton picture label="Replace banner image" disabled={busy} onClick={() => picker.current?.click()}>
-              Change
-            </IconButton>
-            <IconButton picture icon={CloseIcon} label="Remove banner image" onClick={() => onChange(null)} />
-          </div>
-        </>
-      ) : (
-        <div style={{ height: `calc(9rem + ${REACH}px)` }}>
-          <div style={FADE} className="size-full bg-fill">
-            <Button variant="underline" icon={AddImageIcon} disabled={busy} onClick={() => picker.current?.click()} className="ui-bare w-full justify-center" style={{ height: `calc(100% - ${REACH}px)` }}>
-              {busy ? 'Uploading…' : 'Add banner image'}
-            </Button>
-          </div>
-        </div>
-      )}
+    <div onDragOver={(e) => e.preventDefault()} onDrop={drop} className="group/banner relative" style={{ marginBottom: -REACH }}>
+      {picture}
+      <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover/banner:opacity-100 group-focus-within/banner:opacity-100 pointer-coarse:opacity-100">
+        <IconButton picture label={change} disabled={busy} onClick={() => picker.current?.click()}>
+          {busy ? 'Uploading…' : 'Change'}
+        </IconButton>
+        {image && <IconButton picture icon={CloseIcon} label="Remove banner image" onClick={() => onChange(null)} />}
+      </div>
       <input
         ref={picker}
         type="file"

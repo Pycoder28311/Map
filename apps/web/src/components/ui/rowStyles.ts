@@ -5,6 +5,9 @@
 /** The look of a sidebar row (an object, Trash, Show more): the text field's (styles/fields.css) */
 export const TREE_ROW_LOOK = 'ui-field-row'
 
+/** A floating menu (a popover) in the Dashboard's one dropdown look (styles/buttons.css .ui-drop): a box of the notes' brown with a sidebar object's border */
+export const DROP_MENU = `ui-drop ui-drop-menu ${TREE_ROW_LOOK} inset-auto m-0 animate-dropdown-in motion-reduce:animate-none`
+
 // ---- Pickable rows / options (a list of choices where one is "selected") ----
 
 /** The selected one of a group of pickable rows or options */

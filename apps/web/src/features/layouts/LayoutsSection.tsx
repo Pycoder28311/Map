@@ -43,12 +43,12 @@ import { positions, visibleCount } from './tileGrid'
 
 // Full class strings so Tailwind can detect them at build time.
 // Compact: the button narrows to a rail row (its icon's box + the row padding), like the tree's rows
-const BUTTON_COMPACT = 'max-w-[calc(2*var(--btn-px)+var(--btn-icon-size)+2*var(--btn-close-p))]'
+const BUTTON_COMPACT = 'max-w-(--sidebar-row)'
 // The Create layout button is as tall as the rail is wide, open or closed (closed: a square), so nothing below it moves as the sidebar
 // opens or closes
-const BUTTON_TALL = 'min-h-[calc(2*var(--btn-px)+var(--btn-icon-size)+2*var(--btn-close-p))]'
-// Closed, its icon in the middle of the square, on one line with the objects' icons below it
-const BUTTON_SQUARE = 'justify-center! gap-0! px-0! [&>svg]:mx-0! [&>svg]:-translate-x-0.5'
+const BUTTON_TALL = 'min-h-(--sidebar-row)'
+// Closed, its icon in the middle of the square, on one line with the objects' icons below it and as big
+const BUTTON_SQUARE = 'justify-center! gap-0! px-0! [&>svg]:mx-0! [&>svg]:size-(--sidebar-icon-closed)! [&>svg]:shrink-0'
 // A tile slides between its grid place and its rail place with the sidebar
 const TILE = 'absolute transition-[left,top,width,height] duration-(--sidebar-duration) ease-out motion-reduce:transition-none'
 

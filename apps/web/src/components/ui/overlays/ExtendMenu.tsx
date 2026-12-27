@@ -5,37 +5,27 @@ import Button from '../buttons/Button'
 import ButtonLook from '../buttons/ButtonLook'
 import type { ButtonIcon } from '../icons/IconSlot'
 import { extendShift, roomOf } from './extendShift'
-import { FOCUS_RING, LIST_ITEM, TREE_ROW_LOOK } from '../rowStyles'
+import { TREE_ROW_LOOK } from '../rowStyles'
 
 // The box that grows (styles/buttons.css, "ExtendMenu"): closed, its button shows; open, it holds the button and, under it, the options. ghost's is a
-// secondary button's face. create's (a primary green button, "Add +") and underline's (an Underline button, "Sort by") look, open, as a sidebar object,
-// create's with the button's own metal frame round it
+// secondary button's face. The others' is the Dashboard's one dropdown look (.ui-drop, styles/buttons.css), as the ⋯ menus' (TreeMenu `drop`)
 const BOX = {
   ghost: 'ui-btn ui-extend',
-  create: 'ui-extend ui-extend-row ui-extend-framed',
+  create: 'ui-extend ui-extend-row',
   underline: 'ui-extend ui-extend-row',
-  // an Underline button with a background while hovered ("Add +" of a folder), its box gray
-  quiet: 'ui-extend ui-extend-row ui-extend-gray',
+  // an Underline button with a background while hovered ("Add +" of a folder)
+  quiet: 'ui-extend ui-extend-row',
 } as const
 
-/** The options' list: its distance to the box's edge */
-const LIST = {
-  ghost: '',
-  create: 'px-[14px] pb-[9px]',
-  underline: '',
-  quiet: '',
-} as const
-
-/** create's and underline's open boxes have the same sizes (px): this wide (wider only for a wider option), the button in a head as tall as a primary button
- *  (styles/buttons.css .ui-btn-primary), a lower button in its middle, so the box reaches above it */
-const OPEN = { width: 132, head: 46 } as const
+/** The open boxes (not ghost's) are at least this wide (px) */
+const OPEN_WIDTH = 132
 
 export type ExtendMenuItem<T extends string> = { value: T; label: string; icon?: ButtonIcon }
 
 type Content = ReactNode | ((open: boolean) => ReactNode)
 
 type Props<T extends string> = {
-  /** ghost: a secondary button that grows into its menu; create: a primary green button with a + ("Add +"); underline: an Underline button; quiet: "Add +" with no frame, a background while hovered, and a gray menu. All grow into their menu */
+  /** ghost: a secondary button that grows into its menu; create: a primary green button with a + ("Add +"); underline: an Underline button; quiet: "Add +" with no frame, a background while hovered. All grow into their menu */
   variant?: keyof typeof BOX
   items: ExtendMenuItem<T>[]
   /** The option the closed button already shows (e.g. the current kind): left out of the options */
@@ -98,8 +88,7 @@ export default function ExtendMenu<T extends string>({
     setClosing(true)
     setClosingTimer(() => setClosing(false), CLOSE_MS)
   }, [setClosingTimer])
-  const above = variant === 'create' && button ? Math.max(0, (OPEN.head - button.height) / 2) : 0
-  const openWidth = Math.max(button?.width ?? 0, options.width, variant === 'ghost' ? 0 : OPEN.width)
+  const openWidth = Math.max(button?.width ?? 0, options.width, variant === 'ghost' ? 0 : OPEN_WIDTH)
   const show = (next: boolean) => {
     if (!next) return close()
     clearClosingTimer()
@@ -156,14 +145,15 @@ export default function ExtendMenu<T extends string>({
   const quiet = variant === 'quiet' ? 'ui-quiet ui-roomy' : ''
 
   const row = variant !== 'ghost'
-  const ITEM_LOOK = row ? `${LIST_ITEM} ${variant === 'create' ? 'min-h-(--sidebar-row)' : 'ui-extend-option'} text-body whitespace-nowrap ${FOCUS_RING}` : 'ui-extend-item'
+  const ITEM_LOOK = row ? 'ui-drop-item' : 'ui-extend-item'
+  const LIST = row ? 'ui-drop-list' : ''
   // While it is open, and until it has folded back
   const showing = open || closing
 
   // Until measured, it is just the button
   const grown: Size | undefined = button
     ? open
-      ? { width: openWidth, height: 2 * above + button.height + options.height }
+      ? { width: openWidth, height: button.height + options.height }
       : button
     : undefined
 
@@ -196,7 +186,7 @@ export default function ExtendMenu<T extends string>({
         }}
         className={ITEM_LOOK}
       >
-        {Icon && <Icon className={row ? 'size-(--btn-icon-size) shrink-0' : 'opacity-70'} />}
+        {Icon && <Icon className={row ? undefined : 'opacity-70'} />}
         <span className="flex-1">{item.label}</span>
       </button>
     )
@@ -211,10 +201,10 @@ export default function ExtendMenu<T extends string>({
         <ButtonLook variant={look} tone="green" className={`gap-(--btn-gap) ${quiet}`}>{content(false)}</ButtonLook>
       </div>
       {/* The options, laid out in full but unseen: their natural size is what the button grows to */}
-      <div ref={optionsRef} aria-hidden className={`${row ? LIST[variant] : BOX[variant]} invisible pointer-events-none absolute top-0 left-0 -z-10 inline-flex w-max flex-col`}>
+      <div ref={optionsRef} aria-hidden className={`${row ? LIST : BOX[variant]} invisible pointer-events-none absolute top-0 left-0 -z-10 inline-flex w-max flex-col`}>
         {items.map((item) => (
           <span key={item.value} className={ITEM_LOOK}>
-            {item.icon && <span className="size-(--btn-icon-size) shrink-0" />}
+            {item.icon && <item.icon aria-hidden />}
             {item.label}
           </span>
         ))}
@@ -223,17 +213,17 @@ export default function ExtendMenu<T extends string>({
       {/* The box: it grows (and wider) over what's beside it, down from the button or up. Its brackets are drawn on this
           box, so they move out to the corners of the dropdown as it grows */}
       <div
-        style={grown && { ...grown, marginLeft: shift, ...(above > 0 && { top: open ? -above : 0, paddingTop: open ? above : 0, rowGap: above }) }}
+        style={grown && { ...grown, marginLeft: shift }}
         data-open={open}
         data-closing={closing}
         // Anchored at the button's centre: growing wider, it extends the same on both sides, and the
         // button's own content (centred) stays where it is (next to an edge the whole box moves over a little: `shift`)
-        className={`${BOX[variant]} ${row && showing ? `${TREE_ROW_LOOK} overflow-hidden` : ''} absolute ${direction === 'up' ? 'bottom-0 flex-col-reverse' : 'top-0 flex-col'} flex left-1/2 -translate-x-1/2 z-20`}
+        className={`${BOX[variant]} ${row && showing ? `ui-drop ${TREE_ROW_LOOK} overflow-hidden` : ''} absolute ${direction === 'up' ? 'bottom-0 flex-col-reverse' : 'top-0 flex-col'} flex left-1/2 -translate-x-1/2 z-20`}
       >
         <Button variant={look} {...toggle} className={`${toggle.className} gap-(--btn-gap)`}>
           {content(open)}
         </Button>
-        <div id={id} role="menu" aria-label={label} inert={!open} className={`ui-extend-menu flex shrink-0 flex-col ${LIST[variant]}`}>
+        <div id={id} role="menu" aria-label={label} inert={!open} className={`ui-extend-menu flex shrink-0 flex-col ${LIST}`}>
           {menuItems}
         </div>
       </div>

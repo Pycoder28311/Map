@@ -22,7 +22,7 @@ import { BANNER_HEIGHT } from './pageConfig'
 /**
  * The text's box and the comments' box under it in the dark theme, on the desk (NightBackdrop): a border one art pixel thick, the sidebar
  * rows' colour, square; inside it the dark neutral grays of Microsoft Word's dark theme (their surface colour, which the toolbar's bar and
- * the fields in them take too, and their fill, e.g. the empty banner's; Tailwind's colours read --surface itself: colors.css's @theme is inline)
+ * the fields in them take too, and their fill; Tailwind's colours read --surface itself: colors.css's @theme is inline)
  */
 const FRAME =
   'dark:rounded-none dark:border-2 dark:border-[color-mix(in_srgb,var(--brown-paper)_50%,#474747)] dark:[--surface:#262626] dark:[--color-surface:#262626] dark:[--fill:#303030] dark:[--color-fill:#303030]'
@@ -95,7 +95,7 @@ export default function ArticleBody(props: Props) {
 
   return (
     // Positioned: the round buttons sit on the body's left line (outside the bordered box, which clips)
-    <div className="relative flex flex-1 flex-col" style={{ '--banner-h': infobox.banner ? BANNER_HEIGHT.picture : readOnly ? BANNER_HEIGHT.reader : BANNER_HEIGHT.editor } as CSSProperties}>
+    <div className="relative flex flex-1 flex-col" style={{ '--banner-h': BANNER_HEIGHT } as CSSProperties}>
       {props.leftTools}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* The text's parent box: it takes all the height there is and has a border (none on top: the banner reaches the top of the page). Inside it,
@@ -109,7 +109,7 @@ export default function ArticleBody(props: Props) {
             readOnly={readOnly}
           />
           {/* The folder buttons sit on the border between the banner and the body, half over each */}
-          <div className="relative z-10 -mt-3.5 px-4 pb-1 empty:hidden">{props.folders}</div>
+          <div className="relative z-10 -mt-[21px] px-4 pb-1 empty:hidden">{props.folders}</div>
           {/* An editor's page has room at the left for the sections' ⠿ */}
           <div className={`relative flex flex-1 flex-col gap-2 p-4 pt-1 ${readOnly ? '' : 'ps-11 pe-[12px]'}`}>
             <div className="flex items-center gap-3">
@@ -122,7 +122,8 @@ export default function ArticleBody(props: Props) {
               />
               <div className="ms-auto shrink-0">{props.actions}</div>
             </div>
-            {props.toolbar}
+            {/* The text bar is as far from the box's left as from its right (the room for the sections' ⠿ is the text's only) */}
+            <div className={`empty:hidden ${readOnly ? '' : '-ms-8'}`}>{props.toolbar}</div>
             {/* The Info box floats at the text's top right so the text flows around it, like an encyclopedia's; it is not part of the text (saved in `infobox`) */}
             <div ref={textBox} className="relative flow-root">
               {infoShown && !(readOnly && isEmptyInfobox(infobox)) && (

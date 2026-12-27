@@ -161,9 +161,11 @@
       box-shadow 0.2s ease-out;
   }
 
-  /* Map: the sidebar's objects: one pixel missing at each corner, no step pixels (the clip reaches out, so their shadow shows) */
-  .ui-chrome .ui-field-row {
-    --_c: var(--pixel-unit, 2px);
+  /* Map: the sidebar's objects: a square of two pixels missing at each corner (one alone, as wide as the border, is not seen in
+     its shadow), no step pixels (the clip reaches out, so their shadow shows) */
+  .ui-chrome .ui-field-row:not(.ui-drop),
+  .article-tool.ui-field-row {
+    --_c: calc(var(--pixel-unit, 2px) * 2);
     --_cp: linear-gradient(transparent, transparent);
     clip-path: polygon(evenodd,
         -48px -48px, calc(100% + 48px) -48px, calc(100% + 48px) calc(100% + 48px), -48px calc(100% + 48px), -48px -48px,

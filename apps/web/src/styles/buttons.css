@@ -3,6 +3,11 @@
    The markup is in components/ui/buttons/ (Button, ButtonLink, NavButton, ButtonLook, LinkButton, IconButton, ClosableButton,
    PanelFrame); which class each variant gets is in components/ui/buttons/buttonStyles.ts. How to use them: instructions/buttons.md.
 
+   THE FOUR KINDS, as they are talked about: primary; pixelised hover (.ui-quiet, and the ghost icon buttons: a background while
+   hovered, its corner pixels cut away); simple hover (the same background with its corners: .ui-hover-plain, and every icon button of the bars,
+   the sidebar and the stuck header); underline. Both hover backgrounds have the inner shadow in pixels along their bottom. The first three
+   have the same height (42px), words (the headings' font, 16px, bold), 16px at each side and are at least --btn-min-w wide.
+
    THE RULE: a button with text has ONE of these five styles, and there are no others:
 
      C1  Primary    .ui-btn-primary     the framed panel; tones: gray (none), .ui-tone-green (default), .ui-tone-red
@@ -76,6 +81,8 @@
   --btn-md-font: 14.4px;
   --btn-md-lh: 1.2;
   --btn-md-pad-y: calc(var(--px) * 4);
+  /* a Primary's and a hover button's least width */
+  --btn-min-w: 116px;
   --btn-md-h: calc(var(--btn-md-font) * var(--btn-md-lh) + var(--btn-md-pad-y) * 2);
 }
 
@@ -314,28 +321,24 @@
     min-width: 52px;
   }
 
-  /* primary: more at each side of its label (8px past the others) and 4px more above and below it; its words 16px in every size */
+  /* primary: taller than the Secondary; its words 16px, in the headings' font, in every size */
   .ui-btn-primary {
-    --btn-pad-x: 26px;
+    --btn-pad-x: 16px;
     height: 42px;
+    min-width: var(--btn-min-w);
   }
 
   .ui-btn.ui-btn-primary {
+    --btn-font: var(--font-heading);
     --btn-font-size: 16px;
+    -webkit-font-smoothing: auto;
+    font-smooth: auto;
   }
 
   .ui-btn-primary:is(.ui-btn-sm, .ui-btn-xs) {
-    --btn-pad-x: 29px;
+    --btn-pad-x: 16px;
     height: 32.5px;
-  }
-
-  /* a Primary whose words are in the body's smooth font */
-  .ui-btn.ui-font-smooth {
-    --btn-font: var(--font-body);
-    --btn-letter-spacing: normal;
-    -webkit-font-smoothing: auto;
-    font-smooth: auto;
-    --_tx: 1px;
+    min-width: 52px;
   }
 
   /* C1. PRIMARY: the frame with its panel always there, a block with a side: --_side px of a darker colour (--_edge) show under its
@@ -346,7 +349,7 @@
     --btn-hover-bg: var(--color-stone-hover);
     --btn-text: var(--color-bone);
     --btn-hover-text: var(--color-bone-hover);
-    --btn-font-weight: 500;
+    --btn-font-weight: 700;
     --_side: 5px;
     --_edge: #1f1f1f;
     --_side-layer: linear-gradient(to bottom, transparent 0 calc(100% - var(--_side)), var(--_edge) 0) var(--_panel);
@@ -593,165 +596,6 @@
   .ui-leather-slot>button svg {
     width: 1rem;
     height: 1rem;
-  }
-
-  /* a Dashboard card's ⋯, opened (TreeMenu `panel`, cards/CardMenu.tsx): a panel as tall as the card, its left end over the ⋯. Its first row is
-     Cancel, its ✕ where the dots were; the rest share the height, their icons in a column (--column wide) under the ✕ */
-  .ui-panel-menu {
-    --u: var(--pixel-unit);
-    --line: var(--deep);
-    flex-direction: column;
-    border: 0;
-    padding: 0 0 6px;
-    color: var(--ink);
-    background: none;
-  }
-
-  .ui-panel-menu:popover-open {
-    display: flex;
-  }
-
-  .ui-panel-menu>div {
-    min-height: 0;
-    flex: 1;
-    /* the rows and the lines between groups touch */
-    gap: 0;
-  }
-
-  /* its lines between groups */
-  .ui-panel-menu [role='separator'] {
-    margin: 0 9px;
-  }
-
-  /* a row (clear of the panel's edges, three pixels) */
-  .ui-panel-item {
-    display: flex;
-    min-height: 0;
-    flex: 1 1 0;
-    align-items: center;
-    gap: calc((var(--column) - 16px) / 2);
-    margin-inline: 9px;
-    padding-left: calc((var(--column) - 16px) / 2 - 6px);
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .ui-panel-item>svg:not(.absolute) {
-    width: 16px;
-    height: 16px;
-    flex: none;
-  }
-
-  .ui-panel-item:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--ink) 16%, transparent);
-    outline: none;
-  }
-
-  /* Cancel: a row like the others, as tall as they are (the list takes as many shares of the panel's height as it has rows, --rows,
-     and Cancel one), so it is as far from the panel's top as the last row is from its bottom */
-  .ui-panel-menu>div {
-    flex-grow: var(--rows);
-  }
-
-  .ui-panel-menu .ui-panel-head {
-    flex: 1 1 0;
-    margin-top: 6px;
-  }
-
-  /* a submenu of a card's menu, in its colours */
-  .ui-panel-menu [role='menu'] {
-    border-color: var(--edge);
-    background: var(--face);
-    color: var(--ink);
-  }
-
-  /* a plate in the cards' pixel: outlined, lit along its top and right, deep along its left and bottom */
-  .ui-panel-plate {
-    /* wood: a tile of faint grain streaks over the face, in the cards' pixel */
-    background:
-      url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='46' height='28' shape-rendering='crispEdges'><path fill='%233e2c1d' d='M3 4h11v1h-11zM27 11h7v1h-7zM9 18h5v1h-5zM30 23h13v1h-13z'/><path fill='%23705038' d='M22 2h6v1h-6zM4 13h8v1h-8zM34 17h9v1h-9zM16 26h5v1h-5z'/></svg>") 0 0 / calc(var(--u) * 46) calc(var(--u) * 28),
-      var(--face);
-    image-rendering: pixelated;
-    box-shadow:
-      inset 0 0 0 var(--u) var(--edge),
-      inset -6px 6px 0 var(--light),
-      inset 6px -6px 0 var(--deep),
-      0 4px 0 rgb(0 0 0 / 0.5);
-  }
-
-  /* a note's: what lies under the note, dark, in the shade of the fold. The note's right half folds in from its right edge to its middle: the panel is
-     uncovered from the right, up to the flap (the folded half, standing up a little, so it looks narrower than it is) at the moving crease */
-  .ui-panel-paper {
-    --flap: 48px;
-    background: linear-gradient(to right, rgb(0 0 0 / 0.45), transparent 24px), var(--face);
-    box-shadow:
-      inset calc(var(--u) * -1) 0 0 var(--edge),
-      inset 0 var(--u) 0 var(--edge),
-      inset 0 calc(var(--u) * -1) 0 var(--edge);
-    /* closed: all of it covered. Closing it goes back the same way: it stays (display, overlay) until the note has folded out again */
-    clip-path: inset(-3px 0 -3px 100%);
-    pointer-events: none;
-    transition:
-      clip-path 0.36s steps(30),
-      display 0.36s allow-discrete,
-      overlay 0.36s allow-discrete;
-  }
-
-  .ui-panel-paper:popover-open {
-    clip-path: inset(-3px 0 -3px calc(var(--flap) * -1));
-    pointer-events: auto;
-
-    @starting-style {
-      clip-path: inset(-3px 0 -3px 100%);
-    }
-  }
-
-  /* a note's menu with no folding (its section is closed): there at once */
-  .ui-panel-paper.ui-panel-still {
-    transition: none;
-    clip-path: inset(-3px);
-  }
-
-  .ui-paper-flap {
-    position: absolute;
-    inset-block: var(--pixel-unit);
-    right: 0;
-    z-index: 1;
-    width: 0;
-    pointer-events: none;
-    transition:
-      right 0.36s steps(30),
-      width 0.36s steps(30);
-  }
-
-  .ui-panel-paper:popover-open>.ui-paper-flap {
-    right: 100%;
-    width: var(--flap);
-
-    @starting-style {
-      right: 0;
-      width: 0;
-    }
-  }
-
-  /* Cancel on a note's menu (TreeMenu `closeMs`): still open, it goes back as it came, the note folding out over it */
-  .ui-panel-paper[data-closing] {
-    clip-path: inset(-3px 0 -3px 100%);
-    pointer-events: none;
-  }
-
-  .ui-panel-paper[data-closing]>.ui-paper-flap {
-    right: 0;
-    width: 0;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ui-panel-paper,
-    .ui-paper-flap {
-      transition: none;
-    }
   }
 
   /* C5. LINK (LinkButton): just small text that lightens when hovered: no padding, background, frame or underline. Not a .ui-btn,
@@ -1241,16 +1085,22 @@
 
   /* (with room at its sides for that background: the navbar's Recent History) */
   .ui-btn.ui-btn-underline.ui-roomy {
-    padding-inline: 12px;
+    --btn-font: var(--font-heading);
+    --btn-font-size: 16px;
+    --btn-font-weight: 700;
+    --btn-letter-spacing: 0.5px;
     --icon-gap: 4px;
+    height: 42px;
+    min-width: var(--btn-min-w);
+    padding: 0 16px;
   }
 
-  /* an Underline button with no line and no background, only its words lighten (the article's folder path, Add banner image) */
-  .ui-btn.ui-btn-underline.ui-bare {
-    --btn-underline-thickness: 0px;
-    /* it may lie over a picture */
+  /* (one that may lie over a picture: the article's folders) */
+  .ui-btn.ui-btn-underline.ui-quiet.ui-on-picture {
+    --btn-text: #fff;
+    --btn-hover-text: #fff;
+    --fill: rgb(62 62 62 / 0.9);
     text-shadow: 0 1px 2px #000, 0 0 4px #000;
-    filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
   }
 
   .ui-extend-wrap-plain .ui-btn.ui-btn-underline {
@@ -1288,29 +1138,64 @@
       margin-left 0.2s ease-out;
   }
 
-  /* one flat brown (the cards' ⋯ menus'), no grain */
-  .ui-extend-row.ui-field-row {
+  /* THE dropdown of the Dashboard: an open "Sort by", "Add +" or "New +" (ExtendMenu) and every ⋯ menu of its sections, project and cards
+     (TreeMenu `drop`): a box of the notes' flat brown, with a sidebar object's border and corners */
+  .ui-drop.ui-field-row {
     --input-bg: var(--brown-paper);
     --fill: color-mix(in srgb, var(--brown-paper) 85%, #fff);
     background-image: none;
   }
 
-  /* "Sort by"'s options: no padding round the list, the options' own 6px above and below and 12px at each side */
-  .ui-extend-wrap-plain .ui-extend-option,
-  .ui-extend-gray .ui-extend-option {
-    min-height: 0;
-    padding: 6px 12px;
-    border-radius: 0;
+  .ui-drop-menu {
+    padding: 0;
+    border: 0;
+    overflow: visible;
   }
 
-  /* a folder's "Add +": gray */
-  .ui-extend-row.ui-extend-gray.ui-field-row {
-    --input-bg: var(--color-stone);
-    --fill: var(--color-stone-hover);
+  /* inside its border */
+  .ui-drop-list {
+    padding: 0 var(--pixel-unit) var(--pixel-unit);
+  }
+
+  .ui-drop-menu .ui-drop-list,
+  .ui-drop-menu:not(:has(.ui-drop-list)) {
+    padding: var(--pixel-unit);
+  }
+
+  /* an option: the buttons' words; hovered, a simple background (--hover-shade), all its corners */
+  .ui-drop-item {
+    display: flex;
+    width: 100%;
+    min-height: 36px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 18px;
+    font: 600 16px / 1.25 var(--font-heading);
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .ui-drop-item>svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+
+  .ui-drop-item:is(:hover, :focus-visible) {
+    background: var(--hover-shade), var(--fill);
+    outline: none;
+  }
+
+  /* the line between groups */
+  .ui-drop-line {
+    height: var(--pixel-unit);
+    margin-inline: 18px;
+    background: rgb(0 0 0 / 0.3);
   }
 
   /* the box is no row to click: it does not light up with the pointer on it, its options do */
-  .ui-extend-row.ui-field-row:is(:hover, :has(:focus-visible)) {
+  .ui-drop.ui-field-row:is(:hover, :has(:focus-visible)) {
     --input-bg-now: var(--input-bg);
   }
 
@@ -1319,14 +1204,6 @@
     .ui-extend-row.ui-field-row {
       transition: none;
     }
-  }
-
-  /* "Add +"'s: no frame, as its button; its corner pixel cut away */
-  .ui-extend-framed.ui-field-row {
-    --row-border-width: 0px;
-    --row-border-color: transparent;
-    --row-border-color-hover: transparent;
-    clip-path: polygon(2.5px 0, calc(100% - 2.5px) 0, calc(100% - 2.5px) 2.5px, 100% 2.5px, 100% calc(100% - 2.5px), calc(100% - 2.5px) calc(100% - 2.5px), calc(100% - 2.5px) 100%, 2.5px 100%, 2.5px calc(100% - 2.5px), 0 calc(100% - 2.5px), 0 2.5px, 2.5px 2.5px);
   }
 
   /* "Sort by"'s line ends where its arrow does (the arrow's icon has room past the arrow, and the button 2px past the icon) */
@@ -1363,16 +1240,34 @@
     --fill: rgb(255 255 255 / 0.14);
   }
 
+  /* (none on the button of an open menu, as Sort by's) */
+  .ui-plain-font .ui-extend:is([data-open='true'], [data-closing='true'])>.ui-btn.ui-btn.ui-quiet.ui-quiet {
+    background: none;
+  }
+
   /* the project's header: the two layouts, each a square its button fills; the other's icon faint */
   .layout-switch .ui-btn.ui-btn {
     --btn-text: #fff;
     --btn-hover-text: #fff;
-    width: 42px;
-    height: 42px;
-    padding: 0;
   }
 
-  .layout-switch .ui-btn.ui-btn[aria-pressed='true']:not(:hover) {
+  /* the Dashboard's icon buttons (a section's handle, arrow, ✎ and ⋯; the project's arrows, ⋯ and layouts): all one size, squares as tall as a Primary */
+  .ui-btn.ui-btn.ui-btn.dash-icon,
+  .dash-tools [popovertarget] {
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* their background comes at once (its layers would slide into place), and nothing moves under the pointer */
+  .ui-btn.ui-btn.ui-btn:is(.dash-icon, .ui-quiet, .ui-btn-shade.ui-btn-plain) {
+    transition: color 0.18s ease-out, opacity 0.2s ease-out;
+  }
+
+  .layout-switch .ui-btn.ui-btn.ui-btn.ui-btn.ui-btn[aria-pressed='true']:not(:hover, :focus-visible) {
     background: transparent;
   }
 
@@ -1380,43 +1275,16 @@
     opacity: 0.35;
   }
 
-  /* a section's text buttons: as wide at their sides as a Primary, and as tall (not Sort by) */
-  .ui-heading-font .ui-btn.ui-btn.ui-btn-underline.ui-quiet {
-    height: 42px;
-    padding: 0 26px;
-  }
-
-  /* (in two narrow columns there is no room for that beside a section's title) */
-  @container (min-width: 61rem) and (max-width: 74rem) {
-    .ui-heading-font .ui-btn.ui-btn.ui-btn-underline.ui-quiet {
-      padding-inline: 18px;
-    }
-  }
-
-  /* a row header's green buttons are as wide as each other (Add, Map) */
-  .ui-plain-font .ui-btn.ui-tone-green {
-    min-width: 116px;
-  }
-
   .ui-plain-font .ui-extend-turn>svg {
     margin-inline: 0;
   }
 
-  /* a row header's Sort by and Add: the app's smooth font, not the pixel one */
-  .ui-plain-font .ui-btn.ui-btn,
-  .ui-plain-font .ui-btn.ui-extend {
-    --btn-font: var(--font-body);
-    -webkit-font-smoothing: auto;
-  }
-
-  /* a section's buttons: the headings' font, as its title */
-  .ui-heading-font .ui-btn.ui-btn.ui-btn,
-  .ui-heading-font .ui-btn.ui-btn.ui-extend {
+  /* a row header's buttons: the headings' font, as its title */
+  .ui-plain-font .ui-btn.ui-btn.ui-btn,
+  .ui-plain-font .ui-btn.ui-btn.ui-extend {
     --btn-font: var(--font-heading);
-  }
-
-  .ui-heading-font .ui-extend-menu>[role='menuitem'] {
-    font-family: var(--font-heading);
+    --btn-letter-spacing: 0.5px;
+    -webkit-font-smoothing: auto;
   }
 
   /* its options clear of the band */
@@ -1646,22 +1514,25 @@
     transform: translate(50%, calc(-50% + 1px));
   }
 
-  /* Map: every button that lights a background: the Primary's shape (a corner pixel of 2.5px cut away) and a faint inner shadow in those
-     pixels along its bottom (--hover-shade), a step more at the corners. Not in the text bars and the map editor (.ui-flat-hover), the sidebar's icons (.ui-sidebar) or the project header's squares (.wood-tile) */
-  .ui-btn.ui-btn-shade.ui-btn-plain:not(.ui-btn-bright, .ui-modal-close, .wood-tile *, .ui-sidebar *, .article-tool *, .ui-flat-hover *):is(:hover:not(:disabled), :focus-visible, [aria-pressed='true'], [aria-current='page'], .ui-btn-selected) {
+  /* Map: every button that lights a background has a faint inner shadow in pixels along its bottom (--hover-shade).
+     Pixelised hover: the Primary's shape too (a corner pixel of 2.5px cut away, the shadow a step more there: --hover-shade-steps). Simple hover,
+     a plain rectangle, its shadow a straight line (steps would read as missing corners): .ui-hover-plain, the text bars (.article-bar) and the
+     map editor (.ui-flat-hover), the sidebar's icons (.ui-sidebar) and the project header's wooden squares, once stuck */
+  .ui-btn.ui-btn-shade.ui-btn-plain:not(.ui-btn-bright, .ui-modal-close, .ui-btn-pixel, .article-tool *):is(:hover:not(:disabled), :focus-visible, [aria-pressed='true'], [aria-current='page'], .ui-btn-selected) {
     background: var(--hover-shade), var(--_bg);
   }
 
-  .ui-btn.ui-btn.ui-btn-underline.ui-quiet:not(.ui-flat-hover *):is(:hover:not(:disabled), :focus-visible) {
+  .ui-btn.ui-btn.ui-btn-underline.ui-quiet:is(:hover:not(:disabled), :focus-visible) {
     background: var(--hover-shade), var(--fill);
   }
 
-  .ui-btn:is(.ui-btn-shade.ui-btn-plain, .ui-quiet):not(.ui-btn-bright, .ui-modal-close, .ui-flat-hover *, .wood-tile *, .ui-sidebar .ui-btn-shade) {
+  .ui-btn:is(.ui-btn-shade.ui-btn-plain, .ui-quiet):not(.ui-btn-bright, .ui-modal-close, .ui-hover-plain, .ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile *, .ui-sidebar .ui-btn-shade) {
+    --hover-shade: var(--hover-shade-steps);
     clip-path: var(--pixel-corners);
   }
 
   /* (inside it: the clip would hide an outline round it) */
-  .ui-btn:is(.ui-btn-shade.ui-btn-plain, .ui-quiet):not(.ui-btn-bright, .ui-modal-close, .ui-flat-hover *):focus-visible {
+  .ui-btn:is(.ui-btn-shade.ui-btn-plain, .ui-quiet):not(.ui-btn-bright, .ui-modal-close, .ui-flat-hover *, .article-bar *):focus-visible {
     outline-offset: -5px;
   }
 }
@@ -1670,20 +1541,28 @@
 :root {
   --pixel-corners: polygon(2.5px 0, calc(100% - 2.5px) 0, calc(100% - 2.5px) 2.5px, 100% 2.5px, 100% calc(100% - 2.5px), calc(100% - 2.5px) calc(100% - 2.5px), calc(100% - 2.5px) 100%, 2.5px 100%, 2.5px calc(100% - 2.5px), 0 calc(100% - 2.5px), 0 2.5px, 2.5px 2.5px);
   --hover-dim: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.45));
-  --hover-shade:
+  --hover-shade: var(--hover-dim) left bottom / 100% 2.5px no-repeat;
+  --hover-shade-steps:
     var(--hover-dim) left bottom / 100% 2.5px no-repeat,
     var(--hover-dim) left 0 bottom 2.5px / 5px 2.5px no-repeat,
     var(--hover-dim) right 0 bottom 2.5px / 5px 2.5px no-repeat;
 }
 
 /* (the row icons and menu options, lit by the utilities of hoverEffects.css: out of the layers, over them) */
-button:is(.hover-faint, .hover-fill, .hover-fill-strong):not(.ui-flat-hover *, .article-bar *, .wood-tile *, .ui-sidebar .hover-faint):is(:hover, :focus-visible) {
+button:is(.hover-faint, .hover-fill, .hover-fill-strong):is(:hover, :focus-visible) {
+  background-image: var(--hover-dim);
+  background-size: 100% 2.5px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+  outline-offset: -4px;
+}
+
+/* (the icons only: an option or a whole row lit is a simple hover) */
+button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile *, .ui-sidebar .hover-faint):is(:hover, :focus-visible) {
   background-image: var(--hover-dim), var(--hover-dim), var(--hover-dim);
   background-size: 100% 2.5px, 5px 2.5px, 5px 2.5px;
   background-position: left bottom, left 0 bottom 2.5px, right 0 bottom 2.5px;
-  background-repeat: no-repeat;
   clip-path: var(--pixel-corners);
-  outline-offset: -4px;
 }
 
 /* Map: a section's box: one pixel (2px) missing at each corner, its shadow a line under it. A layer of its own behind the content,
@@ -1711,18 +1590,84 @@ button:is(.hover-faint, .hover-fill, .hover-fill-strong):not(.ui-flat-hover *, .
   background: rgb(0 0 0 / 0.5);
 }
 
-/* Map: behind a note card's ⋯, its paper a little inked (features/dashboard/cards/CardMenu.tsx) */
-.note-dots-bg {
-  clip-path: var(--pixel-corners);
+/* Map: the icons of the Dashboard's buttons stay as they are under the pointer (they grow elsewhere: iconEffects.ts) */
+.dash-icon>svg,
+.dash-tools [popovertarget] svg,
+.ui-heading-font .ui-btn svg {
+  scale: 1;
+  translate: none;
 }
 
-:has(button:hover, button:focus-visible):not(:has(:popover-open))>.note-dots-bg {
-  background: var(--hover-shade), color-mix(in srgb, currentColor 14%, var(--chip));
+.dash-icon>svg {
+  margin: 0;
+}
+
+/* Map: behind a note card's and a map card's ⋯, pointed at (or its menu open): a faint square, its corners whole (CardMenu.tsx) */
+.dots-bg {
+  background: rgb(0 0 0 / 0.16);
+  opacity: 0;
+}
+
+:has(> .dots-bg):has(button:hover, button:focus-visible, :popover-open)>.dots-bg {
+  opacity: 1;
+}
+
+/* Map: "Take a note…"'s Create, the sheet's bottom right corner (features/notes/QuickCreate.tsx): pointed at, a gap of one pixel is cut between it and
+   the rest of the sheet (each has its outline of a pixel in the gap: so three), and it is a piece of its own */
+.note-create {
+  --create-w: 116px;
+  --create-h: 42px;
+}
+
+.note-create .note-create-button .ui-btn.ui-btn.ui-btn.ui-quiet {
+  width: var(--create-w);
+  height: var(--create-h);
+}
+
+.note-create:has(.note-create-button:hover, .note-create-button :focus-visible) {
+  --_w: calc(var(--create-w) + 3 * var(--pixel-unit));
+  --_h: calc(var(--create-h) + 3 * var(--pixel-unit));
+  mask:
+    linear-gradient(#000, #000) left top / calc(100% - var(--_w)) 100% no-repeat,
+    linear-gradient(#000, #000) right top / var(--_w) calc(100% - var(--_h)) no-repeat,
+    linear-gradient(#000, #000) right bottom / var(--create-w) var(--create-h) no-repeat;
 }
 
 /* Map: the floating Create button while the Dashboard's big ones are in view (pages/Dashboard), unless used or open */
 [data-big-create] .ui-take-note:not(:hover, :focus-within, [data-open]) {
   opacity: 0.35;
+}
+
+/* Map: "Create" inside the floating button, left of its +, in the name's lettering (the navbar's Cosmos); the button widens to it as it comes to
+   full strength (features/create/fabArt.tsx): the word's room opens from nothing. The button itself is as wide as its drawing (a square otherwise:
+   PanelFrame) */
+.ui-take-note button:has(>.ui-fab-art) {
+  width: auto;
+}
+
+.fab-word {
+  align-self: center;
+  width: 116px;
+  overflow: hidden;
+  margin-bottom: 4px;
+  font: 400 42px / 1.1 var(--font-display);
+  letter-spacing: normal;
+  text-align: end;
+  color: #2a2a2a;
+  text-shadow: 0 2px 0 #ffe28f;
+  white-space: nowrap;
+  transition: width 0.35s ease-out, opacity 0.35s ease-out;
+}
+
+[data-big-create] .ui-take-note:not(:hover, :focus-within, [data-open]) .fab-word {
+  width: 0;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab-word {
+    transition: none;
+  }
 }
 
 /* Map: the floating Create button steps aside while a menu of the Dashboard is open (it lies over the whole page, so over the menu) */
@@ -1744,7 +1689,7 @@ button:is(.hover-faint, .hover-fill, .hover-fill-strong):not(.ui-flat-hover *, .
 }
 
 .article-bar .ui-btn.ui-btn.ui-btn-underline:is(:hover:not(:disabled), :focus-visible) {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--hover-shade), rgb(255 255 255 / 0.1);
 }
 
 .article-bar .ui-btn.ui-btn.ui-btn-underline:is([aria-pressed='true']) {
@@ -1773,6 +1718,17 @@ button:is(.hover-faint, .hover-fill, .hover-fill-strong):not(.ui-flat-hover *, .
     var(--input-inner-shadow);
 }
 
-.article-tool>span[aria-hidden] {
-  filter: none !important;
+/* Map: a sidebar row's ⋯ as big as the sidebar's arrows (ui/Divider.tsx): 24px in a box of 32, the row no taller (out of the layers, over the
+   utilities of treeIconStyles.ts) */
+#sidebar .ui-field-row [popovertarget][aria-label^='More'] {
+  width: 32px;
+  height: 32px;
+  margin-block: -8px;
+  align-items: center;
+  justify-content: center;
+}
+
+#sidebar .ui-field-row [popovertarget][aria-label^='More'] svg {
+  width: 24px;
+  height: 24px;
 }

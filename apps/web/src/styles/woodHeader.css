@@ -21,8 +21,8 @@
 
 /* the project's arrows (or +) and ⋯: big and thick; the arrows hang in the sections' margin */
 .wood-row .wood-lead .ui-btn {
-  width: 32px;
-  height: 32px;
+  width: 42px;
+  height: 42px;
   padding: 0;
 }
 
@@ -38,10 +38,10 @@
   stroke-width: 4;
 }
 
+/* (its pixels on whole screen pixels: PixelMoreIcon's grid is 24) */
 .wood-row .wood-tools .wood-tile [popovertarget] svg {
-  width: 32px;
-  height: 32px;
-  stroke-width: 4;
+  width: 24px;
+  height: 24px;
 }
 
 [data-stuck] .wood-row,
@@ -60,8 +60,8 @@
 
 /* (where there is room beside the sections, as at rest: DashboardSections' HANG) */
 [data-stuck]:not([data-narrow]) .wood-row {
-  /* 40px further left than at rest (-72px), never past the page's edge */
-  margin-inline-start: max(-112px, calc(4px - var(--beside)));
+  /* 40px further left than at rest (-78px), never past the page's edge */
+  margin-inline-start: max(-118px, calc(4px - var(--beside)));
 }
 
 [data-stuck] .wood-row .wood-lead {
@@ -157,5 +157,27 @@
   margin: 0;
   padding: 0;
   justify-content: center;
-  background: transparent;
+  background-color: transparent;
+}
+
+/* stuck, one pixel missing at each corner of the name's and the tools' wood: black, as the gaps round them. Painted over (not clipped: what
+   opens out of a tool's button is not cut) */
+[data-stuck] .wood-row .wood-tile,
+[data-stuck] .wood-side .wood-tile {
+  position: relative;
+}
+
+[data-stuck] .wood-row .wood-tile::after,
+[data-stuck] .wood-side .wood-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --_c: linear-gradient(#000, #000);
+  --_p: var(--pixel-unit, 2px);
+  background:
+    var(--_c) left top / var(--_p) var(--_p) no-repeat,
+    var(--_c) right top / var(--_p) var(--_p) no-repeat,
+    var(--_c) left bottom / var(--_p) var(--_p) no-repeat,
+    var(--_c) right bottom / var(--_p) var(--_p) no-repeat;
 }

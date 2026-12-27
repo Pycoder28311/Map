@@ -56,12 +56,9 @@ export default function ProjectFolders({ resource, item }: { resource: AnyResour
               trigger={
                 <Button
                   variant="underline"
-                  size="sm"
-                 
-                 
                   icon={folder.resource.ui.icon}
                   aria-expanded={open}
-                  className="ui-bare [--btn-text:#fff]! [--btn-hover-text:var(--create-gold)]!"
+                  className="ui-quiet ui-roomy ui-hover-plain ui-on-picture"
                   onClick={() => setOpenKey(open ? null : key)}
                 >
                   {folder.resource.ui.row.title(folder.item)}

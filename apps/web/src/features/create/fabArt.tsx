@@ -1,7 +1,8 @@
 import PixelRects from '../dashboard/cards/PixelRects'
+import { PIXEL } from '../../styles/pixelUnit'
 
 /** The floating Create button, drawn in pixels: a gold square with stepped corners in a dark outline, lit along its top and left, deep
- *  along its bottom and right, a dark + in its middle. SIZE pixels each way, in the app's pixel (styles/pixelUnit.ts) */
+ *  along its bottom and right, a thick dark + in its middle. SIZE pixels each way, in the app's pixel (styles/pixelUnit.ts) */
 export const FAB_PIXELS = 31
 const OUTLINE = '#2a1c06'
 const FACE = '#e8b84a'
@@ -30,14 +31,41 @@ const ART: [x: number, y: number, w: number, h: number, fill: string][] = [
     [x === 1 ? 2 : x, y, 1, 1, OUTLINE],
     [x === 1 ? 1 : 29, y === 1 ? 2 : y, 1, 1, OUTLINE],
   ]),
-  // the +, a pixel thick, a light edge under its arms
-  [15, 7, 1, 17, PLUS],
-  [7, 15, 17, 1, PLUS],
-  [7, 16, 8, 1, LIGHT],
-  [16, 16, 8, 1, LIGHT],
-  [15, 24, 1, 1, LIGHT],
 ]
 
+type Rects = [x: number, y: number, w: number, h: number, fill: string][]
+
+const PLUS_ART: Rects = [
+  // the +, three pixels thick, in the middle of the face (above its deep bottom), a light edge under its arms
+  [14, 8, 3, 13, PLUS],
+  [9, 13, 13, 3, PLUS],
+  [9, 16, 5, 1, LIGHT],
+  [17, 16, 5, 1, LIGHT],
+  [14, 21, 3, 1, LIGHT],
+]
+
+/** The square's face as a frame that stretches: its corners and bevels kept (top, right and left 4 pixels, bottom 6), its middle drawn out */
+const FACE_URL = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='${FAB_PIXELS}' height='${FAB_PIXELS}' shape-rendering='crispEdges'>${ART.map(([x, y, w, h, fill]) => `<rect x='${x}' y='${y}' width='${w}' height='${h}' fill='${fill}'/>`).join('')}</svg>`,
+)}")`
+const SLICE = [4, 4, 6, 4]
+
+/** The button as drawn: the gold face, as wide as what is in it; its word, then the + in its own square at the right end. The word opens and
+ *  closes smoothly (styles/buttons.css, .fab-word), the face with it */
 export default function FabArt() {
-  return <PixelRects rects={ART} width={FAB_PIXELS} height={FAB_PIXELS} className="ui-fab-art size-full" />
+  return (
+    <span className="ui-fab-art relative flex h-full shrink-0">
+      <span
+        aria-hidden
+        className="absolute inset-0 [image-rendering:pixelated]"
+        style={{ borderStyle: 'solid', borderColor: 'transparent', borderWidth: SLICE.map((n) => `${n * PIXEL}px`).join(' '), borderImage: `${FACE_URL} ${SLICE.join(' ')} fill stretch` }}
+      />
+      <span aria-hidden className="fab-word relative">
+        Create
+      </span>
+      <span className="relative h-full w-(--fab) shrink-0">
+        <PixelRects rects={PLUS_ART} width={FAB_PIXELS} height={FAB_PIXELS} className="size-full" />
+      </span>
+    </span>
+  )
 }
