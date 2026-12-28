@@ -330,7 +330,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
   const halves = order.filter(isHalf)
   const paired = halves.length === 2 && Math.abs(order.indexOf(halves[0]) - order.indexOf(halves[1])) === 1
   const sections = order.map((id) => {
-    const className = isHalf(id) && paired && !rows ? '' : '@[73.5rem]:col-span-2'
+    const className = isHalf(id) && paired && !rows ? '' : '@[40rem]:col-span-2'
     if (id === `${page.id}:Content`) return pageSection('Content', content, <Placeholder>{root ? 'Nothing in this project yet' : 'Nothing here'}</Placeholder>, starterCards(false), className)
     if (id === `${page.id}:Maps`) return pageSection('Maps', maps, emptyMaps, exampleMaps, className)
     return folderSection(folders.find((e) => `${page.id}:${keyOf(e)}` === id)!, className)
@@ -392,10 +392,10 @@ export default function DashboardSections({ project }: { project?: { resource: A
         />
       </StickyBar>
 
-      {/* The project's sections, the gap under one and beside it the same (16px). Content and Maps are side by side only where
-          each holds two columns of cards (596px each, so a list of 73.5rem); else under each other, as wide as the page */}
+      {/* The project's sections, the gap under one and beside it the same (16px). Content and Maps are side by side where each
+          holds a column of cards at least (312px, so a list of 40rem: two columns of cards each from 73.5rem); else (a phone) under each other */}
       <div className="@container">
-        <div className={`${SPREAD} grid grid-cols-1 gap-4 @[73.5rem]:grid-cols-2`}>{sections}</div>
+        <div className={`${SPREAD} grid grid-cols-1 gap-4 @[40rem]:grid-cols-2`}>{sections}</div>
       </div>
 
       <Button tone="gray" iconRight={AddIcon} onClick={() => setCreating({ resource: projectResource })} className="self-center">
