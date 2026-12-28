@@ -56,17 +56,17 @@ try {
   await page.goto(`${BASE}/no-such-page`)
   await page.getByRole('heading', { name: 'Page not found' }).waitFor()
   await page.goto(`${BASE}/account`)
-  await page.waitForURL(`${BASE}/auth/account`)
+  await page.waitForURL(`${BASE}/profile`)
   // Map doesn't mount BackendFormat's /api/admin yet (apps/api/src/routes/admin.ts is not in index.ts): it is a 404 for everyone,
-  // and the admin gate is checked on the account page only
+  // and the admin gate is checked on the user page only
   check((await status(page, '/api/admin/anything')) === 404, 'admin API: 404')
-  step('unknown page → the wrong path map ("Page not found"); /account → /auth/account; /api/admin answers 404')
+  step('unknown page → the wrong path map ("Page not found"); /account → /profile; /api/admin answers 404')
 
   // ── an admin: a password session has no admin power, a passkey session has ──
   localSql(`UPDATE user SET role = 'admin' WHERE email = '${email}'`)
   await signOut(page)
   await signIn(page, email)
-  await page.goto(`${BASE}/auth/account`)
+  await page.goto(`${BASE}/profile`)
   await page.getByText('(admin: sign in with your passkey to use admin pages)').waitFor()
   step('admin with a password session: asked for a passkey')
 
@@ -75,7 +75,7 @@ try {
   await cdp.send('WebAuthn.addVirtualAuthenticator', {
     options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
   })
-  // the account page's "Passkeys" card (its heading, then the card around it)
+  // the user page's "Passkeys" card (its heading, then the card around it)
   const pk = page.getByRole('heading', { name: 'Passkeys' }).locator('xpath=../..')
   await pk.locator('input[placeholder="e.g. My phone"]').fill('Virtual device')
   if (await pk.locator('input[name=password]').count()) await pk.locator('input[name=password]').fill(PASSWORD)
@@ -84,11 +84,13 @@ try {
   step('added a passkey')
 
   await signOut(page)
+  // a new address: this run loads more pages in a minute than the API's per-address limit allows (the user page loads the account's lists)
+  await context.setExtraHTTPHeaders({ 'cf-connecting-ip': fakeIp() })
   await page.goto(`${BASE}/auth/sign-in`)
   await page.getByRole('link', { name: 'Forgot password?' }).click()
   await page.getByRole('button', { name: 'Login with a passkey' }).click()
   await page.waitForURL(`${BASE}/dashboard`)
-  await page.goto(`${BASE}/auth/account`)
+  await page.goto(`${BASE}/profile`)
   await page.getByText('(admin)', { exact: false }).first().waitFor()
   check(!(await page.getByText('sign in with your passkey to use admin pages').count()), 'active admin: no passkey prompt')
   await page.screenshot({ path: `${OUT}/auth-2-account-admin.png`, fullPage: true })

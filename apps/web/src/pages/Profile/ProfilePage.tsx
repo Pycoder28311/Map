@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { SignOutIcon, SecurityIcon } from '../../components/ui/icons/icons'
+import { useEffect, useState } from 'react'
+import { SignOutIcon } from '../../components/ui/icons/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../../components/ui/buttons/Button'
-import ButtonLink from '../../components/ui/buttons/ButtonLink'
-import Card from '../../components/ui/Card'
 import ErrorText from '../../components/ui/fields/ErrorText'
+import AccountSettings from '../../features/account/AccountSettings'
+import Section from '../../features/account/SettingsCard'
 import AvatarEditor from '../../features/profile/AvatarEditor'
 import PeopleCard from '../../features/follows/PeopleCard'
 import MyCollaborations from '../../features/collaborators/MyCollaborations'
@@ -15,8 +15,8 @@ import { DAY_MONTH_YEAR } from '../../lib/dates'
 // No <main> here: AppLayout provides it
 /**
  * The signed-in user's page (/profile, from the navbar's profile picture): a dark fantasy banner, the
- * picture (camera button: change it) and name over its bottom edge, then cards: the account (a link to /auth/account), the people (followers and
- * following, find people) and the articles I collaborate on; Sign out (red) at the bottom.
+ * picture (camera button: change it) and name over its bottom edge, then cards: the people (followers and
+ * following, find people), the articles I collaborate on and the account's settings; Sign out (red) at the bottom.
  */
 export default function ProfilePage() {
   const navigate = useNavigate()
@@ -64,18 +64,13 @@ export default function ProfilePage() {
         <ErrorText>{avatarError}</ErrorText>
 
         <div className="grid items-start gap-6 md:grid-cols-2">
-          {/* Every account setting is on the account page (docs/plans/52) */}
-          <Section title="Account" description="Your name, password, passkeys, signed-in devices, security activity, and deleting the account.">
-            <ButtonLink to="/auth/account" icon={SecurityIcon} className="self-start">
-              Account settings
-            </ButtonLink>
-          </Section>
           <Section id="people" title="People" description="Who follows you and who you follow. Only you and your collaborators see these lists.">
             <PeopleCard />
           </Section>
           <Section title="Collaborations" description="The articles you are a collaborator on.">
             <MyCollaborations />
           </Section>
+          <AccountSettings />
         </div>
 
         {/* Sign out, in red, at the end of the page */}
@@ -87,18 +82,5 @@ export default function ProfilePage() {
         </footer>
       </div>
     </div>
-  )
-}
-
-/** One card of settings: a title, a line under it, then its form */
-function Section({ id, title, description, children }: { id?: string; title: string; description: string; children: ReactNode }) {
-  return (
-    <Card id={id} variant="white" className="flex scroll-mt-6 flex-col gap-5 p-6">
-      <div className="flex flex-col gap-1 border-b border-line pb-4">
-        <h2 className="text-heading font-semibold">{title}</h2>
-        <p className="text-small text-fg-muted">{description}</p>
-      </div>
-      {children}
-    </Card>
   )
 }

@@ -12,7 +12,6 @@ import HomePage from '../pages/Home/HomePage'
 import InboxPage from '../pages/Inbox/InboxPage'
 import ProfilePage from '../pages/Profile/ProfilePage'
 import { resourcesWith } from '../resources/registry'
-import Account from './auth/account'
 import Alternatives from './auth/alternatives'
 import EmailCode from './auth/email-code'
 import ForgotPassword from './auth/forgot-password'
@@ -37,12 +36,11 @@ export default function AppRoutes() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/inbox" element={<InboxPage />} />
         <Route path="/explore" element={<ExplorePage />} />
-        {/* Each resource's list page (/projects, /notes, /folders…) */}
+        {/* Each resource's list page (only /notes has one) */}
         {resourcesWith('page').map((resource) => (
           <Route key={resource.name} path={resource.surfaces.page} element={<ResourceListPage resource={resource} />} />
         ))}
         <Route path={WORKSPACE_PATH} element={<Workspace />} />
-        <Route path="/auth/account" element={<Account />} />
       </Route>
 
       {/* BackendFormat's sign-in pages (docs/plans/52). The reset link must open even when signed in on this device */}
@@ -53,6 +51,9 @@ export default function AppRoutes() {
       <Route path="/auth/email-code" element={<EmailCode />} />
       <Route path="/auth/forgot-password" element={<ForgotPassword />} />
       <Route path="/auth/reset-password" element={<ResetPassword />} />
+      {/* The account's settings are on the user page */}
+      <Route path="/account" element={<MovedTo path="/profile" />} />
+      <Route path="/auth/account" element={<MovedTo path="/profile" />} />
       {MOVED_AUTH_PAGES.map((page) => (
         <Route key={page} path={`/${page}`} element={<MovedTo path={`/auth/${page}`} />} />
       ))}

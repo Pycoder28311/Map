@@ -79,8 +79,8 @@ describe('the resource registry', () => {
 
   it('makes a list page per resource with one, at its API path', () => {
     const pages = resourcePages()
-    expect(Object.keys(pages)).toEqual(['projects', 'notes', 'folders', 'articles'])
-    expect(pages.folders.route!()).toBe('/folders')
+    expect(Object.keys(pages)).toEqual(['notes'])
+    expect(pages.notes.route!()).toBe('/notes')
     expect(pages.notes.title()).toBe('Notes')
   })
 

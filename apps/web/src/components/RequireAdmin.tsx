@@ -53,7 +53,7 @@ function PasskeyStepUp() {
         </button>
       </p>
       <p>
-        {texts.admin.noPasskeyYet} <Link to="/auth/account">{texts.admin.accountPage}</Link>
+        {texts.admin.noPasskeyYet} <Link to="/profile">{texts.admin.accountPage}</Link>
         {texts.admin.thenSignIn}
       </p>
       <Messages error={a.error} info={a.info} />

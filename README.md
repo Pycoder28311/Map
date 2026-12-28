@@ -50,7 +50,7 @@ The site and the API share one origin, so Better Auth cookies need no CORS setup
 | `/auth/sign-up` | Create an account; you're signed in right away |
 | `/auth/forgot-password` | Emails a reset link (email on) — the only email the site sends |
 | `/auth/reset-password` | Opened from the reset email |
-| `/auth/account` | Name, password, signed-in devices, security activity, sign out, delete |
+| `/profile` | The user page: name, password, passkeys, signed-in devices, security activity, sign out, delete |
 
 Pages are plain HTML with no styling, and only show the options that are switched on. The Worker
 writes which ones are on into the page itself (`<script id="app-config" type="application/json">`),

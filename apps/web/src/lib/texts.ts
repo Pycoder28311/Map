@@ -118,8 +118,6 @@ export const texts = {
   },
 
   account: {
-    title: 'Your account',
-    signedInAs: 'Signed in as',
     admin: ' (admin)',
     adminNeedsPasskey: ' (admin: sign in with your passkey to use admin pages)',
     methods: 'Sign-in methods:',
@@ -163,7 +161,6 @@ export const texts = {
       passkey_added: 'Passkey added',
       passkey_removed: 'Passkey removed',
     } as Record<string, string>,
-    signOutOrDelete: 'Sign out or delete',
     passwordToDelete: 'Password (to delete your account)',
     deleteNeedsRecentSignIn: `For safety, deleting needs a sign-in from the last ${site.session.freshMinutes} minutes. If it fails, sign out and in again.`,
     confirmDelete: 'Delete your account and all its data? This cannot be undone.',
@@ -172,7 +169,6 @@ export const texts = {
     noPasswordYet: 'You sign in with Google, so this account has no password yet. We can email you a link to set one, then you can also sign in with your email.',
     emailMeALink: 'Email me a link',
     linkSent: (email: string) => `Sent to ${email}. The link works for ${site.account.resetLinkMinutes} minutes.`,
-    back: 'Back to your profile',
   },
 
   admin: {
@@ -180,7 +176,7 @@ export const texts = {
     needsPasskey: `Admin tools need a passkey sign-in from the last ${site.admin.passkeySessionHours} hours.`,
     signInWithPasskey: 'Sign in with your passkey',
     noPasskeyYet: 'No passkey yet? Add one on',
-    accountPage: 'your account page',
+    accountPage: 'your user page',
     thenSignIn: ', then sign in with it.',
   },
 

@@ -1,22 +1,20 @@
 import { NAME_MAX, nameSchema, passwordSchema } from '@backendformat/shared'
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { SignOutIcon } from '../../components/ui/icons/icons'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Messages } from '../../components/Messages'
 import Button from '../../components/ui/buttons/Button'
-import Card from '../../components/ui/Card'
 import CheckField from '../../components/ui/fields/CheckField'
 import TextField from '../../components/ui/fields/TextField'
-import HoverLink from '../../components/ui/links/HoverLink'
 import { request } from '../../lib/api/client'
 import { useAdminStatus } from '../../lib/admin-status'
 import { appConfig } from '../../lib/app-config'
-import { authClient, errorMessage, signOut, useSession } from '../../lib/auth-client'
+import { authClient, errorMessage, useSession } from '../../lib/auth-client'
 import { addPasskey, removePasskey } from '../../lib/passkeys'
 import { isDesktop } from '../../lib/platform'
 import { texts } from '../../lib/texts'
 import { appUrl } from '../../lib/urls'
 import { useAction } from '../../lib/use-action'
+import Section from './SettingsCard'
 
 /**
  * Reads something once (and again on `reload`): BackendFormat's account page reads its lists with TanStack Query; Map has no query
@@ -47,64 +45,37 @@ function useLoad<T>(load: () => Promise<{ data: T | null; error: { code?: string
   return { data, error, pending, reload }
 }
 
-// No <main> here: AppLayout provides it
 /**
- * /auth/account — BackendFormat's account page (docs/plans/52) in Map's look, signed-in users only: the name, passkeys, the password,
- * signed-in devices, the security log, sign out and delete. The profile page's Account card links here
+ * The account's settings, as cards of the user page (/profile): the name, the password, passkeys, signed-in devices, the security log
+ * and deleting the account (BackendFormat's account page, docs/plans/52, in Map's look). Signing out is at the bottom of that page
  */
-export default function Account() {
+export default function AccountSettings() {
   const { data: session } = useSession()
   const { adminActive, passkeySession } = useAdminStatus()
   // Which sign-in methods this account has: "credential" = password, "google"
   const accounts = useLoad(() => authClient.listAccounts())
-  if (!session || !accounts.data) return <p className="p-6 text-body text-fg-subtle">{accounts.error ?? texts.common.loading}</p>
+  if (!session || !accounts.data) return <p className="text-body text-fg-subtle">{accounts.error ?? texts.common.loading}</p>
   const { user } = session
   const hasPassword = accounts.data.some((acc) => acc.providerId === 'credential')
   const methods = accounts.data.map((acc) => (acc.providerId === 'credential' ? texts.account.methodPassword : acc.providerId)).join(', ')
+  const admin = user.role !== 'admin' ? '' : adminActive ? texts.account.admin : texts.account.adminNeedsPasskey
 
   return (
-    <div className="mx-auto flex max-w-[56rem] flex-col gap-6 px-4 py-8 pb-24 sm:px-6">
-      <HoverLink to="/profile">{texts.account.back}</HoverLink>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">{texts.account.title}</h1>
-        <p className="text-body text-fg-muted">
-          {texts.account.signedInAs} <b className="text-fg">{user.email}</b>
-          {user.role === 'admin' && (adminActive ? texts.account.admin : texts.account.adminNeedsPasskey)}
-        </p>
-        <p className="text-small text-fg-subtle">
-          {texts.account.methods} {methods}
-        </p>
-      </header>
-
-      <div className="grid items-start gap-6 md:grid-cols-2">
-        <Profile name={user.name} />
-        {hasPassword ? <ChangePassword /> : <SetPasswordByEmail email={user.email} />}
-        {/* The desktop app's webview has no passkeys (plan 46) */}
-        {!isDesktop && <Passkeys hasPassword={hasPassword} passkeySession={passkeySession} isAdmin={user.role === 'admin'} />}
-        <Devices currentToken={session.session.token} />
-        {appConfig.securityLog && <SecurityLog />}
-        <SignOutAndDelete hasPassword={hasPassword} />
-      </div>
-    </div>
-  )
-}
-
-/** One card: a title, then its content (the profile page's look) */
-function Section({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
-  return (
-    <Card variant="white" className="flex flex-col gap-5 p-6">
-      <div className="flex flex-col gap-1 border-b border-line pb-4">
-        <h2 className="text-heading font-semibold">{title}</h2>
-        {description && <p className="text-small text-fg-muted">{description}</p>}
-      </div>
-      {children}
-    </Card>
+    <>
+      <Profile name={user.name} about={`${texts.account.methods} ${methods}${admin}`} />
+      {hasPassword ? <ChangePassword /> : <SetPasswordByEmail email={user.email} />}
+      {/* The desktop app's webview has no passkeys (plan 46) */}
+      {!isDesktop && <Passkeys hasPassword={hasPassword} passkeySession={passkeySession} isAdmin={user.role === 'admin'} />}
+      <Devices currentToken={session.session.token} />
+      {appConfig.securityLog && <SecurityLog />}
+      <DeleteAccount hasPassword={hasPassword} />
+    </>
   )
 }
 
 const row = 'flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 text-body last:border-b-0'
 
-function Profile({ name }: { name: string }) {
+function Profile({ name, about }: { name: string; about: string }) {
   const a = useAction()
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -113,7 +84,7 @@ function Profile({ name }: { name: string }) {
     await a.run(() => authClient.updateUser({ name: parsed.data }), texts.common.saved)
   }
   return (
-    <Section title={texts.account.profile}>
+    <Section title={texts.account.profile} description={about}>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <TextField label={texts.common.name} name="name" defaultValue={name} maxLength={NAME_MAX} required />
         <Messages error={a.error} info={a.info} />
@@ -333,7 +304,7 @@ function SecurityLog() {
   )
 }
 
-function SignOutAndDelete({ hasPassword }: { hasPassword: boolean }) {
+function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
   const navigate = useNavigate()
   const a = useAction()
   async function onDelete(e: FormEvent<HTMLFormElement>) {
@@ -344,11 +315,8 @@ function SignOutAndDelete({ hasPassword }: { hasPassword: boolean }) {
     if (!err) navigate('/', { replace: true })
   }
   return (
-    <Section title={texts.account.signOutOrDelete}>
-      <Button tone="red" icon={SignOutIcon} className="self-start" onClick={() => void signOut().then(() => navigate('/auth/sign-in', { replace: true }))}>
-        {texts.common.signOut}
-      </Button>
-      <form onSubmit={onDelete} className="flex flex-col gap-4 border-t border-line pt-4">
+    <Section title={texts.account.deleteAccount}>
+      <form onSubmit={onDelete} className="flex flex-col gap-4">
         {hasPassword ? (
           <TextField label={texts.account.passwordToDelete} name="password" type="password" autoComplete="current-password" required />
         ) : (

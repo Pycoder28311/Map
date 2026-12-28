@@ -25,7 +25,7 @@ export default function App() {
             {texts.home.loggedInAs} <b>{session.user.email}</b>
           </p>
           <p>
-            <Link to="/auth/account">{texts.home.yourAccount}</Link>
+            <Link to="/profile">{texts.home.yourAccount}</Link>
           </p>
           <p>
             <button type="button" onClick={() => signOut()}>

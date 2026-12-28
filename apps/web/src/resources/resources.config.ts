@@ -50,8 +50,8 @@ export type ResourceUi = {
   effects?: { copied?(fromId: string, toId: string): void; deleted?(id: string): void }
 }
 
-/** Every screen, for a table that shows everywhere */
-const EVERYWHERE: UiSurfaces = { page: true, panel: true, search: true, recent: true, trash: true, dashboard: true, create: true }
+/** Every screen but a list page, for a table that shows everywhere (only the notes have a list page) */
+const EVERYWHERE: UiSurfaces = { panel: true, search: true, recent: true, trash: true, dashboard: true, create: true }
 
 /** In this order in the sidebar, on the Dashboard and in the Create modal */
 export const RESOURCE_UI: Record<TableName, ResourceUi> = {
@@ -61,7 +61,6 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     plural: 'Projects',
     icon: FolderIcon,
     untitled: 'Untitled project',
-    pageDescription: 'Pinned projects come first.',
     fields: { title: { placeholder: 'Title' }, content: { label: 'Text', placeholder: 'Describe the project…' } },
     surfaces: { ...EVERYWHERE, sidebar: { limit: 5 } },
     // The Dashboard, showing this project
@@ -75,7 +74,7 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     untitled: 'Untitled note',
     pageDescription: 'Pinned notes come first.',
     fields: { title: { placeholder: 'Title' }, content: { label: 'Text', placeholder: 'Take a note…' } },
-    surfaces: { ...EVERYWHERE, sidebar: { limit: 5 }, quickCreate: true, modal: true },
+    surfaces: { ...EVERYWHERE, page: true, sidebar: { limit: 5 }, quickCreate: true, modal: true },
   },
   folders: {
     panelType: 'folder',
@@ -120,7 +119,7 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     untitled: 'Untitled map',
     card: 'map',
     fields: { title: { placeholder: 'Title' }, branchOf: { hidden: true } },
-    surfaces: { ...EVERYWHERE, page: false },
+    surfaces: { ...EVERYWHERE },
     panel: { load: () => import('../features/maps/MapPanel'), fill: true },
     effects: {
       // Duplicate: the server copies the file (the source may not be open here)
