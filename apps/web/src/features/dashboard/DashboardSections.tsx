@@ -58,12 +58,12 @@ const keyOf = (entry: Entry) => `${entry.resource.name}:${entry.item.id}`
 
 /**
  * Under the header: ONE project at a time (the arrows go through the projects, in the sidebar's order). There is always one: a user with
- * none gets "My project" (useDefaultProject). What is in no project shows in the default one, the oldest of the user's own. A project's sections are dragged into order by the six dots left of theirs. The notes of every project (global) are in `rail`, a column at the right of the screen, their cards closed (only the title and a line); without one (no room), above the header. A project's sections: Content (what is directly in it, the last changed first unless sorted otherwise)
+ * none gets "My project" (useDefaultProject). What is in no project shows in the default one, the oldest of the user's own. A project's sections are dragged into order by the six dots left of theirs. The notes of every project (global) are in `rail`, a column the page slides in at the right of the screen, their cards closed (only the title and a line). A project's sections: Content (what is directly in it, the last changed first unless sorted otherwise)
  * beside Maps (two columns; under each other where there is no room) and a section per folder, with the folder's items. All the lists are
  * the ones the sidebar already holds: one request each, shared (useResourceLists).
  * `project`: the project the page was asked for (its panel: /projects/:id), shown first
  */
-export default function DashboardSections({ project, rail }: { project?: { resource: AnyResource; item: Item }; rail?: HTMLElement | null }) {
+export default function DashboardSections({ project, rail }: { project?: { resource: AnyResource; item: Item }; rail: HTMLElement | null }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const open = useOpenLayout()
   const { sortOf, setSort } = useRowSort()
@@ -137,8 +137,6 @@ export default function DashboardSections({ project, rail }: { project?: { resou
   const notes = entries.filter((e) => isNote(e.resource)).sort(compareEntries)
   // A drop on the notes' row only reorders: a note keeps its project
   const notesPlace: PlaceTarget = { kind: 'row', rowId: 'Notes', list: () => notes, only: noteResource.name }
-  // In the rail the notes are under each other: a drop goes by the top and bottom halves of a card
-  const stacked = Boolean(rail)
   const content = page.entries.filter((e) => !isNote(e.resource) && e.resource.ui.card !== 'folder' && e.resource.ui.card !== 'map')
 
   // The project's sections, in the order the user dragged them into
@@ -200,7 +198,7 @@ export default function DashboardSections({ project, rail }: { project?: { resou
           if (type) setFolderDraft({ folderKey: keyOf(entry), resource: kind, initial: { ...parentFields({ type, id: entry.item.id }), position: positionAtStart(contents.get(keyOf(entry)) ?? []) } })
         }}
         onOpen={() => openItem(entry.resource, String(entry.item.id))}
-        place={place ? { kind: 'card', entry, ...place, into: intoOf(entry), stacked: stacked && place.rowId === 'Notes' } : undefined}
+        place={place ? { kind: 'card', entry, ...place, into: intoOf(entry), stacked: place.rowId === 'Notes' } : undefined}
       />
     </div>
   )
@@ -331,12 +329,12 @@ export default function DashboardSections({ project, rail }: { project?: { resou
 
   // The notes of every project: each card drawn short (its title and a line)
   const notesSection = (
-    <RowSection id="Notes" title="Notes" place={notesPlace} plain className={rail ? 'px-2!' : `${SPREAD} border-x-0 px-0!`}>
-      <RowHeader small name="Notes" create={{ kinds: kindsFor(root?.resource.name ?? null).filter((k) => k.value === noteResource.name), onCreate: (kind) => add(kind, pageParent, page.entries) }} />
+    <RowSection id="Notes" title="Notes" place={notesPlace} plain className="px-2!">
+      <RowHeader small name="Notes" create={{ kinds: kindsFor(root?.resource.name ?? null).filter((k) => k.value === noteResource.name).map((k) => ({ ...k, label: 'New' })), onCreate: (kind) => add(kind, pageParent, page.entries) }} />
       {loading || notes.length === 0 ? (
         <p className="py-4 text-body text-fg-subtle">{loading ? 'Loading…' : 'No notes yet'}</p>
       ) : (
-        <div className={rail ? 'flex flex-col gap-2 pt-3 pb-2' : '-mx-2 flex snap-x gap-lg overflow-x-auto px-2 pt-3 pb-2'}>{cardsOf(notes, sortOf('Notes'), 'Notes', () => notes, undefined)}</div>
+        <div className="flex flex-col gap-2 pt-3 pb-2">{cardsOf(notes, sortOf('Notes'), 'Notes', () => notes, undefined)}</div>
       )}
     </RowSection>
   )
@@ -344,7 +342,7 @@ export default function DashboardSections({ project, rail }: { project?: { resou
   return (
     // (its own layer, so the sections' shades stay behind them)
     <div ref={rootRef} data-flip-root="sections" className="isolate flex flex-col gap-xl">
-      {rail ? createPortal(notesSection, rail) : notesSection}
+      {rail && createPortal(notesSection, rail)}
 
       <StickyBar>
         <RowHeader

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import type { PanelProps } from '../../features/workspace/types'
+import IconButton from '../../components/ui/buttons/IconButton'
+import { HideNotesIcon, ShowNotesIcon } from '../../components/ui/icons/icons'
 import BigCreateButton, { BIG_BUTTON_W } from '../../features/dashboard/BigCreateButton'
 import NightBackdrop from '../../features/dashboard/NightBackdrop'
 import { STONE_PIXEL } from '../../features/dashboard/stoneButton'
@@ -19,14 +21,14 @@ const INPUT_LOWER = 16
  *  stone you see, so it is this much narrower and half of it further left */
 const BUTTON_SHADOW = 3 * STONE_PIXEL
 
-/** The page's narrowest width (px) with the notes at its right: less, and they would cover the Create buttons */
+/** The page's narrowest width (px) where the open notes get room beside the sections: less, and they lie over the page */
 const NOTES_RAIL_FROM = 1140
 
 // Also a workspace panel (src/panels.ts): no <main> here, AppLayout provides it
 /**
  * The main page: the greeting and the quick note input, the two big Create buttons (Create article, Create map) under them (the
- * Recent / Notes / Maps columns are hidden: DashboardColumns), and under that one project at a time (DashboardSections). The notes float at
- * the right of the screen, with no background (where there is no room: above the project).
+ * Recent / Notes / Maps columns are hidden: DashboardColumns), and under that one project at a time (DashboardSections). The notes are
+ * out of sight until the arrow at the top right pulls them in: they float at the right of the screen, with no background.
  * `project`: the one to show (its panel, /projects/:id)
  */
 export default function DashboardPage({ project }: Partial<PanelProps> & { project?: ComponentProps<typeof DashboardSections>['project'] }) {
@@ -45,14 +47,29 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
     const [page, setPage] = useState<HTMLDivElement | null>(null)
     const narrow = useNarrower(page, NOTES_RAIL_FROM)
     const [rail, setRail] = useState<HTMLElement | null>(null)
+    const [notesOpen, setNotesOpen] = useState(false)
     return (
         <div ref={setPage} data-dashboard className="relative min-h-full">
-            {/* The notes' rail: stays at the right while the page scrolls under it; as tall as the screen, less the floating Create button */}
-            {!narrow && (
-                <div className="sticky top-0 z-40 h-0">
-                    <aside ref={setRail} className="absolute top-3 right-2 max-h-[calc(100dvh-11rem)] w-[17rem] overflow-y-auto" />
+            {/* The arrow and the notes' rail: they stay at the top right while the page scrolls under them */}
+            <div className="sticky top-0 z-40 h-0">
+                <IconButton
+                    icon={notesOpen ? HideNotesIcon : ShowNotesIcon}
+                    label={notesOpen ? 'Hide notes' : 'Show notes'}
+                    aria-expanded={notesOpen}
+                    bigIcon
+                    filled
+                    className="dash-icon absolute! top-3 right-3"
+                    onClick={() => setNotesOpen(!notesOpen)}
+                />
+                {/* (its box clips it while it is away to the right; as tall as the screen, less the arrow and the floating Create button) */}
+                <div className={`absolute top-14 right-2 w-[17rem] overflow-hidden ${notesOpen ? '' : 'pointer-events-none'}`}>
+                    <aside
+                        ref={setRail}
+                        inert={!notesOpen}
+                        className={`max-h-[calc(100dvh-13rem)] overflow-y-auto transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none ${notesOpen ? '' : 'invisible translate-x-full'}`}
+                    />
                 </div>
-            )}
+            </div>
             {/* The pixel-art dusk behind it all (dark theme), under a dark overlay */}
             <NightBackdrop dim={0.35} sky={false} />
             {/* The sky picture and its border, with the greeting, the input and the Create buttons on it */}
@@ -81,8 +98,8 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
             </SkyHeader>
             {/* 48px under the border (pt-12). As wide as the page, up to 96rem, with 64px at each side: the room the project's arrows and the
                 sections' handles hang in (DashboardSections' HANG) */}
-            <div className={`relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pt-12 pb-24 ${narrow ? '' : 'pr-[18rem]!'}`}>
-                <DashboardSections project={project} rail={narrow ? null : rail} />
+            <div className={`relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pt-12 pb-24 ${notesOpen && !narrow ? 'pr-[18rem]!' : ''}`}>
+                <DashboardSections project={project} rail={rail} />
             </div>
         </div>
     )
