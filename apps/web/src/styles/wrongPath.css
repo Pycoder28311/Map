@@ -1,7 +1,7 @@
-/* The page of an address that doesn't exist (components/WrongPath.tsx): how its map unfolds, and the path and the X on it */
+/* The page of an address that doesn't exist (components/WrongPath.tsx): its map, and how the path and the X appear on it */
 .wrong-path {
-  /* as big as fits with the words and the button under it: 108 × 68 map pixels */
-  width: min(100vw - 2 * var(--spacing-lg), (100dvh - 16rem) * 108 / 68, 540px);
+  /* as big as fits with the words and the button under it: 162 × 102 map pixels */
+  width: min(100vw - 2 * var(--spacing-lg), (100dvh - 16rem) * 162 / 102, 648px);
   min-width: 12rem;
   overflow: visible;
   filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.5));
@@ -13,14 +13,6 @@
   color: var(--color-bone);
 }
 
-/* the outer parts lie folded over the middle one, each turned over at its fold, and open one after the other */
-.wrong-path-left {
-  animation: wrong-path-unfold 550ms ease-in-out 200ms both;
-}
-.wrong-path-right {
-  animation: wrong-path-unfold 550ms ease-in-out 750ms both;
-}
-
 .wrong-path-dash {
   fill: #7a4a3a;
   animation: wrong-path-show 1ms linear both;
@@ -30,10 +22,6 @@
   animation: wrong-path-stamp 320ms ease-out both;
 }
 
-@keyframes wrong-path-unfold {
-  from { transform: scaleX(-1); filter: brightness(0.72); }
-  50% { filter: brightness(0.6); }
-}
 @keyframes wrong-path-show {
   from { opacity: 0; }
 }
@@ -42,9 +30,9 @@
   60% { opacity: 1; transform: scale(0.8); }
 }
 
-/* less motion: open from the start, with the path and the X on it */
+/* less motion: the path and the X are there from the start */
 @media (prefers-reduced-motion: reduce) {
-  :is(.wrong-path-left, .wrong-path-right, .wrong-path-dash, .wrong-path-x) {
+  :is(.wrong-path-dash, .wrong-path-x) {
     animation: none;
   }
 }
