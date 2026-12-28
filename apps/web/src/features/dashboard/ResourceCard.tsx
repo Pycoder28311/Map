@@ -67,7 +67,7 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
   // A folder with an item over its middle: it shows where it would go (the dashed square)
   const dropping = value?.side === 'into' && value.mark === `${resource.name}:${id}`
   const bar = (side === 'before' || side === 'after') && (
-    <span aria-hidden className={`pointer-events-none absolute inset-y-1 z-20 w-1 rounded-full bg-drop ${side === 'before' ? 'start-0.5' : 'end-0.5'}`} />
+    <span aria-hidden className={`pointer-events-none absolute z-20 rounded-full bg-drop ${place?.stacked ? `inset-x-1 h-1 ${side === 'before' ? 'top-0.5' : 'bottom-0.5'}` : `inset-y-1 w-1 ${side === 'before' ? 'start-0.5' : 'end-0.5'}`}`} />
   )
   const { role: _role, ...dragAttributes } = attributes
   const look = resource.ui.card ?? 'plain'

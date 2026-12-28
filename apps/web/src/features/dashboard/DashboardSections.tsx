@@ -1,10 +1,11 @@
 import { useDroppable } from '@dnd-kit/core'
 import { PAGE_SIZE_DEFAULT } from '@map/shared/page-size'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import Button from '../../components/ui/buttons/Button'
 import IconButton from '../../components/ui/buttons/IconButton'
-import { AddIcon, DeleteIcon, DragHandleIcon, ExpandIcon, ForwardIcon, OpenExternalIcon, TwoColumnsIcon, TwoRowsIcon, BackIcon } from '../../components/ui/icons/icons'
+import { AddIcon, DeleteIcon, DragHandleIcon, ForwardIcon, OpenExternalIcon, TwoColumnsIcon, TwoRowsIcon, BackIcon } from '../../components/ui/icons/icons'
 import ResourceCreateDialog from '../../components/ui/resource/ResourceCreateDialog'
 import ResourceModal from '../../components/ui/resource/ResourceModal'
 import { authClient } from '../../lib/auth-client'
@@ -39,7 +40,6 @@ import { SectionCardLook } from './SectionCard'
 import { sortByDate, type SortChoice } from './sortByDate'
 import { groupByParent, groupByRoot, parentKeyOf, parentTypeOf, type Entry } from './tree'
 import { DEFAULT_PROJECT_TITLE, useDefaultProject } from './useDefaultProject'
-import { useOpenSections } from './useOpenSections'
 import { useRowSort } from './useRowSort'
 import { useSectionLayout } from './useSectionLayout'
 import { useSectionOrder } from './useSectionOrder'
@@ -58,12 +58,12 @@ const keyOf = (entry: Entry) => `${entry.resource.name}:${entry.item.id}`
 
 /**
  * Under the header: ONE project at a time (the arrows go through the projects, in the sidebar's order). There is always one: a user with
- * none gets "My project" (useDefaultProject). What is in no project shows in the default one, the oldest of the user's own. Notes opens and closes with the arrow left of its name (it starts closed: only the cards' titles); a project's sections are dragged into order by the six dots left of theirs. Above the header, the notes of every project (global). A project's sections: Content (what is directly in it, the last changed first unless sorted otherwise)
+ * none gets "My project" (useDefaultProject). What is in no project shows in the default one, the oldest of the user's own. A project's sections are dragged into order by the six dots left of theirs. The notes of every project (global) are in `rail`, a column at the right of the screen, their cards closed (only the title and a line); without one (no room), above the header. A project's sections: Content (what is directly in it, the last changed first unless sorted otherwise)
  * beside Maps (two columns; under each other where there is no room) and a section per folder, with the folder's items. All the lists are
  * the ones the sidebar already holds: one request each, shared (useResourceLists).
  * `project`: the project the page was asked for (its panel: /projects/:id), shown first
  */
-export default function DashboardSections({ project }: { project?: { resource: AnyResource; item: Item } }) {
+export default function DashboardSections({ project, rail }: { project?: { resource: AnyResource; item: Item }; rail?: HTMLElement | null }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const open = useOpenLayout()
   const { sortOf, setSort } = useRowSort()
@@ -127,7 +127,6 @@ export default function DashboardSections({ project }: { project?: { resource: A
   useEffect(() => {
     if (asked) setPageId(asked)
   }, [asked, location.key, session?.user.id])
-  const { isOpen, setOpen } = useOpenSections(session?.user.id)
   const index = Math.max(0, pages.findIndex((p) => p.id === pageId))
   const page = pages[index]
   const root = page.root
@@ -138,6 +137,8 @@ export default function DashboardSections({ project }: { project?: { resource: A
   const notes = entries.filter((e) => isNote(e.resource)).sort(compareEntries)
   // A drop on the notes' row only reorders: a note keeps its project
   const notesPlace: PlaceTarget = { kind: 'row', rowId: 'Notes', list: () => notes, only: noteResource.name }
+  // In the rail the notes are under each other: a drop goes by the top and bottom halves of a card
+  const stacked = Boolean(rail)
   const content = page.entries.filter((e) => !isNote(e.resource) && e.resource.ui.card !== 'folder' && e.resource.ui.card !== 'map')
 
   // The project's sections, in the order the user dragged them into
@@ -170,13 +171,9 @@ export default function DashboardSections({ project }: { project?: { resource: A
   const add = (name: string, parent: PlaceParent, list: Entry[]) => {
     const resource = CHILDREN.find((r) => r.name === name)
     if (!resource) return
-    // A note that is added must show: Notes opens
-    if (isNote(resource)) setOpen('Notes', true)
     const type = parent && resource.parents?.find((p) => p.resource === parent.resource)?.type
     setCreating({ resource, initial: { ...(type && parent ? parentFields({ type, id: parent.id }) : {}), position: positionAtStart(list) } })
   }
-
-  const notesOpen = isOpen('Notes', false)
 
   /** An item's card. `place`: its row, for drops; without it (a sorted section) `scope` gives it its own drag id */
   const card = (entry: Entry, place?: { rowId: string; list: () => Entry[]; parent?: PlaceParent }, scope?: string) => (
@@ -191,7 +188,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
         resource={entry.resource}
         item={entry.item as Item}
         scope={scope}
-        closed={!notesOpen && notes.includes(entry)}
+        closed={notes.includes(entry)}
         contents={contents
           .get(keyOf(entry))
           // (what a draft is making is the dashed tile's, until the card has flown into it)
@@ -203,7 +200,7 @@ export default function DashboardSections({ project }: { project?: { resource: A
           if (type) setFolderDraft({ folderKey: keyOf(entry), resource: kind, initial: { ...parentFields({ type, id: entry.item.id }), position: positionAtStart(contents.get(keyOf(entry)) ?? []) } })
         }}
         onOpen={() => openItem(entry.resource, String(entry.item.id))}
-        place={place ? { kind: 'card', entry, ...place, into: intoOf(entry) } : undefined}
+        place={place ? { kind: 'card', entry, ...place, into: intoOf(entry), stacked: stacked && place.rowId === 'Notes' } : undefined}
       />
     </div>
   )
@@ -233,10 +230,6 @@ export default function DashboardSections({ project }: { project?: { resource: A
       : []
   const exampleMaps = starterCards(true)
 
-  /** What hangs in the margin left of a section's name (which it does not move): faint, full while the pointer is on its header */
-  const hanging = (button: ReactNode) => (
-    <span className="absolute top-1/2 right-full flex -translate-y-1/2 opacity-0 transition-opacity duration-200 group-hover/block:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">{button}</span>
-  )
   // (the handle: before a section's name, only while the pointer is on its section: it takes its room then, pushing the name)
   const grip = (id: string, name: string) => (
     <span className="flex w-0 shrink-0 overflow-hidden opacity-0 transition-[width,opacity] duration-200 ease-out group-hover/block:w-[46px] group-hover/block:opacity-100 focus-within:w-[46px] focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:w-[46px] [@media(hover:none)]:opacity-100">
@@ -336,24 +329,22 @@ export default function DashboardSections({ project }: { project?: { resource: A
     return folderSection(folders.find((e) => `${page.id}:${keyOf(e)}` === id)!, className)
   })
 
+  // The notes of every project: each card drawn short (its title and a line)
+  const notesSection = (
+    <RowSection id="Notes" title="Notes" place={notesPlace} plain className={rail ? 'px-2!' : `${SPREAD} border-x-0 px-0!`}>
+      <RowHeader small name="Notes" create={{ kinds: kindsFor(root?.resource.name ?? null).filter((k) => k.value === noteResource.name), onCreate: (kind) => add(kind, pageParent, page.entries) }} />
+      {loading || notes.length === 0 ? (
+        <p className="py-4 text-body text-fg-subtle">{loading ? 'Loading…' : 'No notes yet'}</p>
+      ) : (
+        <div className={rail ? 'flex flex-col gap-2 pt-3 pb-2' : '-mx-2 flex snap-x gap-lg overflow-x-auto px-2 pt-3 pb-2'}>{cardsOf(notes, sortOf('Notes'), 'Notes', () => notes, undefined)}</div>
+      )}
+    </RowSection>
+  )
+
   return (
     // (its own layer, so the sections' shades stay behind them)
     <div ref={rootRef} data-flip-root="sections" className="isolate flex flex-col gap-xl">
-      {/* Above the project: the notes of every project */}
-      <RowSection id="Notes" title="Notes" place={notesPlace} plain className={`${SPREAD} border-x-0 px-0!`}>
-        <RowHeader
-          small
-          toggle={hanging(<IconButton icon={notesOpen ? ExpandIcon : ForwardIcon} label={`${notesOpen ? 'Hide' : 'Show'} Notes`} bigIcon aria-expanded={notesOpen} className="dash-icon ui-hover-plain" onClick={() => setOpen('Notes', !notesOpen)} />)}
-          name="Notes"
-          create={{ kinds: kindsFor(root?.resource.name ?? null).filter((k) => k.value === noteResource.name), onCreate: (kind) => add(kind, pageParent, page.entries) }}
-        />
-        {/* Closed, each card is drawn short: its title and a line */}
-        {loading || notes.length === 0 ? (
-          notesOpen && <p className="py-4 text-body text-fg-subtle">{loading ? 'Loading…' : 'No notes yet'}</p>
-        ) : (
-          <div className="-mx-2 flex snap-x gap-lg overflow-x-auto px-2 pt-3 pb-2">{cardsOf(notes, sortOf('Notes'), 'Notes', () => notes, undefined)}</div>
-        )}
-      </RowSection>
+      {rail ? createPortal(notesSection, rail) : notesSection}
 
       <StickyBar>
         <RowHeader

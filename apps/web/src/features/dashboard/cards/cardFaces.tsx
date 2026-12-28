@@ -44,7 +44,7 @@ const SHEET_LOOK = lookOf(SHEET)
 /** A note's card is on the old paper round a map (mapFrame.ts); in a closed section it is only as tall as its title and a line */
 const NOTE_SHEET = noteSheet(FRAME.paper)
 const NOTE_LOOK = lookOf(NOTE_SHEET)
-const CLOSED_NOTE_SIZE = 'h-[76px] w-[276px]'
+const CLOSED_NOTE_SIZE = 'h-[76px] w-[240px]'
 
 /** With a ⋯ (CardMenu), the sheet's corner is a fold that moves (paperSheet.ts foldCut), a pixel at a time: pointed at, it folds down further, under the ⋯ */
 const FOLD_OPEN = NOTE_FOLD * PX
