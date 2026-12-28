@@ -44,7 +44,9 @@ The site and the API share one origin, so Better Auth cookies need no CORS setup
 | Page | What it does |
 |---|---|
 | `/` | "You are logged in as …" with your email, or a Sign in button |
-| `/auth/sign-in` | Password, and Continue with Google (Google on) |
+| `/auth/sign-in` | Email and password; "Forgot password?" opens the alternatives |
+| `/auth/alternatives` | The other ways in: email code, reset password, passkey, Google (each when on) |
+| `/auth/email-code` | Emails a 6-digit code, then signs in with it (`EMAIL_CODES`) |
 | `/auth/sign-up` | Create an account; you're signed in right away |
 | `/auth/forgot-password` | Emails a reset link (email on) — the only email the site sends |
 | `/auth/reset-password` | Opened from the reset email |

@@ -35,7 +35,7 @@ export const texts = {
     email: 'Email',
     password: 'Password',
     name: 'Name',
-    backToSignIn: 'Back to sign in',
+    backToSignIn: 'Back to login',
     errorCode: (status: number) => `Error ${status}`,
     deleteQuestion: (label: string) => `Delete “${label}”?`,
   },
@@ -46,22 +46,37 @@ export const texts = {
   },
 
   signIn: {
-    title: 'Sign in',
-    withPasskey: 'Sign in with a passkey',
-    withGoogle: 'Continue with Google',
-    submit: 'Sign in',
-    noAccount: 'No account?',
+    title: 'Login',
+    submit: 'Login',
+    signingIn: 'Logging in…',
+    noAccount: 'No account yet?',
     createOne: 'Create one',
-    forgotPassword: 'Forgot your password?',
-    // Map's email code (EMAIL_CODES): a 6-digit code instead of the password, for an existing account
-    withCode: 'Sign in with an email code',
-    usePassword: 'Use the password instead',
-    sendCode: 'Send code',
+    forgotPassword: 'Forgot password?',
+    withPasskey: 'Login with a passkey',
+    withGoogle: 'Continue with Google',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    or: 'Or',
+  },
+
+  // Map's: the other ways in, behind "Forgot password?"
+  alternatives: {
+    title: 'Alternatives',
+    withCode: 'Login with email code',
+    withCodeInfo: 'We email you a 6-digit code. Type it here to log in, without your password.',
+    resetPassword: 'Reset password',
+  },
+
+  // Map's email code (EMAIL_CODES): a 6-digit code instead of the password, for an existing account
+  emailCode: {
+    title: 'Email code',
+    unavailable: "Login with an email code isn't available yet.",
+    send: 'Send email code',
     sending: 'Sending…',
-    codeSent: (email: string) => `If an account exists for ${email}, we sent it a 6-digit code.`,
+    sent: (email: string) => `If an account exists for ${email}, we sent it a 6-digit code.`,
     code: '6-digit code',
-    newCode: 'Send a new code',
-    signingIn: 'Signing in…',
+    notArrived: "Email didn't arrive?",
+    sendAgain: 'Send code again',
   },
 
   signUp: {
@@ -87,6 +102,7 @@ export const texts = {
     // the same answer whether or not the account exists, so nobody can test which emails are registered
     sent: `If an account exists for this email, we sent it a link to choose a new password. It is valid for ${site.account.resetLinkMinutes} minutes.`,
     submit: 'Send reset link',
+    sendAgain: 'Send link again',
   },
 
   resetPassword: {

@@ -13,6 +13,8 @@ import InboxPage from '../pages/Inbox/InboxPage'
 import ProfilePage from '../pages/Profile/ProfilePage'
 import { resourcesWith } from '../resources/registry'
 import Account from './auth/account'
+import Alternatives from './auth/alternatives'
+import EmailCode from './auth/email-code'
 import ForgotPassword from './auth/forgot-password'
 import ResetPassword from './auth/reset-password'
 import SignIn from './auth/sign-in'
@@ -47,6 +49,8 @@ export default function AppRoutes() {
       <Route path="/auth" element={<Navigate to="/auth/sign-in" replace />} />
       <Route path="/auth/sign-in" element={<SignIn />} />
       <Route path="/auth/sign-up" element={<SignUp />} />
+      <Route path="/auth/alternatives" element={<Alternatives />} />
+      <Route path="/auth/email-code" element={<EmailCode />} />
       <Route path="/auth/forgot-password" element={<ForgotPassword />} />
       <Route path="/auth/reset-password" element={<ResetPassword />} />
       {MOVED_AUTH_PAGES.map((page) => (

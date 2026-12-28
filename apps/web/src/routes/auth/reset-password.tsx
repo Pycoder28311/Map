@@ -1,11 +1,11 @@
 import { passwordSchema } from '@backendformat/shared'
 import { useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../../components/layout/AuthLayout'
 import { Messages } from '../../components/Messages'
 import Button from '../../components/ui/buttons/Button'
-import TextField from '../../components/ui/fields/TextField'
-import HoverLink from '../../components/ui/links/HoverLink'
+import ButtonLink from '../../components/ui/buttons/ButtonLink'
+import PasswordField from '../../components/ui/fields/PasswordField'
 import { authClient } from '../../lib/auth-client'
 import { texts } from '../../lib/texts'
 import { useAction } from '../../lib/use-action'
@@ -14,14 +14,18 @@ import { useAction } from '../../lib/use-action'
 export default function ResetPassword() {
   const [params] = useSearchParams()
   const token = params.get('token')
+  const navigate = useNavigate()
   const a = useAction()
+  const toLogin = () => navigate('/auth/sign-in')
   const [done, setDone] = useState(false)
 
   if (!token || params.get('error'))
     return (
-      <AuthLayout title={texts.resetPassword.title}>
+      <AuthLayout title={texts.resetPassword.title} onBack={toLogin}>
         <p className="text-body text-fg-muted">{texts.resetPassword.invalidLink}</p>
-        <HoverLink to="/auth/forgot-password">{texts.resetPassword.getNewLink}</HoverLink>
+        <ButtonLink tone="gray" to="/auth/forgot-password">
+          {texts.resetPassword.getNewLink}
+        </ButtonLink>
       </AuthLayout>
     )
 
@@ -36,16 +40,16 @@ export default function ResetPassword() {
   }
 
   return (
-    <AuthLayout title={texts.resetPassword.newTitle}>
+    <AuthLayout title={texts.resetPassword.newTitle} onBack={done ? undefined : toLogin}>
       {done ? (
         <>
           <p className="text-body text-fg-muted">{texts.resetPassword.done}</p>
-          <HoverLink to="/auth/sign-in">{texts.common.signIn}</HoverLink>
+          <ButtonLink to="/auth/sign-in">{texts.signIn.title}</ButtonLink>
         </>
       ) : (
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <TextField label={texts.resetPassword.newPassword} name="password" type="password" autoComplete="new-password" required />
-          <TextField label={texts.resetPassword.repeatNewPassword} name="confirm" type="password" autoComplete="new-password" required />
+        <form onSubmit={onSubmit} className="flex flex-col gap-lg">
+          <PasswordField label={texts.resetPassword.newPassword} name="password" autoComplete="new-password" required />
+          <PasswordField label={texts.resetPassword.repeatNewPassword} name="confirm" autoComplete="new-password" required />
           <Messages error={a.error} />
           <Button type="submit" disabled={a.busy}>
             {texts.resetPassword.submit}

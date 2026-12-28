@@ -110,6 +110,8 @@ export {
   LuUsers as PeopleIcon,
   LuLogOut as SignOutIcon,
   LuFingerprint as PasskeyIcon,
+  LuEye as ShowPasswordIcon,
+  LuEyeOff as HidePasswordIcon,
   LuShieldCheck as SecurityIcon,
   // Text editing
   LuBold as BoldIcon,

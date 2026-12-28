@@ -114,12 +114,16 @@
   }
 
   /* the sidebar's objects (.ui-field-row) and the input boxes (.ui-field: Search, the big input, text fields): the same border,
-     as thick as the buttons' gray frame at its top and bottom, and the same pixel corners */
+     as thick as the buttons' gray frame at its top and bottom */
   .ui-field,
   .ui-field-row {
     --row-border-width: var(--sidebar-row-border-width);
     --row-border-color: var(--sidebar-row-border-color);
     --row-border-color-hover: var(--sidebar-row-border-color);
+    border-radius: 0;
+  }
+
+  .ui-field-row {
     /* a pixel rounding of three of the app's pixels: square corners, each corner cut away in a staircase of three steps, and the pixels
        inside the steps painted the border's colour, so the border follows them. The clip reaches 48px out so the shadow around the
        box still shows; the four corner staircases are holes in it (even-odd, each reached by a line from the clip's top left corner and back) */
@@ -127,16 +131,12 @@
     --_c2: calc(var(--_c) * 2);
     --_c3: calc(var(--_c) * 3);
     --_cp: linear-gradient(var(--row-border-color), var(--row-border-color));
-    border-radius: 0;
     clip-path: polygon(evenodd,
         -48px -48px, calc(100% + 48px) -48px, calc(100% + 48px) calc(100% + 48px), -48px calc(100% + 48px), -48px -48px,
         0 0, var(--_c3) 0, var(--_c3) var(--_c), var(--_c2) var(--_c), var(--_c2) var(--_c2), var(--_c) var(--_c2), var(--_c) var(--_c3), 0 var(--_c3), 0 0, -48px -48px,
         100% 0, 100% var(--_c3), calc(100% - var(--_c)) var(--_c3), calc(100% - var(--_c)) var(--_c2), calc(100% - var(--_c2)) var(--_c2), calc(100% - var(--_c2)) var(--_c), calc(100% - var(--_c3)) var(--_c), calc(100% - var(--_c3)) 0, 100% 0, -48px -48px,
         100% 100%, calc(100% - var(--_c3)) 100%, calc(100% - var(--_c3)) calc(100% - var(--_c)), calc(100% - var(--_c2)) calc(100% - var(--_c)), calc(100% - var(--_c2)) calc(100% - var(--_c2)), calc(100% - var(--_c)) calc(100% - var(--_c2)), calc(100% - var(--_c)) calc(100% - var(--_c3)), 100% calc(100% - var(--_c3)), 100% 100%, -48px -48px,
         0 100%, 0 calc(100% - var(--_c3)), var(--_c) calc(100% - var(--_c3)), var(--_c) calc(100% - var(--_c2)), var(--_c2) calc(100% - var(--_c2)), var(--_c2) calc(100% - var(--_c)), var(--_c3) calc(100% - var(--_c)), var(--_c3) 100%, 0 100%, -48px -48px);
-  }
-
-  .ui-field-row {
     /* the step pixels, two in each corner, on top of the row's own layers (the sheen, the colour layer, the grain: as in the first rule above) */
     background-image:
       var(--_cp), var(--_cp), var(--_cp), var(--_cp), var(--_cp), var(--_cp), var(--_cp), var(--_cp),
@@ -161,8 +161,9 @@
       box-shadow 0.2s ease-out;
   }
 
-  /* Map: the sidebar's objects: a square of two pixels missing at each corner (one alone, as wide as the border, is not seen in
-     its shadow), no step pixels (the clip reaches out, so their shadow shows) */
+  /* Map: the sidebar's objects and every input box, ONE shape: a square of two pixels missing at each corner (one alone, as wide as
+     the border, is not seen in its shadow), no step pixels (the clip reaches out, so their shadow shows) */
+  .ui-field,
   .ui-chrome .ui-field-row:not(.ui-drop),
   .article-tool.ui-field-row {
     --_c: calc(var(--pixel-unit, 2px) * 2);
@@ -253,11 +254,7 @@
 
   /* A text field is the same box without the leather: no grain, sheen, light on its edge or inner shadow, only the border and the shadow around it */
   .ui-field {
-    /* only the four step pixels of its pixel corners (above) */
-    background-image: var(--_cp), var(--_cp), var(--_cp), var(--_cp);
-    background-size: var(--_c) var(--_c);
-    background-position: left var(--_c) top var(--_c), right var(--_c) top var(--_c), right var(--_c) bottom var(--_c), left var(--_c) bottom var(--_c);
-    background-repeat: no-repeat;
+    background-image: none;
     box-shadow:
       inset 0 0 0 var(--row-border-width) var(--row-border-color),
       var(--input-outer-shadow);

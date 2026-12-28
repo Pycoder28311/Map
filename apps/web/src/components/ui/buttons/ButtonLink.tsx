@@ -14,11 +14,13 @@ type Props = {
   iconRight?: ButtonIcon
   iconAnimation?: IconAnimation
   className?: string
+  /** Put on by HoverInfo while its card is open */
+  'aria-describedby'?: string
   children: ReactNode
 } & ({ to: string; href?: never } | { href: string; to?: never })
 
 /** A link that looks like Button: `to` for pages of this app, `href` for other sites and files */
-export default function ButtonLink({ variant = 'primary', tone = 'green', size, icon, iconRight, iconAnimation, className, children, to, href }: Props) {
+export default function ButtonLink({ variant = 'primary', tone = 'green', size, icon, iconRight, iconAnimation, className, children, to, href, 'aria-describedby': describedBy }: Props) {
   const classes = buttonClass(variant, tone, className ?? '', size)
   const content = (
     <ButtonContent icon={icon} iconRight={iconRight} iconAnimation={iconAnimation}>
@@ -27,13 +29,13 @@ export default function ButtonLink({ variant = 'primary', tone = 'green', size, 
   )
   if (to !== undefined) {
     return (
-      <Link to={to} className={classes}>
+      <Link to={to} className={classes} aria-describedby={describedBy}>
         {content}
       </Link>
     )
   }
   return (
-    <a href={href} className={classes}>
+    <a href={href} className={classes} aria-describedby={describedBy}>
       {content}
     </a>
   )

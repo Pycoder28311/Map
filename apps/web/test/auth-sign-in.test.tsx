@@ -11,16 +11,20 @@ const auth = vi.hoisted(() => ({
   sendVerificationOtp: vi.fn(async () => ({ data: { success: true }, error: null })),
   signInEmailOtp: vi.fn(async () => ({ data: {}, error: null })),
   signInEmail: vi.fn(async () => ({ data: {}, error: null })),
+  requestPasswordReset: vi.fn(async () => ({ data: {}, error: null })),
 }))
 vi.mock('../src/lib/auth-client', () => ({
   useSession: () => ({ data: null, isPending: false, refetch: auth.refetch }),
   signIn: { email: auth.signInEmail, social: vi.fn() },
-  authClient: { emailOtp: { sendVerificationOtp: auth.sendVerificationOtp }, signIn: { emailOtp: auth.signInEmailOtp } },
+  authClient: { emailOtp: { sendVerificationOtp: auth.sendVerificationOtp }, signIn: { emailOtp: auth.signInEmailOtp }, requestPasswordReset: auth.requestPasswordReset },
   captchaHeaders: () => undefined,
   errorMessage: (e: { message?: string } | null) => e?.message ?? null,
 }))
 
 const { default: SignIn } = await import('../src/routes/auth/sign-in')
+const { default: Alternatives } = await import('../src/routes/auth/alternatives')
+const { default: EmailCode } = await import('../src/routes/auth/email-code')
+const { default: ForgotPassword } = await import('../src/routes/auth/forgot-password')
 
 function Where() {
   const l = useLocation()
@@ -31,6 +35,9 @@ const renderAt = (route: string) =>
     <MemoryRouter initialEntries={[route]}>
       <Routes>
         <Route path="/auth/sign-in" element={<SignIn />} />
+        <Route path="/auth/alternatives" element={<Alternatives />} />
+        <Route path="/auth/email-code" element={<EmailCode />} />
+        <Route path="/auth/forgot-password" element={<ForgotPassword />} />
         <Route path="*" element={<Where />} />
       </Routes>
     </MemoryRouter>,
@@ -41,40 +48,78 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
+describe('login page', () => {
+  it('shows and hides the password with the eye', async () => {
+    const user = userEvent.setup()
+    renderAt('/auth/sign-in')
+    const password = screen.getByLabelText('Password') as HTMLInputElement
+    expect(password.type).toBe('password')
+    await user.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(password.type).toBe('text')
+    await user.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(password.type).toBe('password')
+    expect(auth.signInEmail).not.toHaveBeenCalled()
+  })
+})
+
 describe('sign-in with an email code (Map, docs/plans/52 P3)', () => {
-  it('sends a code to the email, signs in with it, then goes where it was asked', async () => {
+  it('from the login page: sends a code, sends it again, signs in with it, then goes where it was asked', async () => {
     const user = userEvent.setup()
     renderAt('/auth/sign-in?next=%2Fprofile')
-    await user.click(screen.getByRole('button', { name: 'Sign in with an email code' }))
+    await user.click(screen.getByRole('link', { name: 'Forgot password?' }))
+    await user.click(screen.getByRole('link', { name: 'Login with email code' }))
     await user.type(screen.getByLabelText('Email'), 'Ann@Example.com ')
-    await user.click(screen.getByRole('button', { name: 'Send code' }))
+    expect(screen.queryByText("Email didn't arrive?")).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Send email code' }))
     expect(auth.sendVerificationOtp).toHaveBeenCalledWith({ email: 'ann@example.com', type: 'sign-in', fetchOptions: undefined })
 
     expect(screen.getByText(/we sent it a 6-digit code/)).toBeTruthy()
+    expect(screen.getByText("Email didn't arrive?")).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Send code again' }))
+    expect(auth.sendVerificationOtp).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('status').textContent).toContain('Sent.')
+
     await user.type(screen.getByLabelText('6-digit code'), '123456')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(auth.signInEmailOtp).toHaveBeenCalledWith({ email: 'Ann@Example.com', otp: '123456' })
+    await user.click(screen.getByRole('button', { name: 'Login' }))
+    expect(auth.signInEmailOtp).toHaveBeenCalledWith({ email: 'ann@example.com', otp: '123456' })
     expect(auth.refetch).toHaveBeenCalled()
     expect((await screen.findByTestId('where')).textContent).toBe('/profile')
   })
 
-  it('shows the error of a wrong code and stays', async () => {
+  it('shows the error of a wrong code and stays; the arrow goes back to the email, then to the alternatives', async () => {
     auth.signInEmailOtp.mockResolvedValueOnce({ data: null, error: { code: 'INVALID_OTP', message: 'Wrong code. Check it, or send a new one.' } } as never)
     const user = userEvent.setup()
-    renderAt('/auth/sign-in')
-    await user.click(screen.getByRole('button', { name: 'Sign in with an email code' }))
+    renderAt('/auth/email-code')
     await user.type(screen.getByLabelText('Email'), 'ann@example.com')
-    await user.click(screen.getByRole('button', { name: 'Send code' }))
+    await user.click(screen.getByRole('button', { name: 'Send email code' }))
     await user.type(screen.getByLabelText('6-digit code'), '000000')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await user.click(screen.getByRole('button', { name: 'Login' }))
     expect((await screen.findByRole('alert')).textContent).toContain('Wrong code')
     expect(screen.queryByTestId('where')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Go back' }))
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('ann@example.com')
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Go back' }))
+    expect(screen.getByRole('heading', { name: 'Alternatives' })).toBeTruthy()
   })
 
-  it('has no code sign-in when the server has EMAIL_CODES off; the password form is the start', () => {
+  it('has no code sign-in when the server has EMAIL_CODES off; the other alternatives stay', () => {
     config.emailCodes = false
-    renderAt('/auth/sign-in')
-    expect(screen.queryByRole('button', { name: 'Sign in with an email code' })).toBeNull()
-    expect(screen.getByLabelText('Password')).toBeTruthy()
+    renderAt('/auth/alternatives')
+    expect(screen.queryByRole('link', { name: 'Login with email code' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Reset password' })).toBeTruthy()
+  })
+})
+
+describe('reset password', () => {
+  it('emails the link, and again when it did not arrive', async () => {
+    const user = userEvent.setup()
+    renderAt('/auth/forgot-password')
+    await user.type(screen.getByLabelText('Email'), 'ann@example.com')
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }))
+    expect(screen.getByText(/we sent it a link/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Send link again' }))
+    expect(auth.requestPasswordReset).toHaveBeenCalledTimes(2)
   })
 })

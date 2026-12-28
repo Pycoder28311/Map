@@ -85,7 +85,8 @@ try {
 
   await signOut(page)
   await page.goto(`${BASE}/auth/sign-in`)
-  await page.getByRole('button', { name: 'Sign in with a passkey' }).click()
+  await page.getByRole('link', { name: 'Forgot password?' }).click()
+  await page.getByRole('button', { name: 'Login with a passkey' }).click()
   await page.waitForURL(`${BASE}/dashboard`)
   await page.goto(`${BASE}/auth/account`)
   await page.getByText('(admin)', { exact: false }).first().waitFor()
