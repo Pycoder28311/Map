@@ -8,6 +8,7 @@ import Button from '../../components/ui/buttons/Button'
 import CodeField from '../../components/ui/fields/CodeField'
 import TextField from '../../components/ui/fields/TextField'
 import { SendAgain } from '../../features/auth/AuthParts'
+import { codeFlowPass } from '../../features/auth/codeFlow'
 import { useCaptcha } from '../../features/auth/useCaptcha'
 import { useNext } from '../../features/auth/useNext'
 import { appConfig as config } from '../../lib/app-config'
@@ -27,6 +28,8 @@ export default function EmailCode() {
   const captcha = useCaptcha()
   const [email, setEmail] = useState('')
   const [otp, setOtp] = useState('')
+  /** Login was pressed: light flows through the digits, at least one pass */
+  const [flowing, setFlowing] = useState(false)
   /** The address the code was sent to: the page then asks for the code */
   const [sentTo, setSentTo] = useState<string | null>(null)
 
@@ -49,9 +52,13 @@ export default function EmailCode() {
 
   async function onCode(e: FormEvent<HTMLFormElement>, to: string) {
     e.preventDefault()
+    setFlowing(true)
+    const pass = codeFlowPass()
     const err = await a.run(() => authClient.signIn.emailOtp({ email: to, otp }))
+    if (!err) await refetch() // reload the session, or the next page would still see "signed out"
+    await pass
+    setFlowing(false)
     if (err) return
-    await refetch() // reload the session, or the next page would still see "signed out"
     navigate(next, { replace: true })
   }
 
@@ -71,9 +78,9 @@ export default function EmailCode() {
         <>
           <p className="text-body text-fg-muted">{texts.emailCode.sent(sentTo)}</p>
           <form onSubmit={(e) => onCode(e, sentTo)} className="flex flex-col gap-lg">
-            <CodeField label={texts.emailCode.code} length={CODE_LENGTH} onChange={setOtp} autoFocus />
+            <CodeField label={texts.emailCode.code} length={CODE_LENGTH} onChange={setOtp} flowing={flowing} autoFocus />
             <Messages error={a.error} info={a.info} />
-            <Button type="submit" disabled={a.busy || otp.length < CODE_LENGTH}>
+            <Button type="submit" disabled={a.busy || flowing || otp.length < CODE_LENGTH}>
               {texts.signIn.submit}
             </Button>
           </form>

@@ -1,0 +1,96 @@
+/* The code in one box per digit (components/ui/fields/CodeField.tsx): lightning between the filled boxes, and the light that flows
+   through them all while the code is checked. */
+.code-row {
+  --code-core: #dccbff;
+  --code-glow: #8b5cf6;
+  /* one pass of the light (features/auth/codeFlow.ts waits for it), and how much later it reaches each next box or gap */
+  --code-flow: 1000ms;
+  --code-flow-step: 55ms;
+}
+
+/* a filled box: a violet border */
+.code-box {
+  transition: box-shadow 0.2s ease-out;
+}
+.code-box[data-filled] {
+  --row-border-color: color-mix(in srgb, var(--code-glow) 60%, #474747);
+}
+
+/* the lightning: not there, then it strikes, then it stays, dimmer, crackling now and then */
+.code-spark > svg {
+  opacity: 0;
+  filter: drop-shadow(0 0 4px var(--code-glow));
+}
+.code-bolt-glow { fill: var(--code-glow); opacity: 0.8; }
+.code-bolt-core { fill: var(--code-core); }
+.code-spark[data-on] > svg {
+  animation:
+    code-strike 420ms linear var(--strike) both,
+    code-crackle 2.8s linear calc(var(--strike) + 420ms + var(--place) * 170ms) infinite;
+}
+/* its two bolts in turn */
+.code-bolt { animation: code-bolt 180ms steps(1) infinite; }
+.code-bolt + .code-bolt { animation-delay: -90ms; }
+
+/* the flow: behind the digits, a band of light goes through the boxes, one after the other, and the lightning flares as it passes */
+.code-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--code-glow) 75%, transparent) 45%, color-mix(in srgb, var(--code-core) 45%, transparent) 50%, color-mix(in srgb, var(--code-glow) 75%, transparent) 55%, transparent 80%) no-repeat 150% 0 / 300% 100%;
+}
+.code-row[data-flowing] .code-box::after {
+  animation: code-flow-band var(--code-flow) linear calc(var(--place) * var(--code-flow-step)) infinite;
+}
+.code-row[data-flowing] .code-box {
+  animation: code-flow-box var(--code-flow) ease-out calc(var(--place) * var(--code-flow-step)) infinite;
+}
+.code-row[data-flowing] .code-spark > svg {
+  opacity: 0.35;
+  animation: code-flow-spark var(--code-flow) ease-out calc(var(--place) * var(--code-flow-step)) infinite;
+}
+
+@keyframes code-strike {
+  0% { opacity: 0; }
+  8%, 22% { opacity: 1; }
+  30% { opacity: 0.15; }
+  40%, 60% { opacity: 1; }
+  100% { opacity: 0.4; }
+}
+@keyframes code-crackle {
+  0%, 100% { opacity: 0.4; }
+  4% { opacity: 0.95; }
+  7% { opacity: 0.3; }
+  10% { opacity: 0.8; }
+  16% { opacity: 0.4; }
+}
+@keyframes code-bolt {
+  0% { visibility: visible; }
+  50% { visibility: hidden; }
+}
+@keyframes code-flow-band {
+  0% { opacity: 1; background-position: 125% 0; }
+  40% { opacity: 1; background-position: -25% 0; }
+  41%, 100% { opacity: 0; background-position: -25% 0; }
+}
+@keyframes code-flow-box {
+  0%, 60%, 100% { filter: none; }
+  20% { filter: brightness(1.7) drop-shadow(0 0 8px var(--code-glow)); }
+}
+@keyframes code-flow-spark {
+  0%, 50%, 100% { opacity: 0.35; }
+  12%, 24% { opacity: 1; }
+}
+
+/* less motion: the filled boxes are joined by a still bolt, nothing flashes or flows */
+@media (prefers-reduced-motion: reduce) {
+  .code-row :is(.code-spark, .code-box),
+  .code-row :is(.code-spark, .code-box) :is(svg, g),
+  .code-row .code-box::after {
+    animation: none !important;
+  }
+  .code-spark[data-on] > svg { opacity: 0.6; }
+  .code-bolt + .code-bolt { visibility: hidden; }
+}

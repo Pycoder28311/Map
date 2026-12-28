@@ -83,7 +83,8 @@ describe('sign-in with an email code (Map, docs/plans/52 P3)', () => {
     await user.click(screen.getByRole('button', { name: 'Login' }))
     expect(auth.signInEmailOtp).toHaveBeenCalledWith({ email: 'ann@example.com', otp: '123456' })
     expect(auth.refetch).toHaveBeenCalled()
-    expect((await screen.findByTestId('where')).textContent).toBe('/profile')
+    // (after the light has flowed through the digits once: features/auth/codeFlow.ts)
+    expect((await screen.findByTestId('where', {}, { timeout: 3000 })).textContent).toBe('/profile')
   })
 
   it('shows the error of a wrong code and stays; the arrow goes back to the email, then to the alternatives', async () => {
