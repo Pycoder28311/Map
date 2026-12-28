@@ -57,7 +57,7 @@ const keyOf = (entry: Entry) => `${entry.resource.name}:${entry.item.id}`
 
 /**
  * Under the header: ONE project at a time (the arrows go through the projects, in the sidebar's order). There is always one: a user with
- * none gets "My project" (useDefaultProject). What is in no project shows in the default one, the oldest of the user's own. A project's sections are dragged into order by the six dots left of theirs. Above the header, when `showNotes` (the page's "See notes"), the notes of every project (global), their cards closed (only the title and a line). A project's sections: Content (what is directly in it, the last changed first unless sorted otherwise)
+ * none gets "My project" (useDefaultProject). What is in no project shows in the default one, the oldest of the user's own. A project's sections are dragged into order by the six dots left of theirs. Above the header, when `showNotes` (the page's "See notes"), the notes of every project (global), their cards short. A project's sections: Content (what is directly in it, the last changed first unless sorted otherwise)
  * beside Maps (two columns; under each other where there is no room) and a section per folder, with the folder's items. All the lists are
  * the ones the sidebar already holds: one request each, shared (useResourceLists).
  * `project`: the project the page was asked for (its panel: /projects/:id), shown first
@@ -187,7 +187,6 @@ export default function DashboardSections({ project, showNotes, onNoteAdded }: {
         resource={entry.resource}
         item={entry.item as Item}
         scope={scope}
-        closed={notes.includes(entry)}
         contents={contents
           .get(keyOf(entry))
           // (what a draft is making is the dashed tile's, until the card has flown into it)

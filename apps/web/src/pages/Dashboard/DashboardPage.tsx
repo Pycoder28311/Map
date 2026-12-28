@@ -81,14 +81,17 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
             {/* On the border, its left edge in line with the sections' names (the sections' column and its SPREAD) */}
             <div className="relative z-20 mx-auto h-0 w-full max-w-[96rem] px-4 md:px-16">
                 <div className="-mx-3.5 md:-mx-[18px]">
-                    <Button tone="gray" aria-expanded={showNotes} className="absolute! -top-1.5 -translate-y-1/2" onClick={toggleNotes}>
-                        {showNotes ? 'Hide notes' : 'See notes'}
-                    </Button>
+                    {/* (its golden border: styles/gilded.css) */}
+                    <span className="gilded absolute -top-1.5 inline-flex -translate-y-1/2">
+                        <Button tone="gray" aria-expanded={showNotes} onClick={toggleNotes}>
+                            {showNotes ? 'Hide notes' : 'See notes'}
+                        </Button>
+                    </span>
                 </div>
             </div>
             {/* 48px under the border (pt-12). As wide as the page, up to 96rem, with 64px at each side: the room the project's arrows and the
                 sections' handles hang in (DashboardSections' HANG) */}
-            <div className="relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pt-12 pb-24">
+            <div className={`relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pb-24 ${showNotes ? 'pt-6' : 'pt-12'}`}>
                 <DashboardSections project={project} showNotes={showNotes} onNoteAdded={() => setShowNotes(true)} />
             </div>
         </div>

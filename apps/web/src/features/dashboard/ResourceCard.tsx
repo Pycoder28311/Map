@@ -30,8 +30,6 @@ type Props = {
   pending?: boolean
   /** A second card of an item already on the page (Recent): its drag id is its own */
   scope?: string
-  /** A note whose section is closed: only its top, drawn that short, and its ⋯ opens without the folding */
-  closed?: boolean
 }
 
 /**
@@ -40,7 +38,7 @@ type Props = {
  * title, date and two lines; `map`, its preview filling the card, its title in a narrower box hanging below it, centred on its bottom edge. Drags like every card (onto
  * pane edges, the Trash…), opens on a click; its ⋯ is a part of the object (cards/CardMenu.tsx), and so is a map's zoom button.
  */
-export default function ResourceCard({ resource, item, menu, onOpen, place, contents, pending, scope = '', closed }: Props) {
+export default function ResourceCard({ resource, item, menu, onOpen, place, contents, pending, scope = '' }: Props) {
   const id = String(item.id)
   const title = resource.ui.row.title(item)
   const Icon = resource.ui.icon
@@ -93,7 +91,7 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
   )
   const marks = (
     <>
-      <CardMenu look={look} title={title} groups={menu} oldPaper={Boolean(resource.surfaces.modal)} closed={closed} />
+      <CardMenu look={look} title={title} groups={menu} oldPaper={Boolean(resource.surfaces.modal)} />
       {look === 'map' && <ZoomButton title={title} onZoom={() => setZoomed(true)} />}
       {/* A folder's zoom: the folder as a page of its own */}
       {look === 'folder' && <ZoomButton look="folder" title={title} onZoom={() => openLayout(single({ type: resource.panelType, id }))} />}
@@ -103,7 +101,7 @@ export default function ResourceCard({ resource, item, menu, onOpen, place, cont
     </>
   )
 
-  const face = <CardFace resource={resource} item={item} title={title} contents={contents} dropping={dropping} landing={landing} pending={pending} box={card} className={box} marks={marks} closed={closed} />
+  const face = <CardFace resource={resource} item={item} title={title} contents={contents} dropping={dropping} landing={landing} pending={pending} box={card} className={box} marks={marks} />
   if (look !== 'map') return face
   return (
     <>

@@ -102,14 +102,14 @@ const PRESSED = 'active:translate-y-(--pixel-unit) has-[:popover-open]:translate
 const BARE_TRIGGER = '[&>span>button]:!bg-transparent [&>span>button]:!bg-none [&>span>button]:!shadow-none [&>span>button>svg]:opacity-0'
 
 /** Goes in a card's `marks`: a click on it does not open the card. Its menu is the Dashboard's dropdown (TreeMenu `drop`), under the ⋯ */
-export default function CardMenu({ look, title, groups, oldPaper, closed }: { look: CardLook; title: string; groups: TreeMenuGroup[]; /** A note's card is on old paper: its dots in that ink */ oldPaper?: boolean; /** A short note card (its section is closed) */ closed?: boolean }) {
+export default function CardMenu({ look, title, groups, oldPaper }: { look: CardLook; title: string; groups: TreeMenuGroup[]; /** A note's card is on old paper: its dots in that ink */ oldPaper?: boolean }) {
   const { grid, at, art, over, ...inks } = FITTINGS[look]
   const quiet = oldPaper ? PAPER_INK : inks.quiet
   const bright = oldPaper ? PAPER_INK : inks.bright
   const book = look === 'image'
-  const note = look === 'plain'
+  const note = look === 'plain' // (a note's card is short: its ⋯ is placed in pixels, not in parts of the card)
   const [x, y, w, h] = at
-  const place: CSSProperties = { left: `${(x / grid[0]) * 100}%`, top: `${(y / grid[1]) * 100}%`, width: `${(w / grid[0]) * 100}%`, height: `${(h / grid[1]) * 100}%`, ...(closed ? { top: y * PIXEL, height: h * PIXEL } : {}) }
+  const place: CSSProperties = { left: `${(x / grid[0]) * 100}%`, top: `${(y / grid[1]) * 100}%`, width: `${(w / grid[0]) * 100}%`, height: `${(h / grid[1]) * 100}%`, ...(note && oldPaper ? { top: y * PIXEL, height: h * PIXEL } : {}) }
   return (
     <div
       onClick={(e) => e.stopPropagation()}

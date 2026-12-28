@@ -1,0 +1,9 @@
+/* A golden border round a framed button (the Dashboard's "See notes"): the button's own notched corners, a step further out */
+.gilded {
+  --cut: 4px;
+  padding: 3px;
+  background: linear-gradient(180deg, #ffe9a3 0%, #d9a63a 45%, #8c611a 100%);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, calc(100% - var(--cut)) var(--cut), 100% var(--cut), 100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, var(--cut) calc(100% - var(--cut)),
+      0 calc(100% - var(--cut)), 0 var(--cut), var(--cut) var(--cut));
+}
