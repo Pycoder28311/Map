@@ -60,7 +60,7 @@ try {
   // Map doesn't mount BackendFormat's /api/admin yet (apps/api/src/routes/admin.ts is not in index.ts): it is a 404 for everyone,
   // and the admin gate is checked on the account page only
   check((await status(page, '/api/admin/anything')) === 404, 'admin API: 404')
-  step('unknown page → "Page not found"; /account → /auth/account; /api/admin answers 404')
+  step('unknown page → the wrong path map ("Page not found"); /account → /auth/account; /api/admin answers 404')
 
   // ── an admin: a password session has no admin power, a passkey session has ──
   localSql(`UPDATE user SET role = 'admin' WHERE email = '${email}'`)

@@ -17,14 +17,15 @@ export default function PasswordField({ label, className = '', ...input }: Props
       <label htmlFor={id} className="self-start text-small text-fg-muted">
         {label}
       </label>
-      <InputBox as="div" row={false} className="flex h-(--field-h) items-center justify-between pe-base">
+      <InputBox as="div" row={false} className="flex h-(--field-h) items-center justify-between pe-sm">
         <input {...input} id={id} type={shown ? 'text' : 'password'} className={`${FIELD_INPUT} self-stretch px-(--field-px)`} />
         <IconButton
           icon={shown ? HidePasswordIcon : ShowPasswordIcon}
           label={shown ? texts.signIn.hidePassword : texts.signIn.showPassword}
           onClick={() => setShown(!shown)}
           iconClassName="size-[18px]!"
-          className="ui-hover-plain shrink-0"
+          // a square with the same space above, below and right of it: the eye is centred in the input's end
+          className="ui-hover-plain size-[calc(var(--field-h)-2*var(--spacing-sm))]! shrink-0"
         />
       </InputBox>
     </div>

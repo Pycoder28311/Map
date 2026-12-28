@@ -5,6 +5,7 @@ import AuthLayout from '../../components/layout/AuthLayout'
 import { Messages } from '../../components/Messages'
 import { Turnstile } from '../../components/Turnstile'
 import Button from '../../components/ui/buttons/Button'
+import CodeField from '../../components/ui/fields/CodeField'
 import TextField from '../../components/ui/fields/TextField'
 import { SendAgain } from '../../features/auth/AuthParts'
 import { useCaptcha } from '../../features/auth/useCaptcha'
@@ -14,6 +15,9 @@ import { authClient, captchaHeaders, useSession } from '../../lib/auth-client'
 import { texts } from '../../lib/texts'
 import { useAction } from '../../lib/use-action'
 
+/** Digits of the emailed code (Better Auth's emailOTP default) */
+const CODE_LENGTH = 6
+
 /** /auth/email-code — Map's (EMAIL_CODES): emails a 6-digit code, then signs in with it. The arrow goes from the code back to the email */
 export default function EmailCode() {
   const { refetch } = useSession()
@@ -22,6 +26,7 @@ export default function EmailCode() {
   const a = useAction()
   const captcha = useCaptcha()
   const [email, setEmail] = useState('')
+  const [otp, setOtp] = useState('')
   /** The address the code was sent to: the page then asks for the code */
   const [sentTo, setSentTo] = useState<string | null>(null)
 
@@ -44,7 +49,6 @@ export default function EmailCode() {
 
   async function onCode(e: FormEvent<HTMLFormElement>, to: string) {
     e.preventDefault()
-    const otp = String(new FormData(e.currentTarget).get('otp') ?? '').trim()
     const err = await a.run(() => authClient.signIn.emailOtp({ email: to, otp }))
     if (err) return
     await refetch() // reload the session, or the next page would still see "signed out"
@@ -54,6 +58,7 @@ export default function EmailCode() {
   function onBack() {
     if (!sentTo) return navigate(withNext('/auth/alternatives'))
     setSentTo(null)
+    setOtp('')
     a.setError(null)
     a.setInfo(null)
   }
@@ -66,9 +71,9 @@ export default function EmailCode() {
         <>
           <p className="text-body text-fg-muted">{texts.emailCode.sent(sentTo)}</p>
           <form onSubmit={(e) => onCode(e, sentTo)} className="flex flex-col gap-lg">
-            <TextField label={texts.emailCode.code} name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required autoFocus />
+            <CodeField label={texts.emailCode.code} length={CODE_LENGTH} onChange={setOtp} autoFocus />
             <Messages error={a.error} info={a.info} />
-            <Button type="submit" disabled={a.busy}>
+            <Button type="submit" disabled={a.busy || otp.length < CODE_LENGTH}>
               {texts.signIn.submit}
             </Button>
           </form>

@@ -50,30 +50,29 @@ export default function Alternatives() {
   return (
     <AuthLayout title={texts.alternatives.title} onBack={() => navigate(withNext('/auth/sign-in'))}>
       {config.emailCodes && (
-        <>
-          <HoverInfo side="top" title={texts.alternatives.withCode} text={texts.alternatives.withCodeInfo}>
-            <ButtonLink tone="gray" to={withNext('/auth/email-code')}>
-              {texts.alternatives.withCode}
-            </ButtonLink>
-          </HoverInfo>
-          <OrDivider />
-        </>
-      )}
-      {config.email && (
-        <ButtonLink tone="gray" to={withNext('/auth/forgot-password')}>
-          {texts.alternatives.resetPassword}
-        </ButtonLink>
-      )}
-      {config.email && (passkeys || google) && <OrDivider />}
-      {passkeys && (
-        <Button tone="gray" icon={PasskeyIcon} onClick={onPasskey} disabled={a.busy || captcha.waiting}>
-          {texts.signIn.withPasskey}
-        </Button>
+        <HoverInfo side="top" title={texts.alternatives.withCode} text={texts.alternatives.withCodeInfo}>
+          <ButtonLink tone="gray" to={withNext('/auth/email-code')}>
+            {texts.alternatives.withCode}
+          </ButtonLink>
+        </HoverInfo>
       )}
       {google && (
         <Button tone="gray" icon={GoogleIcon} onClick={onGoogle} disabled={a.busy || captcha.waiting}>
           {texts.signIn.withGoogle}
         </Button>
+      )}
+      {passkeys && (
+        <Button tone="gray" icon={PasskeyIcon} onClick={onPasskey} disabled={a.busy || captcha.waiting}>
+          {texts.signIn.withPasskey}
+        </Button>
+      )}
+      {config.email && (
+        <>
+          {(config.emailCodes || google || passkeys) && <OrDivider />}
+          <ButtonLink tone="gray" to={withNext('/auth/forgot-password')}>
+            {texts.alternatives.resetPassword}
+          </ButtonLink>
+        </>
       )}
       <Messages error={a.error} />
       {(passkeys || google) && <Turnstile {...captcha.widget} />}

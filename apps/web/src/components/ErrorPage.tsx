@@ -6,6 +6,7 @@ import ButtonLink from './ui/buttons/ButtonLink'
 import { errorPageContent } from '../lib/error-page'
 import { safeNext } from '../lib/next'
 import { texts } from '../lib/texts'
+import WrongPath from './WrongPath'
 
 type Props = {
   /** HTTP status the page is about: 404 not found, 403 no access, 401 sign in, 0 offline, 500… */
@@ -28,6 +29,8 @@ export function ErrorPage({ status = 500, title, message, children, inline = fal
   const navigate = useNavigate()
   const location = useLocation()
   const here = safeNext(location.pathname + location.search + location.hash, '/')
+  // Map's: a whole page that doesn't exist is the old map with its wrong path
+  if (content === errorPageContent(404) && !inline && !title && !message && !children) return <WrongPath />
   const Heading = inline ? 'h2' : 'h1'
   const body = (
     <>

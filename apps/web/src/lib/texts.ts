@@ -75,6 +75,7 @@ export const texts = {
     sending: 'Sending…',
     sent: (email: string) => `If an account exists for ${email}, we sent it a 6-digit code.`,
     code: '6-digit code',
+    digit: (n: number, of: number) => `Digit ${n} of ${of}`,
     notArrived: "Email didn't arrive?",
     sendAgain: 'Send code again',
   },
@@ -215,6 +216,12 @@ export const texts = {
   },
 
   /** Whole-page errors, by HTTP status (components/ErrorPage.tsx) */
+  // Map's: the page of an address that doesn't exist (components/WrongPath.tsx)
+  wrongPath: {
+    title: 'Wrong path',
+    back: 'Return back',
+  },
+
   errorPages: {
     0: { title: "Can't reach the server", message: 'Check your connection and try again.' },
     400: { title: 'Something is wrong with this address', message: 'Check the link and try again.' },

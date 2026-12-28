@@ -79,7 +79,7 @@ describe('sign-in with an email code (Map, docs/plans/52 P3)', () => {
     expect(auth.sendVerificationOtp).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('status').textContent).toContain('Sent.')
 
-    await user.type(screen.getByLabelText('6-digit code'), '123456')
+    await user.type(screen.getByLabelText('Digit 1 of 6'), '123456')
     await user.click(screen.getByRole('button', { name: 'Login' }))
     expect(auth.signInEmailOtp).toHaveBeenCalledWith({ email: 'ann@example.com', otp: '123456' })
     expect(auth.refetch).toHaveBeenCalled()
@@ -92,7 +92,16 @@ describe('sign-in with an email code (Map, docs/plans/52 P3)', () => {
     renderAt('/auth/email-code')
     await user.type(screen.getByLabelText('Email'), 'ann@example.com')
     await user.click(screen.getByRole('button', { name: 'Send email code' }))
-    await user.type(screen.getByLabelText('6-digit code'), '000000')
+    // pasted, from any box; Backspace in an emptied box goes on to the one before it
+    const digit = (n: number) => screen.getByLabelText(`Digit ${n} of 6`) as HTMLInputElement
+    await user.click(digit(3))
+    await user.paste('000 009')
+    expect([1, 2, 3, 4, 5, 6].map((n) => digit(n).value).join('')).toBe('000009')
+    await user.click(digit(6))
+    await user.keyboard('{Backspace}{Backspace}')
+    expect(document.activeElement).toBe(digit(5))
+    expect((screen.getByRole('button', { name: 'Login' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.keyboard('00')
     await user.click(screen.getByRole('button', { name: 'Login' }))
     expect((await screen.findByRole('alert')).textContent).toContain('Wrong code')
     expect(screen.queryByTestId('where')).toBeNull()

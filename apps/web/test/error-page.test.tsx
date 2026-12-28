@@ -25,10 +25,10 @@ describe('error page texts', () => {
 })
 
 describe('<ErrorPage>', () => {
-  it('404: title, message, Home link (a whole page)', () => {
+  it("404: Map's wrong path, and a button back (a whole page)", () => {
     renderWithProviders(<NotFound />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('heading', { level: 1, name: /Wrong path.*Page not found/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Return back' })).toBeTruthy()
     expect(screen.getByRole('main')).toBeTruthy()
   })
   it('401: a Sign in link that comes back to this page', () => {
@@ -86,7 +86,7 @@ describe('<RouteError> (the router errorElement)', () => {
   })
   it('a thrown 404 / 403 response → that page', async () => {
     render(<RouterProvider router={routerWith(<p>never</p>, () => { throw data(null, { status: 404 }) })} />)
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: /Page not found/ })).toBeTruthy()
   })
   it('a thrown API error → its status page', async () => {
     render(<RouterProvider router={routerWith(<p>never</p>, () => { throw new ApiError(403, 'FORBIDDEN', 'x') })} />)
