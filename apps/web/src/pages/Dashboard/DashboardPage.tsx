@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { flushSync } from 'react-dom'
 import type { PanelProps } from '../../features/workspace/types'
-import IconButton from '../../components/ui/buttons/IconButton'
-import { HideNotesIcon, ShowNotesIcon } from '../../components/ui/icons/icons'
+import Button from '../../components/ui/buttons/Button'
 import BigCreateButton, { BIG_BUTTON_W } from '../../features/dashboard/BigCreateButton'
 import NightBackdrop from '../../features/dashboard/NightBackdrop'
 import { STONE_PIXEL } from '../../features/dashboard/stoneButton'
@@ -24,7 +24,7 @@ const BUTTON_SHADOW = 3 * STONE_PIXEL
 /**
  * The main page: the greeting and the quick note input, the two big Create buttons (Create article, Create map) under them (the
  * Recent / Notes / Maps columns are hidden: DashboardColumns), and under that one project at a time (DashboardSections). The notes are
- * out of sight until the arrow at the top right pulls them in: they float over the page's right side, with no background, moving nothing.
+ * out of sight until "See notes", on the banner's border, shows them above the project.
  * `project`: the one to show (its panel, /projects/:id)
  */
 export default function DashboardPage({ project }: Partial<PanelProps> & { project?: ComponentProps<typeof DashboardSections>['project'] }) {
@@ -40,30 +40,18 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
             root.removeAttribute('data-big-create')
         }
     }, [])
-    const [rail, setRail] = useState<HTMLElement | null>(null)
-    const [notesOpen, setNotesOpen] = useState(false)
+    const [showNotes, setShowNotes] = useState(false)
+    const root = useRef<HTMLDivElement>(null)
+    /** Shows the notes and scrolls them to the middle of the screen; a second press hides them */
+    const toggleNotes = () => {
+        // (at once, so the section is there to scroll to)
+        flushSync(() => setShowNotes(!showNotes))
+        if (showNotes) return
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        root.current?.querySelector('[data-dash-block="Notes"]')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' })
+    }
     return (
-        <div data-dashboard className="relative min-h-full">
-            {/* The arrow and the notes' rail: they stay at the top right while the page scrolls under them */}
-            <div className="sticky top-0 z-40 h-0">
-                <IconButton
-                    icon={notesOpen ? HideNotesIcon : ShowNotesIcon}
-                    label={notesOpen ? 'Hide notes' : 'Show notes'}
-                    aria-expanded={notesOpen}
-                    bigIcon
-                    filled
-                    className="dash-icon absolute! top-3 right-3"
-                    onClick={() => setNotesOpen(!notesOpen)}
-                />
-                {/* (its box clips it while it is away to the right; as tall as the screen, less the arrow and the floating Create button) */}
-                <div className={`absolute top-14 right-2 w-[17rem] overflow-hidden ${notesOpen ? '' : 'pointer-events-none'}`}>
-                    <aside
-                        ref={setRail}
-                        inert={!notesOpen}
-                        className={`max-h-[calc(100dvh-13rem)] overflow-y-auto transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none ${notesOpen ? '' : 'invisible translate-x-full'}`}
-                    />
-                </div>
-            </div>
+        <div ref={root} data-dashboard className="relative min-h-full">
             {/* The pixel-art dusk behind it all (dark theme), under a dark overlay */}
             <NightBackdrop dim={0.35} sky={false} />
             {/* The sky picture and its border, with the greeting, the input and the Create buttons on it */}
@@ -90,10 +78,18 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
                     </div>
                 </div>
             </SkyHeader>
+            {/* On the border, its left edge in line with the sections' names (the sections' column and its SPREAD) */}
+            <div className="relative z-20 mx-auto h-0 w-full max-w-[96rem] px-4 md:px-16">
+                <div className="-mx-3.5 md:-mx-[18px]">
+                    <Button tone="gray" aria-expanded={showNotes} className="absolute! -top-1.5 -translate-y-1/2" onClick={toggleNotes}>
+                        {showNotes ? 'Hide notes' : 'See notes'}
+                    </Button>
+                </div>
+            </div>
             {/* 48px under the border (pt-12). As wide as the page, up to 96rem, with 64px at each side: the room the project's arrows and the
                 sections' handles hang in (DashboardSections' HANG) */}
             <div className="relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pt-12 pb-24">
-                <DashboardSections project={project} rail={rail} />
+                <DashboardSections project={project} showNotes={showNotes} onNoteAdded={() => setShowNotes(true)} />
             </div>
         </div>
     )

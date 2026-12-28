@@ -38,8 +38,6 @@ export type PlaceTarget = {
   accepts?: string[]
   /** These resources may not land here at all, nor inside it (the sidebar's Projects section: the notes, which have their own) */
   refuses?: string[]
-  /** A card among cards under each other (the Dashboard's notes rail): before it is above it */
-  stacked?: boolean
   /** A row or card that can be a parent: dropped in its middle, the item becomes its last child */
   into?: { parent: NonNullable<PlaceParent>; list: () => Entry[] }
   /** The sidebar row (its highlight and the fall-in effect) */
@@ -71,15 +69,14 @@ export type PlaceValue = {
 
 /** Which part of a row or card the pointer is over */
 export function sideOf(
-  target: Pick<PlaceTarget, 'kind' | 'into' | 'stacked'>,
+  target: Pick<PlaceTarget, 'kind' | 'into'>,
   point: { x: number; y: number },
   rect: { left: number; top: number; width: number; height: number },
 ): PlaceSide {
   if (target.kind === 'row') return 'end'
   if (target.kind === 'card') {
     // A card that can be a parent (a folder): its middle takes the item inside, its sides are before and after it
-    // (cards under each other: its top and bottom instead)
-    const across = target.stacked ? (point.y - rect.top) / rect.height : (point.x - rect.left) / rect.width
+    const across = (point.x - rect.left) / rect.width
     if (target.into && across > 0.25 && across < 0.75) return 'into'
     return across < 0.5 ? 'before' : 'after'
   }

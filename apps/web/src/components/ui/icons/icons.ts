@@ -33,8 +33,6 @@ export {
   LuChevronUp as CollapseIcon,
   LuChevronLeft as BackIcon,
   LuChevronRight as ForwardIcon,
-  LuChevronLeft as ShowNotesIcon,
-  LuChevronRight as HideNotesIcon,
   LuChevronsDown as ExpandAllIcon,
   LuChevronsUp as CollapseAllIcon,
   LuChevronsLeftRight as DragSidewaysIcon,
