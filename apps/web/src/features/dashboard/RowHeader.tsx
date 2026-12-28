@@ -36,14 +36,14 @@ type Props = {
   onSort?: (sort: SortChoice) => void
   /** Before the Add button (the project's header: the sections' layout) */
   aside?: ReactNode
-  /** What can be made here. A section: an Underline button for each kind. A project: the green Add button (one kind a plain button, several a menu) */
+  /** What can be made here. A section: an Underline button for each kind. A project: the green New button (one kind a plain button, several a menu) */
   /** `menu`: a section's kinds in one menu instead of a button each: its button's word */
   create: { kinds: ExtendMenuItem<string>[]; menu?: string; onCreate: (kind: string) => void }
 }
 
 /**
  * A header on the Dashboard: a name on its left (a project's or a folder's: on hover, ✎ renames it in place and ⋯ has its menu), Sort by (an Underline button; it
- * extends: ExtendMenu grows to show its options) and a green "Add +" on the right that makes an item there (a menu of kinds, popping up under it)
+ * extends: ExtendMenu grows to show its options) and a green "New +" on the right that makes an item there (a menu of kinds, popping up under it)
  */
 export default function RowHeader({ name, lead, toggle, small, menu, reflowId, onRename, sort = null, onSort, aside, create }: Props) {
   const title = small ? 'font-heading text-[28px] leading-7 font-extrabold [text-shadow:0_2.5px_0_#000]' : 'font-heading text-[32px] leading-8 font-extrabold [text-shadow:0_2.5px_0_#000]'
@@ -139,7 +139,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
             </ExtendMenu>
           )}
           {small && create.menu && (
-            <ExtendMenu variant="quiet" label={`Add to ${name}`} items={create.kinds} onSelect={create.onCreate}>
+            <ExtendMenu variant="quiet" label={`New in ${name}`} items={create.kinds} onSelect={create.onCreate}>
               {create.menu}
             </ExtendMenu>
           )}
@@ -160,11 +160,11 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
               {create.kinds.length > 1 && (
                 <ExtendMenu
                   variant="create"
-                  label={`Add to ${name}`}
+                  label={`New in ${name}`}
                   items={create.kinds}
                   onSelect={create.onCreate}
                 >
-                  Add
+                  New
                 </ExtendMenu>
               )}
             </span>

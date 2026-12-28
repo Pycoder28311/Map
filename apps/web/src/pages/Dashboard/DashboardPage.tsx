@@ -9,7 +9,6 @@ import DashboardSections from '../../features/dashboard/DashboardSections'
 import SkyHeader from '../../features/dashboard/SkyHeader'
 import TypedTitle from '../../features/dashboard/TypedTitle'
 import QuickCreate from '../../features/notes/QuickCreate'
-import { useNarrower } from '../../lib/useNarrower'
 
 /** The two big Create buttons side by side (px): their width each and the gap between them (gap-3). The note input is a little wider */
 const TWO_BUTTONS = 2 * BIG_BUTTON_W * STONE_PIXEL + 12
@@ -21,14 +20,11 @@ const INPUT_LOWER = 16
  *  stone you see, so it is this much narrower and half of it further left */
 const BUTTON_SHADOW = 3 * STONE_PIXEL
 
-/** The page's narrowest width (px) where the open notes get room beside the sections: less, and they lie over the page */
-const NOTES_RAIL_FROM = 1140
-
 // Also a workspace panel (src/panels.ts): no <main> here, AppLayout provides it
 /**
  * The main page: the greeting and the quick note input, the two big Create buttons (Create article, Create map) under them (the
  * Recent / Notes / Maps columns are hidden: DashboardColumns), and under that one project at a time (DashboardSections). The notes are
- * out of sight until the arrow at the top right pulls them in: they float at the right of the screen, with no background.
+ * out of sight until the arrow at the top right pulls them in: they float over the page's right side, with no background, moving nothing.
  * `project`: the one to show (its panel, /projects/:id)
  */
 export default function DashboardPage({ project }: Partial<PanelProps> & { project?: ComponentProps<typeof DashboardSections>['project'] }) {
@@ -44,12 +40,10 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
             root.removeAttribute('data-big-create')
         }
     }, [])
-    const [page, setPage] = useState<HTMLDivElement | null>(null)
-    const narrow = useNarrower(page, NOTES_RAIL_FROM)
     const [rail, setRail] = useState<HTMLElement | null>(null)
     const [notesOpen, setNotesOpen] = useState(false)
     return (
-        <div ref={setPage} data-dashboard className="relative min-h-full">
+        <div data-dashboard className="relative min-h-full">
             {/* The arrow and the notes' rail: they stay at the top right while the page scrolls under them */}
             <div className="sticky top-0 z-40 h-0">
                 <IconButton
@@ -98,7 +92,7 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
             </SkyHeader>
             {/* 48px under the border (pt-12). As wide as the page, up to 96rem, with 64px at each side: the room the project's arrows and the
                 sections' handles hang in (DashboardSections' HANG) */}
-            <div className={`relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pt-12 pb-24 ${notesOpen && !narrow ? 'pr-[18rem]!' : ''}`}>
+            <div className="relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pt-12 pb-24">
                 <DashboardSections project={project} rail={rail} />
             </div>
         </div>

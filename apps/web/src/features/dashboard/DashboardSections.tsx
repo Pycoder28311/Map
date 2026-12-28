@@ -308,8 +308,8 @@ export default function DashboardSections({ project, rail }: { project?: { resou
           menu={withoutAdd(folderMenu.menuOf({ id: entry.item.id, title, pinned: entry.item.pinned === true }))}
           sort={sortOf(id)}
           onSort={(next) => setSort(id, next)}
-          // One Add menu (a note is added from Notes or the project's header)
-          create={{ kinds: kindsFor(entry.resource.name).filter((k) => k.value !== noteResource.name), menu: 'Add', onCreate: (name) => add(name, parent, list()) }}
+          // One New menu (a note is added from Notes or the project's header)
+          create={{ kinds: kindsFor(entry.resource.name).filter((k) => k.value !== noteResource.name), menu: 'New', onCreate: (name) => add(name, parent, list()) }}
         />
         <Strip>{inside.length === 0 ? <Placeholder>Drop objects here</Placeholder> : cardsOf(inside, sortOf(id), id, list, parent)}</Strip>
       </RowSection>
