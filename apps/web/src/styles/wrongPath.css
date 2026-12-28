@@ -1,86 +1,50 @@
-/* The page of an address that doesn't exist (components/WrongPath.tsx): the effects of its map. The lengths inside the picture are
-   the map's own pixels. */
+/* The page of an address that doesn't exist (components/WrongPath.tsx): how its map unfolds, and the path and the X on it */
 .wrong-path {
-  /* as big as fits with the button under it: 160 × 104 map pixels */
-  width: min(100vw - 2 * var(--spacing-lg), (100dvh - 9rem) * 160 / 104, 800px);
-  min-width: 16rem;
-  position: relative;
-  display: grid;
-  place-items: center;
-  container-type: inline-size;
-  animation: wrong-path-hover 6s ease-in-out infinite;
-}
-
-.wrong-path > svg {
-  width: 100%;
+  /* as big as fits with the words and the button under it: 108 × 68 map pixels */
+  width: min(100vw - 2 * var(--spacing-lg), (100dvh - 16rem) * 108 / 68, 540px);
+  min-width: 12rem;
   overflow: visible;
-  filter: drop-shadow(0 0 28px rgb(139 92 246 / 0.32)) drop-shadow(0 14px 14px rgb(0 0 0 / 0.55));
+  filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.5));
 }
 
-/* the words, in the map's pool of light */
 .wrong-path-title {
-  position: absolute;
-  font: 400 15cqw / 1 var(--font-display);
+  font: 400 clamp(3rem, 12vw, 5rem) / 1 var(--font-display);
   white-space: nowrap;
-  color: #2a1526;
-  text-shadow: 0.25cqw 0.25cqw 0 rgb(255 240 205 / 0.75);
-  animation: wrong-path-focus 1.4s ease-out both, wrong-path-glow 3.6s ease-in-out 1.4s infinite;
+  color: var(--color-bone);
+}
+
+/* the outer parts lie folded over the middle one, each turned over at its fold, and open one after the other */
+.wrong-path-left {
+  animation: wrong-path-unfold 550ms ease-in-out 200ms both;
+}
+.wrong-path-right {
+  animation: wrong-path-unfold 550ms ease-in-out 750ms both;
 }
 
 .wrong-path-dash {
-  fill: #6d1f2c;
+  fill: #7a4a3a;
   animation: wrong-path-show 1ms linear both;
 }
 
-/* the X comes down on the map, then its ring of magic keeps going out from it */
 .wrong-path-x {
-  animation: wrong-path-stamp 260ms steps(4) var(--arrived) both;
+  animation: wrong-path-stamp 320ms ease-out both;
 }
 
-.wrong-path-ring {
-  fill: #7c4fd0;
-  /* not seen until the X is there */
-  opacity: 0;
-  animation: wrong-path-ring 2.2s steps(9) var(--arrived) infinite;
-}
-
-.wrong-path-mote {
-  fill: #c9a8ff;
-  animation: wrong-path-mote 5s steps(24) infinite;
-}
-
-@keyframes wrong-path-hover {
-  50% { transform: translateY(-6px); }
-}
-@keyframes wrong-path-focus {
-  from { opacity: 0; filter: blur(12px); transform: scale(1.15); }
-}
-@keyframes wrong-path-glow {
-  50% { text-shadow: 0.25cqw 0.25cqw 0 rgb(255 240 205 / 0.75), 0 0 3cqw rgb(139 92 246 / 0.7); }
+@keyframes wrong-path-unfold {
+  from { transform: scaleX(-1); filter: brightness(0.72); }
+  50% { filter: brightness(0.6); }
 }
 @keyframes wrong-path-show {
   from { opacity: 0; }
 }
 @keyframes wrong-path-stamp {
-  from { opacity: 0; transform: scale(3); }
-}
-@keyframes wrong-path-ring {
-  from { opacity: 0.9; transform: scale(0.4); }
-  to { opacity: 0; transform: scale(1.7); }
-}
-@keyframes wrong-path-mote {
-  0% { opacity: 0; transform: none; }
-  25% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-26px); }
+  from { opacity: 0; transform: scale(2.6); }
+  60% { opacity: 1; transform: scale(0.8); }
 }
 
-/* less motion: the path and the X are there from the start */
+/* less motion: open from the start, with the path and the X on it */
 @media (prefers-reduced-motion: reduce) {
-  .wrong-path,
-  .wrong-path * {
+  :is(.wrong-path-left, .wrong-path-right, .wrong-path-dash, .wrong-path-x) {
     animation: none;
-  }
-  .wrong-path-mote {
-    opacity: 0.7;
   }
 }
