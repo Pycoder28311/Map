@@ -1,4 +1,4 @@
-/** One pass of the light through the digits of a code (ms): styles/codeField.css, --code-flow */
+/** One pass of the light along the line of a code (ms): styles/codeField.css */
 const CODE_FLOW_MS = 1000
 
 /** Waits for one pass, so it is seen whole even when the answer comes at once; not at all for people who ask for less motion */

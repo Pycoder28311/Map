@@ -28,7 +28,7 @@ export default function EmailCode() {
   const captcha = useCaptcha()
   const [email, setEmail] = useState('')
   const [otp, setOtp] = useState('')
-  /** Login was pressed: light flows through the digits, at least one pass */
+  /** Login was pressed: a light goes along the digits, at least one pass */
   const [flowing, setFlowing] = useState(false)
   /** The address the code was sent to: the page then asks for the code */
   const [sentTo, setSentTo] = useState<string | null>(null)

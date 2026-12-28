@@ -1,6 +1,6 @@
 import { Fragment, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { texts } from '../../../lib/texts'
-import CodeSpark from './CodeSpark'
+import { BoxLink, BoxOutline } from './CodeOutline'
 import InputBox from './InputBox'
 
 type Props = {
@@ -10,21 +10,21 @@ type Props = {
   /** The digits typed so far, joined: complete once it is `length` long */
   onChange: (code: string) => void
   autoFocus?: boolean
-  /** The code is being checked: light flows through the boxes, again and again (features/auth/codeFlow.ts: one pass) */
+  /** The code is being checked: a light goes along the line, again and again (features/auth/codeFlow.ts: one pass) */
   flowing?: boolean
 }
 
-/** A pasted code strikes box after box, this far apart (ms) */
-const STRIKE_STEP = 70
+/** A pasted code: the line gets to each next box this much later (ms; styles/codeField.css: across a gap and round a box) */
+const LINE_STEP = 280
 
 /** A code typed one digit per box: typing goes on to the next box, Backspace to the one before; a pasted or autofilled code fills them all.
- *  Lightning joins the boxes that are filled (CodeSpark; styles/codeField.css). Two halves: the middle gap is wider */
+ *  A thin line goes round the filled boxes and joins them (CodeOutline; styles/codeField.css). Two halves: the middle gap is wider */
 export default function CodeField({ label, length, onChange, autoFocus, flowing = false }: Props) {
   const id = useId()
   const row = useRef<HTMLDivElement>(null)
   const [digits, setDigits] = useState<string[]>(() => Array<string>(length).fill(''))
-  /** For each box, how many times it was typed in (each strikes anew) and when its lightning comes (ms) */
-  const [strikes, setStrikes] = useState(() => Array.from({ length }, () => ({ times: 0, delay: 0 })))
+  /** When the line gets to each box, after it was filled (ms) */
+  const [starts, setStarts] = useState<number[]>(() => Array<number>(length).fill(0))
 
   const focus = (i: number) => row.current?.querySelectorAll('input')[Math.max(0, Math.min(length - 1, i))]?.focus()
 
@@ -36,7 +36,7 @@ export default function CodeField({ label, length, onChange, autoFocus, flowing 
     else next[at] = ''
     setDigits(next)
     const last = Math.min(length, from + typed.length)
-    setStrikes(strikes.map((s, i) => (i >= from && i < last ? { times: s.times + 1, delay: (i - from) * STRIKE_STEP } : s)))
+    setStarts(starts.map((start, i) => (i >= from && i < last ? (i - from) * LINE_STEP : start)))
     onChange(next.join(''))
     if (typed) focus(from + typed.length)
   }
@@ -67,21 +67,12 @@ export default function CodeField({ label, length, onChange, autoFocus, flowing 
       <div ref={row} data-flowing={flowing || undefined} className="code-row flex items-center">
         {digits.map((digit, i) => (
           <Fragment key={i}>
-            {i > 0 && (
-              <CodeSpark
-                // struck again when either of its boxes is typed in
-                key={`${strikes[i - 1]!.times} ${strikes[i]!.times}`}
-                on={!!digits[i - 1] && !!digit}
-                wide={i === length / 2}
-                delay={strikes[i]!.delay}
-                place={2 * i - 1}
-              />
-            )}
+            {i > 0 && <BoxLink on={!!digits[i - 1] && !!digit} wide={i === length / 2} start={starts[i]!} place={i} />}
             <InputBox
               as="span"
               row={false}
               data-filled={digit ? '' : undefined}
-              style={{ ['--place' as string]: 2 * i }}
+              style={{ ['--start' as string]: `${starts[i]}ms`, ['--place' as string]: i }}
               className="code-box relative block aspect-square min-w-0 flex-[0_1_var(--field-h)]"
             >
               <input
@@ -93,8 +84,9 @@ export default function CodeField({ label, length, onChange, autoFocus, flowing 
                 inputMode="numeric"
                 autoComplete={i === 0 ? 'one-time-code' : 'off'}
                 autoFocus={autoFocus && i === 0}
-                className="relative z-1 size-full bg-transparent text-center text-heading outline-none"
+                className="size-full bg-transparent text-center text-heading outline-none"
               />
+              <BoxOutline />
             </InputBox>
           </Fragment>
         ))}
