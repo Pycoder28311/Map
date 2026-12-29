@@ -6,6 +6,9 @@ import SearchInput from '../../components/ui/fields/SearchInput'
 import ExploreCard from '../../features/explore/ExploreCard'
 import { useExplore } from '../../features/explore/useExplore'
 
+/** Every button of the page: text only, a plain rectangle behind it while hovered (styles/buttons.css: simple hover) */
+const SIMPLE_HOVER = 'ui-quiet ui-roomy ui-hover-plain'
+
 const TYPES: { type: ExplorableName | undefined; label: string }[] = [
   { type: undefined, label: 'All' },
   { type: 'articles', label: 'Articles' },
@@ -33,14 +36,14 @@ export default function ExplorePage() {
             className="w-full"
           />
         </div>
-        <div role="radiogroup" aria-label="Kind" className="-mx-1 flex items-center gap-4 overflow-x-auto px-1">
+        <div role="radiogroup" aria-label="Kind" className="flex flex-wrap items-center gap-1">
           {TYPES.map((t) => (
             <Button
               key={t.label}
               role="radio"
               aria-checked={explore.type === t.type}
-              variant={explore.type === t.type ? 'primary' : 'underline'}
-              className="min-w-0! shrink-0"
+              variant="underline"
+              className={`${SIMPLE_HOVER} min-w-0! shrink-0`}
               onClick={() => explore.setType(t.type)}
             >
               {t.label}
@@ -54,7 +57,7 @@ export default function ExplorePage() {
           <p role="alert" className="text-body text-danger">
             {explore.error}
           </p>
-          <Button variant="underline" size="sm" onClick={explore.retry}>
+          <Button variant="underline" className={SIMPLE_HOVER} onClick={explore.retry}>
             Try again
           </Button>
         </div>
@@ -71,7 +74,7 @@ export default function ExplorePage() {
       </ul>
 
       {explore.cursor && (
-        <Button variant="underline" className="self-center" disabled={explore.more} onClick={() => void explore.loadMore()}>
+        <Button variant="underline" className={`${SIMPLE_HOVER} self-center`} disabled={explore.more} onClick={() => void explore.loadMore()}>
           {explore.more ? 'Loading…' : 'Load more'}
         </Button>
       )}

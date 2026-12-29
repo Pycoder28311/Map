@@ -1526,6 +1526,12 @@
     background: var(--hover-shade), var(--fill);
   }
 
+  /* the chosen one of a group of simple hovers (Explore's kinds) stays lit */
+  .ui-btn.ui-btn.ui-btn-underline.ui-quiet.ui-hover-plain[aria-checked='true'] {
+    --_text: var(--btn-hover-text);
+    background: var(--hover-shade), var(--fill-strong);
+  }
+
   .ui-btn:is(.ui-btn-shade.ui-btn-plain, .ui-quiet):not(.ui-btn-bright, .ui-modal-close, .ui-hover-plain, .ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile *, .ui-sidebar .ui-btn-shade) {
     --hover-shade: var(--hover-shade-steps);
     clip-path: var(--pixel-corners);
