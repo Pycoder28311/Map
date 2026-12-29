@@ -181,3 +181,13 @@
     var(--_c) left bottom / var(--_p) var(--_p) no-repeat,
     var(--_c) right bottom / var(--_p) var(--_p) no-repeat;
 }
+
+/* a small block of the same wood (WoodPanel's --wood…, set round it): the boxes under an Explore card. A pixel missing at each corner */
+.wood-chip {
+  background-color: var(--wood);
+  background-image: var(--wood-grain);
+  background-size: var(--wood-grain-size);
+  box-shadow: var(--wood-bevel);
+  text-shadow: 0 1px 0 #000;
+  clip-path: var(--pixel-corners);
+}
