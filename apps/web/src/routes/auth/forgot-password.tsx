@@ -6,7 +6,7 @@ import { Messages } from '../../components/Messages'
 import { Turnstile } from '../../components/Turnstile'
 import Button from '../../components/ui/buttons/Button'
 import TextField from '../../components/ui/fields/TextField'
-import { SendAgain } from '../../features/auth/AuthParts'
+import { SendAgain, SUBMIT_GAP } from '../../features/auth/AuthParts'
 import { useCaptcha } from '../../features/auth/useCaptcha'
 import { useNext } from '../../features/auth/useNext'
 import { appConfig as config } from '../../lib/app-config'
@@ -69,7 +69,7 @@ export default function ForgotPassword() {
         <form onSubmit={onSubmit} className="flex flex-col gap-lg">
           <TextField label={texts.common.email} name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <Messages error={a.error} />
-          <Button type="submit" disabled={a.busy || captcha.waiting}>
+          <Button type="submit" className={SUBMIT_GAP} disabled={a.busy || captcha.waiting}>
             {a.busy ? texts.emailCode.sending : texts.forgotPassword.submit}
           </Button>
         </form>

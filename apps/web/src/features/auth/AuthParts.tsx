@@ -5,6 +5,9 @@ import { texts } from '../../lib/texts'
 
 // The small parts the sign-in pages share (routes/auth)
 
+/** A form's green button: 24px under what is above it (the form's gap-lg is 16px) */
+export const SUBMIT_GAP = 'mt-base'
+
 /** ──── Or ──── between two ways in */
 export function OrDivider() {
   return (

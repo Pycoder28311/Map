@@ -8,7 +8,7 @@ import { Turnstile } from '../../components/Turnstile'
 import Button from '../../components/ui/buttons/Button'
 import PasswordField from '../../components/ui/fields/PasswordField'
 import TextField from '../../components/ui/fields/TextField'
-import { FootLink } from '../../features/auth/AuthParts'
+import { FootLink, SUBMIT_GAP } from '../../features/auth/AuthParts'
 import { useCaptcha } from '../../features/auth/useCaptcha'
 import { useNext } from '../../features/auth/useNext'
 import { appConfig as config } from '../../lib/app-config'
@@ -54,7 +54,7 @@ export default function SignIn() {
         <PasswordField label={texts.common.password} name="password" autoComplete="current-password" required />
         <Turnstile {...captcha.widget} />
         <Messages error={a.error} info={a.info} />
-        <Button type="submit" disabled={a.busy || captcha.waiting}>
+        <Button type="submit" className={SUBMIT_GAP} disabled={a.busy || captcha.waiting}>
           {a.busy ? texts.signIn.signingIn : texts.signIn.submit}
         </Button>
       </form>

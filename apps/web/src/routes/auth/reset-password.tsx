@@ -6,6 +6,7 @@ import { Messages } from '../../components/Messages'
 import Button from '../../components/ui/buttons/Button'
 import ButtonLink from '../../components/ui/buttons/ButtonLink'
 import PasswordField from '../../components/ui/fields/PasswordField'
+import { SUBMIT_GAP } from '../../features/auth/AuthParts'
 import { authClient } from '../../lib/auth-client'
 import { texts } from '../../lib/texts'
 import { useAction } from '../../lib/use-action'
@@ -51,7 +52,7 @@ export default function ResetPassword() {
           <PasswordField label={texts.resetPassword.newPassword} name="password" autoComplete="new-password" required />
           <PasswordField label={texts.resetPassword.repeatNewPassword} name="confirm" autoComplete="new-password" required />
           <Messages error={a.error} />
-          <Button type="submit" disabled={a.busy}>
+          <Button type="submit" className={SUBMIT_GAP} disabled={a.busy}>
             {texts.resetPassword.submit}
           </Button>
         </form>

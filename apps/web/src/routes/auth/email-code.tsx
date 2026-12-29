@@ -7,7 +7,7 @@ import { Turnstile } from '../../components/Turnstile'
 import Button from '../../components/ui/buttons/Button'
 import CodeField from '../../components/ui/fields/CodeField'
 import TextField from '../../components/ui/fields/TextField'
-import { SendAgain } from '../../features/auth/AuthParts'
+import { SendAgain, SUBMIT_GAP } from '../../features/auth/AuthParts'
 import { codeFlowPass } from '../../features/auth/codeFlow'
 import { useCaptcha } from '../../features/auth/useCaptcha'
 import { useNext } from '../../features/auth/useNext'
@@ -80,7 +80,7 @@ export default function EmailCode() {
           <form onSubmit={(e) => onCode(e, sentTo)} className="flex flex-col gap-lg">
             <CodeField label={texts.emailCode.code} length={CODE_LENGTH} onChange={setOtp} flowing={flowing} autoFocus />
             <Messages error={a.error} info={a.info} />
-            <Button type="submit" disabled={a.busy || flowing || otp.length < CODE_LENGTH}>
+            <Button type="submit" className={SUBMIT_GAP} disabled={a.busy || flowing || otp.length < CODE_LENGTH}>
               {texts.signIn.submit}
             </Button>
           </form>

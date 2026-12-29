@@ -1,38 +1,37 @@
-import DownloadIcon from '../../components/ui/icons/DownloadIcon'
-import Button from '../../components/ui/buttons/Button'
+import AuthLayout from '../../components/layout/AuthLayout'
 import ButtonLink from '../../components/ui/buttons/ButtonLink'
-import SeeMoreLink from '../../components/ui/links/SeeMoreLink'
-import { useApp } from '../../context/AppContext'
+import DownloadIcon from '../../components/ui/icons/DownloadIcon'
+import { FootLink, OrDivider } from '../../features/auth/AuthParts'
+import { useSession } from '../../lib/auth-client'
+import { texts } from '../../lib/texts'
 
+/** / — the front door, on the sign-in pages' card: in (or to the Dashboard when signed in), a new account, and the desktop app */
 export default function HomePage() {
-  const { count, increment } = useApp()
+  const { data: session, isPending } = useSession()
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-16">
-      <p className="text-body">Test</p>
-
-      <ButtonLink tone="gray"
-       
+    <AuthLayout title="Cosmos">
+      {/* Nothing until the session is known, so the card never offers Login to someone signed in */}
+      {!isPending &&
+        (session ? (
+          <ButtonLink to="/dashboard">Go to dashboard</ButtonLink>
+        ) : (
+          <ButtonLink to="/auth/sign-in">{texts.signIn.title}</ButtonLink>
+        ))}
+      <OrDivider />
+      <ButtonLink
+        tone="gray"
         icon={DownloadIcon}
         iconAnimation="download"
         href="https://github.com/Pycoder28311/Map/releases/download/test01/app-0.1.0-1.x86_64.rpm"
-        className="self-start"
       >
         Download Map for Fedora
       </ButtonLink>
-
-      <div className="flex gap-2">
-        <ButtonLink to="/auth/sign-in">Sign in</ButtonLink>
-        <ButtonLink variant="underline" to="/auth/sign-up">
-          Sign up
-        </ButtonLink>
-      </div>
-
-      <Button variant="underline" onClick={increment} className="self-start">
-        Clicked {count} times
-      </Button>
-
-      <SeeMoreLink to="/dashboard">Go to dashboard</SeeMoreLink>
-    </main>
+      {!isPending && !session && (
+        <FootLink question={texts.signIn.noAccount} to="/auth/sign-up">
+          {texts.signIn.createOne}
+        </FootLink>
+      )}
+    </AuthLayout>
   )
 }
