@@ -11,19 +11,19 @@ type Props = {
   children: ReactNode
 }
 
-/** Centered card for the sign-in pages (24rem, not max-w-sm: the theme's --spacing-sm is 4px, styles/tokens.css): the title in the middle, Back left of it */
+/** Centered card for the sign-in pages (24rem, not max-w-sm: the theme's --spacing-sm is 4px, styles/tokens.css): the title in the middle, Back in a row above it */
 export default function AuthLayout({ title, onBack, children }: Props) {
   return (
     <main className="grid min-h-dvh place-items-center px-lg py-xl">
       <Card variant="white" className="flex w-full max-w-[24rem] flex-col gap-lg p-6">
-        {/* two equal sides, so the title is centred with or without the arrow */}
-        <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-base">
+        {/* Back in a row of its own, above the title */}
+        <header className="flex flex-col gap-base">
           {onBack && (
-            <Button variant="underline" icon={BackIcon} onClick={onBack} className="justify-self-start">
+            <Button variant="underline" icon={BackIcon} onClick={onBack} className="self-start">
               {texts.common.back}
             </Button>
           )}
-          <h1 className="col-start-2 text-center text-heading font-semibold">{title}</h1>
+          <h1 className="text-center text-heading font-semibold">{title}</h1>
         </header>
         {children}
       </Card>
