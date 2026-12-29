@@ -24,7 +24,8 @@ export default function ExploreCard({ item }: { item: ExploreItem }) {
       >
         <CardFace resource={resource} item={{ id: item.id, title: item.title, preview: item.preview, createdAt: item.createdAt }} title={title} contents={[]} readOnly className="cursor-pointer" />
       </Link>
-      <span className="flex max-w-full min-w-0 items-center gap-1.5 text-small text-fg-muted">
+      {/* (w-0 min-w-full: a long name is cut at the card's width, it never widens it) */}
+      <span className="flex w-0 min-w-full items-center justify-center gap-1.5 text-small text-fg-muted">
         <Avatar person={item.owner} size="size-5" />
         <span className="truncate">{item.owner.name}</span>
         {item.mine && <span className="shrink-0 rounded-full bg-fill px-1.5 text-[0.6875rem] leading-4 text-fg">Yours</span>}
