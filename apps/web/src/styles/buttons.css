@@ -1526,8 +1526,8 @@
     background: var(--hover-shade), var(--fill);
   }
 
-  /* the chosen one of a group of simple hovers (Explore's kinds) stays lit */
-  .ui-btn.ui-btn.ui-btn-underline.ui-quiet.ui-hover-plain[aria-checked='true'] {
+  /* the chosen one of a group of simple hovers (Explore's tabs) stays lit */
+  .ui-btn.ui-btn.ui-btn-underline.ui-quiet.ui-hover-plain[aria-current='page'] {
     --_text: var(--btn-hover-text);
     background: var(--hover-shade), var(--fill-strong);
   }

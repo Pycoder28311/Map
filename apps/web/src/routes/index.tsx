@@ -7,6 +7,7 @@ import { WORKSPACE_PATH } from '../features/workspace/layout'
 import Workspace from '../features/workspace/Workspace'
 import { isDesktop } from '../lib/platform'
 import DashboardPage from '../pages/Dashboard/DashboardPage'
+import ExploreKindPage from '../pages/Explore/ExploreKindPage'
 import ExplorePage from '../pages/Explore/ExplorePage'
 import HomePage from '../pages/Home/HomePage'
 import InboxPage from '../pages/Inbox/InboxPage'
@@ -36,6 +37,7 @@ export default function AppRoutes() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/inbox" element={<InboxPage />} />
         <Route path="/explore" element={<ExplorePage />} />
+        <Route path="/explore/:type" element={<ExploreKindPage />} />
         {/* Each resource's list page (only /notes has one) */}
         {resourcesWith('page').map((resource) => (
           <Route key={resource.name} path={resource.surfaces.page} element={<ResourceListPage resource={resource} />} />
