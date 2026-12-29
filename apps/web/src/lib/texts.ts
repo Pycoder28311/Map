@@ -32,6 +32,7 @@ export const texts = {
     no: 'No',
     tryAgain: 'Try again',
     goBack: 'Go back',
+    back: 'Back',
     email: 'Email',
     password: 'Password',
     name: 'Name',
@@ -99,6 +100,7 @@ export const texts = {
 
   forgotPassword: {
     title: 'Reset password',
+    intro: "Enter your account's email and we'll send you a link to choose a new password.",
     unavailable: "Password reset isn't available yet.",
     // the same answer whether or not the account exists, so nobody can test which emails are registered
     sent: `If an account exists for this email, we sent it a link to choose a new password. It is valid for ${site.account.resetLinkMinutes} minutes.`,

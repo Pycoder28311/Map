@@ -107,10 +107,10 @@ describe('sign-in with an email code (Map, docs/plans/52 P3)', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Wrong code')
     expect(screen.queryByTestId('where')).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Go back' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
     expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('ann@example.com')
     expect(screen.queryByRole('alert')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Go back' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByRole('heading', { name: 'Alternatives' })).toBeTruthy()
   })
 

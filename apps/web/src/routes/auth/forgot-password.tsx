@@ -67,6 +67,7 @@ export default function ForgotPassword() {
         </>
       ) : (
         <form onSubmit={onSubmit} className="flex flex-col gap-lg">
+          <p className="text-small text-fg-muted">{texts.forgotPassword.intro}</p>
           <TextField label={texts.common.email} name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <Messages error={a.error} />
           <Button type="submit" className={SUBMIT_GAP} disabled={a.busy || captcha.waiting}>
