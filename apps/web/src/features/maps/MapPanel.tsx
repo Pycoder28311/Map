@@ -6,6 +6,7 @@ import type { PanelProps } from '../workspace/types'
 import StarterMap from '../starters/StarterMap'
 import { isStarterId } from '../starters/starterItems'
 import { useMap } from './maps'
+import Loading from '../../components/ui/loading/Loading'
 
 /**
  * A map's page: its board editor (features/board). The maps' panel (resources.config.ts), a `fill` panel, so it gets the whole area.
@@ -39,6 +40,6 @@ function SavedMapPanel({ id }: PanelProps) {
       </div>
     )
   }
-  if (!map || load.status === 'loading') return <p className="p-4 text-body text-fg-subtle">Loading…</p>
+  if (!map || load.status === 'loading') return <Loading />
   return <BoardEditor key={id} mapId={id} />
 }

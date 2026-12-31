@@ -15,6 +15,7 @@ import { texts } from '../../lib/texts'
 import { appUrl } from '../../lib/urls'
 import { useAction } from '../../lib/use-action'
 import Section from './SettingsCard'
+import Loading from '../../components/ui/loading/Loading'
 
 /**
  * Reads something once (and again on `reload`): BackendFormat's account page reads its lists with TanStack Query; Map has no query
@@ -54,7 +55,7 @@ export default function AccountSettings() {
   const { adminActive, passkeySession } = useAdminStatus()
   // Which sign-in methods this account has: "credential" = password, "google"
   const accounts = useLoad(() => authClient.listAccounts())
-  if (!session || !accounts.data) return <p className="text-body text-fg-subtle">{accounts.error ?? texts.common.loading}</p>
+  if (!session || !accounts.data) return accounts.error ? <p className="text-body text-fg-subtle">{accounts.error}</p> : <Loading />
   const { user } = session
   const hasPassword = accounts.data.some((acc) => acc.providerId === 'credential')
   const methods = accounts.data.map((acc) => (acc.providerId === 'credential' ? texts.account.methodPassword : acc.providerId)).join(', ')
@@ -154,7 +155,7 @@ function Devices({ currentToken }: { currentToken: string }) {
 
   return (
     <Section title={texts.account.devices}>
-      {sessions.pending && !sessions.data && <p className="text-body text-fg-subtle">{texts.common.loading}</p>}
+      {sessions.pending && !sessions.data && <Loading />}
       <ul className="flex flex-col">
         {sessions.data?.map((s) => (
           <li key={s.id} className={row}>
@@ -220,7 +221,7 @@ function Passkeys({ hasPassword, passkeySession, isAdmin }: { hasPassword: boole
         </>
       }
     >
-      {passkeys.pending && !passkeys.data && <p className="text-body text-fg-subtle">{texts.common.loading}</p>}
+      {passkeys.pending && !passkeys.data && <Loading />}
       {passkeys.data && passkeys.data.length > 0 && (
         <ul className="flex flex-col">
           {passkeys.data.map((p) => (
@@ -280,7 +281,7 @@ function SecurityLog() {
 
   return (
     <Section title={texts.account.securityLog}>
-      {loading && items.length === 0 && <p className="text-body text-fg-subtle">{texts.common.loading}</p>}
+      {loading && items.length === 0 && <Loading />}
       <ul className="flex flex-col">
         {items.map((e) => (
           <li key={e.id} className={row}>

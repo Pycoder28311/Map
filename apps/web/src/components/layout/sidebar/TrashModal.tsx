@@ -11,6 +11,7 @@ import { ConfirmDelete } from '../../crud/ConfirmDelete'
 import Button from '../../ui/buttons/Button'
 import IconButton from '../../ui/buttons/IconButton'
 import Modal from '../../ui/overlays/Modal'
+import Loading from '../../ui/loading/Loading'
 
 const ROW = 'flex items-center gap-2 rounded-(--btn-radius) px-2 py-1.5 hover-fill'
 
@@ -80,7 +81,7 @@ export default function TrashModal({ trashed, onClose }: { trashed: ReturnType<t
       >
         {total === 0 ? (
           <p className="text-body text-fg-muted">
-            {trashed.status === 'loading' ? 'Loading…' : trashed.status === 'error' ? 'Could not load the trash.' : 'The trash is empty. Drag something onto the bin to put it here.'}
+            {trashed.status === 'loading' ? <Loading /> : trashed.status === 'error' ? 'Could not load the trash.' : 'The trash is empty. Drag something onto the bin to put it here.'}
           </p>
         ) : (
           <ul className="flex flex-col gap-1">

@@ -2,6 +2,7 @@ import { LoadMore, toLoadMore } from '../../crud/LoadMore'
 import type { ReactNode } from 'react'
 import Button from '../buttons/Button'
 import type { ListResult } from '../../../lib/resource/hooks'
+import Loading from '../loading/Loading'
 
 type Props<T> = {
   list: Pick<ListResult<T>, 'items' | 'status' | 'error' | 'hasMore' | 'loadingMore' | 'loadMore' | 'refresh'>
@@ -16,7 +17,7 @@ type Props<T> = {
 
 /** The loading, empty, error and "load more" states around a resource's list: pass `useResourceList`'s result and how to draw one item */
 export default function ResourceList<T>({ list, renderItem, keyOf, empty, limit, className = '' }: Props<T>) {
-  if (list.status === 'loading') return <p className="px-2 py-2 text-body text-fg-subtle">Loading…</p>
+  if (list.status === 'loading') return <Loading />
   if (list.status === 'error') {
     return (
       <div className="flex flex-col items-start gap-2 px-2 py-2">

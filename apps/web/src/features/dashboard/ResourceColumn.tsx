@@ -5,6 +5,7 @@ import type { AnyResource } from '../../resources/types'
 import { Rows, useOpenLayout } from '../objects/ListRows'
 import { single } from '../workspace/layout'
 import Button from '../../components/ui/buttons/Button'
+import Loading from '../../components/ui/loading/Loading'
 
 /** A resource's Dashboard column (the Notes column): its first rows, and "Show all" to its page. Rows drag and open like every object row */
 export default function ResourceColumn({ resource, place }: { resource: AnyResource; place: string }) {
@@ -12,7 +13,7 @@ export default function ResourceColumn({ resource, place }: { resource: AnyResou
   const { menuOf, dialogs } = useResourceMenu(resource)
   const open = useOpenLayout()
 
-  if (list.status === 'loading') return <p className="px-2 py-2 text-body text-fg-subtle">Loading…</p>
+  if (list.status === 'loading') return <Loading />
   if (list.status === 'error') {
     return (
       <Button variant="underline" onClick={list.refresh} className="m-2 self-start text-danger">

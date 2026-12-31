@@ -9,6 +9,7 @@ import { resourceByName } from '../../../resources/registry'
 import type { AnyResource } from '../../../resources/types'
 import Button from '../buttons/Button'
 import Modal from '../overlays/Modal'
+import Loading from '../loading/Loading'
 
 type Props = {
   resource: AnyResource
@@ -91,7 +92,7 @@ export default function ResourceMoveDialog({ resource, item, onClose }: Props) {
           </li>
         ))}
       </ul>
-      {!ready && <p className="mt-2 text-small text-fg-subtle">Loading…</p>}
+      {!ready && <Loading />}
       {ready && places.length === 0 && <p className="mt-2 text-small text-fg-muted">Nothing to move it into yet.</p>}
       {error && (
         <p role="alert" className="mt-2 text-small text-danger">

@@ -5,6 +5,7 @@ import { LINK_EDIT, setArticleLink } from '../links/linkExtensions'
 import { MessageForm } from '../links/LinkForms'
 import type { ArticleLink } from '../links/linkHref'
 import { createMessage, loadMessage, updateMessage, useMessage } from './messagesStore'
+import Loading from '../../../components/ui/loading/Loading'
 
 type Props = {
   editor: Editor
@@ -52,7 +53,7 @@ export default function MessageLinkForm({ editor, articleId, link, onDone, onRem
   if (!link || link.id === null) {
     return <MessageForm title={link?.legacy.title} content={link?.legacy.content} onApply={create} onRemove={onRemove} />
   }
-  if (!state || state.status === 'loading') return <p className="text-small text-fg-subtle">Loading…</p>
+  if (!state || state.status === 'loading') return <Loading />
   if (state.status === 'error') {
     return (
       <div className="flex flex-col items-start gap-2">

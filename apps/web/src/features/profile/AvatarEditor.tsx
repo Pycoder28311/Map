@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
-import { CameraIcon, LoadingIcon, UserIcon } from '../../components/ui/icons/icons'
+import { CameraIcon, UserIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
 import { uploadImage } from '../../lib/api/images'
 import { authClient } from '../../lib/auth-client'
 import { downscaleImage } from '../../lib/downscaleImage'
 import { IMAGE_ACCEPT } from '../../components/ui/editors/insertImages'
+import { useLoading } from '../../components/ui/loading/Loading'
 
 /** Longest side of a stored profile picture (it shows at 128px at most, so 512 is sharp on any screen) */
 const AVATAR_MAX = 512
@@ -23,6 +24,7 @@ type Props = {
 export default function AvatarEditor({ name, image, onError }: Props) {
   const picker = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  useLoading(busy)
 
   const change = async (file: File | undefined) => {
     if (!file) return
@@ -49,11 +51,7 @@ export default function AvatarEditor({ name, image, onError }: Props) {
             <UserIcon aria-hidden className="size-14" />
           </span>
         )}
-        {busy && (
-          <span className="absolute inset-0 flex items-center justify-center bg-black/50">
-            <LoadingIcon aria-hidden className="size-8 animate-spin text-white" />
-          </span>
-        )}
+        {busy && <span aria-hidden className="absolute inset-0 bg-black/50" />}
       </div>
       <IconButton
         icon={CameraIcon}

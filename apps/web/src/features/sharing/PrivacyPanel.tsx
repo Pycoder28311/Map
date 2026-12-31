@@ -9,6 +9,7 @@ import RoleChoice from '../collaborators/RoleChoice'
 import { useFollowing } from '../follows/followStore'
 import Avatar from '../people/Avatar'
 import { collaboratorsIn, invitableFrom, type Sharing, type Visibility } from './sharing'
+import Loading from '../../components/ui/loading/Loading'
 
 export { default as Avatar } from '../people/Avatar'
 
@@ -175,7 +176,7 @@ export default function PrivacyPanel({ sharing, what }: { sharing: Sharing; what
 
       <div className="flex flex-col gap-1 border-t border-line pt-2">
         <Heading count={collaborators.length}>Collaborators</Heading>
-        {sharing.loading && <p className="px-1 text-small text-fg-subtle">Loading…</p>}
+        {sharing.loading && <Loading />}
         {!sharing.loading && sharing.people !== null && collaborators.length === 0 && <p className="px-1 text-small text-fg-subtle">Nobody yet.</p>}
         {collaborators.length > 0 && (
           <ul aria-label="Collaborators" className="flex max-h-48 flex-col gap-0.5 overflow-y-auto">

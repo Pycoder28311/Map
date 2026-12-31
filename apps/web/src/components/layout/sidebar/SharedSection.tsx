@@ -9,6 +9,7 @@ import { onAccepted } from '../../../features/inbox/inboxStore'
 import { resourceByName } from '../../../resources/registry'
 import Button from '../../ui/buttons/Button'
 import Divider from '../../ui/Divider'
+import Loading from '../../ui/loading/Loading'
 
 const PAGE = 20
 
@@ -90,7 +91,7 @@ export default function SharedSection({ compact }: { compact: boolean }) {
               </Link>
             )
           })}
-          {shared.status === 'loading' && <p className="px-(--btn-px) text-small text-fg-subtle">Loading…</p>}
+          {shared.status === 'loading' && <Loading />}
           {shared.status === 'ready' && shared.items.length === 0 && <p className="px-(--btn-px) text-small text-fg-subtle">Nothing is shared with you yet.</p>}
           {shared.status === 'error' && <p className="px-(--btn-px) text-small text-danger">{shared.error}</p>}
           <div className="flex items-center gap-1">

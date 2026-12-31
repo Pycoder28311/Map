@@ -16,6 +16,7 @@ import { resourceByPanelType } from '../../resources/registry'
 import { parsePanelKey } from '../workspace/layout'
 import { usePanelRegistry } from '../workspace/registryContext'
 import { shareUrl, socialLinks, type SocialSite } from './shareLinks'
+import Loading from '../../components/ui/loading/Loading'
 
 // An empty resource for when the key names none (the hook then asks nothing)
 const NONE = { name: '', api: { get: async () => ({}) } } as never
@@ -51,7 +52,7 @@ export default function ShareOptions({ id, onChoose }: { id: string; onChoose?: 
   }, [copied])
 
   if (!resource || !panel?.id || notFound) return <p className="p-2 text-body text-fg-muted">This is gone.</p>
-  if (!item) return <p className="p-2 text-body text-fg-subtle">Loading…</p>
+  if (!item) return <Loading />
   const name = resource.ui.row.title(item)
   const url = shareUrl({ type: panel.type, id: panel.id }, registry, window.location.origin)
   const links = socialLinks(url, name)

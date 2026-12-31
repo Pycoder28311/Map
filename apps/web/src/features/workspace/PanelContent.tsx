@@ -1,5 +1,6 @@
 import { memo, Suspense, type ComponentType } from 'react'
 import type { PanelProps } from './types'
+import Loading from '../../components/ui/loading/Loading'
 
 type Props = { component: ComponentType<PanelProps>; id?: string }
 
@@ -9,7 +10,7 @@ type Props = { component: ComponentType<PanelProps>; id?: string }
  */
 const PanelContent = memo(function PanelContent({ component: Content, id }: Props) {
   return (
-    <Suspense fallback={<p className="p-4 text-body text-fg-subtle">Loading…</p>}>
+    <Suspense fallback={<Loading />}>
       <Content id={id} />
     </Suspense>
   )

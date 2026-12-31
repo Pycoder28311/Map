@@ -15,6 +15,7 @@ import { appConfig as config } from '../../lib/app-config'
 import { captchaHeaders, signIn, useSession } from '../../lib/auth-client'
 import { isDesktop } from '../../lib/platform'
 import { texts } from '../../lib/texts'
+import { useLoading } from '../../components/ui/loading/Loading'
 import { urlErrorMessage, useAction } from '../../lib/use-action'
 
 /**
@@ -27,6 +28,7 @@ export default function SignIn() {
   const navigate = useNavigate()
   const { next, withNext } = useNext()
   const a = useAction()
+  useLoading(a.busy)
   const captcha = useCaptcha()
   /** EMAIL_VERIFICATION on: an account that hasn't opened its confirmation link yet */
   const [unverified, setUnverified] = useState<string | null>(null)

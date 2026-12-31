@@ -38,6 +38,7 @@ import { fallAway } from './fallAway'
 import { sidebarIcon } from './goldIcon'
 import { useSidebarDrop } from './sidebarDropState'
 import { useChildMenus } from './useChildMenus'
+import Loading from '../../ui/loading/Loading'
 
 type Item = Record<string, unknown> & { id: string }
 
@@ -337,7 +338,7 @@ export default function ResourceRows({ resource, tree, compact, only, prefix = '
 
   const status =
     list.status === 'loading' || (withKids && !kids.ready) ? (
-      'Loading…'
+      <Loading />
     ) : list.status === 'error' ? (
       <Button variant="underline" onClick={list.refresh}>
         Could not load. Try again

@@ -21,6 +21,7 @@ import CardMenu from '../../dashboard/cards/CardMenu'
 import { fold } from '../../search/search'
 import { attachFields, attachNote, isAttached, useAttachedNotes, type Note } from '../../notes/attachedNotes'
 import { useWorkspace } from '../../workspace/useWorkspace'
+import Loading from '../../../components/ui/loading/Loading'
 type Row = { id: string; title: string }
 
 const rowOf = (notes: AnyResource, item: Note): Row => ({ id: String(item.id), title: notes.ui.row.title(item) })
@@ -104,7 +105,7 @@ export default function NotesPanel({ articleId }: { articleId: string }) {
         </Button>
       </div>
       {attached.status === 'loading' ? (
-        <p className="px-1 text-small text-fg-subtle">Loading…</p>
+        <Loading />
       ) : connected.length === 0 ? (
         <p className="px-1 text-small text-fg-subtle">None yet: make one, or connect one of yours below.</p>
       ) : (

@@ -54,6 +54,7 @@ import {
   updateRow,
   type RowType,
 } from './infoRows'
+import { useLoading } from '../../components/ui/loading/Loading'
 
 /** Every kind of row the box can hold, in the order Add info offers them */
 const TYPES: { value: RowType; label: string; icon: PlainIcon }[] = [
@@ -289,6 +290,7 @@ function Picture({
 }: { image: string | null; onChange: (image: string | null) => void; flat?: boolean } & Pick<Props, 'onUploadImage' | 'onUploadError'>) {
   const picker = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  useLoading(busy)
   const upload = async (file: File | undefined) => {
     if (!file) return
     setBusy(true)

@@ -11,6 +11,7 @@ import { AppProvider } from './context/AppContext'
 import './index.css'
 import { RouteError } from './components/RouteError'
 import AppRoutes from './routes'
+import LoadingOverlay from './components/ui/loading/LoadingOverlay'
 import { applyPixelUnit } from './components/ui/pixel/frames'
 import { applyRockEdge } from './components/ui/buttons/rockEdge'
 import { installNumberScrub } from './components/ui/fields/numberScrub'
@@ -30,5 +31,6 @@ const router = createBrowserRouter([{ path: '*', element: <AppRoutes />, errorEl
 createRoot(document.getElementById('root')!).render(
   <AppProvider>
     <RouterProvider router={router} />
+    <LoadingOverlay />
   </AppProvider>,
 )

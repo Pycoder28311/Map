@@ -3,6 +3,7 @@ import { ImageIcon } from '../../components/ui/icons/icons'
 import InputBox from '../../components/ui/fields/InputBox'
 import { uploadImage } from '../../lib/api/images'
 import { setBackground } from './boardStore'
+import { useLoading } from '../../components/ui/loading/Loading'
 
 /**
  * The button at the top right of the sheet (faint until hovered or focused) that gives the map its own background picture: a file input shaped like a field, with an
@@ -12,6 +13,7 @@ import { setBackground } from './boardStore'
 export default function BackgroundImport({ mapId, has, style }: { mapId: string; has: boolean; style: CSSProperties }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  useLoading(busy)
   const [error, setError] = useState<string | null>(null)
 
   const pick = async (file: File | undefined) => {

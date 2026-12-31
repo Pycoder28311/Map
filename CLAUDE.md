@@ -31,6 +31,8 @@ Auth), `apps/web` (React + Vite, also the Tauri desktop app), `packages/shared` 
   fails `buttons.test.ts`. Text the user wrote is shown through the editor, never `dangerouslySetInnerHTML`.
 - Icons come from `components/ui/icons/icons.ts`, named for their use (`DeleteIcon`, `CloseIcon`); never import `react-icons`
   elsewhere (`icons.test.ts`). A new icon is added there first; one already there is reused.
+- Loading: `<Loading />` or `useLoading(busy)` (`components/ui/loading`: one hourglass in the middle of the screen), never a "Loading…" text of
+  its own. New decorative elements keep the hourglass's pixel style: `instructions/pixel-style.md`.
 - Sizes: `max-w-sm`/`-lg`/`-xl` and `gap-sm` etc. are Map's spacing tokens (`styles/tokens.css`: `--spacing-sm` is 4px), not
   Tailwind's container widths; use rem values (`max-w-[24rem]`), as `Modal` does.
 - Links the user wrote open through `openInNewTab` (`lib/urls.ts`), which refuses `javascript:` and similar addresses.

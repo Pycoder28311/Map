@@ -17,6 +17,7 @@ import { captchaHeaders, signIn, signUp, useSession } from '../../lib/auth-clien
 import { isDesktop } from '../../lib/platform'
 import { texts } from '../../lib/texts'
 import { appUrl } from '../../lib/urls'
+import { useLoading } from '../../components/ui/loading/Loading'
 import { useAction } from '../../lib/use-action'
 
 /**
@@ -28,6 +29,7 @@ export default function SignUp() {
   const navigate = useNavigate()
   const { next, withNext } = useNext()
   const a = useAction()
+  useLoading(a.busy)
   const captcha = useCaptcha()
   /** EMAIL_VERIFICATION on: the address the link was sent to */
   const [sentTo, setSentTo] = useState<string | null>(null)

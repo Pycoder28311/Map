@@ -13,6 +13,7 @@ import { appConfig as config } from '../../lib/app-config'
 import { authClient, captchaHeaders } from '../../lib/auth-client'
 import { texts } from '../../lib/texts'
 import { appUrl } from '../../lib/urls'
+import { useLoading } from '../../components/ui/loading/Loading'
 import { useAction } from '../../lib/use-action'
 
 /** /auth/forgot-password — BackendFormat's (docs/plans/52): emails a reset link (only when email is configured). The arrow goes from "sent" back to the email */
@@ -20,6 +21,7 @@ export default function ForgotPassword() {
   const navigate = useNavigate()
   const { withNext } = useNext()
   const a = useAction()
+  useLoading(a.busy)
   const captcha = useCaptcha()
   const [email, setEmail] = useState('')
   /** The address the link was sent to */

@@ -5,6 +5,7 @@ import TreeMenu from '../../../components/ui/tree/TreeMenu'
 import Avatar from '../../people/Avatar'
 import { EMPTY_THREAD, type CommentsState, type CommentsStore } from './commentsStore'
 import { DAY_MONTH_YEAR_TIME } from '../../../lib/dates'
+import Loading from '../../../components/ui/loading/Loading'
 
 
 type Props = {
@@ -64,7 +65,7 @@ export default function CommentCard({ comment, store, state, onReply, onEdit, on
             {thread.ids.map((id) =>
               state.comments[id] ? <CommentCard key={id} comment={state.comments[id]} store={store} state={state} onReply={onReply} onEdit={onEdit} onDelete={onDelete} /> : null,
             )}
-            {thread.loading && <p className="text-small text-fg-subtle">Loading…</p>}
+            {thread.loading && <Loading />}
             {thread.error && (
               <p role="alert" className="text-small text-danger">
                 {thread.error} <LinkButton onClick={() => void store.loadReplies(comment.id)}>Try again</LinkButton>

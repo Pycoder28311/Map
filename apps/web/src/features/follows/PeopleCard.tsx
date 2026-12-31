@@ -10,6 +10,7 @@ import { lookupUser } from '../../lib/api/users'
 import Avatar from '../people/Avatar'
 import FollowButton from './FollowButton'
 import { removeFollower, useFollowCounts, useFollowers, useFollowing } from './followStore'
+import Loading from '../../components/ui/loading/Loading'
 
 type Tab = 'followers' | 'following'
 
@@ -119,7 +120,7 @@ function Followers({ onError }: { onError: (message: string) => void }) {
   const list = useFollowers()
   return (
     <div role="tabpanel" aria-label="Followers" className="flex flex-col">
-      {list.status === 'loading' && list.items.length === 0 && <p className="text-body text-fg-subtle">Loading…</p>}
+      {list.status === 'loading' && list.items.length === 0 && <Loading />}
       {list.status === 'error' && <p className="text-body text-danger">{list.error}</p>}
       {list.status === 'ready' && list.items.length === 0 && <p className="text-body text-fg-subtle">Nobody follows you yet.</p>}
       <ul className="flex max-h-96 flex-col divide-y divide-line overflow-y-auto">
@@ -140,7 +141,7 @@ function Following({ onError }: { onError: (message: string) => void }) {
   const list = useFollowing()
   return (
     <div role="tabpanel" aria-label="Following" className="flex flex-col">
-      {list.status === 'loading' && list.items.length === 0 && <p className="text-body text-fg-subtle">Loading…</p>}
+      {list.status === 'loading' && list.items.length === 0 && <Loading />}
       {list.status === 'error' && <p className="text-body text-danger">{list.error}</p>}
       {list.status === 'ready' && list.items.length === 0 && <p className="text-body text-fg-subtle">You don't follow anyone yet. Find people by their email below.</p>}
       <ul className="flex max-h-96 flex-col divide-y divide-line overflow-y-auto">

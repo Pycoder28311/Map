@@ -6,6 +6,7 @@ import Modal from '../../../components/ui/overlays/Modal'
 import CommentCard from './CommentCard'
 import CommentModal, { type CommentTarget } from './CommentModal'
 import { useCommentsStore } from './commentsStore'
+import Loading from '../../../components/ui/loading/Loading'
 
 /**
  * The comments below an article (docs/plans/37), in every view: a "Comments" heading, the "Write a comment…" box (it opens the modal),
@@ -100,7 +101,7 @@ export default function CommentsSection({ articleId }: { articleId: string }) {
           )}
         </ol>
       )}
-      {top.loading && <p className="text-small text-fg-subtle">Loading comments…</p>}
+      {top.loading && <Loading />}
       {top.error && (
         <p role="alert" className="text-small text-danger">
           {top.error} <LinkButton onClick={() => void store.loadTop()}>Try again</LinkButton>

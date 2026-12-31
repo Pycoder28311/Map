@@ -7,6 +7,7 @@ import { listShared } from '../../lib/api/shared'
 import { resourceByName } from '../../resources/registry'
 import { onAccepted } from '../inbox/inboxStore'
 import { useWorkspace } from '../workspace/useWorkspace'
+import Loading from '../../components/ui/loading/Loading'
 
 const PAGE = 20
 
@@ -49,7 +50,7 @@ export default function MyCollaborations() {
 
   return (
     <div className="flex flex-col gap-2">
-      {state.status === 'loading' && state.items.length === 0 && <p className="text-body text-fg-subtle">Loading…</p>}
+      {state.status === 'loading' && state.items.length === 0 && <Loading />}
       {state.status === 'error' && <p className="text-body text-danger">{state.error}</p>}
       {state.status === 'ready' && state.items.length === 0 && (
         <p className="text-body text-fg-subtle">You are not on anyone's articles yet. Accepted invitations show here.</p>

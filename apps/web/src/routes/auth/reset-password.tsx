@@ -9,6 +9,7 @@ import PasswordField from '../../components/ui/fields/PasswordField'
 import { SUBMIT_GAP } from '../../features/auth/AuthParts'
 import { authClient } from '../../lib/auth-client'
 import { texts } from '../../lib/texts'
+import { useLoading } from '../../components/ui/loading/Loading'
 import { useAction } from '../../lib/use-action'
 
 /** /auth/reset-password — BackendFormat's (docs/plans/52), opened from the reset email: ?token=… (or ?error=INVALID_TOKEN) */
@@ -17,6 +18,7 @@ export default function ResetPassword() {
   const token = params.get('token')
   const navigate = useNavigate()
   const a = useAction()
+  useLoading(a.busy)
   const toLogin = () => navigate('/auth/sign-in')
   const [done, setDone] = useState(false)
 

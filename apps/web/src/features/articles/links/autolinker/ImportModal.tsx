@@ -7,6 +7,7 @@ import { resourceByName } from '../../../../resources/registry'
 import { fromStored, rulesFrom } from '../autolink'
 import ObjectPicker from '../ObjectPicker'
 import { sameText } from './sameText'
+import Loading from '../../../../components/ui/loading/Loading'
 
 /** Import from other article: pick an article, then which of the phrases of its autolinkers to add here; they link to the place chosen here */
 export default function ImportModal({ schema, self, have, onClose, onImport }: { schema: Schema; self: string; have: string[]; onClose: () => void; onImport: (phrases: string[]) => void }) {
@@ -58,7 +59,7 @@ export default function ImportModal({ schema, self, have, onClose, onImport }: {
       }
     >
       {state === 'loading' ? (
-        <p className="text-body text-fg-subtle">Loading…</p>
+        <Loading />
       ) : state === 'error' ? (
         <p className="text-body text-danger">The article could not be read.</p>
       ) : from ? (

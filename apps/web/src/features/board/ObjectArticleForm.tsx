@@ -16,6 +16,7 @@ import { updateObject } from './boardStore'
 import FormCard from './FormCard'
 import FormHeader from './FormHeader'
 import NodeNotes from './sidebar/common/NodeNotes'
+import Loading from '../../components/ui/loading/Loading'
 
 /** How long after the last change of the Info box it is sent (it changes with every letter) */
 const SAVE_DELAY = 800
@@ -131,7 +132,7 @@ export default function ObjectArticleForm({ mapId, objectId, articleId, onClose 
   if (!item) {
     return (
       <Frame>
-        <p className="text-body text-fg-subtle">Loading…</p>
+        <Loading />
       </Frame>
     )
   }

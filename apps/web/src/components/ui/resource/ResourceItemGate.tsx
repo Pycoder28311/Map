@@ -5,6 +5,7 @@ import { ApiErrorPage } from '../../ApiErrorPage'
 import { ErrorPage } from '../../ErrorPage'
 import Button from '../buttons/Button'
 import type { EditedItem } from './useItemAutosave'
+import Loading from '../loading/Loading'
 
 type Props = {
   resource: AnyResource
@@ -44,7 +45,7 @@ export default function ResourceItemGate({ resource, id, children }: Props) {
       </div>
     )
   }
-  if (!loaded) return <p className="p-4 text-body text-fg-subtle">Loading…</p>
+  if (!loaded) return <Loading />
   if (loaded.archived) {
     return (
       <div className="flex flex-col items-start gap-3 p-4">

@@ -42,6 +42,7 @@ import { DEFAULT_PROJECT_TITLE, useDefaultProject } from './useDefaultProject'
 import { useRowSort } from './useRowSort'
 import { useSectionLayout } from './useSectionLayout'
 import { useSectionOrder } from './useSectionOrder'
+import Loading from '../../components/ui/loading/Loading'
 
 /** The page shown while the default project of a user with none is being made (useDefaultProject) */
 const NO_PROJECT = 'none'
@@ -282,7 +283,7 @@ export default function DashboardSections({ project, showNotes, onNoteAdded }: {
           create={{ kinds: name === 'Maps' ? kinds.map((k) => ({ ...k, label: 'New' })) : kinds, menu: name === 'Content' ? 'New' : undefined, onCreate: (kind) => add(kind, pageParent, page.entries) }}
         />
         <Strip wrap={!rows}>
-          {loading ? <Placeholder>Loading…</Placeholder> : list.length === 0 && extra.length === 0 ? empty : cardsOf(list, choice, id, pageList, pageParent)}
+          {loading ? <Loading /> : list.length === 0 && extra.length === 0 ? empty : cardsOf(list, choice, id, pageList, pageParent)}
           {extra}
         </Strip>
       </RowSection>
@@ -331,8 +332,10 @@ export default function DashboardSections({ project, showNotes, onNoteAdded }: {
   const notesSection = (
     <RowSection id="Notes" title="Notes" place={notesPlace} plain className={`${SPREAD} border-x-0 px-0!`}>
       <RowHeader small name="Notes" create={{ kinds: kindsFor(root?.resource.name ?? null).filter((k) => k.value === noteResource.name).map((k) => ({ ...k, label: 'New' })), onCreate: (kind) => add(kind, pageParent, page.entries) }} />
-      {loading || notes.length === 0 ? (
-        <p className="py-4 text-body text-fg-subtle">{loading ? 'Loading…' : 'No notes yet'}</p>
+      {loading ? (
+        <Loading />
+      ) : notes.length === 0 ? (
+        <p className="py-4 text-body text-fg-subtle">No notes yet</p>
       ) : (
         <div className="-mx-2 flex snap-x gap-lg overflow-x-auto px-2 pt-3 pb-2">{cardsOf(notes, sortOf('Notes'), 'Notes', () => notes, undefined)}</div>
       )}

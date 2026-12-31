@@ -10,6 +10,7 @@ import type { AnyResource } from '../../../resources/types'
 import { CHILDREN, ROOTS } from '../../dashboard/childResources'
 import { groupByParent, groupByRoot, parentChain, type Entry } from '../../dashboard/tree'
 import { useWorkspace } from '../../workspace/useWorkspace'
+import Loading from '../../../components/ui/loading/Loading'
 
 type Item = Entry['item']
 /** An item of a folder was picked: it opens in this pane */
@@ -100,7 +101,7 @@ function FolderResourceItems({ folder, resource, local, onOpen }: { folder: Entr
   const items = local ? local.map((e) => e.item) : (read.items as Item[])
   return (
     <>
-      {local === null && read.status === 'loading' && <li className="px-2 py-1 text-small text-fg-subtle">Loading…</li>}
+      {local === null && read.status === 'loading' && <Loading />}
       {items.map((i) => (
         <li key={i.id}>
           <Button tone="gray" size="sm" icon={resource.ui.icon} onClick={() => onOpen(resource, i)} className="w-full justify-start">

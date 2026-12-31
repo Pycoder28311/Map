@@ -39,6 +39,7 @@ import type { PanelRef } from '../workspace/types'
 import { useWorkspace } from '../workspace/useWorkspace'
 import LayoutThumb, { TileAction } from './LayoutThumb'
 import { positions, visibleCount } from './tileGrid'
+import Loading from '../../components/ui/loading/Loading'
 
 
 // Full class strings so Tailwind can detect them at build time.
@@ -262,7 +263,7 @@ export default function LayoutsSection({ compact }: { compact: boolean }) {
             <SectionNote compact={compact}>Could not load. Try again</SectionNote>
           </Button>
         ) : (
-          <SectionNote compact={compact}>Loading…</SectionNote>
+          <Loading />
         )
       ) : n === 0 ? (
         // No layouts and no panes: opens two random items as panes

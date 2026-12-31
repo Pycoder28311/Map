@@ -14,6 +14,7 @@ import { useNext } from '../../features/auth/useNext'
 import { appConfig as config } from '../../lib/app-config'
 import { authClient, captchaHeaders, useSession } from '../../lib/auth-client'
 import { texts } from '../../lib/texts'
+import { useLoading } from '../../components/ui/loading/Loading'
 import { useAction } from '../../lib/use-action'
 
 /** Digits of the emailed code (Better Auth's emailOTP default) */
@@ -25,6 +26,7 @@ export default function EmailCode() {
   const navigate = useNavigate()
   const { next, withNext } = useNext()
   const a = useAction()
+  useLoading(a.busy)
   const captcha = useCaptcha()
   const [email, setEmail] = useState('')
   const [otp, setOtp] = useState('')

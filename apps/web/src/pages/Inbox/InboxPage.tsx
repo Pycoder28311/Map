@@ -2,6 +2,7 @@ import { InboxIcon, RefreshIcon } from '../../components/ui/icons/icons'
 import Button from '../../components/ui/buttons/Button'
 import InboxList from '../../features/inbox/InboxList'
 import { useAnswered, usePending } from '../../features/inbox/inboxStore'
+import Loading from '../../components/ui/loading/Loading'
 
 // No <main> here: AppLayout provides it
 /**
@@ -25,7 +26,7 @@ export default function InboxPage() {
         <h2 id="inbox-pending" className="text-heading font-semibold">
           Waiting for you {pending.items.length > 0 && <span className="text-fg-subtle">· {pending.items.length}</span>}
         </h2>
-        {pending.status === 'loading' && pending.items.length === 0 && <p className="text-body text-fg-subtle">Loading…</p>}
+        {pending.status === 'loading' && pending.items.length === 0 && <Loading />}
         {pending.status === 'error' && <p className="text-body text-danger">{pending.error}</p>}
         {pending.status === 'ready' && pending.items.length === 0 && <p className="text-body text-fg-subtle">Nothing is waiting for an answer.</p>}
         <InboxList items={pending.items} label="Invitations waiting for an answer" />

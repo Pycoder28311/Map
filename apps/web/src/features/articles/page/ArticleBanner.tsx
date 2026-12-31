@@ -4,6 +4,7 @@ import { CloseIcon } from '../../../components/ui/icons/icons'
 import IconButton from '../../../components/ui/buttons/IconButton'
 import { SKY_DIM } from '../../dashboard/nightBackdrop'
 import { BANNER_HEIGHT } from './pageConfig'
+import { useLoading } from '../../../components/ui/loading/Loading'
 
 /** The banner's pixels (px): at its foot, where the body begins, it breaks up into pixels of this size */
 const PX = 3
@@ -61,6 +62,7 @@ type Props = {
 export default function ArticleBanner({ image, onChange, onUploadImage, onUploadError, readOnly = false }: Props) {
   const picker = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  useLoading(busy)
   const upload = async (file: File | undefined) => {
     if (!file) return
     setBusy(true)

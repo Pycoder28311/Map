@@ -14,6 +14,7 @@ import { useWorkspace } from '../workspace/useWorkspace'
 import { FLOAT } from './floating'
 import { useBoard } from './boardStore'
 import { layerLabel } from './layers'
+import Loading from '../../components/ui/loading/Loading'
 
 /** One note, a card of its own like a search result: its name and the start of its text; a click opens it, its actions are in the ⋯ */
 function NoteRow({ notes, item, menu, onOpen }: { notes: AnyResource; item: Note; menu: TreeMenuGroup[]; onOpen: () => void }) {
@@ -120,7 +121,7 @@ export default function MapNotesPanel({ mapId, onClose }: { mapId: string; onClo
             )}
           </>
         ) : attached.status === 'loading' ? (
-          <li className={`p-4 text-body text-fg-subtle ${FLOAT}`}>Loading…</li>
+          <Loading />
         ) : mine.length === 0 ? (
           <li className={`p-4 text-body text-fg-muted ${FLOAT}`}>No notes connected to this map yet: find one above to connect it.</li>
         ) : (

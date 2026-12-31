@@ -1,6 +1,7 @@
 import Button from '../../components/ui/buttons/Button'
 import SearchInput from '../../components/ui/fields/SearchInput'
 import { SIMPLE_HOVER } from './kinds'
+import Loading from '../../components/ui/loading/Loading'
 
 /** The search of the Explore pages */
 export function ExploreSearch({ text, setText }: { text: string; setText: (text: string) => void }) {
@@ -31,5 +32,6 @@ export function ListState({ list, q }: { list: { status: 'loading' | 'ready' | '
       </div>
     )
   if (list.items.length > 0) return null
-  return <p className="py-4 text-body text-fg-subtle">{list.status === 'loading' ? 'Loading…' : q ? `Nothing public matches “${q}”.` : 'Nothing public yet.'}</p>
+  if (list.status === 'loading') return <Loading />
+  return <p className="py-4 text-body text-fg-subtle">{q ? `Nothing public matches “${q}”.` : 'Nothing public yet.'}</p>
 }

@@ -7,6 +7,7 @@ import type { TreeMenuGroup } from '../../../components/ui/tree/types'
 import { loadMessage, removeMessage, updateMessage, useMessage } from '../messages/messagesStore'
 import MessageReplies from './MessageReplies'
 import { DAY_MONTH_YEAR } from '../../../lib/dates'
+import Loading from '../../../components/ui/loading/Loading'
 
 
 type Props = {
@@ -124,7 +125,7 @@ export default function MessagePanel({ id, legacy, words, articleId, canEditArti
   if (state.status === 'loading') {
     return (
       <Frame top={top} textRight={textRight} anchor={anchor} words={words} onClose={onClose}>
-        <p className="text-small text-fg-subtle">Loading…</p>
+        <Loading />
       </Frame>
     )
   }
