@@ -8,7 +8,7 @@ type Props = {
   icon: PlainIcon
   /** The line under the title */
   description?: ReactNode
-  /** At the right of the title (a New button) */
+  /** At the right of the title (a New button); on a phone, centred under the content */
   action?: ReactNode
   /** Shows "← Back" in a row above the title */
   onBack?: () => void
@@ -23,23 +23,26 @@ type Props = {
  */
 export default function ListPage({ title, icon: Icon, description, action, onBack, backLabel, children }: Props) {
   return (
-    <div className="mx-auto flex max-w-[66rem] flex-col gap-6 px-4 pt-10 pb-24 sm:px-6">
+    <div className="mx-auto flex max-w-[66rem] flex-col gap-6 px-4 pt-10 pb-24 sm:px-6 in-data-pane:pt-20 @max-[20rem]:px-2">
       {onBack && (
         <Button variant="underline" icon={BackIcon} onClick={onBack} className="-mb-2 self-start">
           {backLabel}
         </Button>
       )}
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight">
+      {/* The button is in the title's row, at its right; the description under both */}
+      <header className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="flex min-w-0 items-center gap-3 text-3xl font-semibold tracking-tight">
             <Icon aria-hidden className="size-7 shrink-0 text-fg-muted" />
             {title}
           </h1>
-          {description && <p className="text-body text-fg-muted">{description}</p>}
+          {/* (on a phone it is under the cards instead) */}
+          {action && <div className="shrink-0 max-sm:hidden">{action}</div>}
         </div>
-        {action}
+        {description && <p className="text-body text-fg-muted">{description}</p>}
       </header>
       {children}
+      {action && <div className="flex justify-center sm:hidden">{action}</div>}
     </div>
   )
 }

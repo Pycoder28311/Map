@@ -30,8 +30,8 @@ export default function ResourcePage({ resource, description, onOpenItem }: Prop
       icon={resource.ui.icon}
       description={description}
       action={
-        <Button icon={AddIcon} className="shrink-0" onClick={() => setCreating(true)}>
-          New {resource.ui.label.toLowerCase()}
+        <Button iconRight={AddIcon} className="shrink-0" aria-label={`New ${resource.ui.label.toLowerCase()}`} onClick={() => setCreating(true)}>
+          New
         </Button>
       }
     >
@@ -40,7 +40,7 @@ export default function ResourcePage({ resource, description, onOpenItem }: Prop
         keyOf={(item) => item.id}
         empty={<p className="text-body text-fg-muted">No {resource.ui.plural.toLowerCase()} yet. Create one with the button above.</p>}
         // (on a phone, where only one fits in a row, a note is as wide as the page)
-        className="flex flex-wrap gap-lg max-[33rem]:[&_[data-card-kind=note]]:w-full max-[33rem]:[&>li]:w-full"
+        className="flex flex-wrap gap-lg max-[33rem]:[&_[data-card-kind=note]]:w-full max-[33rem]:[&>li]:w-full @max-[20rem]:[&_[data-card-kind=note]]:w-full @max-[20rem]:[&>li]:w-full"
         // (its own drag ids: the Dashboard may be open in a pane beside, with the same items)
         renderItem={(item) => <ItemCard resource={resource} item={item} scope="list-page" onOpen={() => onOpenItem(String(item.id))} />}
       />

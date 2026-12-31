@@ -10,8 +10,9 @@ export type Split = { x: number; y: number; x2?: number; y2?: number }
 
 const KEY = 'workspace:split'
 const DEFAULT: Split = { x: 0.5, y: 0.5 }
-export const MIN = 0.2
-export const MAX = 0.8
+// (a pane as narrow as the sidebar on a wide screen: the Dashboard's notes)
+export const MIN = 0.12
+export const MAX = 0.88
 
 export const clamp = (value: number) => Math.min(MAX, Math.max(MIN, value))
 export const percent = (value: number) => `${(value * 100).toFixed(2)}%`

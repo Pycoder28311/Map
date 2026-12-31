@@ -1,7 +1,7 @@
 import type { DraggableAttributes } from '@dnd-kit/core'
-import type { CSSProperties } from 'react'
 import { DragBarIcon, EnlargeIcon, UnlinkIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
+import { FLOAT, ROUNDER } from '../board/floating'
 
 /**
  * The grip that drags the panel (from dnd-kit's useDraggable, in Pane): the dragged node and the
@@ -18,32 +18,29 @@ type Props = {
   onFullPage: () => void
 }
 
-// Its buttons are round, following the island's own round ends
-const ROUND_BUTTONS = { '--btn-close-radius': 'var(--radius-pill)' } as CSSProperties
 // touch-none: on touch screens, dragging the grip moves the panel instead of scrolling the page
 const GRIP = 'touch-none cursor-grab active:cursor-grabbing'
 
+// As the map editor's tool buttons (board/ToolPanel): square, as tall as the bar, a big icon
+const BIG = 'relative h-full! aspect-square! rounded-(--tool-radius)! [&>svg]:size-6!'
+
 /**
- * A panel's actions in a small rounded bar floating at its top centre (like the iPhone's Dynamic
- * Island), over the content: the grip (drag it onto another panel), Detach, Full page.
- * Sizes: --island-* in styles/tokens.css
+ * A panel's actions in a bar floating at its top centre, over the content: the grip (drag it onto another panel), Detach, Full page.
+ * It looks as the map editor's tool panel (FLOAT, ROUNDER: board/floating.ts; ui-flat-hover: square buttons, as inside BoardEditor)
  */
 export default function PaneIsland({ grip: { setRef, attributes }, onDetach, onFullPage }: Props) {
   return (
-    <div
-      style={ROUND_BUTTONS}
-      className="absolute top-(--island-top) left-1/2 z-10 flex -translate-x-1/2 gap-(--island-gap) rounded-(--radius-pill) border border-line bg-surface-sunken p-(--island-p) shadow-md"
-    >
+    <div className={`ui-flat-hover absolute top-3 left-1/2 z-10 flex h-12.5 -translate-x-1/2 items-center ${FLOAT} ${ROUNDER}`}>
       <IconButton
         ref={setRef}
         icon={DragBarIcon}
         label="Move (drag onto another panel)"
         {...attributes}
         data-drag-handle
-        className={GRIP}
+        className={`${BIG} ${GRIP}`}
       />
-      <IconButton icon={UnlinkIcon} label="Detach" onClick={onDetach} />
-      <IconButton icon={EnlargeIcon} label="Full page" onClick={onFullPage} />
+      <IconButton icon={UnlinkIcon} label="Detach" className={BIG} onClick={onDetach} />
+      <IconButton icon={EnlargeIcon} label="Full page" className={BIG} onClick={onFullPage} />
     </div>
   )
 }

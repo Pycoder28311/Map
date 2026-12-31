@@ -184,12 +184,4 @@
    /* Workspace (features/workspace): size of the resize handles (panel look: workspace/paneStyles.ts) */
    --resize-handle: 8px;
    --resize-corner: 16px;
-
-   /* Pane island (workspace/PaneIsland): the small rounded bar at the top centre of each panel */
-   --island-top: 6px;
-   /* from the panel's top edge */
-   --island-p: 2px;
-   /* padding around its buttons */
-   --island-gap: 2px;
-   /* between its buttons */
 }

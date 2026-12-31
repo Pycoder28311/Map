@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react'
-import { flushSync } from 'react-dom'
+import { useEffect, useRef, type ComponentProps } from 'react'
 import type { PanelProps } from '../../features/workspace/types'
 import Button from '../../components/ui/buttons/Button'
+import { getSplit, setSplit } from '../../features/workspace/split'
+import { useWorkspace } from '../../features/workspace/useWorkspace'
 import BigCreateButton, { BIG_BUTTON_W } from '../../features/dashboard/BigCreateButton'
 import NightBackdrop from '../../features/dashboard/NightBackdrop'
 import { STONE_PIXEL } from '../../features/dashboard/stoneButton'
@@ -19,12 +20,15 @@ const INPUT_LOWER = 16
 /** The shadow and thickness each button's slab shows past its stone on its right (px: three of its pixels): the input is centred on the
  *  stone you see, so it is this much narrower and half of it further left */
 const BUTTON_SHADOW = 3 * STONE_PIXEL
+const NOTES = { type: 'notes' }
+/** The narrowest the notes' panel opens (px): its title and its New button side by side */
+const NOTES_W = 296
 
 // Also a workspace panel (src/panels.ts): no <main> here, AppLayout provides it
 /**
  * The main page: the greeting and the quick note input, the two big Create buttons (Create article, Create map) under them (the
  * Recent / Notes / Maps columns are hidden: DashboardColumns), and under that one project at a time (DashboardSections). The notes are
- * out of sight until "See notes", on the banner's border, shows them above the project.
+ * not on the page: "See notes", in the note input, opens the Notes page in a panel at the right.
  * `project`: the one to show (its panel, /projects/:id)
  */
 export default function DashboardPage({ project }: Partial<PanelProps> & { project?: ComponentProps<typeof DashboardSections>['project'] }) {
@@ -40,15 +44,17 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
             root.removeAttribute('data-big-create')
         }
     }, [])
-    const [showNotes, setShowNotes] = useState(false)
     const root = useRef<HTMLDivElement>(null)
-    /** Shows the notes and scrolls them to the middle of the screen; a second press hides them */
-    const toggleNotes = () => {
-        // (at once, so the section is there to scroll to)
-        flushSync(() => setShowNotes(!showNotes))
-        if (showNotes) return
-        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        root.current?.querySelector('[data-dash-block="Notes"]')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' })
+    const { isOpen, count, open, close } = useWorkspace()
+    const notesOpen = isOpen(NOTES)
+    /** Shows the Notes page as a panel: from the Dashboard alone, at its right and as wide as the sidebar (at least NOTES_W), the Dashboard keeping the rest */
+    const showNotes = () => {
+        if (notesOpen) return
+        // (the width the two panes will share: the page's own, while it is the only one)
+        const width = count === 1 ? root.current?.offsetWidth : undefined
+        open(NOTES)
+        const sidebar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-w'))
+        if (width && sidebar) setSplit({ ...getSplit(), x: 1 - Math.max(sidebar, NOTES_W) / width })
     }
     return (
         <div ref={root} data-dashboard className="relative min-h-full">
@@ -67,7 +73,16 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
                             </div>
                             {/* A little wider than the two Create buttons under it (INPUT_OUTSET past each side) */}
                             <div className="relative w-full" style={{ maxWidth: TWO_BUTTONS + 2 * INPUT_OUTSET - BUTTON_SHADOW, left: -BUTTON_SHADOW / 2, marginTop: INPUT_LOWER }}>
-                                <QuickCreate tall />
+                                <QuickCreate
+                                    tall
+                                    footer={
+                                        <span className="ui-plain-font ui-heading-font flex">
+                                            <Button variant="underline" className="ui-quiet ui-roomy" aria-expanded={notesOpen} onClick={notesOpen ? () => close(NOTES) : showNotes}>
+                                                {notesOpen ? 'Hide notes' : 'See notes'}
+                                            </Button>
+                                        </span>
+                                    }
+                                />
                             </div>
                         </div>
                         {/* The two big Create buttons, side by side under the input (they open the Create modal on its Article and Map tabs) */}
@@ -78,21 +93,10 @@ export default function DashboardPage({ project }: Partial<PanelProps> & { proje
                     </div>
                 </div>
             </SkyHeader>
-            {/* On the border, its left edge in line with the sections' names (the sections' column and its SPREAD) */}
-            <div className="relative z-20 mx-auto h-0 w-full max-w-[96rem] px-4 md:px-16">
-                <div className="-mx-3.5 md:-mx-[18px]">
-                    {/* (its golden border: styles/gilded.css) */}
-                    <span className="gilded absolute -top-1.5 inline-flex -translate-y-1/2">
-                        <Button tone="gray" aria-expanded={showNotes} onClick={toggleNotes}>
-                            {showNotes ? 'Hide notes' : 'See notes'}
-                        </Button>
-                    </span>
-                </div>
-            </div>
             {/* 48px under the border (pt-12). As wide as the page, up to 96rem, with 64px at each side: the room the project's arrows and the
                 sections' handles hang in (DashboardSections' HANG) */}
-            <div className={`relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pb-24 ${showNotes ? 'pt-6' : 'pt-12'}`}>
-                <DashboardSections project={project} showNotes={showNotes} onNoteAdded={() => setShowNotes(true)} />
+            <div className={`relative mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4 md:px-16 pb-24 pt-12`}>
+                <DashboardSections project={project} onNoteAdded={showNotes} />
             </div>
         </div>
     )

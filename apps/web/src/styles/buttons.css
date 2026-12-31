@@ -1618,27 +1618,6 @@ button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile
   opacity: 1;
 }
 
-/* Map: "Take a note…"'s Create, the sheet's bottom right corner (features/notes/QuickCreate.tsx): pointed at, a gap of one pixel is cut between it and
-   the rest of the sheet (each has its outline of a pixel in the gap: so three), and it is a piece of its own */
-.note-create {
-  --create-w: 116px;
-  --create-h: 42px;
-}
-
-.note-create .note-create-button .ui-btn.ui-btn.ui-btn.ui-quiet {
-  width: var(--create-w);
-  height: var(--create-h);
-}
-
-.note-create:has(.note-create-button:hover, .note-create-button :focus-visible) {
-  --_w: calc(var(--create-w) + 3 * var(--pixel-unit));
-  --_h: calc(var(--create-h) + 3 * var(--pixel-unit));
-  mask:
-    linear-gradient(#000, #000) left top / calc(100% - var(--_w)) 100% no-repeat,
-    linear-gradient(#000, #000) right top / var(--_w) calc(100% - var(--_h)) no-repeat,
-    linear-gradient(#000, #000) right bottom / var(--create-w) var(--create-h) no-repeat;
-}
-
 /* Map: the floating Create button while the Dashboard's big ones are in view (pages/Dashboard), unless used or open */
 [data-big-create] .ui-take-note:not(:hover, :focus-within, [data-open]) {
   opacity: 0.35;

@@ -58,12 +58,12 @@ const keyOf = (entry: Entry) => `${entry.resource.name}:${entry.item.id}`
 
 /**
  * Under the header: ONE project at a time (the arrows go through the projects, in the sidebar's order). There is always one: a user with
- * none gets "My project" (useDefaultProject). What is in no project shows in the default one, the oldest of the user's own. A project's sections are dragged into order by the six dots left of theirs. Above the header, when `showNotes` (the page's "See notes"), the notes of every project (global), their cards short. A project's sections: Content (what is directly in it, the last changed first unless sorted otherwise)
+ * none gets "My project" (useDefaultProject). What is in no project shows in the default one, the oldest of the user's own. A project's sections are dragged into order by the six dots left of theirs. The notes are not here (the Notes page has them). A project's sections: Content (what is directly in it, the last changed first unless sorted otherwise)
  * beside Maps (two columns; under each other where there is no room) and a section per folder, with the folder's items. All the lists are
  * the ones the sidebar already holds: one request each, shared (useResourceLists).
  * `project`: the project the page was asked for (its panel: /projects/:id), shown first
  */
-export default function DashboardSections({ project, showNotes, onNoteAdded }: { project?: { resource: AnyResource; item: Item }; showNotes: boolean; onNoteAdded: () => void }) {
+export default function DashboardSections({ project, onNoteAdded }: { project?: { resource: AnyResource; item: Item }; onNoteAdded: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const open = useOpenLayout()
   const { sortOf, setSort } = useRowSort()
@@ -134,9 +134,6 @@ export default function DashboardSections({ project, showNotes, onNoteAdded }: {
 
   const folders = page.entries.filter((e) => e.resource.ui.card === 'folder')
   const maps = page.entries.filter((e) => e.resource.ui.card === 'map')
-  const notes = entries.filter((e) => isNote(e.resource)).sort(compareEntries)
-  // A drop on the notes' row only reorders: a note keeps its project
-  const notesPlace: PlaceTarget = { kind: 'row', rowId: 'Notes', list: () => notes, only: noteResource.name }
   const content = page.entries.filter((e) => !isNote(e.resource) && e.resource.ui.card !== 'folder' && e.resource.ui.card !== 'map')
 
   // The project's sections, in the order the user dragged them into
@@ -328,26 +325,9 @@ export default function DashboardSections({ project, showNotes, onNoteAdded }: {
     return folderSection(folders.find((e) => `${page.id}:${keyOf(e)}` === id)!, className)
   })
 
-  // The notes of every project: each card drawn short (its title and a line)
-  const notesSection = (
-    <RowSection id="Notes" title="Notes" place={notesPlace} plain className={`${SPREAD} border-x-0 px-0!`}>
-      <RowHeader small name="Notes" create={{ kinds: kindsFor(root?.resource.name ?? null).filter((k) => k.value === noteResource.name).map((k) => ({ ...k, label: 'New' })), onCreate: (kind) => add(kind, pageParent, page.entries) }} />
-      {loading ? (
-        <Loading />
-      ) : notes.length === 0 ? (
-        <p className="py-4 text-body text-fg-subtle">No notes yet</p>
-      ) : (
-        <div className="-mx-2 flex snap-x gap-lg overflow-x-auto px-2 pt-3 pb-2">{cardsOf(notes, sortOf('Notes'), 'Notes', () => notes, undefined)}</div>
-      )}
-    </RowSection>
-  )
-
   return (
     // (its own layer, so the sections' shades stay behind them)
     <div ref={rootRef} data-flip-root="sections" className="isolate flex flex-col gap-xl">
-      {/* Above the project: the notes of every project */}
-      {showNotes && notesSection}
-
       <StickyBar>
         <RowHeader
           key={page.id}
