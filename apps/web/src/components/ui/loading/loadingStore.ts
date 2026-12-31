@@ -5,8 +5,8 @@
 export const DELAY = 250
 /** A wait that starts this soon (ms) after the last one ended is the same wait: a page's requests, one after the other */
 export const GRACE = 120
-/** How long (ms) the hourglass stays once all is loaded: the rest of the dust falls, 100%, and it fades (styles/loading.css) */
-export const FINISH = 600
+/** How long (ms) the hourglass stays once all is loaded: the rest of the dust falls, and 100% shows for a moment */
+export const FINISH = 480
 
 /** waiting: loading, not shown yet; shown: the hourglass is on the screen; done: loaded, the hourglass finishes */
 export type LoadingPhase = 'idle' | 'waiting' | 'shown' | 'done'

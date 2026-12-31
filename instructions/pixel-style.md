@@ -14,7 +14,8 @@ New decorative elements (a loading effect, an empty state, a badge, an illustrat
 
 ## The loading hourglass (`components/ui/loading`)
 
-One hourglass for the whole app, in the middle of the screen, mounted in `main.tsx`. A screen says it is loading:
+One loading page for the whole app, mounted in `main.tsx`: an empty screen in the page's background colour, always solid (no fades, nothing
+shows through), with the hourglass in its middle. A screen says it is loading:
 
 ```tsx
 if (list.status === 'loading') return <Loading />   // in place of what is still loading (draws nothing there)

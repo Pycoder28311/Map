@@ -7,8 +7,8 @@ import { loadingStore, percentAfter } from './loadingStore'
 const FRAME = 60
 
 /**
- * The app's one loading effect (main.tsx): an hourglass in pixel art in the middle of the screen, its dust falling as the percentage under
- * it grows. In front of everything, also of an open Modal (a popover is in the browser's top layer), and nothing under it is blocked.
+ * The app's one loading effect (main.tsx): a loading page, an empty screen with an hourglass in pixel art in its middle, its dust falling as
+ * the percentage under it grows. It covers everything, also an open Modal (a popover is in the browser's top layer).
  * What makes it show: Loading.tsx.
  */
 export default function LoadingOverlay() {
@@ -47,7 +47,6 @@ function Hourglass({ done }: { done: boolean }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={shown}
-      data-done={done || undefined}
       className="loading-overlay"
     >
       <svg aria-hidden className="loading-hourglass" viewBox={`0 0 ${HOURGLASS_W} ${HOURGLASS_H}`} shapeRendering="crispEdges">

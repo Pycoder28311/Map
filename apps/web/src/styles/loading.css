@@ -1,4 +1,4 @@
-/* The loading hourglass in the middle of the screen (components/ui/loading/LoadingOverlay.tsx) */
+/* The loading page: an empty screen with the hourglass in its middle, always solid, no fades (components/ui/loading/LoadingOverlay.tsx) */
 .loading-overlay {
   /* one drawn pixel of it: two of the app's (styles/pixelUnit.ts), so its pixels are plain to see */
   --px: calc(2 * var(--pixel-unit, 2px));
@@ -11,20 +11,13 @@
   margin: 0;
   padding: 0;
   border: 0;
-  /* the page a little darker, so the gold stands out also on a gold button */
-  background: rgb(0 0 0 / 0.45);
+  /* the page's own background, solid: nothing of the page shows through */
+  background: var(--color-surface-muted);
   overflow: hidden;
-  /* what is already on the page can still be used */
-  pointer-events: none;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: calc(3 * var(--px));
-  animation: loading-in 160ms steps(4) both;
-}
-/* fades at the end of FINISH (loadingStore.ts), once the last dust fell */
-.loading-overlay[data-done] {
-  animation: loading-out 160ms steps(4) 440ms both;
 }
 
 .loading-hourglass {
@@ -40,11 +33,4 @@
     2px 0 0 var(--outline), -2px 0 0 var(--outline), 0 -2px 0 var(--outline), 0 4px 0 var(--outline),
     2px 2px 0 var(--outline), -2px 2px 0 var(--outline), 2px -2px 0 var(--outline), -2px -2px 0 var(--outline),
     2px 4px 0 var(--outline), -2px 4px 0 var(--outline);
-}
-
-@keyframes loading-in {
-  from { opacity: 0; }
-}
-@keyframes loading-out {
-  to { opacity: 0; }
 }

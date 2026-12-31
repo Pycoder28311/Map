@@ -32,6 +32,7 @@ export function ListState({ list, q }: { list: { status: 'loading' | 'ready' | '
       </div>
     )
   if (list.items.length > 0) return null
-  if (list.status === 'loading') return <Loading />
+  // (a search as one types: a small text, the loading page would cover the field)
+  if (list.status === 'loading') return q ? <p className="py-4 text-body text-fg-subtle">Loading…</p> : <Loading />
   return <p className="py-4 text-body text-fg-subtle">{q ? `Nothing public matches “${q}”.` : 'Nothing public yet.'}</p>
 }
