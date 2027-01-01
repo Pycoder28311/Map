@@ -1,7 +1,7 @@
 // The texture of the page behind everything (NightBackdrop.tsx: the Dashboard, articles, projects), a bed of small rocks: see-through
 // pixel art over its base colour, drawn from a fixed seed, so it is the same every time.
 import { PIXEL, units } from '../../styles/pixelUnit'
-import { DRAWN_PIXEL, rect, tile } from './nightBackdrop'
+import { DRAWN_PIXEL, tile } from './nightBackdrop'
 
 type Tile = { image: string; w: number; h: number }
 
@@ -119,48 +119,6 @@ function pebbles(k: number): Tile {
   return { image: tile(across, down, body), w: across * U, h: down * U }
 }
 
-/** A castle wall's coping: one row of long cut stones of different lengths, lit along the top, with dark joints between them and a
- *  shadow on what is below */
-function stoneLedge(): Record<string, string> {
-  const next = seeded(31)
-  // 960px across (in pixels of the app's) and 15px high (drawn a unit per px downward): a joint, the light top, the face, its shaded foot, a joint
-  const [W, H] = [units(960), 15]
-  const JOINT = '#070606'
-  /** `w` pixels from `x`, over the rows from px `from` to px `to` */
-  const part = (x: number, from: number, w: number, to: number, fill: string) => rect(x * PIXEL, from, w * PIXEL, to - from, fill)
-  let body = part(0, 0, W, H, JOINT)
-  for (let x = 0; x < W; ) {
-    // the last one takes what is left of the tile, so that it repeats without a sliver
-    const length = W - x < units(112) ? W - x : units(40 + next() * 48)
-    const w = length - 1
-    body += part(x, 2, w, 5, '#514b46') + part(x, 5, w, 9, '#36312e') + part(x, 9, w, 13, '#221f1d')
-    // each stone a little lighter or darker
-    const tone = next() - 0.5
-    body += part(x, 2, w, 13, tone < 0 ? `rgb(0 0 0 / ${(-tone * 0.4).toFixed(3)})` : `rgb(228 218 208 / ${(tone * 0.06).toFixed(3)})`)
-    // its light left side and dark right one, and its corners worn off
-    body += part(x, 4, 1, 11, 'rgb(228 218 208 / 0.06)') + part(x + w - 1, 4, 1, 11, 'rgb(0 0 0 / 0.3)')
-    for (const cx of [x, x + w - 1]) body += part(cx, 2, 1, 4, JOINT) + part(cx, 11, 1, 13, JOINT)
-    // pits and chips on its face
-    for (let n = Math.floor(length / 6); n > 0; n--) {
-      const [cx, cy] = [x + 2 + Math.floor(next() * (w - 5)), 5 + 2 * Math.floor(next() * 3)]
-      body += part(cx, cy, 1, cy + 2, next() < 0.65 ? 'rgb(0 0 0 / 0.28)' : 'rgb(228 218 208 / 0.08)')
-    }
-    // now and then a crack down from the top
-    if (next() < 0.3) {
-      const cx = x + 4 + Math.floor(next() * (w - 8))
-      body += part(cx, 2, 1, 5, JOINT) + part(cx + 1, 5, 1, 7, 'rgb(0 0 0 / 0.45)') + part(cx, 7, 1, 9, 'rgb(0 0 0 / 0.45)')
-    }
-    x += length
-  }
-  return {
-    backgroundImage: tile(W * PIXEL, H, body, 1),
-    backgroundRepeat: 'repeat-x',
-    backgroundSize: `${W * PIXEL}px ${H}px`,
-    height: `${H}px`,
-    boxShadow: `0 ${PIXEL}px 0 rgb(0 0 0 / 0.45), 0 ${2 * PIXEL}px 0 rgb(0 0 0 / 0.2), 0 ${3 * PIXEL}px 0 rgb(0 0 0 / 0.2)`,
-  }
-}
-
 // Drawn once
 let drawn: Tile | undefined
 
@@ -169,6 +127,3 @@ export function textureStyle(): Record<string, string> {
   drawn ??= pebbles(1)
   return { backgroundImage: drawn.image, backgroundRepeat: 'repeat', backgroundSize: `${drawn.w}px ${drawn.h}px` }
 }
-
-/** The Dashboard's border under its sky picture: a castle wall's coping */
-export const edgeStyle = stoneLedge
