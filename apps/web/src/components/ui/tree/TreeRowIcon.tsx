@@ -13,8 +13,8 @@ const BOX = 'flex size-full shrink-0 items-center justify-center rounded-(--btn-
 // row is hovered, or holds keyboard focus (:focus-visible, so not after a mouse click: a clicked row
 // keeps focus, which would leave the arrow showing).
 // Both are stacked in one grid cell, so swapping them never moves anything.
-const ICON_SWAP = 'group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0'
-const ARROW_SWAP = 'opacity-0 group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100'
+const ICON_SWAP = 'group-hover/row:opacity-0 group-data-holds-focus/row:opacity-0'
+const ARROW_SWAP = 'opacity-0 group-hover/row:opacity-100 group-data-holds-focus/row:opacity-100'
 type Props = {
   /** The node's icon (an open folder's openIcon) */
   icon?: ButtonIcon
@@ -43,8 +43,8 @@ export default function TreeRowIcon({ icon: Icon, folder, toggle, add, square }:
     // The icon and the + in one grid cell, as a folder's icon and arrow: the + (its menu) in place of the icon while the row is hovered or its menu open
     return (
       <span className="grid size-full shrink-0 place-items-center rounded-(--btn-close-radius)">
-        {Icon && <Icon className={`${glyph} group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0 group-has-[:popover-open]/row:opacity-0`} />}
-        <span className="col-start-1 row-start-1 flex size-full opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100 has-[:popover-open]:opacity-100">
+        {Icon && <Icon className={`${glyph} group-hover/row:opacity-0 group-data-holds-focus/row:opacity-0 group-data-holds-popover/row:opacity-0`} />}
+        <span className="col-start-1 row-start-1 flex size-full opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-data-holds-focus/row:opacity-100 has-[:popover-open]:opacity-100">
           <IconMenu label={add.label} icon={AddIcon} groups={add.groups} square />
         </span>
       </span>

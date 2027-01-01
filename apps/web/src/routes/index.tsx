@@ -6,7 +6,6 @@ import ResourceListPage from '../components/ui/resource/ResourceListPage'
 import { WORKSPACE_PATH } from '../features/workspace/layout'
 import Workspace from '../features/workspace/Workspace'
 import { isDesktop } from '../lib/platform'
-import DashboardPage from '../pages/Dashboard/DashboardPage'
 import ExploreKindPage from '../pages/Explore/ExploreKindPage'
 import ExplorePage from '../pages/Explore/ExplorePage'
 import HomePage from '../pages/Home/HomePage'
@@ -33,7 +32,8 @@ export default function AppRoutes() {
           </RequireAuth>
         }
       >
-        <Route path="/dashboard" element={<DashboardPage />} />
+        {/* (the workspace too, as its one panel: the page stays as it is when a panel opens beside it) */}
+        <Route path="/dashboard" element={<Workspace />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/inbox" element={<InboxPage />} />
         <Route path="/explore" element={<ExplorePage />} />

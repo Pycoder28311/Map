@@ -3,10 +3,6 @@ import { actionsOf } from '../../lib/resource/hooks'
 import { resourcesWith } from '../../resources/registry'
 import type { AnyResource } from '../../resources/types'
 import Button from '../../components/ui/buttons/Button'
-import IconButton from '../../components/ui/buttons/IconButton'
-import { CloseIcon } from '../../components/ui/icons/icons'
-import { PIXEL } from '../../styles/pixelUnit'
-import { FAB_PIXELS } from './fabArt'
 import TitleInput from '../../components/ui/fields/TitleInput'
 import TitleTextFields from '../../components/ui/fields/TitleTextFields'
 import DraftAsk from './DraftAsk'
@@ -14,6 +10,9 @@ import { draftOutcome } from './draftOutcome'
 
 /** What the modal can make: every resource with a Create tab (surfaces.create), in the UI config's order */
 const KINDS = resourcesWith('create')
+
+/** The room the floating button (Cancel, PanelFrame) takes at the footer's right (px): its margin, its width and the gap before it */
+const CANCEL_W = 140
 
 /** The last kind picked (a resource's name), kept for the session; the first time: a note */
 let lastKind = 'notes'
@@ -30,7 +29,7 @@ type Props = {
   kind?: string
   /** The frame is open (not growing back): a click outside decides only then */
   active: boolean
-  /** The Cancel button (an ✕ in the corner, its middle where the floating button's + was) */
+  /** Closes it (the question's Cancel; the floating button is the other one, CreateFab) */
   onCancel: () => void
   /** It made something: what (the frame shrinks back and says so) */
   onCreated: (made: { id: string; panelType: string; label: string; name: string }) => void
@@ -91,7 +90,7 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
     if (!active) return
     const onDown = (e: PointerEvent) => {
       const target = e.target as Element | null
-      if (!target?.isConnected || root.current?.contains(target) || target.closest(':popover-open, [data-create-note]')) return
+      if (!target?.isConnected || root.current?.contains(target) || target.closest(':popover-open, [data-create-note], [data-panel-button]')) return
       latest.current()
     }
     document.addEventListener('pointerdown', onDown)
@@ -171,12 +170,13 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
         </form>
       </div>
 
-      {/* The footer, as tall as the floating button: Create, and in the corner the ✕ (Cancel) in a square of the button's own size, so
-          its middle is where the + was; after a click outside with only a title, the question */}
+      {/* The footer: Create, beside the floating button (now Cancel), which lies at its right end; after a click outside with only a
+          title, the question. The line above it clears that button */}
       <div
-        style={asking ? undefined : { height: FAB_PIXELS * PIXEL, paddingInlineEnd: FAB_PIXELS * PIXEL }}
-        className={`relative flex shrink-0 items-center justify-end gap-base px-4 ${asking ? 'mx-4 border-t border-line py-3' : ''}`}
+        style={{ paddingInlineEnd: CANCEL_W }}
+        className={`relative mt-3.5 flex shrink-0 items-center justify-end gap-base ps-4 ${asking ? 'py-3' : 'h-[46px]'}`}
       >
+        <span aria-hidden className="absolute inset-x-4 -top-3.5 h-px bg-line" />
         {asking ? (
           <DraftAsk question={`Create this ${resource.ui.label.toLowerCase()}?`} busy={busy} onCancel={onCancel} onCreate={() => void create()} />
         ) : (
@@ -185,11 +185,6 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
             <Button type="submit" form={formId} disabled={!canCreate}>
               {busy ? 'Creating…' : 'Create'}
             </Button>
-            {/* (the line above the footer is drawn inside it: a border would move the ✕ off the +'s middle) */}
-            <span aria-hidden className="absolute inset-x-4 top-0 h-px bg-line" />
-            <span className="absolute end-0 bottom-0 flex items-center justify-center" style={{ width: FAB_PIXELS * PIXEL, height: FAB_PIXELS * PIXEL }}>
-              <IconButton icon={CloseIcon} label="Cancel" onClick={onCancel} disabled={busy} className="!size-[46px]" />
-            </span>
           </>
         )}
       </div>

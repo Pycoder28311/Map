@@ -11,7 +11,7 @@ import type { CSSProperties } from 'react'
  */
 export const TRIGGER_DOTS_X = [5, 12, 19] as const
 
-// The trigger follows whether its menu is open: `group-has-[:popover-open]/menu` (the trigger and the
+// The trigger follows whether its menu is open: `group-data-holds-popover/menu` (the trigger and the
 // menu share `group/menu`). Written out in full in every class: Tailwind only finds whole class names.
 
 // SVG parts scale around their own box (not the whole icon's)
@@ -23,8 +23,8 @@ const OWN_BOX = '[transform-box:fill-box]'
  */
 export const TRIGGER_DOT =
   `${OWN_BOX} origin-center transition-[opacity,scale] duration-200 ease-out ` +
-  'group-has-[:popover-open]/menu:opacity-0 group-has-[:popover-open]/menu:scale-50 ' +
-  'group-has-[:popover-open]/menu:duration-0 motion-reduce:transition-none'
+  'group-data-holds-popover/menu:opacity-0 group-data-holds-popover/menu:scale-50 ' +
+  'group-data-holds-popover/menu:duration-0 motion-reduce:transition-none'
 
 /**
  * The − (a click on it closes the menu), in three pieces, one per dot (24×24, y 11–13; they overlap a
@@ -42,13 +42,13 @@ export const TRIGGER_BARS = [
 
 export const TRIGGER_BAR =
   `${OWN_BOX} scale-x-0 transition-[scale] duration-200 ease-out ` +
-  'group-has-[:popover-open]/menu:scale-x-100 group-has-[:popover-open]/menu:[transform-box:view-box] group-has-[:popover-open]/menu:origin-center ' +
-  'group-has-[:popover-open]/menu:[transition-delay:calc((var(--menu-count,3)-1)*var(--menu-stagger)+var(--menu-item-duration)+var(--menu-minus-delay))] ' +
+  'group-data-holds-popover/menu:scale-x-100 group-data-holds-popover/menu:[transform-box:view-box] group-data-holds-popover/menu:origin-center ' +
+  'group-data-holds-popover/menu:[transition-delay:calc((var(--menu-count,3)-1)*var(--menu-stagger)+var(--menu-item-duration)+var(--menu-minus-delay))] ' +
   'motion-reduce:transition-none'
 
 /** The trigger stays visible (and highlighted) while its menu is open, even when the pointer leaves the row */
 export const TRIGGER_WHILE_OPEN =
-  'group-has-[:popover-open]/row:opacity-100 group-has-[:popover-open]/row:pointer-events-auto group-has-[:popover-open]/row:bg-fg/10'
+  'group-data-holds-popover/row:opacity-100 group-data-holds-popover/row:pointer-events-auto group-data-holds-popover/row:bg-fg/10'
 
 /**
  * The menu's look (background, border, shadow), as a layer behind the items: the menu itself stays

@@ -87,12 +87,23 @@ export default function Sidebar() {
     const space = hidden ? '0px' : isWide ? (pinned ? FULL : RAIL) : '0px'
     const open = !hidden && (isWide ? pinned || peek.open || picking : drawerOpen || picking)
     const width = hidden ? '0px' : open ? FULL : isWide ? RAIL : '0px'
+    // A dropdown opened from a button in the sidebar (a row's ⋯, the projects') goes when the sidebar closes: in the top layer,
+    // it would stay over the page by itself
+    useEffect(() => {
+        if (!open) navRef.current?.querySelectorAll<HTMLElement>('[popover]').forEach((popover) => popover.hidePopover?.())
+    }, [open])
     // Lying over the page (peek or drawer): a shadow separates it
     const floating = open && !(isWide && pinned)
 
     return (
         // data-popout-edge: bar popouts near it stick to its right edge (ui/overlays/BarPopout)
-        <div data-popout-edge="start" style={{ width: space }} className={`relative z-20 shrink-0 transition-[width] ${ANIMATE}`}>
+        // Its width never animates: the page beside it would be laid out and painted again on every frame. It changes once: at once when the
+        // sidebar closes, and when it opens only after the nav (which animates, lying over the page) has covered it
+        <div
+            data-popout-edge="start"
+            style={{ width: space }}
+            className={`relative z-20 shrink-0 ${space === FULL ? 'transition-[width] duration-0 delay-(--sidebar-duration) motion-reduce:delay-0' : ''}`}
+        >
             {!isWide && (
                 <div
                     aria-hidden
@@ -117,19 +128,21 @@ export default function Sidebar() {
                     <div style={{ paddingInline: PX }} className="flex h-full w-(--sidebar-w) flex-col pt-0 pb-(--sidebar-py)">
                         {/* Never scrolls sideways (e.g. while a dragged object is over it): what sticks out is cut, and
                             a sideways scroll from code (the drag's auto-scroll) is undone at once */}
+                        {/* As wide as the sidebar (its padding taken back, then given again inside), so the rows' shadows are not cut */}
                         <div
                             ref={scrollRef}
+                            style={{ marginInline: `calc(-1 * ${PX})`, paddingInline: PX }}
                             onScroll={(e) => {
                                 if (e.currentTarget.scrollLeft !== 0) e.currentTarget.scrollLeft = 0
                             }}
-                            className="-mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1"
+                            className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
                         >
                             <div ref={treeRef}>
                                 <SidebarTree compact={!open} />
                             </div>
                         </div>
                         {/* Explore, then the Trash, at the bottom (docs/plans/41) */}
-                        <div className="mt-(--divider-gap) flex shrink-0 flex-col gap-(--divider-gap) border-t border-line pt-(--divider-gap)">
+                        <div className="mt-(--divider-gap) flex shrink-0 flex-col gap-(--divider-gap) border-t-2 border-line pt-(--divider-gap)">
                             <ExploreLink compact={!open} />
                             <TrashBin compact={!open} />
                         </div>

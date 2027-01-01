@@ -54,7 +54,7 @@ const SLICE = [4, 4, 6, 4]
  *  closes smoothly (styles/buttons.css, .fab-word), the face with it */
 export default function FabArt() {
   return (
-    <span className="ui-fab-art relative flex h-full shrink-0">
+    <span className="ui-fab-art flex">
       <span
         aria-hidden
         className="absolute inset-0 [image-rendering:pixelated]"

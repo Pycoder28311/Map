@@ -1095,6 +1095,14 @@
     padding: 0 16px;
   }
 
+  /* (the search's filters button and its chosen filters: smaller, as wide as their words) */
+  .ui-btn.ui-btn-underline.ui-roomy.ui-chip {
+    --btn-font-size: 14px;
+    height: 32px;
+    min-width: 0;
+    padding: 0 10px;
+  }
+
   /* (one that may lie over a picture: the article's folders) */
   .ui-btn.ui-btn-underline.ui-quiet.ui-on-picture {
     --btn-text: #fff;
@@ -1176,15 +1184,44 @@
     cursor: pointer;
   }
 
+  .ui-drop-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
   .ui-drop-item>svg {
     width: 18px;
     height: 18px;
     flex: none;
   }
 
-  .ui-drop-item:is(:hover, :focus-visible) {
+  .ui-drop-item:is(:hover:not(:disabled), :focus-visible) {
     background: var(--hover-shade), var(--fill);
     outline: none;
+  }
+
+  /* the search's type filters: lit as such an option */
+  .ui-option:is(:hover, :has(:focus-visible), :focus-visible) {
+    background: var(--hover-shade), var(--fill);
+    outline: none;
+  }
+
+  /* its border goes round its corners' steps too: two pixels in each, over its inner shadow */
+  .ui-drop.ui-field-row::after {
+    --_s: var(--pixel-unit);
+    --_s2: calc(var(--pixel-unit) * 2);
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-image: var(--_step), var(--_step), var(--_step), var(--_step), var(--_step), var(--_step), var(--_step), var(--_step);
+    --_step: linear-gradient(var(--row-border-color), var(--row-border-color));
+    background-size: var(--_s) var(--_s);
+    background-repeat: no-repeat;
+    background-position:
+      left var(--_s2) top var(--_s), left var(--_s) top var(--_s2), right var(--_s2) top var(--_s), right var(--_s) top var(--_s2),
+      left var(--_s2) bottom var(--_s), left var(--_s) bottom var(--_s2), right var(--_s2) bottom var(--_s), right var(--_s) bottom var(--_s2);
   }
 
   /* the line between groups */
@@ -1462,7 +1499,7 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    box-shadow: var(--btn-soft-shadow);
+    box-shadow: none;
   }
 
   .ui-btn-art:not([data-open])::before,
@@ -1532,7 +1569,12 @@
     background: var(--hover-shade), var(--fill-strong);
   }
 
-  .ui-btn:is(.ui-btn-shade.ui-btn-plain, .ui-quiet):not(.ui-btn-bright, .ui-modal-close, .ui-hover-plain, .ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile *, .ui-sidebar .ui-btn-shade) {
+  /* the search's filters button stays lit while they show */
+  .ui-btn.ui-btn.ui-btn-underline.ui-quiet.ui-chip[aria-expanded='true'] {
+    background: var(--hover-shade), var(--fill);
+  }
+
+  .ui-btn:is(.ui-btn-shade.ui-btn-plain, .ui-quiet):not(.ui-btn-bright, .ui-modal-close, .ui-hover-plain, .ui-flat-hover *, .article-bar *, .article-tool *, [data-stuck] .wood-tile *, .ui-sidebar .ui-btn-shade) {
     --hover-shade: var(--hover-shade-steps);
     clip-path: var(--pixel-corners);
   }
@@ -1571,6 +1613,18 @@ button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile
   clip-path: var(--pixel-corners);
 }
 
+/* Map: the sidebar's icon buttons (a row's arrow, ⋯ and +, a title's arrow and +): hovered, a flat background alone, with no inner shadow */
+.ui-sidebar :is([data-row-icons] button, button.hover-faint, button.ui-btn-square) {
+  --hover-shade: linear-gradient(transparent, transparent);
+}
+
+.ui-sidebar :is([data-row-icons] button, button.hover-faint, button.ui-btn-square):is(:hover, :focus-visible) {
+  background-image: none;
+  background-color: rgb(255 255 255 / 0.1);
+  box-shadow: none;
+  clip-path: none;
+}
+
 /* Map: a section's box: one pixel (2px) missing at each corner, its shadow a line under it. A layer of its own behind the content,
    so what opens out of the section is not cut */
 .pixel-box::before,
@@ -1597,6 +1651,19 @@ button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile
 }
 
 /* Map: the icons of the Dashboard's buttons stay as they are under the pointer (they grow elsewhere: iconEffects.ts) */
+/* Map: a section title's ⋯ is the cards' one: its pixelised background always there, faint, stronger while pointed at or open (light
+   here, the Dashboard's ground being dark). An article's title buttons have their own (below); stuck, a project's stands on its wooden square */
+.dash-tools:not(.article-actions *, [data-stuck] *) [popovertarget][aria-label^='More'] {
+  background: var(--hover-shade-steps), rgb(255 255 255 / 0.07);
+  clip-path: var(--pixel-corners);
+  box-shadow: none;
+}
+
+.dash-tools:not(.article-actions *, [data-stuck] *) [popovertarget][aria-label^='More']:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: var(--hover-shade-steps), rgb(255 255 255 / 0.16);
+  outline-offset: -5px;
+}
+
 .dash-icon>svg,
 .dash-tools [popovertarget] svg,
 .ui-heading-font .ui-btn svg {
@@ -1614,7 +1681,42 @@ button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile
   opacity: 0;
 }
 
+/* (a map's and a note's cards: the app's pixelised hover, its corners cut and its shade in steps. Always there, fainter until pointed at) */
+.dots-bg.dots-bg-pixel {
+  opacity: 0.65;
+  background: var(--hover-shade-steps), rgb(0 0 0 / 0.3);
+  clip-path: var(--pixel-corners);
+}
+
 :has(> .dots-bg):has(button:hover, button:focus-visible, :popover-open)>.dots-bg {
+  opacity: 1;
+}
+
+/* Map: Recent History's rows under the pointer: the pixelised background (its corners cut, its shade in steps, as the options of the
+   article's path), no lines between them */
+.recent-menu li {
+  border-color: transparent;
+}
+
+.recent-menu li>*:is(:hover, :focus-visible),
+/* (and the search's result under the pointer, or chosen with the arrows) */
+[aria-selected='true']>.search-result {
+  background: var(--hover-shade-steps), var(--fill);
+  clip-path: var(--pixel-corners);
+  outline-offset: -5px;
+}
+
+/* Map: the search's chosen filters, as an icon button: no background, their ✕ dim until pointed at */
+.ui-btn.ui-btn.ui-btn-underline.ui-quiet.search-chip:is(*, :hover, :focus-visible) {
+  background: none;
+}
+
+.search-chip svg {
+  opacity: 0.5;
+  transition: opacity 0.15s ease-out;
+}
+
+.search-chip:is(:hover, :focus-visible) svg {
   opacity: 1;
 }
 
@@ -1626,8 +1728,52 @@ button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile
 /* Map: "Create" inside the floating button, left of its +, in the name's lettering (the navbar's Cosmos); the button widens to it as it comes to
    full strength (features/create/fabArt.tsx): the word's room opens from nothing. The button itself is as wide as its drawing (a square otherwise:
    PanelFrame) */
-.ui-take-note button:has(>.ui-fab-art) {
-  width: auto;
+.ui-take-note button:has(>.ui-fab-art):not([aria-expanded='true']) {
+  /* its word's room and the + square (a width, not auto, so that it can change smoothly) */
+  width: calc(var(--fab) + 116px);
+}
+
+/* Map: open, the floating button turns into the modal's Cancel (PanelFrame): it moves and shrinks to its place, its drawing shrinking with
+   it and fading into the Cancel's look; closing, the reverse */
+.ui-take-note [data-panel-button] {
+  transition:
+    inset-inline-end 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease-out;
+}
+
+/* the drawing fills the button, whatever its size */
+.ui-fab-art {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-end;
+  overflow: hidden;
+  transition: opacity 0.2s ease-out;
+}
+
+.ui-take-note button[aria-expanded='true']>.ui-fab-art {
+  opacity: 0;
+  pointer-events: none;
+  /* (the gold is seen while it shrinks, then gives way) */
+  transition: opacity 0.22s ease-in 0.16s;
+}
+
+/* its word and + go first, leaving the gold face to shrink */
+.ui-fab-art>:not(:first-child) {
+  transition: opacity 0.15s ease-out, width 0.35s ease-out;
+}
+
+.ui-take-note button[aria-expanded='true']>.ui-fab-art>:not(:first-child) {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-take-note [data-panel-button],
+  .ui-take-note [data-panel-button] * {
+    transition: none !important;
+  }
 }
 
 .fab-word {
@@ -1647,6 +1793,10 @@ button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile
 [data-big-create] .ui-take-note:not(:hover, :focus-within, [data-open]) .fab-word {
   width: 0;
   opacity: 0;
+}
+
+[data-big-create] .ui-take-note:not(:hover, :focus-within, [data-open]) button:has(>.ui-fab-art) {
+  width: var(--fab);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1687,16 +1837,7 @@ button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile
   --btn-hover-text: #dcb78d;
 }
 
-.article-actions [popovertarget] {
-  color: #b08a63;
-}
-
-.article-actions [popovertarget]:hover {
-  color: #dcb78d;
-}
-
-/* Map: and no shadow round them: a square one fills their cut pixel corners and reads as a corner of the box sticking out past its
-   border (over the article's flat dark) */
+/* Map: and no shadow round them (over the article's flat dark): their border and inner shadow alone */
 .article-tool.ui-field-row.ui-field-row {
   box-shadow:
     inset 0 0 0 var(--row-border-width) var(--row-border-color),
@@ -1713,7 +1854,154 @@ button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile
   justify-content: center;
 }
 
+/* (18px: PixelMoreIcon's squares are then 3 whole pixels) */
 #sidebar .ui-field-row [popovertarget][aria-label^='More'] svg {
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
+}
+
+/* As far from the row's right edge as from its top and bottom */
+#sidebar .ui-field-row [data-row-icons] {
+  padding-inline-end: calc((var(--sidebar-row) - 32px) / 2);
+}
+
+/* In the colour of the sidebar's arrow and + */
+#sidebar .ui-field-row [data-row-icons] button {
+  color: var(--color-bone-dim);
+}
+
+#sidebar .ui-field-row [data-row-icons] button:is(:hover, :focus-visible) {
+  color: var(--color-bone);
+}
+
+/* Map: the arrows and the ✕ (components/ui/icons/icons.ts): one thick line wherever they are, as Sort by's; and an icon before such an arrow
+   (Recent History's clock) */
+.icon-bold,
+.ui-bold-icon svg {
+  stroke-width: 3.5 !important;
+}
+
+/* (but the sidebar's section arrows: as thin as the + beside them, ui/Divider.tsx) */
+.icon-bold.icon-thin {
+  stroke-width: 2 !important;
+}
+
+/* Map: what a navbar popout is drawn on (ui/overlays/BarPopout.tsx): the ⋯ menus' border, and stepped bottom corners; no border on top, where
+   it goes on into the bar, nor at a side that runs along the window's edge or the sidebar */
+.popout-face {
+  --_l: var(--pixel-unit);
+  --_r: var(--pixel-unit);
+  --_step: linear-gradient(var(--bar-border), var(--bar-border));
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: solid var(--bar-border);
+  border-width: 0 var(--_r) var(--pixel-unit) var(--_l);
+  background-color: var(--surface);
+  background-image: var(--_step), var(--_step), var(--_step), var(--_step);
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  background-size: var(--_l) var(--pixel-unit), var(--_l) var(--pixel-unit), var(--_r) var(--pixel-unit), var(--_r) var(--pixel-unit);
+  background-position:
+    left calc(var(--_l) * 2) bottom var(--pixel-unit), left var(--_l) bottom calc(var(--pixel-unit) * 2),
+    right calc(var(--_r) * 2) bottom var(--pixel-unit), right var(--_r) bottom calc(var(--pixel-unit) * 2);
+  clip-path: polygon(0 0, 100% 0,
+      100% calc(100% - var(--_r) * 3), calc(100% - var(--_r)) calc(100% - var(--_r) * 3), calc(100% - var(--_r)) calc(100% - var(--_r) * 2),
+      calc(100% - var(--_r) * 2) calc(100% - var(--_r) * 2), calc(100% - var(--_r) * 2) calc(100% - var(--_r)), calc(100% - var(--_r) * 3) calc(100% - var(--_r)), calc(100% - var(--_r) * 3) 100%,
+      calc(var(--_l) * 3) 100%, calc(var(--_l) * 3) calc(100% - var(--_l)), calc(var(--_l) * 2) calc(100% - var(--_l)), calc(var(--_l) * 2) calc(100% - var(--_l) * 2),
+      var(--_l) calc(100% - var(--_l) * 2), var(--_l) calc(100% - var(--_l) * 3), 0 calc(100% - var(--_l) * 3));
+}
+
+.popout-face[data-stuck-start] {
+  --_l: 0px;
+}
+
+.popout-face[data-stuck-end] {
+  --_r: 0px;
+}
+
+/* Map: the path to an article, over its banner (ProjectFolders): square buttons one drawn pixel apart. Faint until pointed at or open */
+.article-path {
+  --_u: var(--pixel-unit, 2px);
+  --_h: 28px;
+  column-gap: var(--_u);
+}
+
+.article-path .ui-btn.ui-btn.ui-btn-underline.article-path-btn {
+  --btn-underline-thickness: 0px;
+  --_ul-w: 0%;
+  --btn-text: #fff;
+  --btn-hover-text: #fff;
+  position: relative;
+  isolation: isolate;
+  height: var(--_h);
+  min-width: 0;
+  --btn-font-size: 13px;
+  --btn-gap: 5px;
+  padding-inline: 8px;
+  background: var(--brown-paper);
+  opacity: 0.6;
+}
+
+.article-path .article-path-step:is(:hover, :focus-within, [data-open]) .ui-btn.ui-btn.ui-btn-underline.article-path-btn {
+  opacity: 1;
+}
+
+/* open, the button grows into its list */
+.article-path-menu {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 100%;
+  z-index: 20;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(22rem, calc(100vw - 4rem));
+  padding: var(--_u);
+  background: var(--brown-paper);
+  color: #fff;
+  --fill: color-mix(in srgb, var(--brown-paper) 85%, #fff);
+}
+
+/* its options: the app's pixelised hover buttons (.ui-quiet), as close to each other as a ⋯ menu's */
+.article-path-menu .ui-btn.ui-btn.ui-btn-underline.ui-quiet {
+  --btn-text: #fff;
+  --btn-hover-text: #fff;
+  --btn-font-size: 13px;
+  --btn-gap: 5px;
+  height: 28px;
+  padding-inline: 8px;
+}
+
+/* Map: the banner's buttons (ArticleBanner): faint words; pointed at, a faint background with only a shade inside its bottom */
+.article-banner-tools .ui-btn.ui-btn.ui-btn-underline.article-banner-btn {
+  --btn-text: rgb(255 255 255 / 0.55);
+  --btn-hover-text: #fff;
+  --fill: rgb(255 255 255 / 0.14);
+  padding-inline: 10px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.article-banner-tools .ui-btn.ui-btn.ui-btn-underline.article-banner-btn:is(:hover:not(:disabled), :focus-visible) {
+  background: var(--fill);
+  box-shadow: inset 0 calc(var(--pixel-unit, 2px) * -1) 0 rgb(0 0 0 / 0.45);
+  clip-path: none;
+}
+
+/* Map: the Info box's "Add picture" (InfoBox): no line under its words; pointed at, the square lights up */
+.ui-btn.ui-btn.ui-btn-underline.info-picture-add {
+  --btn-underline-thickness: 0px;
+  --_ul-w: 0%;
+}
+
+.ui-btn.ui-btn.ui-btn-underline.info-picture-add:is(:hover:not(:disabled), :focus-visible) {
+  background: rgb(255 255 255 / 0.06);
+}
+
+/* Map: an article's ⋯ (ArticleActions): the simple pixelised hover, as its path's options (the corner pixels cut away, a shade along the
+   bottom), also while its menu is open */
+.article-actions .dash-tools>[popovertarget]:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: var(--hover-shade-steps), rgb(255 255 255 / 0.14);
+  clip-path: var(--pixel-corners);
+  outline-offset: -5px;
+  box-shadow: none;
 }

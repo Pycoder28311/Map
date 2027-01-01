@@ -100,7 +100,7 @@ export default function ArticleBody(props: Props) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* The text's parent box: it takes all the height there is and has a border (none on top: the banner reaches the top of the page). Inside it,
             from the top: the banner across it, where the article is, then the title (with the actions at its right end), the toolbar and the text */}
-        <div className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-(--card-radius) border border-t-0 border-line bg-surface ${FRAME}`}>
+        <div className={`flex min-h-0 flex-1 flex-col overflow-clip [overflow-clip-margin:1.5rem] rounded-b-(--card-radius) border border-t-0 border-line bg-surface ${FRAME}`}>
           <ArticleBanner
             image={infobox.banner ?? null}
             onChange={(banner) => setInfoboxField({ ...infobox, banner })}
@@ -109,7 +109,7 @@ export default function ArticleBody(props: Props) {
             readOnly={readOnly}
           />
           {/* The folder buttons sit on the border between the banner and the body, half over each */}
-          <div className="relative z-10 -mt-[21px] px-4 pb-1 empty:hidden">{props.folders}</div>
+          <div className="relative z-10 -mt-[14px] ps-1 pe-4 pb-1 empty:hidden has-[[data-open]]:z-30">{props.folders}</div>
           {/* An editor's page has room at the left for the sections' ⠿ */}
           <div className={`relative flex flex-1 flex-col gap-2 p-4 pt-1 ${readOnly ? '' : 'ps-11 pe-[12px]'}`}>
             <div className="flex items-center gap-3">

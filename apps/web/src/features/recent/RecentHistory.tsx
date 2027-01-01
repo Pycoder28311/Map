@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { ExpandIcon, HistoryIcon } from '../../components/ui/icons/icons'
 import BarPopout from '../../components/ui/overlays/BarPopout'
 import Button from '../../components/ui/buttons/Button'
@@ -21,16 +21,14 @@ export default function RecentHistory() {
           icon={HistoryIcon}
           aria-expanded={open}
           aria-haspopup="dialog"
-          // No line: hovered, only the search field's background (--input-bg, styles/fields.css)
-          style={{ '--fill': 'var(--input-bg)' } as CSSProperties}
-          className="ui-quiet ui-roomy"
+          className="ui-quiet ui-roomy ui-bold-icon"
         >
           <span>Recent History</span>
-          <ExpandIcon className={`size-6 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
+          <ExpandIcon className="ui-extend-flip size-4" aria-hidden />
         </Button>
       }
     >
-      <div className="w-80">
+      <div className="recent-menu w-80">
         <RecentList place="nav-recent" limit={10} allHref="/dashboard" afterOpen={() => setOpen(false)} />
       </div>
     </BarPopout>

@@ -91,7 +91,7 @@ export default function ContentsTree({ text }: { text: ArticleText }) {
   }
 
   return (
-    <nav aria-label="Contents" className="flex flex-col gap-1 rounded-(--card-radius) border border-line bg-surface p-2 shadow-sm">
+    <nav aria-label="Contents" className="article-side-box pixel-box relative flex flex-col gap-1 rounded-(--btn-radius) border-2 border-transparent p-2">
       <h2 className="flex items-center gap-1.5 px-1 text-small font-medium text-fg-muted">
         <ContentsIcon className="size-4" />
         Contents

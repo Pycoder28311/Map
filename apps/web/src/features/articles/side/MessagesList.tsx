@@ -148,7 +148,7 @@ export default function MessagesList({ text, editor, articleId, canEdit, onOpen,
   // The titles of messages read meanwhile show as they come
   useMessagesRevision()
   return (
-    <section aria-label="Messages" className="flex flex-col gap-1 rounded-(--card-radius) border border-line bg-surface p-2 shadow-sm">
+    <section aria-label="Messages" className="article-side-box pixel-box relative flex flex-col gap-1 rounded-(--btn-radius) border-2 border-transparent p-2">
       <h2 className="flex items-center gap-1.5 px-1 text-small font-medium text-fg-muted">
         <MessageIcon className="size-4" />
         Messages ({messages.length})

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { AddIcon } from '../../ui/icons/icons'
+import { AddIcon, NoteAddIcon } from '../../ui/icons/icons'
 import { ROOTS } from '../../../features/dashboard/childResources'
 import type { AnyResource } from '../../../resources/types'
 import Divider from '../../ui/Divider'
@@ -24,9 +24,9 @@ export default function ResourceSidebarSection({ resource, tree, compact, onCrea
       <Divider
         label={resource.ui.plural}
         labelTo={picks ? undefined : resource.surfaces.page}
-        toggle={picks ? { open: picking, label: `Choose a ${resource.ui.label.toLowerCase()}`, popover: picker } : undefined}
+        toggle={picks ? { open: picking, label: `Choose a ${resource.ui.label.toLowerCase()}`, popover: picker, railIcon: resource.ui.icon } : undefined}
         // the projects' New is in their dropdown
-        action={picks ? undefined : { icon: AddIcon, label: `New ${resource.ui.label.toLowerCase()}`, onClick: onCreate }}
+        action={picks ? undefined : { icon: AddIcon, railIcon: resource.name === 'notes' ? NoteAddIcon : undefined, label: `New ${resource.ui.label.toLowerCase()}`, onClick: onCreate }}
         rail
         compact={compact}
         className="my-3"

@@ -150,6 +150,8 @@ try {
   await owner.goto(workspace('map', map.id))
   const canvas = owner.locator('main canvas').first()
   await canvas.waitFor()
+  // (the loading hourglass lies over it a moment longer, and takes the pointer)
+  await owner.locator('.loading-overlay').waitFor({ state: 'detached' })
   const box = (await canvas.boundingBox())!
   const [x, y] = [box.x + box.width / 2 - 100, box.y + box.height / 2]
   await owner.mouse.move(x, y)

@@ -38,11 +38,12 @@ export default function SideColumn({ narrow, open, kept, text, editor, articleId
       </aside>
     )
   ) : (
-    // Beside the article: its place grows from nothing and the article's width follows, smoothly; the column slides in a little as it does
-    <div inert={!open} className={`shrink-0 overflow-x-clip transition-[width,margin] duration-300 ease-out motion-reduce:transition-none ${open ? 'me-4 w-88' : 'me-0 w-0'}`}>
+    // Beside the article: its place is made at once (the article is laid out again once, not on every frame) and the column slides in a little;
+    // closing, it fades out first and then its place goes
+    <div inert={!open} className={`shrink-0 overflow-x-clip ${open ? 'me-4 w-88' : 'me-0 w-0 transition-[width,margin] duration-0 delay-300 motion-reduce:delay-0'}`}>
       <aside
         aria-label="Article tools"
-        className={`sticky top-0 flex max-h-screen w-88 flex-col gap-3 self-start overflow-y-auto pt-2 pb-4 transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? 'translate-x-0 opacity-100' : '-translate-x-6 opacity-0'}`}
+        className={`sticky top-0 flex max-h-screen w-88 flex-col gap-3 self-start overflow-y-auto px-0.5 pt-2 pb-4 transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? 'translate-x-0 opacity-100' : '-translate-x-6 opacity-0'}`}
       >
         {parts}
       </aside>

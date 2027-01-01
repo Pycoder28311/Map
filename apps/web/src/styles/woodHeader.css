@@ -1,6 +1,6 @@
 /* ==========================================================================
    The project's header on the Dashboard once it is stuck (RowHeader, data-stuck on DashboardSections' bar): its name and each of its tools
-   are blocks of dark wood with one black pixel of the app between them and round them; the tools' blocks are squares. The wood is
+   are blocks of wood with two of the app's pixels between them; the tools' blocks are squares. The wood is
    WoodPanel's (--wood…, set on the row). At rest none of this shows: the name stays in line with the sections' names.
    ========================================================================== */
 .wood-row,
@@ -52,10 +52,8 @@
 }
 
 [data-stuck] .wood-row {
-  gap: var(--pixel-unit, 2px);
+  gap: calc(var(--pixel-unit, 2px) * 2);
   padding-inline: var(--pixel-unit, 2px) 0;
-  background: #000;
-  box-shadow: 0 4px 0 rgb(0 0 0 / 0.45);
 }
 
 /* (where there is room beside the sections, as at rest: DashboardSections' HANG) */
@@ -70,7 +68,7 @@
 }
 
 [data-stuck] .wood-row .wood-tools {
-  gap: var(--pixel-unit, 2px);
+  gap: calc(var(--pixel-unit, 2px) * 2);
   margin: 0;
 }
 
@@ -104,19 +102,17 @@
   padding-inline: 8px;
 }
 
-/* the tools' side, as the name's: the two layouts and the Add each a square of wood, one black pixel apart */
+/* the tools' side, as the name's: the two layouts and the Add each a square of wood, two of the app's pixels apart */
 [data-stuck] .wood-side {
   padding-inline: var(--pixel-unit, 2px);
-  background: #000;
-  box-shadow: 0 4px 0 rgb(0 0 0 / 0.45);
 }
 
 [data-stuck] .wood-side>div {
-  gap: var(--pixel-unit, 2px);
+  gap: calc(var(--pixel-unit, 2px) * 2);
 }
 
 [data-stuck] .wood-side .wood-tools {
-  gap: var(--pixel-unit, 2px);
+  gap: calc(var(--pixel-unit, 2px) * 2);
   margin: 0;
 }
 
@@ -160,28 +156,6 @@
   background-color: transparent;
 }
 
-/* stuck, one pixel missing at each corner of the name's and the tools' wood: black, as the gaps round them. Painted over (not clipped: what
-   opens out of a tool's button is not cut) */
-[data-stuck] .wood-row .wood-tile,
-[data-stuck] .wood-side .wood-tile {
-  position: relative;
-}
-
-[data-stuck] .wood-row .wood-tile::after,
-[data-stuck] .wood-side .wood-tile::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  --_c: linear-gradient(#000, #000);
-  --_p: var(--pixel-unit, 2px);
-  background:
-    var(--_c) left top / var(--_p) var(--_p) no-repeat,
-    var(--_c) right top / var(--_p) var(--_p) no-repeat,
-    var(--_c) left bottom / var(--_p) var(--_p) no-repeat,
-    var(--_c) right bottom / var(--_p) var(--_p) no-repeat;
-}
-
 /* a small block of the same wood (WoodPanel's --wood…, set round it): the boxes under an Explore card. A pixel missing at each corner */
 .wood-chip {
   background-color: var(--wood);
@@ -190,4 +164,29 @@
   box-shadow: var(--wood-bevel);
   text-shadow: 0 1px 0 #000;
   clip-path: var(--pixel-corners);
+}
+
+/* stuck, New is its wood too: no green panel of its own, and pointed at, its square lightens as the tools' do (its menu, open, keeps
+   the dropdown's look round it) */
+[data-stuck] .wood-side .wood-add .ui-btn.ui-btn-primary,
+[data-stuck] .wood-side .wood-add .ui-btn.ui-btn-primary:is(:hover, :active, :focus-visible) {
+  background: transparent;
+  box-shadow: none;
+  /* (and its words' shade is black, not the green panel's) */
+  text-shadow: 0 2px 0 #000;
+}
+
+[data-stuck] .wood-side .wood-add .ui-btn.ui-btn-primary::before,
+[data-stuck] .wood-side .wood-add .ui-btn.ui-btn-primary::after {
+  display: none;
+}
+
+/* and its words bigger, as the wooden square gives them room */
+[data-stuck] .wood-side .wood-add .ui-btn.ui-btn-primary {
+  --btn-font-size: 24px;
+  font-size: 24px;
+}
+
+[data-stuck] .wood-side .wood-add:hover {
+  background-color: color-mix(in srgb, var(--wood), #fff 18%);
 }

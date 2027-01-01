@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createLoadingStore, DELAY, FINISH, GRACE, percentAfter } from './loadingStore'
+import { createLoadingStore, DELAY, GRACE, percentAfter } from './loadingStore'
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
@@ -16,7 +16,16 @@ describe('when the hourglass shows', () => {
     expect(seen).toEqual(['waiting', 'idle'])
   })
 
-  it('from the delay until all is loaded, then finishes', () => {
+  it('at once for a page that must not be seen while it loads', () => {
+    const store = createLoadingStore()
+    const end = store.begin(true)
+    expect(store.phase()).toBe('shown')
+    end()
+    vi.advanceTimersByTime(GRACE)
+    expect(store.phase()).toBe('idle')
+  })
+
+  it('from the delay until all is loaded, then goes at once', () => {
     const store = createLoadingStore()
     const [a, b] = [store.begin(), store.begin()]
     vi.advanceTimersByTime(DELAY)
@@ -27,8 +36,6 @@ describe('when the hourglass shows', () => {
     expect(store.phase()).toBe('shown')
     b()
     vi.advanceTimersByTime(GRACE)
-    expect(store.phase()).toBe('done')
-    vi.advanceTimersByTime(FINISH)
     expect(store.phase()).toBe('idle')
   })
 
@@ -44,20 +51,6 @@ describe('when the hourglass shows', () => {
     vi.advanceTimersByTime(0)
     expect(store.phase()).toBe('shown')
     vi.advanceTimersByTime(5000)
-    expect(store.phase()).toBe('shown')
-  })
-
-  it('a load that begins while it finishes is a new wait', () => {
-    const store = createLoadingStore()
-    const end = store.begin()
-    vi.advanceTimersByTime(DELAY)
-    end()
-    vi.advanceTimersByTime(GRACE)
-    store.begin()
-    expect(store.phase()).toBe('done')
-    vi.advanceTimersByTime(FINISH)
-    expect(store.phase()).toBe('waiting')
-    vi.advanceTimersByTime(DELAY)
     expect(store.phase()).toBe('shown')
   })
 })

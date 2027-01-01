@@ -1,7 +1,7 @@
 // Every table the app shows through the generic screens (sidebar, list page, panel, Dashboard, Create, Trash, search, Recent), made
 // from the two configs: packages/map-shared/src/data.config.ts (data) and resources.config.ts (UI). A new table is added there, not here.
 import { DATA, TABLE_NAMES } from '@map/shared'
-import { createElement, lazy } from 'react'
+import { createElement, lazy, type ComponentType } from 'react'
 import type { PanelRegistry } from '../features/workspace/types'
 import { createResource } from './createResource'
 import { RESOURCE_UI } from './resources.config'
@@ -38,7 +38,7 @@ export function resourcePanels(resources: AnyResource[] = RESOURCES): PanelRegis
 }
 
 /** The panel entries of the resources' list pages (keyed by the resource's name, at its page route), spread into PANELS */
-export function resourcePages(resources: AnyResource[] = RESOURCES): PanelRegistry {
+export function resourcePages(ListPage: ComponentType<{ resource: AnyResource }>, resources: AnyResource[] = RESOURCES): PanelRegistry {
   return Object.fromEntries(
     resources
       .filter((r) => r.surfaces.page)
@@ -47,11 +47,8 @@ export function resourcePages(resources: AnyResource[] = RESOURCES): PanelRegist
         {
           title: () => r.ui.plural,
           icon: r.ui.icon,
-          component: lazy(() =>
-            import('../components/ui/resource/ResourceListPage').then(({ default: ResourceListPage }) => ({
-              default: () => createElement(ResourceListPage, { resource: r }),
-            })),
-          ),
+          // Given, not imported lazily: the routes have it already, and a lazy one shows an empty panel while it slides in
+          component: () => createElement(ListPage, { resource: r }),
           draggable: true,
           route: () => r.surfaces.page!,
           matchRoute: r.surfaces.page!,

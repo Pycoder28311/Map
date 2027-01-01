@@ -44,22 +44,23 @@ export default function ProjectFolders({ resource, item }: { resource: AnyResour
   const complete = kids.ready && !kids.hasMore
 
   return (
-    <nav aria-label="Folders of the project" className="flex min-w-0 flex-wrap items-center gap-1">
+    <nav aria-label="Folders of the project" className="article-path flex min-w-0 flex-wrap items-center gap-y-1">
       {folders.map((folder) => {
         const key = keyOf(folder)
         const open = openKey === key
         return (
-          <div key={key} className="relative">
+          <div key={key} className="article-path-step relative" data-open={open || undefined}>
             <BarPopover
               label={`In ${folder.resource.ui.row.title(folder.item)}`}
               open={open}
               onOpenChange={(next) => setOpenKey(next ? key : null)}
+              look="article-path-menu"
               trigger={
                 <Button
                   variant="underline"
                   icon={folder.resource.ui.icon}
                   aria-expanded={open}
-                  className="ui-quiet ui-roomy ui-hover-plain ui-on-picture"
+                  className="ui-roomy article-path-btn"
                   onClick={() => setOpenKey(open ? null : key)}
                 >
                   {folder.resource.ui.row.title(folder.item)}
@@ -86,11 +87,11 @@ function FolderItems({ folder, local, onOpen }: { folder: Entry; local: Entry[] 
   const childResources = CHILDREN.filter((r) => r.parents?.some((p) => p.resource === folder.resource.name))
   const reading = local === null
   return (
-    <ul className="flex max-h-80 flex-col gap-0.5 overflow-y-auto">
+    <ul className="flex max-h-80 flex-col overflow-y-auto">
       {childResources.map((r) => (
         <FolderResourceItems key={r.name} folder={folder} resource={r} local={local?.filter((e) => e.resource === r) ?? null} onOpen={onOpen} />
       ))}
-      {!reading && local.length === 0 && <li className="px-2 py-1 text-small text-fg-subtle">Empty</li>}
+      {!reading && local.length === 0 && <li className="px-[18px] py-1.5 text-small text-fg-subtle">Empty</li>}
     </ul>
   )
 }
@@ -104,7 +105,7 @@ function FolderResourceItems({ folder, resource, local, onOpen }: { folder: Entr
       {local === null && read.status === 'loading' && <Loading />}
       {items.map((i) => (
         <li key={i.id}>
-          <Button tone="gray" size="sm" icon={resource.ui.icon} onClick={() => onOpen(resource, i)} className="w-full justify-start">
+          <Button variant="underline" icon={resource.ui.icon} onClick={() => onOpen(resource, i)} className="ui-quiet ui-roomy w-full justify-start!">
             {resource.ui.row.title(i)}
           </Button>
         </li>

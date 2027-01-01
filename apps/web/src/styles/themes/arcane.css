@@ -8,7 +8,6 @@
   --corner-lg: 0px;
   --corner-sm: 0px;
   --corner-xs: 1px;
-  --popout-radius: 10px;
 
   /* (Buttons, text fields and sidebar rows have one look in every theme: styles/buttons.css, styles/fields.css) */
   /* Corner marks (cornerMarks.css): in each corner, two short lighter strokes (white at some opacity): 8px long, 2px
@@ -30,14 +29,6 @@
   --btn-hover-inset-light: inset 0 0 14px 2px rgb(255 255 255 / 0.1);
   --btn-active-inset-light: inset 0 0 20px 6px rgb(255 255 255 / 0.18);
 
-  /* Bar popouts, diagonal style (cuts of --popout-radius): the bottom corners are cut off diagonally, and where a popout
-     meets its bar a diagonal piece fills the corner (a triangle, in place of the curve). BarPopout sets --cut-*, --ear-*
-     and --foot-* on each popout (which sides are free, which are stuck to an edge); the polygon, at the end of this file,
-     is the panel plus those pieces. */
-  --popout-panel-radius: 0px;
-  --popout-line-color: #6b7280;
-  /* No inner line along the navbar's bottom (block: a line, 2px up from the edge, like the popouts' had) */
-  --navbar-line-display: none;
   /* Square pixels over the bottom of the sidebar, thinning out upward until none are left */
   --sidebar-pixels-display: block;
   /* Faint pixel chains down both inside edges of the sidebar, behind the pixels at the bottom */
@@ -63,31 +54,4 @@
   /* A very faint grain over the navbar, the sidebar and the popouts: noise drawn in white at about 7% (160px tile that
      repeats seamlessly). Raise the 0.14 for a stronger one, or set none to turn it off. */
   --chrome-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.14 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --navbar-line-inset: 2px;
-  --popout-line-inset: calc(var(--popout-radius) / 4 + 0.5px);
-  --popout-fillet-l: linear-gradient(to bottom left, var(--surface) calc(50% - 0.5px), transparent 50%);
-  --popout-fillet-r: linear-gradient(to bottom right, var(--surface) calc(50% - 0.5px), transparent 50%);
-}
-
-/* The popout's shape: the panel plus its diagonal pieces (var()s here are read on the popout itself, where BarPopout sets them) */
-:root[data-theme='arcane'] .popout-panel {
-  clip-path: polygon(
-    calc(0px - var(--ear-l)) 0,
-    calc(100% + var(--ear-r)) 0,
-    100% var(--popout-radius),
-    100% calc(100% - var(--cut-r) + var(--foot-r)),
-    calc(100% - var(--cut-r) - var(--foot-r)) 100%,
-    calc(var(--cut-l) + var(--foot-l)) 100%,
-    0 calc(100% - var(--cut-l) + var(--foot-l)),
-    0 var(--popout-radius)
-  );
-}
-
-/* (No thin gray line inside the popouts any more: it was a ::before rectangle with border --popout-line-width in --popout-line-color,
-   inset by --popout-line-inset.) */
-
-/* The popouts have the bar's texture too, so they stay one with it */
-:root[data-theme='arcane'] .popout-panel {
-  background-image: var(--chrome-texture);
-  background-attachment: fixed;
 }

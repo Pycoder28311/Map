@@ -1,7 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 import sky from '../../../assets/dashboard-sky.jpg'
-import { CloseIcon } from '../../../components/ui/icons/icons'
-import IconButton from '../../../components/ui/buttons/IconButton'
+import Button from '../../../components/ui/buttons/Button'
 import { SKY_DIM } from '../../dashboard/nightBackdrop'
 import { BANNER_HEIGHT } from './pageConfig'
 import { useLoading } from '../../../components/ui/loading/Loading'
@@ -56,8 +55,8 @@ type Props = {
 
 /**
  * The picture across the top of an article's page, as wide as the box it is in; at its foot, where the body begins, it breaks up into pixels,
- * fewer and fewer going down. Without one of its own: the Dashboard's night sky, as dark as there, its lower part (the two castles). Over it, Change
- * (and Remove, for its own) show while the pointer is on it, always on a touch screen; a picture dropped on it is put there too.
+ * fewer and fewer going down. Without one of its own: the Dashboard's night sky, as dark as there, its lower part (the two castles). At its bottom
+ * right, Change image (and Remove, for its own), faint; a picture dropped on it is put there too.
  */
 export default function ArticleBanner({ image, onChange, onUploadImage, onUploadError, readOnly = false }: Props) {
   const picker = useRef<HTMLInputElement>(null)
@@ -96,11 +95,16 @@ export default function ArticleBanner({ image, onChange, onUploadImage, onUpload
   return (
     <div onDragOver={(e) => e.preventDefault()} onDrop={drop} className="group/banner relative" style={{ marginBottom: -REACH }}>
       {picture}
-      <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover/banner:opacity-100 group-focus-within/banner:opacity-100 pointer-coarse:opacity-100">
-        <IconButton picture label={change} disabled={busy} onClick={() => picker.current?.click()}>
-          {busy ? 'Uploading…' : 'Change'}
-        </IconButton>
-        {image && <IconButton picture icon={CloseIcon} label="Remove banner image" onClick={() => onChange(null)} />}
+      {/* At its bottom right, over the folders' row (z-20): faint words, a faint background with a shade along its bottom once pointed at */}
+      <div className="article-banner-tools absolute end-2 z-20 flex gap-1" style={{ bottom: REACH + 4 }}>
+        <Button variant="underline" size="sm" className="ui-quiet article-banner-btn" aria-label={change} disabled={busy} onClick={() => picker.current?.click()}>
+          {busy ? 'Uploading…' : 'Change image'}
+        </Button>
+        {image && (
+          <Button variant="underline" size="sm" className="ui-quiet article-banner-btn" aria-label="Remove banner image" onClick={() => onChange(null)}>
+            Remove
+          </Button>
+        )}
       </div>
       <input
         ref={picker}

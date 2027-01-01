@@ -233,7 +233,7 @@ export default function InfoBox({ value, onChange, onUploadImage, onUploadError,
 function Frame({ boxed, children }: { boxed: boolean; children: ReactNode }) {
   if (!boxed) return <div className="flex flex-col">{children}</div>
   return (
-    <div className={`ui-info-box relative flex flex-col border-2 border-line-strong bg-surface-muted p-base dark:border-[color-mix(in_srgb,var(--brown-paper)_50%,#474747)] dark:bg-[#2b2b2b] ${INFO_DARK}`}>
+    <div className={`ui-info-box relative flex flex-col border-4 border-line-strong bg-surface-muted p-base dark:border-[color-mix(in_srgb,var(--brown-paper)_92%,#fff)] dark:bg-[#2b2b2b] ${INFO_DARK}`}>
       {children}
       {CORNERS.map((flip) => (
         <GoldCorner key={flip} flip={flip} />
@@ -264,9 +264,9 @@ function GoldCorner({ flip }: { flip: (typeof CORNERS)[number] }) {
       shapeRendering="crispEdges"
       className="pointer-events-none absolute z-20"
       style={{
-        // over the border: the border is 4px, outside the padding box the box is placed in
-        [right ? 'right' : 'left']: -4,
-        [bottom ? 'bottom' : 'top']: -4,
+        // a pixel past the border's outer edge (it is outside the padding box): the border's line (4px) meets the arm (6px) in its middle
+        [right ? 'right' : 'left']: -5,
+        [bottom ? 'bottom' : 'top']: -5,
         transform: `scale(${right ? -1 : 1}, ${bottom ? -1 : 1})`,
       }}
     >
@@ -326,7 +326,7 @@ function Picture({
           </div>
         </>
       ) : (
-        <Button variant="underline" icon={AddImageIcon} disabled={busy} onClick={() => picker.current?.click()} className="size-full justify-center">
+        <Button variant="underline" icon={AddImageIcon} disabled={busy} onClick={() => picker.current?.click()} className="info-picture-add size-full justify-center">
           {busy ? 'Uploading…' : 'Add picture'}
         </Button>
       )}

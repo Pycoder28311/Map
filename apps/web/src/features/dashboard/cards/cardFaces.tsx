@@ -1,3 +1,4 @@
+import { darker } from '../../../components/ui/fields/colour'
 import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { NoImageIcon } from '../../../components/ui/icons/icons'
 import { dogEar, foldCut, foldEar, noteSheet, PAPER_STAINS, paperOutline, pixelOutline, sheetInk, type NoteSheet } from '../../../components/ui/pixel/paperSheet'
@@ -15,7 +16,7 @@ import { FOLDER_H, FOLDER_TRAY, FOLDER_W, folderPixels } from './folderArt'
 import FolderFace from './FolderFace'
 import MapPreview from './MapPreview'
 import WoodSign from './WoodSign'
-import { DAY_MONTH } from '../../../lib/dates'
+import { DAY_MONTH, DAY_MONTH_YEAR } from '../../../lib/dates'
 
 /** The picture of an item's card: the first one of its text (when the item has its `content`: a list gives only the preview), else its Info box's picture or its banner (an article) */
 function firstImage(item: CardItem): string | null {
@@ -41,8 +42,8 @@ const lookOf = (sheet: NoteSheet) =>
   }) as CSSProperties
 const SHEET = noteSheet()
 const SHEET_LOOK = lookOf(SHEET)
-/** A note's card is on the old paper round a map (mapFrame.ts); it is short, its title and three lines at most */
-const NOTE_SHEET = noteSheet(FRAME.paper)
+/** A note's card is on the old paper round a map (mapFrame.ts), a little darker; it is short, its title and three lines at most */
+const NOTE_SHEET = noteSheet(darker(FRAME.paper, 0.1))
 const NOTE_LOOK = lookOf(NOTE_SHEET)
 const NOTE_SIZE = 'h-[122px] w-[240px]'
 
@@ -51,9 +52,18 @@ const FOLD_OPEN = NOTE_FOLD * PX
 const FOLDS = { '--rest': `${FOLD}px`, '--open': `${FOLD_OPEN}px` } as CSSProperties
 const FOLDING =
   '[--fold:var(--rest)] [transition:--fold_160ms_steps(7)] motion-reduce:transition-none ' +
-  'group-hover/card:[--fold:var(--open)] group-has-[:focus-visible]/card:[--fold:var(--open)] group-has-[:popover-open]/card:[--fold:var(--open)] [@media(hover:none)]:[--fold:var(--open)]'
+  'group-hover/card:[--fold:var(--open)] group-data-holds-focus/card:[--fold:var(--open)] group-data-holds-popover/card:[--fold:var(--open)] [@media(hover:none)]:[--fold:var(--open)]'
 const FOLD_CUT = foldCut(PX, FOLD_OPEN)
 const FOLD_EAR = foldEar(PX, FOLD_OPEN)
+
+/** A book's, a map's or a folder's date (when it was last changed), on a faint ground so it reads over what is under it */
+function CardDate({ date, className }: { date: Date; className: string }) {
+  return (
+    <time dateTime={date.toISOString()} title={`Last updated ${date.toLocaleString()}`} className={`pointer-events-none absolute bg-black/45 px-1.5 py-1 text-[12px] leading-none text-white/85 [clip-path:var(--pixel-corners)] ${className}`}>
+      {DAY_MONTH_YEAR.format(date)}
+    </time>
+  )
+}
 
 export type CardItem = Record<string, unknown> & { id: string; createdAt?: string }
 
@@ -113,6 +123,8 @@ export default function CardFace({ resource, item, title, contents, dropping, la
         <PixelRects rects={FRAME_PIXELS} width={FRAME_W} height={FRAME_H} className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
         {/* The name on a folder's wooden plate (WoodSign), centred on the frame's bottom plank */}
         <WoodSign title={title} icon={Icon} className="-bottom-1 left-1/2 -translate-x-1/2" />
+        {/* When it was last changed, at the map's bottom right, above its name's plate */}
+        {updated && <CardDate date={updated} className="right-6 bottom-9" />}
         {marks}
       </div>
     )
@@ -125,7 +137,7 @@ export default function CardFace({ resource, item, title, contents, dropping, la
       // A pixel-art book (book.ts): its picture in a one-pixel outline on the cover, its title under it (no plate, no preview or date); its
       // pages and a ribbon along the bottom. On hover it lifts a little off the shelf
       <div {...box} className={`group/card relative shrink-0 snap-start text-start ${BOOK_SIZE} ${className}`} style={{ color: BOOK.ink }}>
-        <div className="absolute inset-0 transition-transform duration-200 ease-out group-hover/card:-translate-y-[3px] group-has-[:popover-open]/card:-translate-y-[3px] motion-reduce:transition-none">
+        <div className="absolute inset-0 transition-transform duration-200 ease-out group-hover/card:-translate-y-[3px] group-data-holds-popover/card:-translate-y-[3px] motion-reduce:transition-none">
           <BookArt className="[filter:drop-shadow(0_4px_0_rgb(0_0_0/0.5))_drop-shadow(0_0_8px_rgb(0_0_0/0.35))]" />
           {/* The picture, filling its box */}
           <div className="overflow-hidden" style={{ ...bookAt(frame.x, frame.y, frame.w, frame.h), backgroundColor: BOOK.picture }}>
@@ -155,12 +167,10 @@ export default function CardFace({ resource, item, title, contents, dropping, la
               </span>
             )}
           </div>
-          {/* When it was last changed, faint, in the cover's bottom right */}
+          {/* When it was last changed, in the cover's bottom right */}
           {updated && (
-            <div className="pointer-events-none flex items-end justify-end" style={bookAt(BOOK_TITLE.x, BOOK_TITLE.y, BOOK_TITLE.w, BOOK_TITLE.h)}>
-              <time dateTime={updated.toISOString()} title={`Last updated ${updated.toLocaleString()}`} className="text-[12px] leading-none opacity-80">
-                {DAY_MONTH.format(updated)}
-              </time>
+            <div className="pointer-events-none" style={bookAt(BOOK_TITLE.x, BOOK_TITLE.y, BOOK_TITLE.w, BOOK_TITLE.h)}>
+              <CardDate date={updated} className="right-0 bottom-0" />
             </div>
           )}
         </div>
@@ -181,6 +191,8 @@ export default function CardFace({ resource, item, title, contents, dropping, la
         <div className="absolute flex flex-col p-[3px]" style={{ left: pctX(t.x + 1.5), top: pctY(t.y + 1), width: pctX(t.w - 3), height: pctY(t.h - 2.5) }}>
           <FolderFace contents={contents ?? []} dropping={dropping} landing={landing} pending={pending} readOnly={readOnly} />
         </div>
+        {/* When it was last changed, at the folder's bottom right */}
+        {updated && <CardDate date={updated} className="right-2 bottom-2" />}
         {marks}
       </div>
     )

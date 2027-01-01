@@ -154,7 +154,7 @@ export default function TreeMenu({ label, show = 'always', bg, effects, groups, 
         popoverTarget={id}
         aria-label={label}
         title={label}
-        className={`${ICON_EFFECT_GROUP} ${fill ? FILL : ICON_BOX} ${ICON_SHOW[show]} ${ICON_BG[bg ?? 'hover']} ${plain ? '' : TRIGGER_WHILE_OPEN} ${ICON_BUTTON}`}
+        className={`${ICON_EFFECT_GROUP} ${fill ? FILL : ICON_BOX} ${ICON_SHOW[show]} ${ICON_BG[bg ?? 'hover']} ${plain && !drop ? '' : TRIGGER_WHILE_OPEN} ${ICON_BUTTON}`}
       >
         {OwnIcon ? <OwnIcon className="size-(--btn-icon-size)" /> : plain ? <MoreIcon aria-hidden className={fill ? 'size-5' : 'size-(--btn-icon-size)'} /> : <TriggerIcon className={iconEffectClass(effects)} big={fill} />}
       </button>

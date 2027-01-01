@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAppeared } from '../../components/ui/loading/Loading'
 
 /** Between two letters (ms), before the first one, and how long the cursor stays after the last */
 const LETTER_MS = 115
@@ -50,19 +51,21 @@ export default function TypedTitle({ text, slip, className = '' }: { text: strin
   const [skip] = useState(() => typed || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [step, setStep] = useState(skip ? last : 0)
   const [cursor, setCursor] = useState(!skip)
+  // typing starts once the page is loaded and seen
+  const appeared = useAppeared()
   const pauseStep = Math.round(text.length * PAUSE_AT)
   // how long the next step takes: the slip stays a moment before it is erased
   const delay = step === last ? CURSOR_AFTER_MS : step === 0 ? START_MS : slip && step === last - 2 ? NOTICE_MS : slip && step === last - 1 ? RETYPE_MS : step === pauseStep ? PAUSE_MS : LETTER_MS
 
   useEffect(() => {
-    if (!cursor) return
+    if (!cursor || !appeared) return
     const timer = setTimeout(() => {
       if (step < last) return setStep(step + 1)
       typed = true
       setCursor(false)
     }, delay)
     return () => clearTimeout(timer)
-  }, [step, last, cursor, delay])
+  }, [step, last, cursor, delay, appeared])
 
   const shown = frames[step]
   const done = step === last

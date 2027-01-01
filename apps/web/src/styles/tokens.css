@@ -102,13 +102,14 @@
    /* Dividers (components/ui/Divider): the line between sections, with or without a label */
    /* the line itself (themes can make it stronger) */
    --divider-line: var(--line);
-   /* odd, so the 1px line is exactly in the middle of it: as much space above it as below */
-   --divider-h: 25px;
+   /* even, so the 2px line is exactly in the middle of it: as much space above it as below */
+   --divider-h: 26px;
    --divider-gap: var(--spacing-sm);
    /* space above/below a divider in the sidebar */
 
    /* Bar popouts (components/ui/overlays/BarPopout): rounded panel growing out of a bar's edge on hover */
-   --popout-radius: 16px;
+   --popout-radius: 6px;
+   /* three of the app's pixels: its stepped corners (components/ui/overlays/PopoutCorner) */
    /* the pixel square element (styles/pixelSquare.css, components/ui/pixel): one pixel of its stepped corners and bevel, and how much white
       and black the bevel's light and dark edges take from the element's own colour (--pixel-face) */
    --pixel-square: var(--pixel-unit, 2px);
@@ -118,10 +119,6 @@
    --pane-frame-w: 4px;
    --pane-frame: color-mix(in srgb, var(--fg) 20%, var(--surface-muted));
    --pane-hairline: color-mix(in srgb, lightgray 70%, transparent);
-   /* the panel's own bottom corners (the base theme rounds them with the popout radius) */
-   --popout-panel-radius: var(--popout-radius);
-   /* a thin line inside the navbar along its bottom edge (a theme turns it on: themes/arcane.css) */
-   --navbar-line-display: none;
    /* a background image over the navbar's, the sidebar's and the popouts' colour (a texture; none in the base theme) */
    /* (the navbar, the sidebar and the popouts draw it with background-attachment: fixed: one texture across all of them, so no seam
       shows where they meet) */
@@ -143,10 +140,6 @@
    --sidebar-fire: transparent;
    --sidebar-fire-hot: transparent;
    --sidebar-fire-glow: none;
-   /* The concave corners joining a popout to its bar (the bar's colour with a quarter circle cut out; fillet-l has its
-      cut-out at the bottom left, fillet-r at the bottom right). A theme can draw them another way, see themes/arcane.css */
-   --popout-fillet-l: radial-gradient(circle at 0 100%, transparent calc(var(--popout-radius) - 0.5px), var(--surface) var(--popout-radius));
-   --popout-fillet-r: radial-gradient(circle at 100% 100%, transparent calc(var(--popout-radius) - 0.5px), var(--surface) var(--popout-radius));
    --popout-p: 12px;
    --popout-duration: 300ms;
 

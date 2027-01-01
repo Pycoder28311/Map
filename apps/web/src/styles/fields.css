@@ -164,8 +164,7 @@
   /* Map: the sidebar's objects and every input box, ONE shape: a square of two pixels missing at each corner (one alone, as wide as
      the border, is not seen in its shadow), no step pixels (the clip reaches out, so their shadow shows) */
   .ui-field,
-  .ui-chrome .ui-field-row:not(.ui-drop),
-  .article-tool.ui-field-row {
+  .ui-chrome .ui-field-row:not(.ui-drop) {
     --_c: calc(var(--pixel-unit, 2px) * 2);
     --_cp: linear-gradient(transparent, transparent);
     clip-path: polygon(evenodd,
@@ -174,6 +173,12 @@
         100% 0, 100% var(--_c), calc(100% - var(--_c)) var(--_c), calc(100% - var(--_c)) 0, 100% 0, -48px -48px,
         100% 100%, calc(100% - var(--_c)) 100%, calc(100% - var(--_c)) calc(100% - var(--_c)), 100% calc(100% - var(--_c)), 100% 100%, -48px -48px,
         0 100%, 0 calc(100% - var(--_c)), var(--_c) calc(100% - var(--_c)), var(--_c) 100%, 0 100%, -48px -48px);
+  }
+
+  /* Map: the article's tool buttons (RoundTools): plain squares, no pixel missing at their corners */
+  .article-tool.ui-field-row {
+    --_cp: linear-gradient(transparent, transparent);
+    clip-path: none;
   }
 
   /* The same box and inner shadow without the shadow around it: a part of something else (the text part of an image card) */
@@ -235,10 +240,9 @@
     aspect-ratio: auto !important;
     margin-inline-start: -0.125rem;
   }
-  /* the arrow keeps its height (16px) and thickness and is only narrower */
+  /* (its icon is wider than that cell, by its own empty sides) */
   .ui-dropfield-plain .ui-dropfield-arrow > svg {
-    width: 0.6875rem !important;
-    height: 1rem !important;
+    flex: none;
   }
   /* Hovering the field lights both its buttons (the icon or the shown value, and the arrow), half as much; the one the pointer is on gets the full hover colour (the other keeps the half) */
   .ui-dropfield-plain:hover :is(.ui-dropfield-icon, .ui-dropfield-display, .ui-dropfield-arrow):not([aria-pressed='true']) {

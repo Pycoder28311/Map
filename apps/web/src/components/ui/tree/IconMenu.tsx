@@ -5,7 +5,11 @@ import { ICON_EFFECT_GROUP } from '../icons/iconEffects'
 import type { PlainIcon } from '../icons/IconSlot'
 import { ICON_BG, ICON_BOX, ICON_BUTTON, ICON_SHOW } from './treeIconStyles'
 import { DROPDOWN_ITEM, DROPDOWN_MENU } from '../overlays/Dropdown'
+import { TREE_ROW_LOOK } from '../rowStyles'
 import type { TreeIconShow, TreeMenuGroup } from './types'
+
+/** `drop`'s popover: bare, holding the menu's box and the panel beside it (the box's clipped corners would cut a panel inside it) */
+const PANEL_HOLDER = 'ui-drop-menu inset-auto m-0 bg-transparent text-fg animate-dropdown-in motion-reduce:animate-none'
 
 type Props = {
   /** The trigger's name, e.g. "Add to Characters" */
@@ -21,6 +25,8 @@ type Props = {
   show?: TreeIconShow
   /** A small square button with a light background (a + in the gap between two blocks), instead of the row icons' box */
   small?: boolean
+  /** The Dashboard's dropdown look (TreeMenu `drop`: its sections' ⋯) */
+  drop?: boolean
 }
 
 /**
@@ -29,7 +35,7 @@ type Props = {
  * Its icon turns 45° while the menu is open (a + becomes a ✕; `turn={false}` keeps it). A line separates the groups, and an item with
  * `checked` is an option with a ✓. Closes on a pick, a click outside, Esc, scrolling or resizing.
  */
-export default function IconMenu({ label, icon: Icon, groups, square = false, turn = true, show = 'always', small = false }: Props) {
+export default function IconMenu({ label, icon: Icon, groups, square = false, turn = true, show = 'always', small = false, drop = false }: Props) {
   const id = useId()
   const menuRef = useRef<HTMLDivElement>(null)
   // What stops the listening for the page scrolling, while the menu is open (a scroll inside the menu does not close it)
@@ -77,10 +83,12 @@ export default function IconMenu({ label, icon: Icon, groups, square = false, tu
       >
         <Icon className={`${small ? 'size-3' : square ? 'size-(--tree-row-icon)' : 'size-(--btn-icon-size)'} transition-transform duration-200 ease-out motion-reduce:transition-none ${turn && open ? 'rotate-45' : ''}`} />
       </button>
-      <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} className={`${DROPDOWN_MENU} overflow-visible`}>
+      <div ref={menuRef} id={id} popover="auto" role="menu" aria-label={label} onBeforeToggle={place} onToggle={watch} className={drop ? PANEL_HOLDER : `${DROPDOWN_MENU} overflow-visible`}>
+        <div className={drop ? `ui-drop ${TREE_ROW_LOOK}` : 'contents'}>
+        <div className={drop ? 'ui-drop-list flex flex-col' : 'contents'}>
         {groups.map((group, g) => (
           <Fragment key={g}>
-            {g > 0 && <hr className="my-(--menu-p) border-line" />}
+            {g > 0 && <hr className={drop ? 'ui-drop-line border-0' : 'my-(--menu-p) border-line'} />}
             {group.map((item) => (
               <button
                 key={item.label}
@@ -94,19 +102,21 @@ export default function IconMenu({ label, icon: Icon, groups, square = false, tu
                   close()
                   item.onClick()
                 }}
-                className={`${DROPDOWN_ITEM} ${item.danger ? 'text-danger' : ''}`}
+                className={drop ? 'ui-drop-item' : `${DROPDOWN_ITEM} ${item.danger ? 'text-danger' : ''}`}
               >
-                {item.icon && <item.icon className="size-(--btn-icon-size) shrink-0" />}
+                {item.icon && <item.icon className={drop ? undefined : 'size-(--btn-icon-size) shrink-0'} />}
                 <span className="min-w-0 flex-1 text-start">{item.label}</span>
                 {item.checked && <CheckIcon aria-hidden className="size-(--btn-icon-size) shrink-0" />}
               </button>
             ))}
           </Fragment>
         ))}
+        </div>
+        </div>
         {/* The open item's panel: at the menu's left, its right edge on the menu's left edge (no gap), level with the menu's top */}
         {groups.flat().map((item) =>
           item.panel && panelOf === item.label ? (
-            <div key={item.label} className="absolute end-full top-[-1px] -me-px w-72 rounded-(--menu-radius) border border-line bg-surface p-2 text-fg shadow-lg">
+            <div key={item.label} className={`absolute end-full w-72 p-2 ${drop ? `ui-drop ${TREE_ROW_LOOK} top-0 me-px` : 'top-[-1px] -me-px rounded-(--menu-radius) border border-line bg-surface text-fg shadow-lg'}`}>
               {item.panel}
             </div>
           ) : null,

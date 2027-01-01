@@ -21,6 +21,8 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'components/ui/fields/ColourPicker.tsx': { count: 1, why: 'colour swatches' },
   'components/ui/fields/DropdownField.tsx': { count: 2, why: 'the menu items, and the colour squares' },
   'components/ui/fields/ValueBar.tsx': { count: 2, why: 'the reset icon inside a field, and the options of its list' },
+  'components/ui/overlays/DropItem.tsx': { count: 1, why: 'a menu item (the profile menu)' },
+  'components/ui/Divider.tsx': { count: 1, why: "a section's title that opens its dropdown (the sidebar's Projects)" },
   'components/ui/overlays/Dropdown.tsx': { count: 1, why: 'the menu items' },
   'components/ui/overlays/ExtendMenu.tsx': { count: 1, why: 'the menu items' },
   'components/ui/overlays/SideMenu.tsx': { count: 1, why: 'the menu items' },
@@ -53,7 +55,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'features/articles/text/SectionHandles.tsx': { count: 1, why: "a drag handle (a section's ⠿)" },
   'features/layouts/LayoutThumb.tsx': { count: 1, why: 'a layout tile' },
   'features/objects/ListRows.tsx': { count: 1, why: 'list rows' },
-  'features/search/SearchPanel.tsx': { count: 3, why: 'a segmented choice, a result row and its drag handle' },
+  'features/search/SearchPanel.tsx': { count: 2, why: 'a segmented choice and a result row' },
 }
 
 /** Where the button classes (ui-btn…) may be written: the buttons, and ExtendMenu's growing box */

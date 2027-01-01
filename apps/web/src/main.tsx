@@ -16,6 +16,7 @@ import { applyPixelUnit } from './components/ui/pixel/frames'
 import { applyRockEdge } from './components/ui/buttons/rockEdge'
 import { installNumberScrub } from './components/ui/fields/numberScrub'
 import { applyTheme } from './lib/theme'
+import { installHolds } from './components/ui/holds'
 
 applyTheme()
 // The pixel-art unit (styles/pixelUnit.ts) and the metal frames drawn in it
@@ -23,6 +24,8 @@ applyPixelUnit()
 // The Stone buttons' rocky border (components/ui/buttons/rockEdge.ts)
 applyRockEdge()
 installNumberScrub()
+// What holds an open popover or the focus (instead of CSS :has, which lags)
+installHolds()
 
 // A data router (docs/plans/53): one route holds the app's <Routes>, and its errorElement is BackendFormat's error page for any page
 // that crashes while rendering (details to the console only)

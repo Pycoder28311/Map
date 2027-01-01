@@ -1,10 +1,23 @@
 // Every icon in the app, named for what it is used for. Import icons from here, never from react-icons
 // (icons.test.ts checks it). To change an icon everywhere, change the glyph on its line.
+import { createElement } from 'react'
+import type { IconBaseProps, IconType } from 'react-icons'
+import { LuChevronDown, LuChevronLeft, LuChevronRight, LuChevronUp, LuX } from 'react-icons/lu'
 export type { IconType } from 'react-icons'
+
+/** The arrows and the ✕, one thick line for all of them, wherever they are (.icon-bold, styles/buttons.css) */
+const bold = (icon: IconType): IconType =>
+  function BoldIcon({ className = '', ...props }: IconBaseProps) {
+    return createElement(icon, { ...props, className: `icon-bold ${className}` })
+  }
+export const CloseIcon = bold(LuX)
+export const ExpandIcon = bold(LuChevronDown)
+export const CollapseIcon = bold(LuChevronUp)
+export const BackIcon = bold(LuChevronLeft)
+export const ForwardIcon = bold(LuChevronRight)
 
 export {
   // General actions
-  LuX as CloseIcon,
   LuPlus as AddIcon,
   LuMinus as RemoveIcon,
   LuCheck as CheckIcon,
@@ -29,10 +42,6 @@ export {
   LuTriangleAlert as WarningIcon,
   LuLightbulb as TipIcon,
   // Arrows and movement
-  LuChevronDown as ExpandIcon,
-  LuChevronUp as CollapseIcon,
-  LuChevronLeft as BackIcon,
-  LuChevronRight as ForwardIcon,
   LuChevronsDown as ExpandAllIcon,
   LuChevronsUp as CollapseAllIcon,
   LuChevronsLeftRight as DragSidewaysIcon,
@@ -66,14 +75,11 @@ export {
   LuHistory as HistoryIcon,
   LuCompass as ExploreIcon,
   // Things
-  LuFolder as FolderIcon,
-  LuFolderClosed as FolderClosedIcon,
   LuFolderOpen as FolderOpenIcon,
   LuFolderInput as MoveToFolderIcon,
-  LuFileText as ArticleIcon,
   LuFileSymlink as ArticleLinkIcon,
+  LuFileText as ArticleIcon,
   LuStickyNote as NoteIcon,
-  LuMap as MapIcon,
   LuMapPin as PointIcon,
   LuMapPinPlus as AddPointIcon,
   LuImage as ImageIcon,
@@ -178,6 +184,15 @@ export {
   // Brands
   FcGoogle as GoogleIcon,
 } from 'react-icons/fc'
+
+// drawn here: a folder (the sidebar's, its path's and cards' object)
+export { default as FolderClosedIcon } from './ClaspFolderIcon'
+export { default as ProjectIcon } from './ChestIcon'
+export { default as LayoutAddIcon } from './LayoutAddIcon'
+export { default as NoteAddIcon } from './NoteAddIcon'
+
+// drawn here: a map
+export { default as MapIcon } from './CrossMapIcon'
 
 // drawn here, in pixels: the ⋯ beside the Dashboard's project name
 export { default as PixelMoreIcon } from './PixelMoreIcon'

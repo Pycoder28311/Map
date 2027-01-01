@@ -279,6 +279,34 @@
   transform: rotate(var(--desk-angle, 0deg));
 }
 
+/* The navbar's faint desk objects when the page loads (DeskStrip.tsx): from the strip's start (--spread-from, each one's way back to it) they
+   slide out to their places, turning a little on the way */
+.bar-spread {
+  animation: bar-spread 1.3s cubic-bezier(0.45, 0.05, 0.2, 1) backwards;
+}
+
+/* (they wait at their start until the page is loaded: Navbar.tsx, data-appeared) */
+.ui-nav:not([data-appeared]) .bar-spread {
+  animation-play-state: paused;
+}
+
+@keyframes bar-spread {
+  from {
+    translate: var(--spread-from) 0;
+    rotate: -30deg;
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-spread {
+    animation: none;
+  }
+}
+
 /* The article's links and lock (features/articles/links, privacy/PrivacyButton.tsx): the lock turns a little as it opens or closes, and a
    place the text jumps to flashes once (linkExtensions.ts goTo) */
 @theme {

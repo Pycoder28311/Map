@@ -38,13 +38,10 @@ export const paneGridStyle: CSSProperties = { gap: PANE_GAP, '--pane-radius': PA
  */
 export const FRAME_RADIUS = `calc(${PANE_RADIUS} + ${PANE_INSET}px)`
 
-/** The same in px (PopoutLayer draws the page's corners under the navbar from a number) */
-export const frameRadiusPx = () => paneRadiusPx() + PANE_INSET
-
 /**
  * The rounded frame holding the panels (Workspace); the bars' colour shows around its corners. The
  * sidebar's light shadow falls inside it along its left edge (workspaceFrameShadowStyle); the navbar's
- * along its top comes from the navbar (its PopoutLayer draws these corners too, so it follows them)
+ * along its top comes from the navbar (PopoutLayer)
  */
 export const workspaceFrameStyle: CSSProperties = {
   borderRadius: FRAME_RADIUS,

@@ -111,7 +111,8 @@ export default function NavSearch() {
           onKeyDown={onKeyDown}
           role="combobox"
           aria-expanded={open}
-          className="w-64"
+          // As tall as a sidebar object
+          className="w-64 [--field-h:var(--sidebar-row)]"
         />
       }
     >

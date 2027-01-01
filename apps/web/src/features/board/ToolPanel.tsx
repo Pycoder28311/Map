@@ -95,7 +95,7 @@ export default function ToolPanel({ mapId, tool, onTool, area }: Props) {
   // Its left is set in pixels (useKeepClear). Below the navbar, or at the top like the title bar when the navbar is hidden (focus mode)
   const focus = useFocusMode().on
   // (in a pane, under the pane's own bar: workspace/PaneIsland)
-  const place = inPane ? 'absolute top-18' : `fixed ${focus ? 'top-3' : 'top-[calc(var(--sidebar-rail)+0.75rem)]'} z-10`
+  const place = inPane ? 'absolute top-15' : `fixed ${focus ? 'top-3' : 'top-[calc(var(--sidebar-rail)+0.75rem)]'} z-10`
   const toolButton = (t: Tool) => (
     <IconButton
       key={t.id}

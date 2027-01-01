@@ -15,6 +15,8 @@ const SIZE_MS = 420
 /** The closed button's side: its drawing, a pixel of it each of the app's */
 const FAB_SIZE = `${FAB_PIXELS * PIXEL}px`
 const CLOSE_MS = SIZE_MS
+/** How far the open frame ends short of the button's corner (PanelFrame's end-3 bottom-3) */
+const BEHIND = 12
 /** The open modal's size (px), where there is room for it */
 const MODAL_W = 448
 const MODAL_H = 704
@@ -27,7 +29,7 @@ type Made = { id: string; panelType: string; label: string; name: string }
 /**
  * The floating Create button (bottom right of the page area, over the page and its panes, not in them).
  * Clicked, its frame grows (its borders expand, smoothly) until it is the modal, and its Create label gives way to the
- * form, with a Cancel button where the label was; Cancel, Esc, or creating something shrinks it back to the button. A click
+ * form; the button turns into its Cancel, beside Create. Cancel, Esc, or creating something shrinks it back to the button. A click
  * outside decides, as in every draft (CreateModal). After creating, a small note by the button says what was made, with a link to open it.
  */
 export default function CreateFab() {
@@ -49,7 +51,7 @@ export default function CreateFab() {
 
   const show = useCallback(() => {
     const area = wrapRef.current?.offsetParent
-    if (area) setOpenSize({ width: Math.min(MODAL_W, area.clientWidth - 48 - inset), height: Math.min(MODAL_H, area.clientHeight - 48) })
+    if (area) setOpenSize({ width: Math.min(MODAL_W, area.clientWidth - 48 - inset) - BEHIND, height: Math.min(MODAL_H, area.clientHeight - 48) - BEHIND })
     closeTimer.clear()
     toastTimer.clear()
     setMade(null)
@@ -126,7 +128,7 @@ export default function CreateFab() {
             </Button>
           </p>
         )}
-        <PanelFrame open={open} art={<FabArt />} label="Create" onPress={() => {
+        <PanelFrame open={open} art={<FabArt />} label="Create" closeLabel="Cancel" onClose={hide} onPress={() => {
             setKind(undefined)
             show()
           }} buttonRef={buttonRef} controls="create-modal" openSize={openSize} className="size-full">

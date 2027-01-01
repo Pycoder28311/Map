@@ -15,27 +15,6 @@ const JOINED_MENU = 'inset-auto m-0 overflow-visible border-0 bg-transparent p-0
 const JOINED_LIST =
   'relative max-h-80 overflow-y-auto overscroll-contain rounded-b-(--field-radius) border border-t-0 border-line-strong bg-surface p-(--menu-p) text-fg'
 
-/**
- * The arrow of a field without a border: the same chevron as Lucide's, drawn stretched narrower (its box is set in fields.css) with a stroke of the
- * same thickness as the 16px one (2 × 16 / 24), so it is as tall and as thick as before and only less wide
- */
-function NarrowChevron({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      preserveAspectRatio="none"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.33}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="m6 9 6 6 6-6" vectorEffect="non-scaling-stroke" />
-    </svg>
-  )
-}
-
 /** An option's hint as a tag: where it is on the list (px from the top of the list's box), the row it belongs to being in view */
 type Tag = { text: string; top: number }
 
@@ -243,7 +222,7 @@ export default function DropdownField({
         </Button>
       )}
       <IconButton
-        icon={bordered ? ExpandIcon : NarrowChevron}
+        icon={ExpandIcon}
         label={label}
         popoverTarget={id}
         aria-haspopup="menu"

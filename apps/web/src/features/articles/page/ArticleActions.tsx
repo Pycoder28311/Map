@@ -1,6 +1,6 @@
 import {
   BookmarkIcon,
-  MoreIcon,
+  PixelMoreIcon,
   InfoIcon,
   PrivateIcon,
   UnlockedIcon,
@@ -39,13 +39,13 @@ type Props = {
   itemMenu: TreeMenuGroup[]
 }
 
-/** At the right end of the title's line: Import from Notes, Save (not the owner's), Share (a public article), and the ⋯ menu */
+/** At the right end of the title's line: Import Note, Save (not the owner's), Share (a public article), and the ⋯ menu */
 export default function ArticleActions({ name, panelKey, isPublic, isOwner, sharing, onSharing, privacy, saved, onSaved, onInfo, onFind, itemMenu }: Props) {
   return (
-    <div className="article-actions relative flex items-center justify-end gap-6">
+    <div className="article-actions relative flex items-center justify-end gap-2">
       {/* Not made yet: it will put the text of a note in the article */}
-      <Button variant="underline" size="md" disabled title="Add text from a note (soon)">
-        Import from Notes
+      <Button variant="underline" size="md" disabled title="Add a note's text (soon)">
+        Import Note
       </Button>
       {/* The owner's Private / Public is in the ⋯ menu; the others have Save here */}
       {!isOwner && <SaveButton panelKey={panelKey} />}
@@ -65,12 +65,13 @@ export default function ArticleActions({ name, panelKey, isPublic, isOwner, shar
           <ShareOptions id={panelKey} />
         </BarPopover>
       )}
-      {/* A bigger ⋯ */}
-      <span className="flex [--btn-icon-size:1.375rem]">
+      {/* The ⋯ and its menu, as a Dashboard section's */}
+      <span className="dash-tools flex">
         <IconMenu
           label={`More: ${name}`}
-          icon={MoreIcon}
+          icon={PixelMoreIcon}
           turn={false}
+          drop
           groups={[
             [
               // About editing the article (not the Info box)

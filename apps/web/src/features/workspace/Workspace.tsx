@@ -39,7 +39,10 @@ export default function Workspace() {
 
   if (translating) return null
   if (!layout) return <Navigate to="/dashboard" replace />
-  if (layout.panels.length === 1) return <PanelPage panel={layout.panels[0]} />
+  // The Dashboard is in the grid even when alone (a pane that looks like the page), so it is not built again when a panel opens beside it
+  // (its "See notes") or closes
+  const alone = layout.panels.length === 1
+  if (alone && layout.panels[0].type !== 'dashboard') return <PanelPage panel={layout.panels[0]} />
 
   const vars = {
     '--split-x': percent(split.x),
@@ -51,11 +54,11 @@ export default function Workspace() {
 
   return (
     // The bars' colour, seen around the frame's rounded corners
-    <div className="h-full bg-surface">
-      <div style={workspaceFrameStyle} className="relative h-full bg-surface-muted">
+    <div className={`h-full overflow-hidden ${alone ? '' : 'bg-surface'}`}>
+      <div style={alone ? undefined : workspaceFrameStyle} className="relative h-full bg-surface-muted">
         {/* The sidebar's shadow along the left edge (clipped by the frame's corners; before the panes,
             which lie over it) */}
-        <div aria-hidden style={{ borderRadius: FRAME_RADIUS }} className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div aria-hidden hidden={alone} style={{ borderRadius: FRAME_RADIUS }} className="pointer-events-none absolute inset-0 overflow-hidden">
           <div style={workspaceFrameShadowStyle} className="absolute inset-x-0 -top-6 bottom-0" />
         </div>
         <div ref={gridRef} style={{ ...paneGridStyle, ...vars }} className={GRID}>

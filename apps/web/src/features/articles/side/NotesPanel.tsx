@@ -94,7 +94,7 @@ export default function NotesPanel({ articleId }: { articleId: string }) {
   const rest = (others.items as Note[]).filter((item) => !ids.includes(String(item.id)) && words.every((w) => fold(`${notes.ui.row.title(item)} ${String(item.preview ?? item.content ?? '')}`).includes(w)))
 
   return (
-    <section aria-label="Notes" className="flex flex-col gap-2 rounded-(--card-radius) border border-line bg-surface p-2 shadow-sm">
+    <section aria-label="Notes" className="article-side-box pixel-box relative flex flex-col gap-2 rounded-(--btn-radius) border-2 border-transparent p-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-1.5 px-1 text-heading text-fg">
           <NoteIcon className="size-5 shrink-0" />

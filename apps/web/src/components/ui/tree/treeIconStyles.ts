@@ -17,7 +17,7 @@ export const ICON_SHOW: Record<TreeIconShow, string> = {
   // Keyboard focus only (:focus-visible): after a click the row keeps focus, which must not keep them showing
   hover:
     'opacity-0 pointer-events-none group-hover/row:opacity-100 group-hover/row:pointer-events-auto ' +
-    'group-has-[:focus-visible]/row:opacity-100 group-has-[:focus-visible]/row:pointer-events-auto',
+    'group-data-holds-focus/row:opacity-100 group-data-holds-focus/row:pointer-events-auto',
 }
 
 /** A right icon's own background (TreeIconBg) */

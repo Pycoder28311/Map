@@ -280,7 +280,7 @@ export default function DashboardSections({ project, onNoteAdded }: { project?: 
           create={{ kinds: name === 'Maps' ? kinds.map((k) => ({ ...k, label: 'New' })) : kinds, menu: name === 'Content' ? 'New' : undefined, onCreate: (kind) => add(kind, pageParent, page.entries) }}
         />
         <Strip wrap={!rows}>
-          {loading ? <Loading /> : list.length === 0 && extra.length === 0 ? empty : cardsOf(list, choice, id, pageList, pageParent)}
+          {loading ? <Loading now /> : list.length === 0 && extra.length === 0 ? empty : cardsOf(list, choice, id, pageList, pageParent)}
           {extra}
         </Strip>
       </RowSection>
@@ -332,7 +332,9 @@ export default function DashboardSections({ project, onNoteAdded }: { project?: 
         <RowHeader
           key={page.id}
           lead={
-            <span className={`wood-lead flex w-[60px] shrink-0 items-center justify-end overflow-hidden pe-1 in-data-narrow:w-0 in-data-narrow:pe-0 ${pages.length < 2 ? 'group-hover/section:w-[46px]! focus-within:w-[46px]! [@media(hover:none)]:w-[46px]!' : 'group-hover/section:w-[88px]! focus-within:w-[88px]! [@media(hover:none)]:w-[88px]!'} in-data-stuck:w-auto! in-data-stuck:pe-0! transition-[width,opacity] duration-200 in-data-stuck:opacity-100! group-hover/section:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:hover)]:opacity-0`}>
+            // (the name never moves when the header is pointed at: the room here is always the same, and the arrows, wider than it, hang
+            // further into the margin. A narrow page has no margin: there it opens for them)
+            <span className={`wood-lead flex w-[60px] shrink-0 items-center justify-end pe-1 in-data-narrow:w-0 in-data-narrow:overflow-hidden in-data-narrow:pe-0 ${pages.length < 2 ? 'in-data-narrow:not-in-data-stuck:group-hover/section:w-[46px] in-data-narrow:not-in-data-stuck:focus-within:w-[46px] in-data-narrow:not-in-data-stuck:[@media(hover:none)]:w-[46px]' : 'in-data-narrow:not-in-data-stuck:group-hover/section:w-[88px] in-data-narrow:not-in-data-stuck:focus-within:w-[88px] in-data-narrow:not-in-data-stuck:[@media(hover:none)]:w-[88px]'} in-data-stuck:w-auto! in-data-stuck:pe-0! transition-[width,opacity] duration-200 in-data-stuck:opacity-100! group-hover/section:opacity-100 focus-within:opacity-100 motion-reduce:transition-none [@media(hover:hover)]:opacity-0`}>
               <ToolGroup>
                 {/* With no second project to go to, the arrows are a + that makes one */}
                 {pages.length < 2 ? (

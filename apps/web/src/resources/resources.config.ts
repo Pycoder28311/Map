@@ -4,7 +4,7 @@
 import type { TableName } from '@map/shared'
 import type { ComponentType } from 'react'
 import type { PanelProps } from '../features/workspace/types'
-import { ArticleIcon, FolderIcon, FolderClosedIcon, LayoutIcon, MapIcon, NoteIcon } from '../components/ui/icons/icons'
+import { ArticleIcon, FolderClosedIcon, LayoutIcon, MapIcon, NoteIcon, ProjectIcon } from '../components/ui/icons/icons'
 import type { PlainIcon } from '../components/ui/icons/IconSlot'
 import type { FieldWidget } from './types'
 
@@ -59,7 +59,7 @@ export const RESOURCE_UI: Record<TableName, ResourceUi> = {
     panelType: 'project',
     label: 'Project',
     plural: 'Projects',
-    icon: FolderIcon,
+    icon: ProjectIcon,
     untitled: 'Untitled project',
     fields: { title: { placeholder: 'Title' }, content: { label: 'Text', placeholder: 'Describe the project…' } },
     surfaces: { ...EVERYWHERE, sidebar: { limit: 5 } },

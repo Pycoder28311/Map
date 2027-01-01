@@ -29,7 +29,16 @@ export function usePaneFlip(gridRef: RefObject<HTMLElement | null>, layoutKey: s
     if (!first || !grid || performance.now() - first.at > MAX_AGE) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-    for (const el of grid.querySelectorAll<HTMLElement>('[data-pane]')) {
+    const panes = [...grid.querySelectorAll<HTMLElement>('[data-pane]')]
+    // A panel opening beside the Dashboard alone only slides in from the right, and closing back to it nothing moves: the Dashboard is
+    // laid out once at its new width, never stretched (which is what stutters)
+    if (panes.length === 1 && panes[0].dataset.pane === 'dashboard') return
+    if (first.rects.size === 1 && first.rects.has('dashboard')) {
+      for (const el of panes) if (!first.rects.has(el.dataset.pane!)) el.animate([{ translate: '100% 0' }, { translate: '0 0' }], { duration: DURATION, easing: EASING })
+      return
+    }
+
+    for (const el of panes) {
       const from = first.rects.get(el.dataset.pane!)
       const to = el.getBoundingClientRect()
       if (!from) {

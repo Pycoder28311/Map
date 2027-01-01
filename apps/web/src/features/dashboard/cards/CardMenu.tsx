@@ -4,7 +4,6 @@ import { EnlargeIcon } from '../../../components/ui/icons/icons'
 import TreeMenu from '../../../components/ui/tree/TreeMenu'
 import type { TreeMenuGroup } from '../../../components/ui/tree/types'
 import { PIXEL, scaled as s, units } from '../../../styles/pixelUnit'
-import { noteSheet } from '../../../components/ui/pixel/paperSheet'
 import { CARD_H, CARD_W } from './cardStyles'
 import { BOOK, BOOK_H, BOOK_W } from './book'
 import { FOLDER_H, FOLDER_W } from './folderArt'
@@ -32,8 +31,6 @@ const PLATE_X = FRAME_W - FRAME_BORDER - PLATE - 1
 const PLATE_Y = FRAME_BORDER + 1
 /** The middle pixel of a plate's face (its shade along the bottom and right is two pixels thick) */
 const FACE = Math.floor(PLATE / 2) - 1
-const SHEET = noteSheet()
-const PAPER_INK = noteSheet(FRAME.paper).fg
 /** The note's corner while folded down (36px; cardFaces.tsx folds the sheet by it) */
 export const NOTE_FOLD = units(36)
 /** A note's dots: as far from the card's top as they are from its right edge (all of them on the corner once it is folded down) */
@@ -47,8 +44,8 @@ const FITTINGS: Record<CardLook, Fitting> = {
   image: {
     grid: [BOOK_W, BOOK_H],
     at: [BOOK_W - 1 - CLASP, 1, CLASP, CLASP],
-    quiet: '#33220a',
-    bright: '#fff6dc',
+    quiet: FRAME.paperLight,
+    bright: '#fff3d6',
     art: [
       // its dark edge on the cover, then the brass: lit along its top and right, deep along its left and bottom. A pixel missing at each corner
       [0, 1, 1, CLASP - 3, BOOK.outline],
@@ -78,34 +75,33 @@ const FITTINGS: Record<CardLook, Fitting> = {
   },
   map: {
     grid: [FRAME_W, FRAME_H],
-    at: [PLATE_X, PLATE_Y, PLATE, PLATE],
-    // no plate: only its dots, in ink on the map's paper
-    quiet: PAPER_INK,
-    bright: PAPER_INK,
+    // nearer the card's corner than the zoom button's line
+    at: [PLATE_X + 3, PLATE_Y - 3, PLATE, PLATE],
+    // no plate: only its dots, light with their dark shade as a folder's
+    quiet: FRAME.paperLight,
+    bright: '#fff3d6',
     art: [],
     over: PLATE_DOTS,
   },
   plain: {
     grid: [units(CARD_W), units(CARD_H)],
     at: [units(CARD_W) - NOTE_FOLD, 0, NOTE_FOLD, NOTE_FOLD],
-    // always the same, in the sheet's ink: only the paper moves
-    quiet: SHEET.fg,
-    bright: SHEET.fg,
+    // as a map's: light with their dark shade, on its pixelised background
+    quiet: FRAME.paperLight,
+    bright: '#fff3d6',
     art: dots(0, NOTE_DOTS_Y),
   },
 }
 
-const LIT = 'group-hover/card:text-(color:--lit) group-has-[:focus-visible]/card:text-(color:--lit) has-[:popover-open]:text-(color:--lit) [@media(hover:none)]:text-(color:--lit)'
+const LIT = 'group-hover/card:text-(color:--lit) group-data-holds-focus/card:text-(color:--lit) has-[:popover-open]:text-(color:--lit) [@media(hover:none)]:text-(color:--lit)'
 /** A wooden plate goes down a pixel while pressed */
 const PRESSED = 'active:translate-y-(--pixel-unit) has-[:popover-open]:translate-none'
 /** The ⋯'s own dots are not drawn (the part has its own), nor its hover background */
 const BARE_TRIGGER = '[&>span>button]:!bg-transparent [&>span>button]:!bg-none [&>span>button]:!shadow-none [&>span>button>svg]:opacity-0'
 
 /** Goes in a card's `marks`: a click on it does not open the card. Its menu is the Dashboard's dropdown (TreeMenu `drop`), under the ⋯ */
-export default function CardMenu({ look, title, groups, oldPaper }: { look: CardLook; title: string; groups: TreeMenuGroup[]; /** A note's card is on old paper: its dots in that ink */ oldPaper?: boolean }) {
-  const { grid, at, art, over, ...inks } = FITTINGS[look]
-  const quiet = oldPaper ? PAPER_INK : inks.quiet
-  const bright = oldPaper ? PAPER_INK : inks.bright
+export default function CardMenu({ look, title, groups, oldPaper }: { look: CardLook; title: string; groups: TreeMenuGroup[]; /** A note's card is on old paper: its ⋯ placed in that sheet's pixels */ oldPaper?: boolean }) {
+  const { grid, at, art, over, quiet, bright } = FITTINGS[look]
   const book = look === 'image'
   const note = look === 'plain' // (a note's card is short: its ⋯ is placed in pixels, not in parts of the card)
   const [x, y, w, h] = at
@@ -114,7 +110,7 @@ export default function CardMenu({ look, title, groups, oldPaper }: { look: Card
     <div
       onClick={(e) => e.stopPropagation()}
       // A book's rises with the book
-      className={`absolute z-10 ${book ? 'transition-transform duration-200 ease-out group-hover/card:-translate-y-[3px] group-has-[:popover-open]/card:-translate-y-[3px] motion-reduce:transition-none' : ''}`}
+      className={`absolute z-10 ${book ? 'transition-transform duration-200 ease-out group-hover/card:-translate-y-[3px] group-data-holds-popover/card:-translate-y-[3px] motion-reduce:transition-none' : ''}`}
       style={place}
     >
       <div
@@ -122,12 +118,12 @@ export default function CardMenu({ look, title, groups, oldPaper }: { look: Card
         style={{ '--quiet': quiet, '--lit': bright } as CSSProperties}
       >
         {/* a note's dots have no part of their own: their background while pointed at, round them */}
-        {note && <span aria-hidden className="dots-bg pointer-events-none absolute -left-1 top-1.5 -z-10 size-7" />}
+        {note && <span aria-hidden className="dots-bg dots-bg-pixel pointer-events-none absolute -left-1 top-1.5 -z-10 size-7" />}
         <PixelRects rects={art} width={w} height={h} className="overflow-visible" />
         {over && (
           <>
-            {/* pointed at, a faint square behind them (styles/buttons.css) */}
-            <span aria-hidden className="dots-bg pointer-events-none absolute inset-0 opacity-0" />
+            {/* the pixelised background behind them, faint until pointed at (styles/buttons.css) */}
+            <span aria-hidden className="dots-bg dots-bg-pixel pointer-events-none absolute inset-0" />
             <PixelRects rects={over} width={w} height={h} className="pointer-events-none absolute inset-0 overflow-visible" />
           </>
         )}
@@ -191,7 +187,7 @@ export function PinMark({ look }: { look: CardLook }) {
       role="img"
       aria-label="Pinned"
       title="Pinned"
-      className={`absolute -top-1.5 z-10 -translate-x-1/2 ${look === 'image' ? 'transition-transform duration-200 ease-out group-hover/card:-translate-y-[3px] group-has-[:popover-open]/card:-translate-y-[3px] motion-reduce:transition-none' : ''}`}
+      className={`absolute -top-1.5 z-10 -translate-x-1/2 ${look === 'image' ? 'transition-transform duration-200 ease-out group-hover/card:-translate-y-[3px] group-data-holds-popover/card:-translate-y-[3px] motion-reduce:transition-none' : ''}`}
       // (a folder's is on its body, right of the tab with its name)
       style={{ width: PIN_W * PIXEL, height: PIN_H * PIXEL, left: look === 'folder' ? '66%' : '50%', ...(look === 'folder' ? { top: '16%' } : {}) }}
     >

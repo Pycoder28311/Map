@@ -8,13 +8,13 @@ import { AddIcon } from '../../ui/icons/icons'
 import { DROP_MENU } from '../../ui/rowStyles'
 import { SIDEBAR_GOLD } from './goldIcon'
 
-/** Between the sidebar's edge and the menu, and the least between the menu and the window's edges (px) */
+/** Between the arrow and the menu, and the least between the menu and the window's edges (px) */
 const GAP = 4
 const EDGE = 8
 
 /**
- * The Projects label's dropdown (a popover, opened by the arrow whose popoverTarget is `id`): the user's projects, floating over the page beside the
- * sidebar, level with the label. The chosen one is the Dashboard's, and its objects are the section's rows; under them, New project
+ * The Projects label's dropdown (a popover, opened by the arrow whose popoverTarget is `id`): the user's projects, floating under the
+ * arrow. The chosen one is the Dashboard's, and its objects are the section's rows; under them, New project
  */
 export default function ProjectPicker({ id, resource, onOpenChange, onCreate }: { id: string; resource: AnyResource; onOpenChange: (open: boolean) => void; onCreate: () => void }) {
   const menuRef = useRef<HTMLDivElement>(null)
@@ -26,17 +26,19 @@ export default function ProjectPicker({ id, resource, onOpenChange, onCreate }: 
 
   const place = (e: ToggleEvent<HTMLDivElement>) => {
     const menu = e.currentTarget
-    const trigger = document.querySelector(`[popovertarget="${CSS.escape(id)}"]`)
+    // Under the arrow, whichever opened it: the last of its buttons (the title comes before it)
+    const trigger = [...document.querySelectorAll(`[popovertarget="${CSS.escape(id)}"]`)].at(-1)
     if (e.newState !== 'open' || !trigger) return
-    const top = trigger.getBoundingClientRect().top
-    menu.style.left = `${(document.getElementById('sidebar') ?? trigger).getBoundingClientRect().right + GAP}px`
-    menu.style.top = `${top}px`
-    // Up a little where the window ends (its size is known only once it shows: before that frame is drawn)
+    const rect = trigger.getBoundingClientRect()
+    menu.style.left = `${rect.left}px`
+    menu.style.top = `${rect.bottom + GAP}px`
+    // Its right edge under the arrow's, and up where the window ends (its size is known only once it shows: before that frame is drawn)
     requestAnimationFrame(() => {
-      menu.style.top = `${Math.max(EDGE, Math.min(top, window.innerHeight - EDGE - menu.offsetHeight))}px`
+      menu.style.left = `${Math.max(EDGE, rect.right - menu.offsetWidth)}px`
+      menu.style.top = `${Math.max(EDGE, Math.min(rect.bottom + GAP, window.innerHeight - EDGE - menu.offsetHeight))}px`
     })
   }
-  // The label moves from beside it: gone. Only a scroll of what holds the arrow moves it (not the Dashboard's, nor the menu's own list)
+  // The arrow moves from above it: gone. Only a scroll of what holds the arrow moves it (not the Dashboard's, nor the menu's own list)
   const close = useCallback(
     (e: Event) => {
       const trigger = document.querySelector(`[popovertarget="${CSS.escape(id)}"]`)

@@ -8,10 +8,9 @@ import GlobeLogo from '../ui/icons/GlobeLogo'
 import MenuToggleIcon from '../ui/icons/MenuToggleIcon'
 import DeskStrip from '../ui/icons/DeskStrip'
 import ProfileCircle from './ProfileCircle'
-import { frameRadiusPx } from '../../features/workspace/paneStyles'
-import { useWorkspace } from '../../features/workspace/useWorkspace'
 import { useSidebar } from './sidebar/useSidebar'
 import IconButton from '../ui/buttons/IconButton'
+import { useAppeared } from '../ui/loading/Loading'
 
 // Full class strings so Tailwind can detect them at build time.
 // The ☰ button: centred over the sidebar's rail, like the closed sidebar's rows (minus the bar's padding); 46px: its 32px icon
@@ -29,15 +28,15 @@ const MENU_BUTTON = 'shrink-0 ms-[calc((var(--sidebar-rail)-46px)/2-var(--spacin
  */
 export default function Navbar() {
     const sidebar = useSidebar()
-    const { onWorkspace, count } = useWorkspace()
-    const panes = onWorkspace && count > 1
+    // the icons' spread (bar-spread) plays once the page is loaded and seen
+    const appeared = useAppeared()
 
     return (
         // As tall as the rail is wide: the ☰ (centred over the rail) is as far from the top as from the left
         // The search and Recent History are as tall as the buttons beside them (Share): --field-h, here, is a normal button's height
-        <header style={{ '--field-h': 'var(--btn-md-h)' } as CSSProperties} className="ui-chrome relative flex h-(--sidebar-rail) items-center gap-2 bg-surface [background-image:var(--chrome-texture)] [background-attachment:fixed] px-base">
-            {/* Its shadow, and its popouts'; the page's top corners are rounded under it while panes show */}
-            <PopoutLayer barHeight="var(--sidebar-rail)" corners={panes ? frameRadiusPx() : 0}>
+        <header data-appeared={appeared || undefined} style={{ '--field-h': 'var(--btn-md-h)' } as CSSProperties} className="ui-chrome ui-nav relative flex h-(--sidebar-rail) items-center gap-2 bg-surface px-base">
+            {/* Its shadow and border, and its popouts' */}
+            <PopoutLayer barHeight="var(--sidebar-rail)">
                 {/* As big as a sidebar row in the rail, right above them; no background */}
                 <IconButton
                     onClick={sidebar.toggle}

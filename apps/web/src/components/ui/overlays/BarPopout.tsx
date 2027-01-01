@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useTimeout } from '../../../lib/useTimeout'
+import PopoutCorner from './PopoutCorner'
 import { stickToEdges, type Stuck } from './barPopoutEdges'
 import { usePopoutLayer } from './PopoutLayer'
 
@@ -12,8 +13,9 @@ const EASE = 'ease-[cubic-bezier(0.05,0.7,0.1,1)]'
 // Hidden: invisible (no hover, no focus) and slid up under the bar's edge (the layer clips it there).
 // Visibility switches at the end of the slide when closing, at once when opening
 const PANEL =
-  `pointer-events-auto absolute top-0 popout-panel rounded-b-(--popout-panel-radius) bg-surface p-(--popout-p) ` +
-  `transition-[translate,visibility,left,right] duration-(--popout-duration) ${EASE} motion-reduce:duration-0`
+  // (only the slide down is animated: `left` too would bring it in from wherever it was last, e.g. before the window changed size)
+  `pointer-events-auto absolute top-0 isolate ` +
+  `transition-[translate,visibility] duration-(--popout-duration) ${EASE} motion-reduce:duration-0`
 const SHOWN = 'visible translate-y-0'
 const HIDDEN = 'invisible -translate-y-full'
 
@@ -22,19 +24,6 @@ const CLOSE_DELAY = 150
 
 // The element whose right edge popouts stick to on the left (the sidebar's box: Sidebar.tsx)
 const START_EDGE = '[data-popout-edge="start"]'
-
-/** The concave corners joining the popout to the bar (the theme draws them: --popout-fillet-*, tokens.css) */
-const ear = (side: 'left' | 'right'): CSSProperties => ({
-  background: side === 'left' ? 'var(--popout-fillet-l)' : 'var(--popout-fillet-r)',
-})
-
-/** Stuck to a vertical edge: the concave corner below the popout, joining its bottom to that edge */
-const edgeEar = (side: 'left' | 'right'): CSSProperties => ({
-  background: side === 'left' ? 'var(--popout-fillet-r)' : 'var(--popout-fillet-l)',
-})
-
-const NONE = '0px'
-const SQUARE = 'var(--popout-radius)'
 
 /**
  * Measured placement in the layer: the panel's left and its right edge's distance from the layer's
@@ -68,13 +57,15 @@ type Props = {
    * extends it to the left, and the anchor never moves.
    */
   anchorRef?: RefObject<HTMLElement | null>
+  /** No room round its content (a list of options, which brings its own) */
+  flush?: boolean
   /** Placement in the bar, e.g. ml-auto to push it to the end */
   className?: string
 }
 
 /**
- * A rounded panel that grows out of a bar's bottom edge (Hyprland / Caelestia style): same colour as
- * the bar, joined to it by concave corners, so the bar itself seems to stretch. Put it directly in a
+ * A panel that grows out of a bar's bottom edge: same colour as the bar, with the ⋯ menus' border and stepped corners (.popout-face,
+ * styles/buttons.css), joined to the bar by stepped inner corners (PopoutCorner), so the bar itself seems to stretch. Put it directly in a
  * bar that is a flex row, inside a <PopoutLayer> (e.g. the Navbar): the panel opens in that layer,
  * which casts the shadow and joins popouts that open side by side into one shape.
  *
@@ -94,6 +85,7 @@ export default function BarPopout({
   onOpenChange,
   stick = 'auto',
   anchorRef,
+  flush = false,
   className = '',
 }: Props) {
   const layer = usePopoutLayer()
@@ -241,31 +233,13 @@ export default function BarPopout({
         ...(anchorRef
           ? { right: (place?.right ?? 0) - (open ? (layer.offsets[id] ?? 0) : 0) }
           : { left: (place?.left ?? 0) + (open ? (layer.offsets[id] ?? 0) : 0) }),
-        borderBottomLeftRadius: stuck.start ? 0 : undefined,
-        borderBottomRightRadius: stuck.end ? 0 : undefined,
-        // For a theme's clip-path on .popout-panel (themes/arcane.css): per side, a free side has an ear at the top and its bottom
-        // corner cut; a side stuck to an edge has a foot (the edge ear) below instead
-        ...({
-          '--ear-l': stuck.start ? NONE : SQUARE,
-          '--cut-l': stuck.start ? NONE : SQUARE,
-          '--foot-l': stuck.start ? SQUARE : NONE,
-          '--ear-r': stuck.end ? NONE : SQUARE,
-          '--cut-r': stuck.end ? NONE : SQUARE,
-          '--foot-r': stuck.end ? SQUARE : NONE,
-        } as CSSProperties),
       }}
-      className={`${PANEL} ${open ? SHOWN : HIDDEN}`}
+      className={`${PANEL} ${flush ? '' : 'p-(--popout-p)'} ${open ? SHOWN : HIDDEN}`}
     >
-      {stuck.start ? (
-        <span aria-hidden style={edgeEar('left')} className="absolute top-full left-0 size-(--popout-radius)" />
-      ) : (
-        <span aria-hidden style={ear('left')} className="absolute top-0 right-full size-(--popout-radius)" />
-      )}
-      {stuck.end ? (
-        <span aria-hidden style={edgeEar('right')} className="absolute top-full right-0 size-(--popout-radius)" />
-      ) : (
-        <span aria-hidden style={ear('right')} className="absolute top-0 left-full size-(--popout-radius)" />
-      )}
+      <div aria-hidden data-stuck-start={stuck.start || undefined} data-stuck-end={stuck.end || undefined} className="popout-face" />
+      {/* A free side: the corner up at the bar; a side along an edge: the one under the popout, at that edge (one pixel past it) */}
+      <PopoutCorner side={stuck.start ? 'right' : 'left'} className={stuck.start ? 'top-[calc(100%-var(--pixel-unit))] -left-(--pixel-unit)' : 'top-0 right-[calc(100%-var(--pixel-unit))]'} />
+      <PopoutCorner side={stuck.end ? 'left' : 'right'} className={stuck.end ? 'top-[calc(100%-var(--pixel-unit))] -right-(--pixel-unit)' : 'top-0 left-[calc(100%-var(--pixel-unit))]'} />
       {children}
     </div>
   )

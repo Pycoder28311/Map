@@ -154,7 +154,7 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
       ref={setPage}
       // Zoomed: in the top layer, filling the window (the article in its middle, as on the page)
       popover={zoomed ? 'manual' : undefined}
-      className={`relative mx-auto flex w-full justify-center px-6 pb-4 ${zoomed ? 'fixed inset-0 m-0 h-full max-h-none max-w-none overflow-auto border-0 bg-surface-muted pt-0 text-fg' : 'min-h-full max-w-[88rem]'}`}
+      className={`relative mx-auto flex w-full justify-center px-6 pb-4 ${zoomed ? 'fixed inset-0 m-0 h-full max-h-none max-w-none overflow-auto border-0 bg-surface-muted pt-0 text-fg' : 'min-h-full max-w-[120rem]'}`}
     >
       <SideColumn
         narrow={narrow}
@@ -264,6 +264,9 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
         </Modal>
         {autosave.conflict && <ItemConflictModal what={resource.ui.label.toLowerCase()} conflict={autosave.conflict} onKeepMine={autosave.keepMine} onUseServers={autosave.useServers} />}
       </div>
+      {/* The left column's room again on the right, as far as there is room to spare (the article keeps 48rem: 23 + 48 = 71), so that the
+          article stays in the middle, or near it. 23rem: the column and its margin (SideColumn) */}
+      {!narrow && <div aria-hidden className={`shrink-0 ${open ? 'w-[clamp(0px,calc(100%-71rem),23rem)]' : 'w-0 transition-[width] duration-0 delay-300 motion-reduce:delay-0'}`} />}
     </div>
   )
 }

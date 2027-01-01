@@ -38,8 +38,8 @@ export default function DeskStrip({ className = '' }: { className?: string }) {
       {objects && (
         <svg viewBox={`0 0 ${size.cols} ${size.rows}`} width={size.cols * PIXEL} height={size.rows * PIXEL} shapeRendering="crispEdges">
           {objects.map((object, i) => (
-            // Turned a little (desk-object, styles/animations.css)
-            <g key={i} className="desk-object" style={{ '--desk-angle': `${object.angle}deg` } as CSSProperties}>
+            // Turned a little (desk-object, styles/animations.css); they spread out from the strip's start when the page loads (bar-spread)
+            <g key={i} className="desk-object bar-spread" style={{ '--desk-angle': `${object.angle}deg`, '--spread-from': `${-Math.min(...object.ink.map((p) => p.x))}px` } as CSSProperties}>
               <path d={pathOf(object.soft)} fill="var(--desk-soft)" />
               <path d={pathOf(object.ink)} fill="var(--desk-color)" />
             </g>

@@ -2,6 +2,8 @@ import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { FullscreenIcon, ExitFullscreenIcon } from '../../components/ui/icons/icons'
 import IconButton from '../../components/ui/buttons/IconButton'
+import HoverInfo, { TIP_DELAY } from '../../components/ui/overlays/HoverInfo'
+import { keepFocus } from '../../lib/keepFocus'
 import { useFocusMode } from './FocusMode'
 
 /**
@@ -15,13 +17,20 @@ export default function ZoomButton() {
 
   return (
     <>
-      <IconButton
-        ref={ref}
-        icon={FullscreenIcon}
-        bigIcon
-        label="Focus: hide the navbar and sidebar"
-        onClick={() => ref.current && turnOn(ref.current.getBoundingClientRect())}
-      />
+      <span className="inline-flex">
+        <HoverInfo title="Focus" text="Hides the navbar and the sidebar, so the page fills the window." side="bottom" delay={TIP_DELAY}>
+          <IconButton
+            ref={ref}
+            icon={FullscreenIcon}
+            bigIcon
+            label="Focus: hide the navbar and sidebar"
+            // (the focus of a click would open the tip again)
+            onMouseDown={keepFocus}
+            onClick={() => ref.current && turnOn(ref.current.getBoundingClientRect())}
+            className="dash-icon"
+          />
+        </HoverInfo>
+      </span>
       {on &&
         at &&
         createPortal(
@@ -31,7 +40,7 @@ export default function ZoomButton() {
             label="Leave focus: show the navbar and sidebar (Esc)"
             onClick={turnOff}
             style={{ left: at.left, top: at.top, width: at.width, height: at.height }}
-            className="fixed z-40"
+            className="dash-icon fixed z-40"
           />,
           document.body,
         )}

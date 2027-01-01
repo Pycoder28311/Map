@@ -7,7 +7,7 @@ import IconButton from '../../components/ui/buttons/IconButton'
 import TreeMenu from '../../components/ui/tree/TreeMenu'
 import type { TreeMenuGroup } from '../../components/ui/tree/types'
 import IconOutline from '../../components/ui/icons/IconOutline'
-import { WOOD_VARS } from './cards/WoodPanel'
+import { HEADER_WOOD_VARS } from './cards/WoodPanel'
 import { FRAME } from './cards/mapFrame'
 import ToolGroup from './ToolGroup'
 
@@ -62,7 +62,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
     <div data-reflow={reflowId} className={`group/section flex justify-between gap-3 ${small ? 'items-center' : 'items-stretch'}`}>
       <div
         className={`group/name relative flex min-w-0 items-center ${small ? '' : `wood-row -ms-[78px] in-data-narrow:-ms-3.5 md:in-data-narrow:-ms-[18px]`}`}
-        style={small ? undefined : ({ ...WOOD_VARS, color: FRAME.paperLight } as CSSProperties)}
+        style={small ? undefined : ({ ...HEADER_WOOD_VARS, color: FRAME.paperLight } as CSSProperties)}
       >
         {toggle}
         {lead}
@@ -121,7 +121,7 @@ export default function RowHeader({ name, lead, toggle, small, menu, reflowId, o
         )}
       </div>
       <div
-        style={small ? undefined : ({ ...WOOD_VARS, color: FRAME.paperLight } as CSSProperties)}
+        style={small ? undefined : ({ ...HEADER_WOOD_VARS, color: FRAME.paperLight } as CSSProperties)}
         className={`${small ? 'min-w-0' : `relative shrink-0 wood-side -me-3.5 pl-3 md:-me-[18px] ${APART} left-0 in-data-stuck:left-[max(0px,min(40px,calc(var(--beside)-22px)))]`}`}>
         <div className={`ui-plain-font flex items-center ${small ? 'ui-heading-font -me-0.5 flex-wrap justify-end gap-x-1' : 'shrink-0 gap-1'}`} style={{ '--icon-outline': `url(#${outlineId})` } as CSSProperties}>
           <IconOutline id={outlineId} />

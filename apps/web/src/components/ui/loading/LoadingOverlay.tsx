@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { texts } from '../../../lib/texts'
 import { hourglass, HOURGLASS_H, HOURGLASS_W } from './hourglass'
 import { loadingStore, percentAfter } from './loadingStore'
@@ -13,14 +13,14 @@ const FRAME = 60
  */
 export default function LoadingOverlay() {
   const phase = useSyncExternalStore(loadingStore.subscribe, loadingStore.phase)
-  return phase === 'shown' || phase === 'done' ? <Hourglass done={phase === 'done'} /> : null
+  return phase === 'shown' ? <Hourglass /> : null
 }
 
-function Hourglass({ done }: { done: boolean }) {
+function Hourglass() {
   const ref = useRef<HTMLDivElement>(null)
   const [{ percent, frame }, setNow] = useState({ percent: 0, frame: 0 })
 
-  useEffect(() => ref.current?.showPopover?.(), [])
+  useLayoutEffect(() => ref.current?.showPopover?.(), [])
 
   useEffect(() => {
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -28,14 +28,13 @@ function Hourglass({ done }: { done: boolean }) {
     const timer = setInterval(
       () =>
         setNow((now) => ({
-          // loaded: the rest of the dust falls at once, in a few frames
-          percent: done ? (now.percent > 97 ? 100 : now.percent + (100 - now.percent) * 0.5) : percentAfter(Date.now() - startedAt),
+          percent: percentAfter(Date.now() - startedAt),
           frame: still ? 0 : now.frame + 1,
         })),
       FRAME,
     )
     return () => clearInterval(timer)
-  }, [done])
+  }, [])
 
   const shown = Math.floor(percent)
   return (

@@ -26,8 +26,6 @@ const QUICK = resourcesWith('quickCreate')
 const KINDS: ExtendMenuItem<string>[] = QUICK.map((r) => ({ value: r.name, label: r.ui.label, icon: r.ui.icon }))
 // The last kind chosen, kept for the session (not across reloads)
 let lastKind = QUICK[0].name
-// What was typed when the page was left for another arrangement of panels (the Dashboard's "See notes" remounts it): taken back once
-let carried = { title: '', text: '' }
 const FIELD = 'w-full resize-none bg-transparent px-4 text-fg outline-none placeholder:text-fg-subtle'
 
 /**
@@ -42,7 +40,9 @@ const FIELD = 'w-full resize-none bg-transparent px-4 text-fg outline-none place
 /** The tall box's pixels (px): its worn edge, its dog-ear and its border are drawn in steps of this, like the pixel art round it */
 const PX = PIXEL
 /** The tall box's colours: its sheet's (paperSheet.ts, from brown_paper in styles/colourStyles.ts) */
+// open (being written in): the note sheet's own; closed: lighter and warmer, more like paper, and a little see-through
 const TALL = noteSheet()
+const TALL_CLOSED = noteSheet('#72694f')
 /** The tall box's paper corners: square, as a sheet's, the top right one folded over (a dog-ear this many px along each edge) */
 const FOLD = units(16) * PX
 /** The sheet's outline in pixel steps, its edges worn, the dog-ear cut off the top right */
@@ -64,14 +64,11 @@ export default function QuickCreate({ tall = false, footer }: { tall?: boolean; 
   const cardRef = useRef<HTMLDivElement>(null)
   const titleBoxRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  const [title, setTitle] = useState(carried.title)
+  // tall: the colours of the sheet now
+  const sheet = open ? TALL : TALL_CLOSED
+  const [title, setTitle] = useState('')
   // The text is HTML ('' when it has no words); `drafts` starts a fresh editor after Create
-  const [text, setText] = useState(carried.text)
-  const draft = useRef(carried)
-  draft.current = { title, text }
-  useEffect(() => {
-    carried = { title: '', text: '' }
-  }, [])
+  const [text, setText] = useState('')
   const [drafts, setDrafts] = useState(0)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [kindName, setKindName] = useState(lastKind)
@@ -192,9 +189,9 @@ export default function QuickCreate({ tall = false, footer }: { tall?: boolean; 
       style={{
         height: size.folded || undefined,
         // tall: its border drawn round its worn paper edge and the dog-ear's steps (an outline 1px thick that follows the clipped shape)
-        filter: tall ? pixelOutline(PX, TALL.border) : undefined,
+        filter: tall ? pixelOutline(PX, sheet.border) : undefined,
       }}
-      className={`relative ${open ? 'z-30' : ''}`}
+      className={`relative ${tall ? `transition-opacity ${ANIMATE} ${open ? '' : 'opacity-66'}` : ''} ${open ? 'z-30' : ''}`}
     >
       <InputBox
         as="div"
@@ -228,13 +225,13 @@ export default function QuickCreate({ tall = false, footer }: { tall?: boolean; 
                 backgroundSize: 'auto',
                 backgroundPosition: '0 0',
                 // parchment (its border drawn round the steps by the wrapper instead), its words pale, its edge aged
-                boxShadow: TALL.edge,
-                ['--input-bg' as string]: TALL.bg,
-                ['--input-bg-now' as string]: TALL.bg,
+                boxShadow: sheet.edge,
+                ['--input-bg' as string]: sheet.bg,
+                ['--input-bg-now' as string]: sheet.bg,
                 ['--row-border-width' as string]: '0px',
-                ...sheetInk(TALL),
+                ...sheetInk(sheet),
                 // dark paper: the Text size menu's list opens dark too, so its pale words read
-                colorScheme: TALL.dark ? 'dark' : 'light',
+                colorScheme: sheet.dark ? 'dark' : 'light',
               } as CSSProperties)
             : {}),
         }}
@@ -249,7 +246,7 @@ export default function QuickCreate({ tall = false, footer }: { tall?: boolean; 
           <div
             aria-hidden
             className="pointer-events-none absolute top-0 right-0 z-10"
-            style={{ width: FOLD, height: FOLD, backgroundColor: TALL.fold, clipPath: DOG_EAR }}
+            style={{ width: FOLD, height: FOLD, backgroundColor: sheet.fold, clipPath: DOG_EAR }}
           />
         )}
         {/* The title, on top, as tall as the card has moved up; out of the tab order while folded */}
@@ -316,11 +313,11 @@ export default function QuickCreate({ tall = false, footer }: { tall?: boolean; 
             <div className={tall ? (footer ? 'h-11' : 'h-9') : 'h-11'} />
           </div>
         </div>
-        {/* tall: open, the card grows down once more, for the format buttons */}
+        {/* tall: open, the card grows down once more: room to write, and the format buttons */}
         {tall && (
           <div className={`${GROW} ${formats ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
             <div className="min-h-0 overflow-hidden">
-              <div className="h-9" />
+              <div className="h-24" />
             </div>
           </div>
         )}
@@ -337,22 +334,17 @@ export default function QuickCreate({ tall = false, footer }: { tall?: boolean; 
           )}
         </div>
 
-        {/* The page's own button, at the bottom left, under the format buttons */}
+        {/* The page's own button, at the bottom left, under the format buttons: as far from the card's side as from its bottom */}
         {footer && (
-          <div
-            className="absolute bottom-0.5 left-4"
-            onClickCapture={() => {
-              carried = draft.current
-            }}
-          >
+          <div className="absolute bottom-1 left-1">
             {footer}
           </div>
         )}
 
-        {/* Create (and the kinds), at the bottom right (tall: as the page's button at the left, mirrored) */}
+        {/* Create (and the kinds), at the bottom right (tall: as the page's button at the left, mirrored, as far from the side as from the bottom) */}
         <div
           inert={!bar}
-          className={`absolute ${tall ? 'right-4 bottom-0.5' : 'right-1 bottom-1'} ${
+          className={`absolute right-1 bottom-1 ${
             bar ? `translate-x-0 opacity-100 transition-[translate,opacity] ${ANIMATE} ${AFTER_GROW}` : 'translate-x-[calc(100%+1rem)] opacity-0'
           }`}
         >

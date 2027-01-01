@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ExpandAllIcon,
   CollapseAllIcon,
+  LayoutAddIcon,
   LayoutIcon,
   AddIcon,
   SaveIcon,
@@ -49,7 +50,16 @@ const BUTTON_COMPACT = 'max-w-(--sidebar-row)'
 // opens or closes
 const BUTTON_TALL = 'min-h-(--sidebar-row)'
 // Closed, its icon in the middle of the square, on one line with the objects' icons below it and as big
-const BUTTON_SQUARE = 'justify-center! gap-0! px-0! [&>svg]:mx-0! [&>svg]:size-(--sidebar-icon-closed)! [&>svg]:shrink-0'
+const BUTTON_SQUARE = 'justify-center! gap-0! px-0! [&>svg]:mx-0! [&>svg]:size-(--sidebar-icon-closed)! [&>svg]:shrink-0 ' +
+  // (the colour and line of the sidebar's arrow and +, which stand beside it)
+  '[--btn-text:var(--color-bone-dim)] [--btn-hover-text:var(--color-bone)] [&>svg]:[stroke-width:2]! ' +
+  // (nothing cuts the icon: neither the button's box nor its pixel corners)
+  'overflow-visible! [clip-path:none]! [&>svg]:overflow-visible'
+// Open, its inside is an object row's: the icon as big (16px: a button's own --btn-icon-size follows its font) and as far from the edge,
+// its words as far from the icon
+const BUTTON_AS_ROW = 'max-w-full gap-(--btn-gap)! ps-[calc(var(--btn-px)+var(--btn-close-p))]! pe-(--btn-px)! [&>svg]:mx-0! [&>svg]:size-[16px]! [&>svg]:shrink-0 ' +
+  // (and drawn with their line: a button's own, as bold as its words, closes the icon's small boxes)
+  '[&>svg]:[stroke-width:2]! [&>svg]:overflow-visible'
 // A tile slides between its grid place and its rail place with the sidebar
 const TILE = 'absolute transition-[left,top,width,height] duration-(--sidebar-duration) ease-out motion-reduce:transition-none'
 
@@ -377,10 +387,10 @@ function CreateButton({ compact, onClick, className = '' }: { compact: boolean; 
     <Button variant="underline"
      
      
-      icon={LayoutIcon}
+      icon={compact ? LayoutAddIcon : LayoutIcon}
       onClick={onClick}
       title="Create layout"
-      className={`ui-quiet w-full justify-start overflow-hidden whitespace-nowrap transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${BUTTON_TALL} ${compact ? `${BUTTON_COMPACT} ${BUTTON_SQUARE}` : 'max-w-full pl-[calc(var(--btn-px)+6px)]!'} ${className}`}
+      className={`ui-quiet w-full justify-start overflow-hidden whitespace-nowrap transition-[max-width] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${BUTTON_TALL} ${compact ? `${BUTTON_COMPACT} ${BUTTON_SQUARE}` : BUTTON_AS_ROW} ${className}`}
     >
       <span
         className={`overflow-hidden transition-[max-width,opacity] duration-(--sidebar-duration) ease-out motion-reduce:transition-none ${compact ? 'max-w-0 opacity-0' : 'max-w-40'}`}

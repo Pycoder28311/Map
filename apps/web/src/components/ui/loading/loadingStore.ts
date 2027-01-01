@@ -3,13 +3,12 @@
 
 /** A wait shorter than this (ms) shows nothing */
 export const DELAY = 250
-/** A wait that starts this soon (ms) after the last one ended is the same wait: a page's requests, one after the other */
-export const GRACE = 120
-/** How long (ms) the hourglass stays once all is loaded: the rest of the dust falls, and 100% shows for a moment */
-export const FINISH = 480
+/** A wait that starts this soon (ms) after the last one ended is the same wait: a page's requests, one after the other. Only a few frames:
+ *  once all is loaded the page shows at once */
+export const GRACE = 30
 
-/** waiting: loading, not shown yet; shown: the hourglass is on the screen; done: loaded, the hourglass finishes */
-export type LoadingPhase = 'idle' | 'waiting' | 'shown' | 'done'
+/** waiting: loading, not shown yet; shown: the hourglass is on the screen */
+export type LoadingPhase = 'idle' | 'waiting' | 'shown'
 
 export function createLoadingStore() {
   let phase: LoadingPhase = 'idle'
@@ -32,21 +31,14 @@ export function createLoadingStore() {
     go('waiting')
     after(DELAY, () => go('shown'))
   }
-  const finish = () => {
-    if (phase === 'waiting') return go('idle')
-    go('done')
-    after(FINISH, () => {
-      go('idle')
-      // something else began while it finished: a new wait
-      if (count > 0) wait()
-    })
-  }
-
   return {
-    /** Something is loading, until the function it returns is called */
-    begin(): () => void {
+    /** Something is loading, until the function it returns is called. `now`: the page itself waits, so nothing of it shows: no delay */
+    begin(now = false): () => void {
       count++
-      if (phase === 'idle') wait()
+      if (now) {
+        clearTimeout(timer)
+        go('shown')
+      } else if (phase === 'idle') wait()
       else if (phase === 'waiting' && count === 1) after(Math.max(0, DELAY - (Date.now() - startedAt)), () => go('shown'))
       else if (phase === 'shown') clearTimeout(timer)
       let ended = false
@@ -54,7 +46,7 @@ export function createLoadingStore() {
         if (ended) return
         ended = true
         count--
-        if (count === 0 && phase !== 'done') after(GRACE, finish)
+        if (count === 0) after(GRACE, () => go('idle'))
       }
     },
     phase: () => phase,

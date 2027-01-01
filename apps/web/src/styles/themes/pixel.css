@@ -12,13 +12,6 @@
   --corner-xs: 0px;
   --radius-pill: 0px;
   --radius-circle: 0px;
-
-  /* Bar popouts: blocky too (square pixels of --popout-radius): the bottom corners lose one pixel, and where a popout
-     meets its bar one square pixel extends it sideways. BarPopout sets --cut-*, --ear-* and --foot-* on each popout. */
-  --popout-radius: 6px;
-  --popout-panel-radius: 0px;
-  --popout-fillet-l: linear-gradient(var(--surface), var(--surface));
-  --popout-fillet-r: linear-gradient(var(--surface), var(--surface));
 }
 
 /* Every element with rounded corners (rounded-(--…) in its classes) loses its four corner pixels. Left square, with no
@@ -44,26 +37,4 @@
 }
 :root[data-theme='pixel'] [class*='rounded-(--']:focus-visible {
   outline-offset: calc(0px - 2 * var(--pixel));
-}
-
-/* The popout's shape: the panel plus its square pixels (var()s here are read on the popout itself, where BarPopout sets them) */
-:root[data-theme='pixel'] .popout-panel {
-  clip-path: polygon(
-    calc(0px - var(--ear-l)) 0,
-    calc(100% + var(--ear-r)) 0,
-    calc(100% + var(--ear-r)) var(--popout-radius),
-    100% var(--popout-radius),
-    100% calc(100% - var(--cut-r)),
-    calc(100% - var(--cut-r)) calc(100% - var(--cut-r)),
-    calc(100% - var(--cut-r)) calc(100% + var(--foot-r)),
-    calc(100% - var(--cut-r) - var(--foot-r)) calc(100% + var(--foot-r)),
-    calc(100% - var(--cut-r) - var(--foot-r)) 100%,
-    calc(var(--cut-l) + var(--foot-l)) 100%,
-    calc(var(--cut-l) + var(--foot-l)) calc(100% + var(--foot-l)),
-    var(--cut-l) calc(100% + var(--foot-l)),
-    var(--cut-l) calc(100% - var(--cut-l)),
-    0 calc(100% - var(--cut-l)),
-    0 var(--popout-radius),
-    calc(0px - var(--ear-l)) var(--popout-radius)
-  );
 }

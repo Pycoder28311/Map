@@ -12,7 +12,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { data, isPending, error } = useSession()
   const location = useLocation()
   // (Map: only the loading hourglass while the session loads, so the sign-in page doesn't flash)
-  if (isPending) return <Loading />
+  if (isPending) return <Loading now />
   // Map (docs/plans/53): the session request itself failed (429 too many requests, the server or the connection down): that is not
   // "signed out", so the page says so (with its own "Try again") instead of sending a signed-in user to the sign-in page
   if (!data && error && error.status !== 401) return <ErrorPage status={error.status || 0} />

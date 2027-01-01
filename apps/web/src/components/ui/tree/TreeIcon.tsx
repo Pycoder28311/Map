@@ -1,4 +1,5 @@
 import { ICON_EFFECT_GROUP, iconEffectClass } from '../icons/iconEffects'
+import { PixelMoreIcon } from '../icons/icons'
 import { ICON_BG, ICON_BOX, ICON_BUTTON, ICON_SHOW } from './treeIconStyles'
 import TreeMenu from './TreeMenu'
 import type { TreeRightIcon } from './types'
@@ -8,8 +9,8 @@ export default function TreeIcon(props: TreeRightIcon) {
   const { show = 'always', bg, hoverEffect, clickEffect, spin, onPointerDown } = props
   const effects = { hoverEffect, clickEffect }
 
-  // A menu of actions below it (its own ⋯ trigger)
-  if (props.menu) return <TreeMenu label={props.label} show={show} bg={bg} effects={effects} groups={props.menu} />
+  // A menu of actions below it: its ⋯ and dropdown are those of the Dashboard's section titles
+  if (props.menu) return <TreeMenu label={props.label} show={show} bg={bg} effects={effects} groups={props.menu} icon={PixelMoreIcon} drop />
 
   const { icon: Icon, label, onClick } = props
 

@@ -31,8 +31,10 @@ type Props = {
  */
 export default function Pane({ slot, panel, box }: Props) {
   const registry = usePanelRegistry()
-  const { count, detach, fullPage } = useWorkspace()
+  const { count, detach, fullPage, onWorkspace } = useWorkspace()
   const { dragging } = useWorkspaceDrag()
+  // The only panel (the Dashboard's, Workspace): no frame, as a page
+  const alone = count === 1
   const def = registry[panel.type]
   const title = def.title(panel.id)
   const key = panelKey(panel)
@@ -54,9 +56,13 @@ export default function Pane({ slot, panel, box }: Props) {
       data-share-id={panel.id ? panelKey(panel) : undefined}
       aria-label={title}
       {...(count > 1 ? listeners : {})}
-      style={{ ...paneStyle, '--pane-l': box.left, '--pane-t': box.top, '--pane-r': box.right, '--pane-b': box.bottom } as CSSProperties}
+      style={alone ? undefined : ({ ...paneStyle, '--pane-l': box.left, '--pane-t': box.top, '--pane-r': box.right, '--pane-b': box.bottom } as CSSProperties)}
       // Hovered: a blue thin line (not while something is dragged: the drop previews show then)
-      className={`@container relative flex min-h-[50vh] ${PLACED} min-w-0 flex-col overflow-hidden bg-surface shadow-lg transition-[opacity,outline-color] duration-150 lg:min-h-0 ${isDragging ? 'opacity-50' : ''} ${dragging ? '' : HOVER}`}
+      className={
+        alone
+          ? '@container relative flex h-full min-w-0 flex-col overflow-hidden'
+          : `@container relative flex min-h-[50vh] ${PLACED} min-w-0 flex-col overflow-hidden bg-surface shadow-lg transition-[opacity,outline-color] duration-150 lg:min-h-0 ${isDragging ? 'opacity-50' : ''} ${dragging ? '' : HOVER}`
+      }
     >
       <div className={`min-h-0 flex-1 ${def.fill ? 'overflow-hidden' : 'overflow-auto'}`}>
         {def.fill ? (
@@ -64,7 +70,10 @@ export default function Pane({ slot, panel, box }: Props) {
             <PanelContent component={def.component} id={panel.id} />
           </div>
         ) : (
-          <PanelContent component={def.component} id={panel.id} />
+          // (alone: as tall as the page, whatever is in it)
+          <div className={alone ? 'relative min-h-full' : 'contents'}>
+            <PanelContent component={def.component} id={panel.id} />
+          </div>
         )}
       </div>
 
@@ -78,7 +87,8 @@ export default function Pane({ slot, panel, box }: Props) {
       )}
 
       {/* Drop targets while a sidebar item or another pane is dragged (useWorkspace's dropSpots) */}
-      <DropZones slot={slot} />
+      {/* (alone on its own page, AppLayout's PageDropZones are there) */}
+      {(!alone || onWorkspace) && <DropZones slot={slot} onPage={alone} />}
     </section>
   )
 }

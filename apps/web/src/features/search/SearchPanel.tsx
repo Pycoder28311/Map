@@ -4,10 +4,11 @@ import { useObjectDrag } from '../drag/objectDrag'
 import { kindEntry, SEARCH_KINDS } from './kinds'
 import { hasFilters, type SearchFilters, type SearchResult } from './search'
 import Button from '../../components/ui/buttons/Button'
+import IconButton from '../../components/ui/buttons/IconButton'
 
 // Full class strings so Tailwind can detect them at build time.
 const HEADING = 'text-small font-medium uppercase tracking-wide text-fg-subtle'
-const CHECK = 'flex cursor-pointer items-center gap-2 rounded-(--btn-close-radius) px-1.5 py-1 text-body hover-fill'
+const CHECK = 'flex cursor-pointer items-center gap-2 px-1.5 py-1 text-body ui-option'
 const SEGMENT = 'flex-1 cursor-pointer rounded-(--corner-sm) px-2 py-0.5 text-small transition-colors'
 
 type Props = {
@@ -80,7 +81,7 @@ export default function SearchPanel({
                   </button>
                 ))}
               </div>
-              {SEARCH_KINDS.map(({ kind, label, icon: Icon }) => {
+              {SEARCH_KINDS.map(({ kind, label }) => {
                 return (
                   <label key={kind} className={CHECK}>
                     <input
@@ -89,7 +90,6 @@ export default function SearchPanel({
                       onChange={() => onFilters({ ...filters, types: toggle(filters.types, kind) })}
                       className="accent-accent"
                     />
-                    <Icon className="size-3.5 text-fg-subtle" />
                     {label}
                   </label>
                 )
@@ -97,7 +97,7 @@ export default function SearchPanel({
             </fieldset>
           </div>
 
-          <div aria-hidden className="w-px shrink-0 self-stretch bg-line" />
+          <div aria-hidden className="w-0.5 shrink-0 self-stretch bg-line" />
         </div>
       </div>
 
@@ -105,20 +105,19 @@ export default function SearchPanel({
       <div ref={resultsRef} className="flex w-96 shrink-0 flex-col gap-2">
         <div className="flex min-h-7 flex-wrap items-center gap-1">
           <Button
-            tone={filtersOpen ? 'green' : 'gray'}
-            size="sm"
+            variant="underline"
             icon={FiltersIcon}
             onClick={() => onFiltersOpen(!filtersOpen)}
             aria-expanded={filtersOpen}
-            className="me-1"
+            className="ui-quiet ui-roomy ui-chip ui-hover-plain"
           >
             {filtersOpen ? 'Close Filters' : 'Open Filters'}
           </Button>
           {hasFilters(filters) ? (
             chips.map((c) => (
-              <Button variant="underline" key={c.key} size="sm" onClick={c.remove} aria-label={`Remove filter ${c.label}`}>
+              <Button variant="underline" key={c.key} className="ui-quiet ui-roomy ui-chip search-chip" onClick={c.remove} aria-label={`Remove filter ${c.label}`}>
                 {c.label}
-                <CloseIcon className="size-3" aria-hidden />
+                <CloseIcon aria-hidden />
               </Button>
             ))
           ) : (
@@ -166,9 +165,9 @@ function ResultRow({
   })
   return (
     <li role="option" aria-selected={active} data-share-id={object.id} onPointerEnter={onHover} className={isDragging ? 'opacity-40' : ''}>
-      <div className={`flex items-center gap-3 rounded-(--btn-radius) p-1.5 ${active ? 'bg-fill' : ''}`}>
+      <div className="search-result flex items-center gap-3 p-1.5">
         <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-start">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-(--btn-close-radius) bg-fill-strong/60 text-fg-subtle">
+          <span className="flex size-8 shrink-0 items-center justify-center text-fg-subtle">
             <Icon className="size-5" />
           </span>
           <span className="min-w-0 flex-1">
@@ -177,18 +176,16 @@ function ResultRow({
           </span>
         </button>
         {/* The hand: drag the result like any object */}
-        <button
+        <IconButton
           ref={setNodeRef}
-          type="button"
           data-drag-handle
           {...listeners}
           {...attributes}
-          aria-label={`Drag ${object.name}`}
-          title="Drag"
-          className="inline-flex shrink-0 cursor-grab items-center justify-center rounded-(--btn-close-radius) p-1.5 text-fg-subtle hover:bg-fill-strong/60 hover:text-fg active:cursor-grabbing"
-        >
-          <PanIcon className="size-4" />
-        </button>
+          label={`Drag ${object.name}`}
+          icon={PanIcon}
+          size="sm"
+          className="dash-icon shrink-0 cursor-grab active:cursor-grabbing"
+        />
       </div>
     </li>
   )
