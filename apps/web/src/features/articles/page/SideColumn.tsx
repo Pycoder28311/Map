@@ -5,6 +5,10 @@ import MessagesList from '../side/MessagesList'
 import NotesPanel from '../side/NotesPanel'
 import type { SidePart } from '../side/RoundTools'
 import type { ArticleText } from '../text/articleText'
+import { COLUMN_MOVE } from './pageConfig'
+
+/** An element that takes another's place in the column: it fades in */
+const PART_IN = 'animate-[labels-in_250ms_ease-out] motion-reduce:animate-none'
 
 type Props = {
   /** The page is too narrow to have the column beside the article: it opens over the text */
@@ -25,9 +29,21 @@ type Props = {
 export default function SideColumn({ narrow, open, kept, text, editor, articleId, canEdit, onOpenMessage, onEditMessage }: Props) {
   const parts = (
     <>
-      {kept.has('contents') && <ContentsTree text={text} />}
-      {kept.has('messages') && <MessagesList text={text} editor={editor} articleId={articleId} canEdit={canEdit} onOpen={onOpenMessage} onEdit={onEditMessage} />}
-      {kept.has('notes') && <NotesPanel articleId={String(articleId)} />}
+      {kept.has('contents') && (
+        <div key="contents" className={PART_IN}>
+          <ContentsTree text={text} />
+        </div>
+      )}
+      {kept.has('messages') && (
+        <div key="messages" className={PART_IN}>
+          <MessagesList text={text} editor={editor} articleId={articleId} canEdit={canEdit} onOpen={onOpenMessage} onEdit={onEditMessage} />
+        </div>
+      )}
+      {kept.has('notes') && (
+        <div key="notes" className={PART_IN}>
+          <NotesPanel articleId={String(articleId)} />
+        </div>
+      )}
     </>
   )
   return narrow ? (
@@ -38,12 +54,12 @@ export default function SideColumn({ narrow, open, kept, text, editor, articleId
       </aside>
     )
   ) : (
-    // Beside the article: its place is made at once (the article is laid out again once, not on every frame) and the column slides in a little;
-    // closing, it fades out first and then its place goes
-    <div inert={!open} className={`shrink-0 overflow-x-clip ${open ? 'me-4 w-88' : 'me-0 w-0 transition-[width,margin] duration-0 delay-300 motion-reduce:delay-0'}`}>
+    // Beside the article: its place opens and closes smoothly, held by its right edge, so the column and the article move as one. The article
+    // keeps its width (ArticlePage), so it is only moved, its text never laid out again on the way
+    <div inert={!open} className={`flex shrink-0 justify-end overflow-x-clip ${COLUMN_MOVE} ${open ? 'me-4 w-88' : 'me-0 w-0'}`}>
       <aside
         aria-label="Article tools"
-        className={`sticky top-0 flex max-h-screen w-88 flex-col gap-3 self-start overflow-y-auto px-0.5 pt-2 pb-4 transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? 'translate-x-0 opacity-100' : '-translate-x-6 opacity-0'}`}
+        className={`sticky top-0 flex max-h-screen w-88 shrink-0 flex-col gap-3 self-start overflow-y-auto px-0.5 pt-2 pb-4 transition-opacity duration-300 ease-out motion-reduce:transition-none ${open ? 'opacity-100' : 'opacity-0'}`}
       >
         {parts}
       </aside>

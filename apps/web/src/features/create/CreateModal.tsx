@@ -112,9 +112,9 @@ export default function CreateModal({ kind, active, onCancel, onCreated }: Props
   const goes = `Saved with your ${resource.ui.plural.toLowerCase()}`
 
   return (
-    <div ref={root} id="create-modal" role="dialog" aria-label="Create" onKeyDown={onKeyDown} onPointerDown={() => setAsking(false)} className="flex size-full min-w-0 flex-col [--fg-muted:#f1eee6] [--fg-subtle:#d6d2c6] [--fg:#fff] [--input-placeholder:#d6d2c6] [--color-bone-dim:#f1eee6] [--color-fg-subtle:#d6d2c6]">
+    <div ref={root} id="create-modal" role="dialog" aria-label="Create" onKeyDown={onKeyDown} onPointerDown={() => setAsking(false)} className="flex size-full min-w-0 flex-col pb-1.5 [--fg-muted:#f1eee6] [--fg-subtle:#d6d2c6] [--fg:#fff] [--input-placeholder:#d6d2c6] [--color-bone-dim:#f1eee6] [--color-fg-subtle:#d6d2c6]">
       {/* Where it goes */}
-      <div className="mx-4 flex flex-col gap-0.5 border-b border-line pt-4 pb-2">
+      <div className="mx-4 flex flex-col gap-0.5 border-b border-line pt-6 pb-2">
         <p className="px-1.5 text-small text-fg-subtle">{goes}</p>
       </div>
 

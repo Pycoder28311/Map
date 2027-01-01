@@ -39,7 +39,7 @@ import ArticleBody from './ArticleBody'
 import ArticleFooter from './ArticleFooter'
 import { articlePatch, articleValues } from './articleValues'
 import OpenMessage from './OpenMessage'
-import { SIDE_MIN_WIDTH } from './pageConfig'
+import { COLUMN_MOVE, SIDE_MIN_WIDTH } from './pageConfig'
 import ProjectFolders from './ProjectFolders'
 import SideColumn from './SideColumn'
 import { useAdoptRules, useArticleFields } from './useArticleFields'
@@ -154,7 +154,7 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
       ref={setPage}
       // Zoomed: in the top layer, filling the window (the article in its middle, as on the page)
       popover={zoomed ? 'manual' : undefined}
-      className={`relative mx-auto flex w-full justify-center px-6 pb-4 ${zoomed ? 'fixed inset-0 m-0 h-full max-h-none max-w-none overflow-auto border-0 bg-surface-muted pt-0 text-fg' : 'min-h-full max-w-[120rem]'}`}
+      className={`relative mx-auto flex w-full justify-center-safe px-6 pb-4 ${zoomed ? 'fixed inset-0 m-0 h-full max-h-none max-w-none overflow-auto border-0 bg-surface-muted pt-0 text-fg' : 'min-h-full max-w-[120rem]'}`}
     >
       <SideColumn
         narrow={narrow}
@@ -170,7 +170,8 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
         }}
         onEditMessage={(range) => void text.open({ from: range.from, to: range.to }).then(() => setLinkPopout('msg'))}
       />
-      <div className="flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-3">
+      {/* Its width does not depend on the left column: opening it pushes the article aside (past the page's end, which then scrolls) */}
+      <div className="flex w-full max-w-[72rem] shrink-0 flex-col gap-3">
         {/* A kept draft (keepMine) is a new start: the fields open again on it */}
         <ArticleBody
           key={autosave.start.version}
@@ -199,7 +200,7 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
               {images.input}
               {/* `@` typed: the links row over the text, above the caret's row; a link picked is written at the `@` */}
               {mention && editor && (
-                <FloatingAt anchor={mention.rect} side="above" label="Links" onDismiss={closeMention} className="w-[min(44rem,calc(100vw-2rem))]">
+                <FloatingAt anchor={mention.rect} side="above" label="Links" onDismiss={closeMention} className="w-[min(54rem,calc(100vw-2rem))]">
                   <LinkRow {...linkRowProps} editor={editor} expanded placement="floating" onClose={closeMention} insertAt={{ from: mention.from, to: mention.to }} />
                 </FloatingAt>
               )}
@@ -264,9 +265,9 @@ export default function ArticlePage({ resource, item, focusField, onStarterChang
         </Modal>
         {autosave.conflict && <ItemConflictModal what={resource.ui.label.toLowerCase()} conflict={autosave.conflict} onKeepMine={autosave.keepMine} onUseServers={autosave.useServers} />}
       </div>
-      {/* The left column's room again on the right, as far as there is room to spare (the article keeps 48rem: 23 + 48 = 71), so that the
-          article stays in the middle, or near it. 23rem: the column and its margin (SideColumn) */}
-      {!narrow && <div aria-hidden className={`shrink-0 ${open ? 'w-[clamp(0px,calc(100%-71rem),23rem)]' : 'w-0 transition-[width] duration-0 delay-300 motion-reduce:delay-0'}`} />}
+      {/* The left column's room again on the right, as far as there is room to spare beside the article and the column (23rem each side of
+          72rem: 95), so that the article stays where it was. 23rem: the column and its margin (SideColumn) */}
+      {!narrow && <div aria-hidden className={`shrink-0 ${COLUMN_MOVE} ${open ? 'w-[clamp(0px,calc(100%-95rem),23rem)]' : 'w-0'}`} />}
     </div>
   )
 }

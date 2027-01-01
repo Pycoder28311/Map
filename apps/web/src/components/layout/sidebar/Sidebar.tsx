@@ -97,12 +97,12 @@ export default function Sidebar() {
 
     return (
         // data-popout-edge: bar popouts near it stick to its right edge (ui/overlays/BarPopout)
-        // Its width never animates: the page beside it would be laid out and painted again on every frame. It changes once: at once when the
-        // sidebar closes, and when it opens only after the nav (which animates, lying over the page) has covered it
+        // Its width changes only when the sidebar is pinned or unpinned (☰), or focus mode hides it, never on a hover's peek: then it
+        // follows the nav, with the same time and easing, and the page narrows or widens with it
         <div
             data-popout-edge="start"
             style={{ width: space }}
-            className={`relative z-20 shrink-0 ${space === FULL ? 'transition-[width] duration-0 delay-(--sidebar-duration) motion-reduce:delay-0' : ''}`}
+            className={`relative z-20 shrink-0 transition-[width] ${ANIMATE}`}
         >
             {!isWide && (
                 <div

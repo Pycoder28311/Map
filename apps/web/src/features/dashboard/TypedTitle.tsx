@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAppeared } from '../../components/ui/loading/Loading'
 
-/** Between two letters (ms), before the first one, and how long the cursor stays after the last */
-const LETTER_MS = 115
+/** Between two letters (ms; with the pause, "Build Something Great" takes 2s), before the first one, and how long the cursor stays after the last */
+const LETTER_MS = 90
 const START_MS = 400
 const CURSOR_AFTER_MS = 1500
 /** A second thought: how long it waits before erasing the slip, and then before typing the right end */
@@ -10,7 +10,7 @@ const NOTICE_MS = 650
 const RETYPE_MS = 250
 /** A small hesitation, as a person typing: after this share of the letters, this much longer */
 const PAUSE_AT = 2 / 5
-const PAUSE_MS = 320
+const PAUSE_MS = 290
 
 /** Where, down the letter's box (1em tall), the dot of the calligraphic "i" is parted from its stem */
 const DOT_CUT = '0.36em'

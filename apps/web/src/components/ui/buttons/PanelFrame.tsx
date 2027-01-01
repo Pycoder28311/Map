@@ -68,7 +68,7 @@ export default function PanelFrame({ open, icon, art, label, onPress, closeLabel
         // smoothly: styles/buttons.css, [data-panel-button])
         className={`${
           open
-            ? buttonClass('underline', 'green', 'ui-quiet absolute! end-7 bottom-3.5 z-10 h-[42px]! w-[7.25rem] justify-center p-0!')
+            ? buttonClass('underline', 'green', 'ui-quiet absolute! end-7 bottom-5 z-10 h-[42px]! w-[7.25rem] justify-center p-0!')
             : 'absolute end-0 bottom-0 z-10 flex size-(--fab) cursor-pointer items-center justify-center gap-3'
         }`}
       >
@@ -76,8 +76,8 @@ export default function PanelFrame({ open, icon, art, label, onPress, closeLabel
         {art ?? (icon && !open && <IconSlot icon={icon} className="size-10 shrink-0" />)}
         {open && (
           <span className="relative flex animate-[labels-in_300ms_ease-out_180ms_both] items-center gap-2 motion-reduce:animate-none">
-            <CloseIcon aria-hidden className="size-4" />
             {closeLabel}
+            <CloseIcon aria-hidden className="size-4" />
           </span>
         )}
       </button>

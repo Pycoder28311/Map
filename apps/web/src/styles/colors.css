@@ -92,7 +92,7 @@
   --row-border-color: color-mix(in srgb, var(--brown-paper) 50%, #3d3d3d);
   --sidebar-row-border-color: color-mix(in srgb, var(--brown-paper) 50%, #474747);
 }
-/* The navbar and its popouts: the sidebar's gray as it looks under its grain, but flat (no grain), with the ⋯ menus' border */
+/* The navbar and its popouts: the sidebar's gray as it looks under its grain, but flat (the grain itself goes on only into its left part: Navbar.tsx), with the ⋯ menus' border */
 .dark .ui-nav {
   --surface: var(--chrome-seen);
   --fill: color-mix(in srgb, var(--chrome-seen) 88%, #fff);

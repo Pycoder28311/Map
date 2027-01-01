@@ -5,7 +5,8 @@ import Button from '../../../components/ui/buttons/Button'
 import IconButton from '../../../components/ui/buttons/IconButton'
 import HoverInfo, { TIP_DELAY } from '../../../components/ui/overlays/HoverInfo'
 import BarPopover from '../../../components/ui/overlays/BarPopover'
-import { TextButton } from '../toolbar/parts'
+import { BAR_LOOK } from '../toolbar/barLook'
+import { Separator, TextButton } from '../toolbar/parts'
 import AutolinkPanel from './AutolinkPanel'
 import type { AutoRule } from './autolink'
 import FollowPicker from './FollowPicker'
@@ -51,7 +52,7 @@ type Props = {
 }
 
 /**
- * The links row, smaller than the toolbar's rows, with its name (Types of Links) at its left: Link, Attach Content, Jump link, Follow and Message, then the Autolinker.
+ * The links row, a bar like the toolbar (the same box and buttons), with its name (Types of Links) at its left: Link, Attach Content, Jump link, Follow and Message, then the Autolinker.
  * Docked under the toolbar it shows only while some words are selected, or the toolbar's Link types is pressed (and, so nothing vanishes under the pointer, while
  * one of its popouts is open or a jump's place is being marked); floating, it is the `@` menu, and a link picked is written at the `@`. Each makes the selected words a link, written only in the text's HTML (linkHref.ts; a
  * Message also writes the message on the server, and the link keeps its id); on a link of its kind it opens on it,
@@ -164,19 +165,19 @@ export default function LinkRow({ editor, text, self, articleId, expanded, place
   }
 
   return (
-    // Its own box; the popouts hang under the whole row (its full width, centred)
-    <div className={`relative flex flex-col rounded-(--card-radius) border border-line bg-surface px-base py-1 ${placement === 'floating' ? 'shadow-xl' : 'shadow-sm'}`}>
+    // Its own box, solid (it lies over the text); the popouts hang under the whole row (its full width, centred)
+    <div className={`${BAR_LOOK} relative isolate flex flex-col bg-surface ${placement === 'floating' ? 'shadow-xl' : ''}`}>
       {placement === 'floating' && onClose && (
         // Its X: on the box's top right corner, as the edit bar's was
         <div className="absolute end-0 top-0 z-20 translate-x-1/2 -translate-y-1/2 border border-line bg-surface shadow-md">
           <IconButton icon={CloseIcon} label="Close the links" size="xs" onMouseDown={keepFocus} onClick={onClose} />
         </div>
       )}
-      <div className="grid animate-share-pop -mb-0.5 max-w-full grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-1">
+      <div className="grid animate-share-pop max-w-full grid-cols-[1fr_auto_1fr] items-center gap-x-base">
         {/* The row's name at its left, the five kinds in the middle, the Autolinker at its right */}
-        <span className="justify-self-start text-[0.75rem] leading-none font-medium text-fg-muted">Types of Links</span>
+        <span className="justify-self-start px-1.5 text-[1rem] leading-none whitespace-nowrap text-fg-muted">Types of Links</span>
         {/* The five kinds, underline buttons: the chosen one is underlined (all but Message while the Autolinker is open, which it can't make) */}
-        <div role="group" aria-label="Links" className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+        <div role="group" aria-label="Links" className="flex flex-wrap items-center gap-base">
           {LINK_KINDS.map((b) => {
             // At an `@` there are no words yet: every kind but Message (it needs words already written)
             const enabled = !state.empty || !!current(b.id) || (!!insertAt && b.id !== 'msg')
@@ -193,7 +194,6 @@ export default function LinkRow({ editor, text, self, articleId, expanded, place
                   <TextButton
                     icon={b.icon}
                     label={b.label}
-                    small
                     active={open === b.id || (auto && !skipped) || !!current(b.id)}
                     disabled={!enabled || skipped}
                     tip={skipped ? 'The Autolinker does not make messages.' : enabled ? b.tip : insertAt ? 'Select words you wrote to make them a message.' : 'Select some words first.'}
@@ -207,17 +207,17 @@ export default function LinkRow({ editor, text, self, articleId, expanded, place
           })}
         </div>
         {/* At the row's right end */}
-        <div className="justify-self-end">
-          {/* sortBy2: a Shade button with its text only, without the white corner elements and without an arrow */}
+        <div className="flex items-center gap-base justify-self-end">
+          <Separator />
           <HoverInfo title="Autolinker" text="Links the words you choose everywhere they are written in the article." side="top" delay={TIP_DELAY}>
-            <Button variant="underline"
-             
+            <Button
+              variant="underline"
               size="sm"
-             
               aria-pressed={auto}
               onMouseDown={keepFocus}
               onClick={() => toggle('auto')}
-              className="[--btn-font-size:0.875rem]!"
+              // (as the toolbar's Link types: muted gold in the dark theme, brighter when hovered)
+              className="font-normal! [--btn-font-size:1rem]! dark:[--btn-hover-text:#d9b56a]! dark:[--btn-text:#b8975a]!"
             >
               Autolinker
             </Button>

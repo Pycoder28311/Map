@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import NightBackdrop from '../../features/dashboard/NightBackdrop'
 import Button from '../ui/buttons/Button'
 import { BackIcon } from '../ui/icons/icons'
 import type { PlainIcon } from '../ui/icons/IconSlot'
@@ -13,19 +14,23 @@ type Props = {
   /** Shows "← Back" in a row above the title */
   onBack?: () => void
   backLabel?: string
+  /** No rocks behind it (the notes) */
+  plain?: boolean
   children: ReactNode
 }
 
 // No <main> here: AppLayout provides it
 /**
  * A page of cards (Notes, Explore): its header, then its content, 24px between them. As wide as four note cards in a row
- * (4 × 240px + 3 × 16px, and 24px at each side), so both pages start at the same place
+ * (4 × 240px + 3 × 16px, and 24px at each side), so both pages start at the same place.
+ * On the Dashboard's rocks (dark theme), as dark as there, unless it is `plain`
  */
-export default function ListPage({ title, icon: Icon, description, action, onBack, backLabel, children }: Props) {
+export default function ListPage({ title, icon: Icon, description, action, onBack, backLabel, plain = false, children }: Props) {
   return (
     // (@container: what narrows goes by the page's own width, in a panel too)
-    <div className="@container">
-      <div className="mx-auto flex max-w-[66rem] flex-col gap-6 px-4 pt-10 pb-24 sm:px-6 in-data-pane:pt-18 @max-[20rem]:px-2">
+    <div className="@container relative isolate min-h-full">
+      {!plain && <NightBackdrop sky={false} dim={0.35} />}
+      <div className="relative mx-auto flex max-w-[66rem] flex-col gap-6 px-4 pt-10 pb-24 sm:px-6 in-data-pane:pt-18 @max-[20rem]:px-2">
         {onBack && (
           <Button variant="underline" icon={BackIcon} onClick={onBack} className="-mb-2 self-start">
             {backLabel}

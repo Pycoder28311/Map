@@ -28,7 +28,7 @@ type Props = {
   minTextHeight?: string
   /** The cursor starts in the text (default), like the Dashboard's big input */
   autoFocus?: boolean
-  /** Open instead of boxed: edge to edge, no border of its own, the background of what it is in (a modal's body). Default: the big input's box */
+  /** Open instead of boxed: edge to edge, no border of its own, no line between title and text, the background of what it is in (a modal's body). Default: the big input's box */
   flush?: boolean
   /** Classes of the whole field (e.g. `flex-1` to fill a column) */
   className?: string
@@ -103,8 +103,8 @@ export default function TitleTextFields({
       className={`flex min-h-0 cursor-text flex-col ${flush ? '' : 'overflow-hidden'} ${className}`}
     >
       <TitleInput ref={titleRef} size={size} value={title} onChange={(e) => onTitle(e.target.value)} onKeyDown={onTitleKeyDown} placeholder={titlePlaceholder} aria-label="Title" maxLength={200} />
-      {/* The gray line between title and text */}
-      <div aria-hidden className={`h-px shrink-0 bg-line ${flush ? '' : 'mx-3'}`} />
+      {/* The gray line between title and text (boxed only) */}
+      {!flush && <div aria-hidden className="mx-3 h-px shrink-0 bg-line" />}
       {rich ? (
         <>
           <RichTextField

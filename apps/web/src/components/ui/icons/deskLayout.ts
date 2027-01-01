@@ -5,13 +5,6 @@
 export const TONES = { k: 'ink', w: 'soft' } as const
 export type Tone = (typeof TONES)[keyof typeof TONES]
 
-/** Things to create with, each a sprite of pixels (the `.` is empty): a compass, a protractor, a pencil */
-export const SPRITES: string[][] = [
-  ['.......kkk.......', '.......k.k.......', '.......kkk.......', '.....kkkkkkk.....', '...kkkwwkwwkkk...', '..kkwwwwwwwwwkk..', '.kkwwwwwwwwwwwkk.', '.kwwwwwwwwwkwwwk.', 'kkwwwwwwwwkkwwwkk', 'kwwwwwwwwkkwwwwwk', 'kwwwwwwwkkkwwwwwk', 'kkwwwwwwkkwwwwwkk', 'kwwwwwwkkwwwwwwwk', 'kwwwwwkkwwwwwwwwk', 'kkwwwwkwwwwwwwwkk', '.kwwwkwwwwwwwwwk.', '.kkwwwwwwwwwwwkk.', '..kkwwwwwwwwwkk..', '...kkkwwkwwkkk...', '.....kkkkkkk.....'],
-  ['........kkkkkkk........', '......kkkkwkwkkkk......', '....kkkwkkwkwkkwkkk....', '...kkkkkkwkkkwkwkkkk...', '..kkwkkkwwwkwwwkkkwkk..', '..kkkwwkkwwwwwkkwwkkk..', '.kkkkwwwwwwwwwwwwwkkkk.', '.kwkkkwwwwwwwwwwwkkkwk.', 'kkkkwkwwwwwwwwwwwkwkkkk', 'kkkwwwwwwwwwwwwwwwwwkkk', 'kwwkwwwwwwwwwwwwwwwkwwk', 'kkkkkkkkkkkkkkkkkkkkkkk', 'kwwwwwwwwwwkwwwwwwwwwwk', 'kkkkkkkkkkkkkkkkkkkkkkk'],
-  ['................kkkkk...', '................kwwwk...', '...............kwwwk....', '..............kwwwk.....', '.............kwwwk......', '............kwwwk.......', '...........kkkkk........', '..........kwwwk.........', '.........kwwwk..........', '........kwwwk...........', '.......kwwwk............', '......kwwwk.............', '.....kwwwk..............', '....kwwwk...............', '....kwk.................', '....kk..................', '...k....................'],
-]
-
 /** A pixel of the strip */
 export type Pixel = { x: number; y: number }
 /** One desk object: its pixels by tone and how far it is turned (degrees) */
@@ -32,16 +25,17 @@ function random(seed: number) {
   }
 }
 
-export function deskLayout(cols: number, rows: number, seed = 11): DeskObject[] {
+/** `sprites`: what is drawn (deskSprites.ts) */
+export function deskLayout(sprites: string[][], cols: number, rows: number, seed = 11): DeskObject[] {
   const objects: DeskObject[] = []
 
   // The objects spread evenly along the strip, each at a height of its own and some turned around
   const next = random(seed)
-  SPRITES.forEach((sprite, n) => {
+  sprites.forEach((sprite, n) => {
     const flip = next() < 0.5
     const height = sprite.length
     const width = sprite[0].length
-    const x = Math.max(0, Math.floor(((n + 0.5) * cols) / SPRITES.length - width / 2))
+    const x = Math.max(0, Math.floor(((n + 0.5) * cols) / sprites.length - width / 2))
     const y = rows > height ? Math.floor(next() * (rows - height)) : 0
     const object: DeskObject = {
       ink: [],

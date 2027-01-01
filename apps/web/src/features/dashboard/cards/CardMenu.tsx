@@ -118,7 +118,7 @@ export default function CardMenu({ look, title, groups, oldPaper }: { look: Card
         style={{ '--quiet': quiet, '--lit': bright } as CSSProperties}
       >
         {/* a note's dots have no part of their own: their background while pointed at, round them */}
-        {note && <span aria-hidden className="dots-bg dots-bg-pixel pointer-events-none absolute -left-1 top-1.5 -z-10 size-7" />}
+        {note && <span aria-hidden className="dots-bg dots-bg-icon pointer-events-none absolute -left-1 top-1.5 -z-10 size-7" />}
         <PixelRects rects={art} width={w} height={h} className="overflow-visible" />
         {over && (
           <>

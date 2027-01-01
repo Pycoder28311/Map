@@ -279,14 +279,14 @@
   transform: rotate(var(--desk-angle, 0deg));
 }
 
-/* The navbar's faint desk objects when the page loads (DeskStrip.tsx): from the strip's start (--spread-from, each one's way back to it) they
+/* The navbar's faint desk objects when one goes to a page (DeskStrip.tsx): from the strip's start (--spread-from, each one's way back to it) they
    slide out to their places, turning a little on the way */
 .bar-spread {
   animation: bar-spread 1.3s cubic-bezier(0.45, 0.05, 0.2, 1) backwards;
 }
 
-/* (they wait at their start until the page is loaded: Navbar.tsx, data-appeared) */
-.ui-nav:not([data-appeared]) .bar-spread {
+/* (they wait at their start until the page is loaded and seen: useAppeared) */
+.desk-strip:not([data-appeared]) .bar-spread {
   animation-play-state: paused;
 }
 

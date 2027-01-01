@@ -36,7 +36,7 @@ const SHOW: Record<SplitSegment['id'], string> = {
 // While held, the cursor says it can resize
 const HELD = { x: 'active:cursor-col-resize', y: 'active:cursor-row-resize' }
 // The two arrows turn half a turn on hover: the two panels rotate into each other's place
-const ICON = 'transition-[rotate] duration-300 ease-out group-hover/swap:rotate-180 motion-reduce:transition-none'
+const ICON = 'size-5! transition-[rotate] duration-300 ease-out group-hover/swap:rotate-180 motion-reduce:transition-none'
 
 /** Where along the line the middle of a border is */
 const MIDDLE = {
@@ -92,7 +92,6 @@ export default function SwapButtons({ template, onSwap, containerRef, split: raw
         hoverEffect={false}
         label={label}
         variant="secondary"
-        size="sm"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -103,7 +102,7 @@ export default function SwapButtons({ template, onSwap, containerRef, split: raw
         // Keyboard (Enter / Space): swap. Pointer clicks are handled on pointer up
         onClick={(e) => e.detail === 0 && onSwap(...slots)}
         style={position}
-        className={`${BUTTON} ${SHOW[segment]} ${HELD[axis]}`}
+        className={`${BUTTON} size-9! ${SHOW[segment]} ${HELD[axis]}`}
       />
     )
   })

@@ -45,7 +45,7 @@ export default function ProjectFolders({ resource, item }: { resource: AnyResour
 
   return (
     <nav aria-label="Folders of the project" className="article-path flex min-w-0 flex-wrap items-center gap-y-1">
-      {folders.map((folder) => {
+      {folders.map((folder, index) => {
         const key = keyOf(folder)
         const open = openKey === key
         return (
@@ -64,7 +64,10 @@ export default function ProjectFolders({ resource, item }: { resource: AnyResour
                   onClick={() => setOpenKey(open ? null : key)}
                 >
                   {folder.resource.ui.row.title(folder.item)}
-                  <ExpandIcon aria-hidden className={`size-3.5 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? '-rotate-180' : ''}`} />
+                  {/* (the last one of the path: no arrow) */}
+                  {index < folders.length - 1 && (
+                    <ExpandIcon aria-hidden className={`size-3.5 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? '-rotate-180' : ''}`} />
+                  )}
                 </Button>
               }
             >

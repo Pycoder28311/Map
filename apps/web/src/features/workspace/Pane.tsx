@@ -2,6 +2,7 @@ import { useDraggable } from '@dnd-kit/core'
 import type { CSSProperties } from 'react'
 import DropZones from './DropZones'
 import { panelKey, type Slot } from './layout'
+import PanelBackdrop from './PanelBackdrop'
 import PanelContent from './PanelContent'
 import PaneIsland from './PaneIsland'
 import { paneStyle } from './paneStyles'
@@ -60,10 +61,11 @@ export default function Pane({ slot, panel, box }: Props) {
       // Hovered: a blue thin line (not while something is dragged: the drop previews show then)
       className={
         alone
-          ? '@container relative flex h-full min-w-0 flex-col overflow-hidden'
-          : `@container relative flex min-h-[50vh] ${PLACED} min-w-0 flex-col overflow-hidden bg-surface shadow-lg transition-[opacity,outline-color] duration-150 lg:min-h-0 ${isDragging ? 'opacity-50' : ''} ${dragging ? '' : HOVER}`
+          ? '@container relative isolate flex h-full min-w-0 flex-col overflow-hidden'
+          : `@container relative isolate flex min-h-[50vh] ${PLACED} min-w-0 flex-col overflow-hidden bg-surface shadow-lg transition-[opacity,outline-color] duration-150 lg:min-h-0 ${isDragging ? 'opacity-50' : ''} ${dragging ? '' : HOVER}`
       }
     >
+      <PanelBackdrop panel={panel} />
       <div className={`min-h-0 flex-1 ${def.fill ? 'overflow-hidden' : 'overflow-auto'}`}>
         {def.fill ? (
           <div className="h-full">

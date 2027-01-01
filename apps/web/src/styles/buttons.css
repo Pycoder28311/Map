@@ -1681,10 +1681,16 @@ button.hover-faint:not(.ui-flat-hover *, .article-bar *, [data-stuck] .wood-tile
   opacity: 0;
 }
 
-/* (a map's and a note's cards: the app's pixelised hover, its corners cut and its shade in steps. Always there, fainter until pointed at) */
+/* (a note's card: an icon button's hover, there only while its dots are pointed at or its menu is open) */
+.dots-bg.dots-bg-icon {
+  background: var(--hover-shade-steps), rgb(255 255 255 / 0.16);
+  clip-path: var(--pixel-corners);
+}
+
+/* (a map's card: the app's pixelised hover, its corners cut and its shade in steps. Always there, a little fainter until pointed at) */
 .dots-bg.dots-bg-pixel {
-  opacity: 0.65;
-  background: var(--hover-shade-steps), rgb(0 0 0 / 0.3);
+  opacity: 0.9;
+  background: var(--hover-shade-steps), rgb(0 0 0 / 0.5);
   clip-path: var(--pixel-corners);
 }
 
